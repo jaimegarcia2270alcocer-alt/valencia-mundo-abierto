@@ -37,3 +37,11 @@ test('al cambiar de década sale la portada y se sigue jugando, también despué
   assert.ok(P.anyo() >= 2050); assert.equal(P.portadas.length, 9);
   for (const f of P.gente.familias) assert.ok(FAMILIAS[f.id].gente[f.gen]);
 });
+
+test('los planes de ciudad se repiten y la historia nunca se queda parada', () => {
+  const P = Partida.nueva(mapa, 57); pueblo(P); P.pob = 9000; P.dinero = 1e6; P.puntos.desarrollo = 200;
+  assert.ok(P.plan('barrios')); assert.ok(!P.plan('barrios')); assert.ok(!P.plan('industria')); assert.equal(P.puntos.desarrollo, 176);
+  P.semana += 4 * 6; assert.ok(P.plan('industria')); P.semana += 4 * 36; assert.ok(P.plan('barrios'));
+  const Q = Partida.nueva(mapa, 9), antes = Q.avance; for (let i = 0; i < 60; i++) Q.historiaAvanza(); // sin gastar nada
+  assert.ok(Q.avance - antes >= 9 && Q.avance - antes <= 13, `${Q.avance}`); assert.ok(Q.quieto > 40);
+});

@@ -304,6 +304,7 @@ const ACCIONES = {
   tratado: (v) => orden(C.tratado(juego.P, v), 'campana'),
   reservar: (v) => orden(C.reservar(juego.P, v), 'toque'),
   empresa: (v) => orden(traerEmpresa(juego.P, v), 'campana'),
+  plan: (k) => { if (juego.P.plan(k)) suena('obra'); juego.barra(); juego.paneles(); },
   verbena: () => { if (juego.P.verbena()) suena('petardos'); juego.barra(); juego.paneles(); },
   apoyar: (v) => { juego.P.apoyar(juego.P.apoyo === v ? null : v); juego.barra(); juego.paneles(); },
   opcion: (v) => {

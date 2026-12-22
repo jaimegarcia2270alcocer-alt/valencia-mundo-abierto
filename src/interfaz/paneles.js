@@ -4,7 +4,7 @@ import { barra, conPrecio, esc, grafica, icono, num, pts } from './formato.js';
 import { DIBUJO_PUNTOS, pintado, portada, recorte, retrato, vacante } from './arte.js';
 import { BIENES } from '../simulacion/economia.js';
 import { AUTONOMIA, enMadrid, ESCANOS, ETAPAS, EXTERIOR, FIESTAS, GRUPOS, LEYES, MADRID, MINISTERIOS, MISION, ORDENANZAS, PARTIDOS, PROYECTOS } from '../simulacion/politica.js';
-import { VERBENA } from '../simulacion/politica.js';
+import { PLAN, PLANES, VERBENA } from '../simulacion/politica.js';
 import { DECADAS, LOGROS, pideLogro, PUNTOS } from '../simulacion/avance.js';
 import { APOYO, nota as notaRamo, RAMOS, razones } from '../simulacion/industria.js';
 import { NIVELES } from '../simulacion/trabajo.js';
@@ -127,7 +127,9 @@ function proyectos(P, sel) {
   const s = PROYECTOS[sel];
   return `<p class="nota">Uno cada vez. Los que se unen con una línea naranja se excluyen: eliges un futuro y pierdes el otro.</p>
   ${arbol(PROYECTOS, { hechos: P.hechos, pega: (id) => P.pega(id), sel, accion: 'ver', alto: 5, pie: (p) => (p.desde && P.anyo() < p.desde ? `Desde ${p.desde}` : p.cap && !P.abierto(p.cap) ? 'Más adelante' : `${p.meses} meses`), avance: (p) => barra((P.enCurso.lleva / p.meses) * 100, 'bien'), ramas: [['El río', 0, 2], ['Trabajo', 2, 3], ['La ciudad', 5, 2], ['Democracia', 3, 1, 3], ['Trenes y vuelos', 7, 2]] })}
-  ${s ? detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de desarrollo${P.pactar(s.g) ? `, más ${P.pactar(s.g)} de política para pactar` : ''}. Tarda ${s.meses} meses.`, 'Empezar este proyecto', 'empezar', sel, P.pega(sel), P.anyo()) : ''}`;
+  ${s ? detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de desarrollo${P.pactar(s.g) ? `, más ${P.pactar(s.g)} de política para pactar` : ''}. Tarda ${s.meses} meses.`, 'Empezar este proyecto', 'empezar', sel, P.pega(sel), P.anyo()) : ''}
+  <h3>Planes de ciudad</h3><p class="nota">Se pueden repetir. Uno cada ${PLAN.espera} meses, ${PLAN.puntos} puntos de desarrollo. El efecto dura tres años.</p>
+  <div class="planes">${Object.entries(PLANES).map(([k, x]) => { const no = P.pegaPlan(k); return `<section class="tipo" style="--c:#e8730c"><b>${x.nombre}</b><p>${x.texto}</p><button data-a="plan" data-v="${k}" ${no ? 'disabled' : ''}>${no || pts(P.precioPlan(k))}</button></section>`; }).join('')}</div>`;
 }
 
 function fiestas(P, sel) {

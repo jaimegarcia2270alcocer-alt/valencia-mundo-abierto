@@ -20,7 +20,7 @@ import { SUELO } from './vias.js';
 import { cerrarOrden, costeOrden, DISTURBIOS, efectosOrden, nuevoOrden } from './orden.js';
 import { AZAR_FUTURO, FECHAS_2 } from './historia.js';
 import { cerrarFuturo, ESTADOS, independiente, nuevoFuturo } from './futuro.js';
-import { AUTONOMIA, enMadrid, EXTERIOR, FIESTAS, GRUPOS, LEYES, MAYORIA, MINISTERIOS, MISION, ORDENANZAS, PROYECTOS, repartirEscanos, VERBENA } from './politica.js';
+import { AUTONOMIA, enMadrid, EXTERIOR, FIESTAS, GRUPOS, LEYES, MAYORIA, MINISTERIOS, MISION, ORDENANZAS, PLAN, PLANES, PROYECTOS, repartirEscanos, VERBENA } from './politica.js';
 import { AZAR, FECHAS, fallas, riada } from './sucesos.js';
 
 export const VERSION = 5, SEMANAS = 4, MUERTE = 1975 * 12 + 11, VOTACION = 1977 * 12 + 5;
@@ -41,7 +41,7 @@ export class Partida {
   constructor(mapa, semilla = 57) {
     this.red = new Red(mapa);
     Object.assign(this, {
-      semilla, semana: 0, avance: 0, compas: 0, decada: 0, puntos: { desarrollo: 4, politica: 10, sociedad: 6 }, gastado: { desarrollo: 0, politica: 0, sociedad: 0 }, logros: [], quieto: 0, dinero: 3000, saldo: 0, corrupcion: 0, madrid: 62, nombre: 'Amadeo Cuñat', epoca: 1, tutorial: 0, oposicion: null, intervenida: 0, rescates: 0, tropiezos: [], golpe: null, gente: nuevaGente(), pulso: nuevoPulso(), memoria: {}, portadas: [], marca: null, cola: [],
+      semilla, semana: 0, avance: 0, compas: 0, inercia: 0, empuje: 0, planes: {}, decada: 0, puntos: { desarrollo: 4, politica: 10, sociedad: 6 }, gastado: { desarrollo: 0, politica: 0, sociedad: 0 }, logros: [], quieto: 0, dinero: 3000, saldo: 0, corrupcion: 0, madrid: 62, nombre: 'Amadeo Cuñat', epoca: 1, tutorial: 0, oposicion: null, intervenida: 0, rescates: 0, tropiezos: [], golpe: null, gente: nuevaGente(), pulso: nuevoPulso(), memoria: {}, portadas: [], marca: null, cola: [],
       impuestos: { vivienda: 9, comercio: 9, taller: 9, huerta: 6 }, prestamos: [], lineas: [], hechos: [], enCurso: null, ordenanzas: [], leyes: { prensa: 0, calle: 0, sindicatos: 0, industria: 1, salario: 0, alquiler: 0, reparto: 0, lengua: 0 }, gabinete: {}, parlamento: null, exterior: { europa: 32, eeuu: 55, catalunya: 50, euskadi: 48 }, viajes: {}, fiestas: [], autonomia: null, tension: 20, mods: [], suceso: null, vistos: {}, malos: 0,
       grupos: { vecinos: 55, comercio: 52, huerta: 50, empresa: 52 }, precios: {}, mundo: {}, historia: [], diario: [],
       trafico: { coches: 0, media: 90, peor: 0, atasco: 0, bus: 0, andando: 0 }, pob: 0, paro: 5, calidad: 50, exporta: 0, importa: 0, rutasVista: [], comercioExterior: {}, valorHuerta: 0, valorTaller: 0, pib: 0, pibCap: 0, sectores: {}, redes: [],
@@ -231,6 +231,18 @@ export class Partida {
     const f = FIESTAS[id];
     this.dinero -= f.dinero; this.gastar('sociedad', f.inf); this.fiestas.push(id); this.efecto(f.g);
     this.diario.unshift({ mes: this.mes(), titulo: `Nueva fiesta: ${f.nombre}`, tipo: 'proyecto' });
+    return true;
+  }
+
+  precioPlan(k) { return Math.round((this.pob * 0.16 * PLANES[k].peso * this.productividad()) / 10) * 10; }
+  pegaPlan(k) {
+    const m = this.luna(), espera = Math.max(PLAN.espera - (m - Math.max(-99, ...Object.values(this.planes))), PLAN.dura - (m - (this.planes[k] ?? -99)));
+    return this.pob < PLAN.pob ? `Con ${PLAN.pob.toLocaleString('es', { useGrouping: 'always' })} vecinos` : espera > 0 ? `En ${espera} ${espera === 1 ? 'mes' : 'meses'}` : this.puntos.desarrollo < PLAN.puntos ? 'Te faltan puntos de desarrollo' : this.dinero < this.precioPlan(k) ? 'Te falta dinero' : '';
+  }
+  plan(k) {
+    if (this.pegaPlan(k)) return false;
+    this.dinero -= this.precioPlan(k); this.gastar('desarrollo', PLAN.puntos); this.planes[k] = this.luna();
+    this.efecto({ ...PLANES[k].g, mod: [PLANES[k].nombre, PLAN.dura, PLANES[k].m] });
     return true;
   }
 
@@ -600,9 +612,17 @@ export class Partida {
     for (const k in g) this.puntos[k] = Math.min(250, this.puntos[k] + g[k]);
     const antes = this.regimen();
     this.compas = Math.min(1.5, this.compas + PASO);
-    if (this.avance < this.tope()) { if (this.compas >= 1) { this.compas--; this.avance++; } this.quieto = 0; } else this.quieto++;
+    if (this.avance < this.tope()) { if (this.compas >= 1) { this.compas--; this.avance++; } if (this.empuje) this.empuje = 0; else this.quieto = 0; }
+    else { this.quieto++; this.inercia += 0.2; if (this.inercia >= 1) { this.inercia--; this.empujar(); } } // aunque no gastes, el mundo no te espera: un mes de historia cada cinco
     if (this.mes() >= DECADAS[this.decada].hasta && this.decada < DECADAS.length - 1) { this.portadas.push(imprimir(this, this.decada)); marcar(this); this.decada++; this.gastado = { desarrollo: 0, politica: 0, sociedad: 0 }; this.novedad = 'decada'; }
     if (this.quieto > 60 && this.avance < DECADAS.at(-1).hasta - INICIO) { if (antes === 'tecnocracia') this.madrid = limitar(this.madrid - 1.4 - (this.quieto - 60) * 0.05, 0, 100); else this.grupos.vecinos = limitar(this.grupos.vecinos - 0.8, 0, 100); }
+  }
+
+  /** Cuenta como gastado lo justo para que la historia avance un mes. */
+  empujar() {
+    const D = DECADAS[this.decada], falta = (k) => D.meta[k] - this.gastado[k];
+    for (let i = 0; i < 9 && this.avance >= this.tope(); i++) { const k = Object.keys(D.meta).sort((a, b) => falta(b) / D.meta[b] - falta(a) / D.meta[a])[0]; if (falta(k) <= 0) break; this.gastado[k] = Math.min(D.meta[k], this.gastado[k] + (3 * D.meta[k]) / (D.hasta - D.desde)); }
+    this.empuje = 1;
   }
 
   /** Puntos que se ganan cada mes. */
@@ -711,7 +731,7 @@ export class Partida {
   // ---- guardar y cargar ----
   guardar() {
     const r1 = (v) => Math.round(v * 100) / 100, { red } = this, s = {};
-    for (const k of ['semilla', 'semana', 'avance', 'compas', 'decada', 'puntos', 'gastado', 'logros', 'quieto', 'pib', 'pibCap', 'sueldo', 'alquiler', 'chabolas', 'sinCasa', 'apoyo', 'justo', 'ultimaVotacion', 'ultimaVerbena', 'dinero', 'saldo', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'oposicion', 'intervenida', 'rescates', 'tropiezos', 'golpe', 'gente', 'pulso', 'memoria', 'portadas', 'marca', 'cola', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta', 'importa', 'comercio', 'empresas', 'distritos', 'cuadros', 'orden', 'futuro', 'complejidad', 'moneda', 'burbuja', 'quemado', 'lucha', 'capitulos', 'ultimoCapitulo', 'uso', 'vida', 'ventas']) s[k] = this[k];
+    for (const k of ['semilla', 'semana', 'avance', 'compas', 'inercia', 'empuje', 'planes', 'decada', 'puntos', 'gastado', 'logros', 'quieto', 'pib', 'pibCap', 'sueldo', 'alquiler', 'chabolas', 'sinCasa', 'apoyo', 'justo', 'ultimaVotacion', 'ultimaVerbena', 'dinero', 'saldo', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'oposicion', 'intervenida', 'rescates', 'tropiezos', 'golpe', 'gente', 'pulso', 'memoria', 'portadas', 'marca', 'cola', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta', 'importa', 'comercio', 'empresas', 'distritos', 'cuadros', 'orden', 'futuro', 'complejidad', 'moneda', 'burbuja', 'quemado', 'lucha', 'capitulos', 'ultimoCapitulo', 'uso', 'vida', 'ventas']) s[k] = this[k];
     s.terrenos = [...red.terrenos]; s.muralla = [...red.muralla];
     return JSON.stringify({ v: VERSION, s, sig: red.siguiente,
       n: [...red.nodos.values()].map((n) => [n.id, r1(n.x), r1(n.y), n.c ?? 0, ...(n.nivel ? [n.nivel] : [])]),

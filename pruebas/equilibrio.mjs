@@ -79,6 +79,7 @@ function jugar() {
     if (P.abierto('proyectos')) for (const o of Object.keys(PROYECTOS)) if (o !== 'recalificar' && o !== 'via' && o !== 'salerurba' && !P.pega(o) && P.dinero > PROYECTOS[o].dinero * 1.2) { P.empezar(o); break; }
     if (P.abierto('fiestas')) { const f = Object.keys(FIESTAS).find((x) => !P.pegaFiesta(x)); if (f) P.fiesta(f); else if (P.puntos.sociedad > 25) P.verbena(); }
     if (novato) return;
+    if (P.abierto('proyectos') && P.puntos.desarrollo > 60) for (const k of ['barrios', 'industria', 'aire', 'tiendas', 'huerta']) if (P.dinero > P.precioPlan(k) * 1.5 + guarda && P.plan(k)) break;
     for (const { que } of P.lucha.promesas) { // cumple lo que promete
       if (que === 'salario' || que === 'alquiler') P.ley(que, Math.min(2, P.leyes[que] + 1)); if (que === 'libertad') P.ley('sindicatos', Math.min(2, P.leyes.sindicatos + 1)); if (que === 'campo') P.impuesto('huerta', P.impuestos.huerta - 1);
       if (que === 'barrio' && P.dinero > 500) for (const x of ['escuela', 'parque', 'ambulatorio']) if (P.abierto(x)) pon(x); if (que === 'bus' && P.dinero > 400 && P.abierto('bus') && P.lineas.length < 8) linea('bus'); if (que === 'compra') { zonas(4, 8); P.comercio.aranceles.campo = 0; for (const c of ['horta', 'ribera']) if (!C.invertir(P, c)) break; }

@@ -184,3 +184,13 @@ export function repartirEscanos(grupos, tiron = 1) {
   for (let i = 0; i < ESCANOS; i++) { const k = Object.keys(e).reduce((a, b) => (votos[b] / (e[b] + 1) > votos[a] / (e[a] + 1) ? b : a)); e[k]++; }
   return { votos, escanos: e };
 }
+
+/** Planes de ciudad: se pueden repetir. Cuestan según los vecinos que haya y su efecto dura tres años. */
+export const PLANES = {
+  barrios: { nombre: 'Arreglar un barrio', texto: 'Aceras, portales y farolas. Se vive mejor.', peso: 1, m: { calidad: 3 }, g: { vecinos: 4 } },
+  industria: { nombre: 'Modernizar talleres', texto: 'Máquinas nuevas: las fábricas producen más.', peso: 1.1, m: { fabrica: 1.05 }, g: { empresa: 5 } },
+  tiendas: { nombre: 'Vestir los comercios', texto: 'Toldos, escaparates y rótulos. Se vende más.', peso: 0.8, m: { ventas: 1.05 }, g: { comercio: 5 } },
+  huerta: { nombre: 'Limpiar las acequias', texto: 'El agua llega a todos los campos: más cosecha.', peso: 0.7, m: { cosecha: 1.08 }, g: { huerta: 5 } },
+  aire: { nombre: 'Menos humo y menos ruido', texto: 'Filtros en las chimeneas y asfalto que no retumba.', peso: 1.2, m: { humo: 0.9, ruido: 0.92 }, g: { vecinos: 3 } },
+};
+export const PLAN = { puntos: 24, espera: 6, dura: 36, pob: 2500 };
