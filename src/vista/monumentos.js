@@ -53,10 +53,19 @@ const FORMAS = {
     for (let i = 0; i < 14; i++) s.caja(-40 + i * 6.2, -20.3, 2.6, 0.7, 2.6, 6.8, '#46545a');
     for (let k = 0; k < 6; k++) s.torre(38, 12, 3.1 - k * 0.27, 8, k * 7, (k + 1) * 7, k % 2 ? '#b3693f' : '#a96138'); s.torre(38, 12, 2.3, 8, 40, 42, C);
   },
-  iglesia(s) {
-    s.caja(0, 0, 30, 14, 0, 11, '#ecdcb8'); s.techo(0, 0, 30, 14, 11, 3.6, TEJA); s.caja(-15.4, 0, 1, 14.6, 0, 15, '#e2cd9f'); s.caja(-16, 0, 0.6, 3, 0, 5, '#5a3b26');
-    s.caja(-11, 9, 6, 6, 0, 22, '#e2cd9f'); s.caja(-11, 9, 6.8, 6.8, 15, 16, OSCURA); s.caja(-11, 9, 2, 6.3, 17, 20.5, '#5b4a35'); s.cono(-11, 9, 3.6, 22, 27, AZUL, 8);
-    s.torre(9, 0, 5, 10, 11, 15, '#ecdcb8'); s.cupula(9, 0, 5, 15, AZUL, 10);
+  iglesia(s) { // la del pueblo: portada con espadaña de cartela, contrafuertes, capillas, cúpula de teja azul y campanario
+    const B = '#efe0bd', R = '#e6cb98', S = '#c9ad78';
+    s.caja(-1, 0, 32, 24, 0, 0.5, '#cbb98f'); s.caja(0, 0, 30, 12, 0.5, 11.5, B); s.techo(0, 0, 30.6, 13.4, 11.4, 3.6, TEJA);
+    for (const y of [-8.2, 8.2]) { s.caja(1, y, 24, 4.6, 0.5, 5.6, B); s.caja(1, y + Math.sign(y) * 0.2, 24.8, 5.4, 5.5, 5.9, S); s.tinte(TEJA).cuadro([-11.4, y + Math.sign(y) * 2.9, 5.9], [13.4, y + Math.sign(y) * 2.9, 5.9], [13.4, y - Math.sign(y) * 2.4, 7.6], [-11.4, y - Math.sign(y) * 2.4, 7.6], [0, Math.sign(y) * 0.3, 0.95]); for (const x of [-9, -3, 3, 9]) { s.caja(x, y - Math.sign(y) * 1.6, 1.1, 2.4, 5.6, 10.4, R); s.caja(x + 3, y + Math.sign(y) * 2.32, 1.6, 0.1, 2.4, 4.4, '#3d4a55'); s.caja(x + 3, Math.sign(y) * 6.05, 1.4, 0.1, 8, 10, '#3d4a55'); } }
+    s.caja(-15.6, 0, 1.4, 14, 0, 12.5, B); for (const [a, h] of [[12, 13.4], [9, 14.6], [5.5, 15.9]]) s.caja(-15.6, 0, 1.2, a, h - 1.2, h, B); s.caja(-15.7, 0, 1.7, 14.6, 12.1, 12.6, S);
+    for (const y of [-5.6, 5.6]) s.caja(-16.2, y, 0.5, 1.2, 0, 12.2, R); s.caja(-16.3, 0, 0.6, 5.4, 0, 6.8, R); s.caja(-16.5, 0, 0.5, 6, 6.6, 7.2, S); s.caja(-16.66, 0, 0.2, 2.7, 0.3, 4.6, '#5a3b26'); s.torre(-16.35, 0, 1.5, 12, 8.6, 8.7, S);
+    s.caja(-16.42, 0, 0.1, 2.2, 8.6, 10.8, '#33586f'); s.caja(-15.6, 0, 0.18, 0.18, 15.9, 18, '#44494c'); s.caja(-15.6, 0, 0.16, 1.1, 17, 17.2, '#44494c');
+    const [x, y] = [-11.5, 10.6]; // campanario en cuatro cuerpos
+    s.caja(x, y, 6.4, 6.4, 0, 1.4, S); s.caja(x, y, 5.8, 5.8, 1.4, 15, B); s.caja(x, y, 6.7, 6.7, 14.6, 15.3, S); s.caja(x, y, 5.4, 5.4, 15.3, 21, R); s.caja(x, y, 6.5, 6.5, 20.8, 21.5, S);
+    for (const [a, b, c, d] of [[2.72, 0, 0.1, 2], [-2.72, 0, 0.1, 2], [0, 2.72, 2, 0.1], [0, -2.72, 2, 0.1]]) { s.caja(x + a, y + b, c, d, 16.2, 19.6, '#4b3c2c'); s.caja(x + a * 0.96, y + b * 0.96, 1, 1, 17, 18.4, '#9c7a32'); }
+    for (const a of [-2.8, 2.8]) for (const b of [-2.8, 2.8]) s.cono(x + a, y + b, 0.45, 21.5, 23.2, S, 6); s.torre(x, y, 2.3, 8, 21.5, 24, B); s.cupula(x, y, 2.5, 24, AZUL, 10); s.caja(x, y, 0.16, 0.16, 26.6, 29, '#44494c'); s.caja(x, y, 0.16, 1, 28, 28.2, '#44494c');
+    s.torre(8.5, 0, 5.4, 8, 11.5, 16, B); s.torre(8.5, 0, 5.9, 8, 15.7, 16.2, S); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * 0.7854; s.caja(8.5 + Math.cos(a) * 5.02, Math.sin(a) * 5.02, 0.9, 0.9, 13, 15, '#3d4a55'); }
+    s.cupula(8.5, 0, 5.4, 16.2, AZUL, 16); s.torre(8.5, 0, 1, 8, 21.8, 23.6, B); s.cono(8.5, 0, 1.3, 23.6, 25.2, AZUL, 8);
   },
 };
 

@@ -7,7 +7,10 @@ import { altura, arboleda, Edificios, sitiosChabolas } from './edificios.js';
 import { Monumentos } from './monumentos.js';
 import { Murallas } from './murallas.js';
 import { Vida } from './vida.js';
-import { Calidad, cielo } from './calidad.js';
+import { Ambiente, Humo } from './ambiente.js';
+import { Calidad } from './calidad.js';
+import { reloj as RELOJ } from './detalle.js';
+import { Huerta } from './huerta.js';
 import { Coches } from './coches.js';
 import { Piezas } from './geometria.js';
 import { BLOQUE, FONDO, FONDO_HUERTA, FRENTE, TIPOS, ZONA } from '../simulacion/red.js';
@@ -18,28 +21,29 @@ function signo(fondo, camino) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 96;
   g.beginPath(); g.arc(48, 48, 42, 0, 7); g.fillStyle = '#fdfcf7'; g.fill(); g.lineWidth = 7; g.strokeStyle = fondo; g.stroke(); g.fillStyle = fondo; g.fill(new Path2D(camino));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.PointsMaterial({ map: t, size: 30, sizeAttenuation: false, transparent: true, depthTest: false, alphaTest: 0.1 });
+  return new THREE.PointsMaterial({ map: t, size: 26, sizeAttenuation: false, transparent: true, depthTest: false, alphaTest: 0.1 });
 }
 
 export class Escena {
   constructor(lienzo, mapa, modelos) {
     this.lienzo = lienzo; this.mapa = mapa;
     this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
-    this.r.shadowMap.enabled = true;
-    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.08;
+    this.r.shadowMap.enabled = true; this.r.shadowMap.autoUpdate = false; this.sombrear = true; // las sombras solo se rehacen cuando algo cambia
+    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.12;
     this.escena = new THREE.Scene();
-    this.escena.background = new THREE.Color('#c9dbe6');
     this.escena.fog = new THREE.Fog('#ccdae0', 1800, 10500);
     this.camara = new THREE.PerspectiveCamera(42, 1, 8, 14000);
     this.control = new MapControls(this.camara, lienzo);
     Object.assign(this.control, { minDistance: 90, maxDistance: 5200, maxPolarAngle: 1.32, dampingFactor: 0.12, enableDamping: true, zoomToCursor: true, screenSpacePanning: false });
     this.irA(...mapa.casco.slice(0, 2), 900, 0.85);
-    this.escena.add(new THREE.HemisphereLight('#c9def5', '#a08a63', 1.35));
+    const relleno = new THREE.HemisphereLight('#c9def5', '#a08a63', 1.35); this.escena.add(relleno);
     this.sol = new THREE.DirectionalLight('#ffe9c4', 3.3);
     this.sol.castShadow = true; this.sol.shadow.normalBias = 1.2; this.sol.shadow.bias = -0.0004;
     this.escena.add(this.sol, this.sol.target);
     this.terreno = new Terreno(mapa); this.calles = new Calles(); this.edificios = new Edificios(modelos); this.coches = new Coches(); this.vida = new Vida(); this.murallas = new Murallas(); this.monumentos = new Monumentos(mapa, modelos);
-    this.escena.add(this.terreno.grupo, this.calles.grupo, this.edificios.grupo, this.coches.grupo, this.vida.grupo, this.murallas.grupo, this.monumentos.grupo, cielo(this.sol));
+    this.escena.add(this.terreno.grupo, this.calles.grupo, this.edificios.grupo, this.coches.grupo, this.vida.grupo, this.murallas.grupo, this.monumentos.grupo);
+    this.huerta = new Huerta(modelos['naranjo-lejos'], this.edificios.matArbol, mapa); this.humo = new Humo(); this.escena.add(this.huerta.grupo, this.humo.malla);
+    this.ambiente = new Ambiente(this.escena, this.sol, relleno);
     this.signos = { agua: signo('#1f7fc4', 'M48 18C40 34 30 44 30 56a18 18 0 0036 0C66 44 56 34 48 18z'), luz: signo('#d98a00', 'M54 14L28 52h16l-6 30 28-40H50z') };
     this.guia = null; this.version = -1; this.hechos = '';
     this.rayo = new THREE.Raycaster(); this.plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -48,7 +52,8 @@ export class Escena {
 
   talla() {
     const w = this.lienzo.clientWidth || innerWidth, h = this.lienzo.clientHeight || innerHeight;
-    this.r.setSize(w, h, false); this.camara.aspect = w / h; this.camara.fov = w < h ? 56 : 42; this.camara.updateProjectionMatrix(); this.calidad?.talla(w, h);
+    if (this.calidad) this.r.setPixelRatio(this.calidad.pixel());
+    this.r.setSize(w, h, false); this.humo.malla.material.uniforms.alto.value = h * this.r.getPixelRatio() * 1.3; this.camara.aspect = w / h; this.camara.fov = w < h ? 56 : 42; this.camara.updateProjectionMatrix(); this.calidad?.talla(w, h);
   }
 
   irA(x, y, distancia = this.distancia(), polar = 0.9) {
@@ -80,7 +85,9 @@ export class Escena {
       if (todo) for (const k of [...this.edificios.lista.keys(), ...this.edificios.extra.keys()]) this.edificios.sucios.add(k);
     }
     for (const id of P.cambiadas) { const p = P.red.parcelas.get(id); if (p) this.edificios.ensuciar(p); }
-    P.cambiadas.clear();
+    P.cambiadas.clear(); this.sombrear = true;
+    const c = Math.cos, s = Math.sin; // de dónde sale humo: talleres con chimenea y centrales
+    this.humo.poner([...P.red.parcelas.values()].filter((p) => p.n && !p.dano && (p.z === 3 || p.sv === 'termica')).map((p) => (p.sv ? [p.x + 9.4 * c(p.r) + 6 * s(p.r), p.y + 9.4 * s(p.r) - 6 * c(p.r), 34] : this.edificios.boca(p))).filter(Boolean));
   }
 
   quitarCapa(k) { const m = this[k]; if (m) { this.escena.remove(m); m.geometry.dispose(); m.material.dispose(); this[k] = null; } }
@@ -177,16 +184,21 @@ export class Escena {
     this.control.update();
     const t = this.control.target, [x0, y0, x1, y1] = this.mapa.limite, x = THREE.MathUtils.clamp(t.x, x0 + 200, x1 - 100), z = THREE.MathUtils.clamp(t.z, -y1 + 100, -y0 - 100);
     if (x !== t.x || z !== t.z || t.y) { this.camara.position.x += x - t.x; this.camara.position.z += z - t.z; this.camara.position.y -= t.y; t.set(x, 0, z); }
-    const lejos = this.distancia(); this.escena.fog.near = Math.max(1800, lejos * 1.15); this.escena.fog.far = Math.max(10500, lejos * 3.6);
+    const lejos = this.distancia(); this.escena.fog.near = Math.max(900, lejos * 1.1); this.escena.fog.far = Math.max(9000, lejos * 3.4);
     const d = lejos, s = THREE.MathUtils.clamp(d * 0.85, 160, 1500), c = this.sol.shadow.camera;
-    if (Math.abs(c.right - s) > s * 0.12) { c.left = c.bottom = -s; c.right = c.top = s; c.near = 10; c.far = 5200; c.updateProjectionMatrix(); }
+    if (Math.abs(c.right - s) > s * 0.12) { c.left = c.bottom = -s; c.right = c.top = s; c.near = 10; c.far = 5200; c.updateProjectionMatrix(); this.sombrear = true; }
     const paso = (c.right * 2) / 1024, X = Math.round(t.x / paso) * paso, Z = Math.round(t.z / paso) * paso; // evita que tiemblen las sombras
-    this.sol.target.position.set(X, 0, Z); this.sol.position.set(X - 1100, 1900, Z + 1000);
+    this.ambiente.mover(corre || this.ambiente.modo !== 'ciclo' ? Math.min(dt, 0.1) : 0);
+    const D = this.ambiente.de, ps = this.sol.target.position, movido = Math.hypot(ps.x - X, ps.z - Z); // la caja de sombras tiene margen: se mueve a saltos
+    if (movido > c.right * 0.1 || this.ambiente.cambio) { this.sol.target.position.set(X, 0, Z); this.sol.position.set(X + D.x, D.y, Z + D.z); this.sombrear = true; this.ambiente.cambio = false; }
+    if (this.huerta.mover(P.red, t.x, -t.z, d)) this.sombrear = true;
+    if (this.edificios.sucios.size) this.sombrear = true;
     this.edificios.poner({ x: t.x, y: -t.z }, this.edificios.sucios.size > 40 ? 6 : 2);
     this.edificios.detalle(this.camara.position); this.vida.mover(P, t.x, -t.z, corre ? Math.min(dt, 0.1) : 0, d);
-    this.terreno.mover(reloj); this.calles.semaforos(reloj);
+    RELOJ.value = reloj % 7200; this.calles.noche(); this.calles.detalle(this.camara.position, this.calidad.a.alcance); this.terreno.mover(reloj); this.calles.semaforos(reloj);
     for (const k of ['agua', 'luz']) if (this[`avisos_${k}`]) this[`avisos_${k}`].visible = d < 1700;
     this.coches.mover(P, corre ? Math.min(dt, 0.1) : 0, d);
+    if (this.sombrear) { this.r.shadowMap.needsUpdate = true; this.sombrear = false; }
     this.calidad.pintar(dt);
   }
 }

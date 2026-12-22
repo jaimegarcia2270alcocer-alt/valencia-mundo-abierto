@@ -1,8 +1,9 @@
 // Convierte las parcelas en edificios. Cada cuadro de 520 m es un grupo que solo se rehace si cambia algo dentro.
 import * as THREE from 'three';
 import { conDetalle } from './detalle.js';
-import { NADA, Piezas } from './geometria.js';
-import { cultivos, fachadas } from './texturas.js';
+import { fundirCapas, NADA, Piezas } from './geometria.js';
+import { matHojas } from './arboles.js';
+import { pila } from './texturas.js';
 import { FONDO, FONDO_HUERTA, FRENTE } from '../simulacion/red.js';
 import { RAMOS } from '../simulacion/industria.js';
 import { LADRILLOS, REVOCOS, TEJAS } from './colores.js';
@@ -266,11 +267,9 @@ function enObras(o, p) {
 export class Edificios {
   constructor(modelos) {
     this.modelos = modelos; this.grupo = new THREE.Group(); this.cuadros = new Map(); this.sucios = new Set();
-    this.mat = { liso: conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'obra', true) };
-    this.mat.fino = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'fino', true);
-    for (const [k, t] of Object.entries(fachadas())) this.mat[k] = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, map: t, side: THREE.DoubleSide }), 'obra', true);
-    cultivos().forEach((t, i) => { this.mat[`cultivo${i}`] = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, map: t }), 'fino', true); });
-    this.matArbol = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const { textura, capa } = pila(matchMedia('(pointer: coarse)').matches ? 512 : 1024); this.capa = capa; this.textura = textura;
+    this.mat = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'obra', true, { capas: textura });
+    this.matArbol = matHojas();
     this.matNave = new THREE.MeshLambertMaterial({ map: modelos.paleta });
     const o = new THREE.IcosahedronGeometry(0.075, 0), pos = [];
     for (let i = 0; i < 9; i++) { const a = i * 2.4, h = 0.45 + (i % 4) * 0.15; pos.push(o.clone().translate(Math.cos(a) * 0.36, h, Math.sin(a) * 0.32)); }
@@ -312,7 +311,7 @@ export class Edificios {
       const o = new Obra(p, por), sitios = [];
       if (p.z !== 4 && (p.n || p.obra) && !p.f) { // el suelo de ciudad se come el campo que queda dentro de las manzanas, sin asomarse al agua
           const seco = [[-20, 40], [20, 40], [0, 26], [-20, 0], [20, 0]].every(([u, v]) => { const q = this.red.base[this.red.celda(...o.en(u, v))]; return !q || q === 4; });
-          o.suelo(seco ? -20 : -FRENTE / 2, -FONDO / 2, seco ? 20 : FRENTE / 2, FONDO / 2 + (seco ? 27 : 6), 0.07, '#bfae8b');
+          o.suelo(seco ? -20 : -FRENTE / 2, -FONDO / 2, seco ? 20 : FRENTE / 2, FONDO / 2 + (seco ? 27 : 6), 0.07, '#b0a07e');
         }
       if (p.obra && p.z !== 4) enObras(o, p);
       else if (p.obra) o.suelo(-FRENTE / 2 + 1, -10, FRENTE / 2 - 1, 10, 0.15, '#8a6a45');
@@ -323,6 +322,9 @@ export class Edificios {
       for (const s of sitios) { const [x, y] = o.en(s.u, s.v); (inst[s.k] ??= []).push([x, y, 0.1, s.e, p.r + (s.k.startsWith('nave') ? 0 : s.u * 3), s.naranjas]); }
     }
   }
+
+  /** Boca de la chimenea de un taller, si la tiene. */
+  boca(p) { return p.n > 1 || (RAMOS[p.c ?? 0].id === 'azulejo' && p.s % 2) ? [...new Obra(p, null).en(10, 10), p.n === 3 ? 27 : 18] : null; }
 
   /** El edificio terminado de una parcela. */
   alzar(o, p, sitios) {
@@ -337,7 +339,7 @@ export class Edificios {
   maqueta(como, mat = (m) => m) {
     const p = { x: 0, y: 0, r: 0, id: 1, s: 1, n: 1, e: 1, v: 0.5, ...como }, g = new THREE.Group(), capas = {}, sitios = [];
     this.alzar(new Obra(p, (c) => (capas[c] ??= new Piezas())), p, sitios);
-    for (const [c, s] of Object.entries(capas)) if (s.pos.length) g.add(s.mallaLigera(mat(this.mat[c], c)));
+    const m = fundirCapas(capas, this.capa, mat(this.mat, 'obra')); if (m) g.add(m);
     for (const s of sitios) {
       const nave = s.k.startsWith('nave'), m = new THREE.Mesh(this.modelos[s.k], mat(nave ? this.matNave : this.matArbol, nave ? 'nave' : 'arbol'));
       m.position.set(s.u, 0.1, -s.v); m.rotation.y = nave ? 0 : s.u * 3; m.scale.setScalar(s.e); g.add(m);
@@ -350,7 +352,8 @@ export class Edificios {
     const k = `${sv}${mal ? '-mal' : ''}`; this.fantasmas ??= {}; this.matFantasma ??= {};
     return this.fantasmas[k] ??= this.maqueta({ z: 5, sv }, (m, c) => (this.matFantasma[`${c}${mal}`] ??= (() => {
       const f = new THREE.MeshLambertMaterial({ vertexColors: m.vertexColors, map: m.map, side: THREE.DoubleSide, transparent: true, opacity: 0.9, color: mal ? '#ff7d6c' : '#ffffff', emissive: mal ? '#5a0d05' : '#0a200c' });
-      return c === 'nave' || c === 'arbol' ? f : conDetalle(f, 'fino', true);
+      if (c === 'arbol') { const h = matHojas(); Object.assign(h, { transparent: true, opacity: 0.9 }); h.color.set(mal ? '#ff7d6c' : '#ffffff'); return h; }
+      return c === 'nave' ? f : conDetalle(f, 'obra', true, { capas: this.textura });
     })()));
   }
 
@@ -358,7 +361,7 @@ export class Edificios {
   afinar(k, c) {
     const s = new Piezas(); this.levantar(k, (q) => (q === 'fino' ? s : NADA), {}); c.fino = true;
     if (!s.pos.length) return;
-    const m = s.mallaLigera(this.mat.fino); m.receiveShadow = true; m.geometry.computeBoundingSphere(); m.name = 'fino'; c.g.add(m);
+    const m = fundirCapas({ liso: s }, this.capa, this.mat); m.receiveShadow = true; m.geometry.computeBoundingSphere(); m.name = 'fino'; c.g.add(m);
   }
 
   rehacer(k) {
@@ -370,7 +373,7 @@ export class Edificios {
       if (e.k === 'chabola') chabola(new Obra(e, por), e);
       else (inst[e.k] ??= []).push([e.x, e.y, e.h, e.e, e.g]);
     }
-    for (const [c, s] of Object.entries(capas)) { const m = s.mallaLigera(this.mat[c]); m.castShadow = !c.startsWith('cultivo'); m.receiveShadow = true; m.geometry.computeBoundingSphere(); g.add(m); }
+    const todo = fundirCapas(capas, this.capa, this.mat); if (todo) { todo.castShadow = todo.receiveShadow = true; todo.geometry.computeBoundingSphere(); g.add(todo); }
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), e = new THREE.Vector3(), v = new THREE.Vector3();
     const siembra = (geo, mat, lista) => {
       const m = new THREE.InstancedMesh(geo, mat, lista.length);
@@ -379,7 +382,8 @@ export class Edificios {
       return m;
     };
     for (const [c, l] of Object.entries(inst)) {
-      siembra(this.modelos[c], c.startsWith('nave') ? this.matNave : this.matArbol, l);
+      const nave = c.startsWith('nave'), m = siembra(this.modelos[c], nave ? this.matNave : this.matArbol, l);
+      if (!nave) { m.setColorAt(0, new THREE.Color('#fff')); l.forEach((s, i) => m.setColorAt(i, new THREE.Color().setScalar(0.84 + azar(s[0] * 0.13 + s[1] * 0.7) * 0.32))); m.userData.arbol = [this.modelos[c], this.modelos[`${c}-lejos`]]; }
       const frutales = l.filter((s) => s[5]);
       if (frutales.length) { const m = siembra(this.frutas, this.matFruta, frutales); m.castShadow = false; m.userData.detalle = 900; }
     }
@@ -392,7 +396,10 @@ export class Edificios {
     let mejor = null, cerca = Infinity;
     for (const [k, c] of this.cuadros) {
       const [i, j] = k.split(',').map(Number), d = Math.hypot((i + 0.5) * LADO - camara.x, (j + 0.5) * LADO + camara.z, camara.y) - LADO * 0.7, A = this.alcance ?? 1;
-      for (const m of c.g.children) if (m.userData.detalle) m.visible = d < m.userData.detalle * A;
+      for (const m of c.g.children) {
+        if (m.userData.detalle) m.visible = d < m.userData.detalle * A;
+        if (m.userData.arbol) m.geometry = m.userData.arbol[d < 330 * A ? 0 : 1]; // de lejos, árboles de pocas piezas
+      }
       if (d < 420 * A) { if (!c.fino && d < cerca) { cerca = d; mejor = [k, c]; } } else if (c.fino && d > 620 * A) { const m = c.g.getObjectByName('fino'); if (m) { c.g.remove(m); m.geometry.dispose(); } c.fino = false; }
     }
     if (mejor && !this.sucios.has(mejor[0])) this.afinar(...mejor); // como mucho uno por fotograma

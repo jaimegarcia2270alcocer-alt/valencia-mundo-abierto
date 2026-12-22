@@ -69,15 +69,6 @@ export class Piezas {
     });
   }
 
-  /** Versión que ocupa la mitad de memoria, para los edificios. */
-  mallaLigera(material) {
-    const n = this.pos.length / 3, nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), g = new THREE.BufferGeometry();
-    for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { nor[i * 4 + j] = Math.round(this.nor[i * 3 + j] * 127); col[i * 4 + j] = Math.round(Math.sqrt(Math.min(1, this.col[i * 3 + j])) * 255); }
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
-    if (material.map) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.uv), 2));
-    return new THREE.Mesh(g, material);
-  }
-
   malla(material) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -86,4 +77,17 @@ export class Piezas {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     return new THREE.Mesh(g, material);
   }
+}
+
+/** Funde varias capas en una malla que ocupa la mitad de memoria; cada punto recuerda su textura en el cuarto valor del color. */
+export function fundirCapas(capas, numero, material) {
+  let n = 0, i = 0; const L = Object.entries(capas).filter(([, s]) => s.pos.length); for (const [, s] of L) n += s.pos.length / 3;
+  if (!n) return null;
+  const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), g = new THREE.BufferGeometry();
+  for (const [k, s] of L) {
+    pos.set(s.pos, i * 3); uv.set(s.uv, i * 2); const c = numero[k] ?? 0, N = s.pos.length / 3;
+    for (let j = 0; j < N; j++, i++) { for (let q = 0; q < 3; q++) { nor[i * 4 + q] = Math.round(s.nor[j * 3 + q] * 127); col[i * 4 + q] = Math.round(Math.sqrt(Math.min(1, s.col[j * 3 + q])) * 255); } col[i * 4 + 3] = c; }
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
+  return new THREE.Mesh(g, material);
 }

@@ -16,9 +16,9 @@ function persona() {
 
 export class Vida {
   constructor() {
-    this.grupo = new THREE.Group(); this.sitio = null; this.paseantes = [];
+    this.grupo = new THREE.Group(); this.sitio = null; this.paseantes = []; this.cuanta = 1;
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const crea = (s, n) => { const m = new THREE.InstancedMesh(s.malla(mat).geometry, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); return m; };
+    const crea = (s, n) => { const m = new THREE.InstancedMesh(s.malla(mat).geometry, mat, n); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); return m; };
     this.coches = crea(utilitario(), COCHES); this.gente = crea(persona(), GENTE);
   }
 
@@ -32,11 +32,11 @@ export class Vida {
       const t = red.tramos.get(id); if (!t || !t.tipo || t.puente) continue;
       const a = red.nodos.get(t.a), b = red.nodos.get(t.b), ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, m = TIPOS[t.tipo].medio, lleno = Math.min(1, (casas * 26) / (t.largo * 2)), ra = 20;
       if (t.tipo < 3 && t.tipo) for (const l of [-1, 1]) for (let d = ra; d < t.largo - ra; d += 5.6) {
-        const s = id * 31 + d * 7 + l; if (azar(s) > motor * (0.4 + lleno) || n >= COCHES) continue;
+        const s = id * 31 + d * 7 + l; if (azar(s) > motor * (0.4 + lleno) || n >= COCHES * this.cuanta) continue;
         const k = l * (m - 1.05); M.compose(v.set(a.x + ux * d - uy * k, 0.28, -(a.y + uy * d + ux * k)), q.setFromAxisAngle(Y, Math.atan2(uy, ux) + (l > 0 ? Math.PI : 0) + (azar(s + 1) - 0.5) * 0.06), uno);
         this.coches.setMatrixAt(n, M); this.coches.setColorAt(n, c.set(CHAPA[Math.floor(azar(s + 2) * CHAPA.length)])); n++;
       }
-      for (let i = 0, g = Math.round(hay * casas * 0.9 * (t.tipo === 2 ? 1.6 : 1)); i < g && this.paseantes.length < GENTE; i++) {
+      for (let i = 0, g = Math.round(hay * casas * 0.9 * (t.tipo === 2 ? 1.6 : 1)); i < g && this.paseantes.length < GENTE * this.cuanta; i++) {
         const s = id * 17 + i; this.gente.setColorAt(this.paseantes.length, c.set(ROPA[Math.floor(azar(s) * ROPA.length)]));
         this.paseantes.push({ a, ux, uy, l: t.largo - 24, k: (azar(s + 1) > 0.5 ? 1 : -1) * (m + 0.9 + azar(s + 2) * 1.1), d: azar(s + 3) * (t.largo - 24), v: (0.9 + azar(s + 4) * 0.7) * (azar(s + 5) > 0.5 ? 1 : -1) });
       }
@@ -47,7 +47,7 @@ export class Vida {
 
   mover(P, x, y, dt, distancia) {
     this.grupo.visible = distancia < 900; if (!this.grupo.visible) return;
-    const s = this.sitio, clave = `${P.red.cambio}|${P.semana >> 3}|${Math.min(8, P.pob >> 6)}`;
+    const s = this.sitio, clave = `${P.red.cambio}|${P.semana >> 3}|${Math.min(8, P.pob >> 6)}|${this.cuanta}`;
     if (!s || s.P !== P || s.clave !== clave || Math.hypot(s.x - x, s.y - y) > 110) { this.sitio = { P, x, y, clave }; this.repartir(P, x, y); }
     this.gente.visible = distancia < 520; if (!this.gente.visible) return;
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), uno = new THREE.Vector3(1, 1, 1);

@@ -1,10 +1,10 @@
 // Texturas dibujadas por código: fachadas valencianas, cultivos y agua.
 import * as THREE from 'three';
 
-function lienzo(ancho, alto) {
+function lienzo(ancho, alto, leer = false) {
   const c = document.createElement('canvas');
   c.width = ancho; c.height = alto;
-  return [c, c.getContext('2d')];
+  return [c, c.getContext('2d', { willReadFrequently: leer })];
 }
 
 function repetida(c) {
@@ -143,4 +143,16 @@ export function ondas() {
   g.putImageData(d, 0, 0);
   const t = repetida(c); t.colorSpace = THREE.NoColorSpace;
   return t;
+}
+
+/** Junta todas las texturas de edificios y cultivos en una pila, para dibujar cada cuadro de ciudad de una sola vez. La capa 0 es lisa. */
+export function pila(lado) {
+  const f = fachadas(), n = ['liso', ...Object.keys(f), ...cultivos().map((t, i) => { f[`cultivo${i}`] = t; return `cultivo${i}`; })], datos = new Uint8Array(lado * lado * 4 * n.length).fill(255), g = lienzo(lado, lado, true)[1];
+  n.slice(1).forEach((k, i) => {
+    g.setTransform(1, 0, 0, -1, 0, lado); g.drawImage(f[k].image, 0, 0, lado, lado); // boca abajo, como las guarda la tarjeta
+    datos.set(g.getImageData(0, 0, lado, lado).data, (i + 1) * lado * lado * 4); f[k].dispose();
+  });
+  const t = new THREE.DataArrayTexture(datos, lado, lado, n.length);
+  Object.assign(t, { format: THREE.RGBAFormat, colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
+  return { textura: t, capa: Object.fromEntries(n.map((k, i) => [k, i])) };
 }

@@ -11,15 +11,17 @@ function caja(s, a, b, h0, h1, x0, color, corte = 0) { // morro hacia +x
   s.tinte(color).paredes([q], h0, h1); s.tapa([q.map(([x, y]) => [x0 + (x - x0) * c, y * c])], h1);
 }
 
-export function utilitario() { const s = new Piezas(); caja(s, 3.5, 1.5, 0.3, 0.95, 0, '#ffffff'); caja(s, 2.1, 1.35, 0.95, 1.45, -0.15, '#7d8d95'); caja(s, 1.9, 1.3, 1.44, 1.5, -0.15, '#ffffff'); for (const x of [-1.1, 1.1]) caja(s, 0.6, 1.6, 0, 0.6, x, '#26282a'); return s; }
-function camion() { const s = new Piezas(); caja(s, 1.7, 2, 0.5, 2.3, 2.2, '#ffffff'); caja(s, 0.7, 1.8, 1.4, 2, 2.75, '#6e7f88'); caja(s, 4.2, 2.2, 0.8, 1.6, -0.9, '#8a6a45'); caja(s, 3.8, 1.9, 1.6, 2.3, -0.9, '#e08a2c'); for (const x of [-2, 2]) caja(s, 0.9, 2.3, 0, 0.9, x, '#26282a'); return s; }
-function autobus() { const s = new Piezas(); caja(s, 10, 2.5, 0.5, 1.6, 0, '#ffffff'); caja(s, 9.8, 2.45, 1.6, 2.4, 0, '#5d7580'); caja(s, 10, 2.5, 2.4, 2.9, 0, '#f3eedd'); for (const x of [-3, 3.2]) caja(s, 1, 2.6, 0, 1, x, '#26282a'); return s; }
+/** Mancha oscura en el suelo: las sombras de verdad no se rehacen para lo que se mueve. */
+const mancha = (s, a, b) => { s.tinte('#202226').tapa([[[-a / 2 + 0.25, -b / 2 - 0.35], [a / 2 + 0.35, -b / 2 - 0.35], [a / 2 + 0.35, b / 2 + 0.05], [-a / 2 + 0.25, b / 2 + 0.05]]], 0.04); };
+export function utilitario() { const s = new Piezas(); mancha(s, 3.5, 1.5); caja(s, 3.5, 1.5, 0.3, 0.95, 0, '#ffffff'); caja(s, 2.1, 1.35, 0.95, 1.45, -0.15, '#7d8d95'); caja(s, 1.9, 1.3, 1.44, 1.5, -0.15, '#ffffff'); for (const x of [-1.1, 1.1]) caja(s, 0.6, 1.6, 0, 0.6, x, '#26282a'); return s; }
+function camion() { const s = new Piezas(); mancha(s, 6, 2.2); caja(s, 1.7, 2, 0.5, 2.3, 2.2, '#ffffff'); caja(s, 0.7, 1.8, 1.4, 2, 2.75, '#6e7f88'); caja(s, 4.2, 2.2, 0.8, 1.6, -0.9, '#8a6a45'); caja(s, 3.8, 1.9, 1.6, 2.3, -0.9, '#e08a2c'); for (const x of [-2, 2]) caja(s, 0.9, 2.3, 0, 0.9, x, '#26282a'); return s; }
+function autobus() { const s = new Piezas(); mancha(s, 10, 2.5); caja(s, 10, 2.5, 0.5, 1.6, 0, '#ffffff'); caja(s, 9.8, 2.45, 1.6, 2.4, 0, '#5d7580'); caja(s, 10, 2.5, 2.4, 2.9, 0, '#f3eedd'); for (const x of [-3, 3.2]) caja(s, 1, 2.6, 0, 1, x, '#26282a'); return s; }
 
 export class Coches {
   constructor() {
     this.grupo = new THREE.Group();
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const crea = (s, n) => { const m = new THREE.InstancedMesh(s.malla(mat).geometry, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); return m; };
+    const crea = (s, n) => { const m = new THREE.InstancedMesh(s.malla(mat).geometry, mat, n); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); return m; };
     this.mallas = { coche: crea(utilitario(), M), camion: crea(camion(), 90), bus: crea(autobus(), 40) };
     this.vivos = []; this.n = 0;
   }

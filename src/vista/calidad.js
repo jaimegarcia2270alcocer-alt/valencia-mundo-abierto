@@ -1,47 +1,67 @@
-// Cielo y niveles de gráficos. En automático baja solo si el equipo no llega.
+// Ajustes de gráficos: niveles hechos, ajustes sueltos y un automático que se adapta al equipo.
 import * as THREE from 'three';
 
-const CLAVE = 'elya-graficos';
+const CLAVE = 'elya-graficos-2';
+/** Cada ajuste tiene escalones de menos a más. «pixel» es la nitidez, «alcance» hasta dónde se ven los detalles. */
 export const NIVELES = {
-  baja: { nombre: 'Bajos', pixel: 1, sombra: 1024, alcance: 0.35, ao: false },
-  media: { nombre: 'Medios', pixel: 1.5, sombra: 2048, alcance: 0.8, ao: false },
-  alta: { nombre: 'Altos', pixel: 1.75, sombra: 4096, alcance: 1.4, ao: true },
+  baja: { pixel: 0.8, sombras: 1, plantas: 0, alcance: 0.35, gente: 0.4, rincones: false },
+  media: { pixel: 1, sombras: 2, plantas: 1, alcance: 0.8, gente: 0.8, rincones: false },
+  alta: { pixel: 1.35, sombras: 3, plantas: 2, alcance: 1.2, gente: 1, rincones: true },
+  ultra: { pixel: 2, sombras: 4, plantas: 3, alcance: 2, gente: 1, rincones: true },
 };
-const ORDEN = ['baja', 'media', 'alta'];
-const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
+export const ESCALONES = { pixel: [0.6, 0.8, 1, 1.35, 2], sombras: [0, 1, 2, 3, 4], plantas: [0, 1, 2, 3], alcance: [0.35, 0.8, 1.2, 2], gente: [0, 0.4, 0.8, 1], rincones: [false, true] };
+const ORDEN = ['baja', 'media', 'alta'], SOMBRA = [0, 1024, 2048, 3072, 4096], SIEMBRA = [0, 300, 480, 640];
+const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) ?? {}; } catch { return {}; } };
 
 export class Calidad {
   constructor(vista) {
     this.v = vista; const g = leer();
-    this.elegida = NIVELES[g] ? g : 'auto';
-    this.poner(this.elegida === 'auto' ? (matchMedia('(pointer: coarse)').matches ? 'media' : 'alta') : g);
+    this.elegida = NIVELES[g.nivel] || g.nivel === 'propia' ? g.nivel : 'auto'; this.fps = g.fps === 30 ? 30 : 60; this.luz = ['ciclo', 'dia', 'tarde', 'noche'].includes(g.luz) ? g.luz : 'ciclo'; this.contador = !!g.contador;
+    this.tarjeta = this.equipo(); this.fino = 1; this.media = 16;
+    this.poner(this.elegida === 'auto' ? this.primera() : this.elegida, this.elegida === 'propia' ? { ...NIVELES.media, ...g.a } : undefined);
   }
 
-  elegir(k) {
-    this.elegida = k; try { localStorage.setItem(CLAVE, k); } catch { /* sin memoria: vale para esta vez */ }
-    this.poner(k === 'auto' ? (matchMedia('(pointer: coarse)').matches ? 'media' : 'alta') : k); this.v.talla();
+  /** Qué tarjeta dibuja: con la que va dentro del procesador se empieza en medios. */
+  equipo() {
+    try { const g = this.v.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch { return ''; }
   }
 
-  poner(k) {
-    const { r, sol, edificios } = this.v, N = NIVELES[k];
-    this.nivel = k; this.cuadros = 0; this.suma = 0; this.espera = 1.5;
-    r.setPixelRatio(Math.min(devicePixelRatio, N.pixel));
-    sol.shadow.mapSize.set(N.sombra, N.sombra); sol.shadow.map?.dispose(); sol.shadow.map = null;
-    edificios.alcance = N.alcance;
+  primera() { return matchMedia('(pointer: coarse)').matches || !/nvidia|geforce|radeon (rx|pro)|arc\(tm\) a\d|apple m\d/i.test(this.tarjeta) ? 'media' : 'alta'; }
+
+  guardar() { try { localStorage.setItem(CLAVE, JSON.stringify({ nivel: this.elegida, a: this.a, fps: this.fps, luz: this.luz, contador: this.contador })); } catch { /* sin memoria: vale para esta vez */ } }
+
+  elegir(k) { this.elegida = k; this.fino = 1; this.poner(k === 'auto' ? this.primera() : k); this.v.talla(); this.guardar(); }
+
+  /** Sube o baja un escalón de un ajuste suelto. */
+  ajustar(k, d) {
+    const E = ESCALONES[k]; let i = 0; E.forEach((v, j) => { if (Math.abs(+v - +this.a[k]) < Math.abs(+E[i] - +this.a[k])) i = j; });
+    this.elegida = 'propia'; this.fino = 1; this.poner('propia', { ...this.a, [k]: E[Math.max(0, Math.min(E.length - 1, i + d))] }); this.v.talla(); this.guardar();
+  }
+
+  poner(k, a = NIVELES[k]) {
+    const { r, sol, edificios, huerta, vida } = this.v, antes = this.a;
+    this.nivel = k; this.a = { ...a }; this.cuadros = 0; this.suma = 0; this.espera = 2;
+    r.setPixelRatio(this.pixel());
+    if (antes?.sombras !== a.sombras) { sol.castShadow = a.sombras > 0; const n = SOMBRA[a.sombras] || 512; sol.shadow.mapSize.set(n, n); sol.shadow.map?.dispose(); sol.shadow.map = null; this.v.sombrear = true; }
+    edificios.alcance = a.alcance; huerta.radio = SIEMBRA[a.plantas]; vida.cuanta = a.gente; this.v.ambiente.modo = this.luz;
     this.mezcla?.dispose(); this.mezcla = null;
   }
 
-  talla(w, h) { this.w = w; this.h = h; this.mezcla?.dispose(); this.mezcla = null; }
+  pixel() { return Math.max(0.5, Math.min(devicePixelRatio, this.a.pixel) * this.fino); }
+
+  talla(w = this.w, h = this.h) { this.w = w; this.h = h; this.mezcla?.dispose(); this.mezcla = null; }
 
   pintar(dt) {
-    if (NIVELES[this.nivel].ao) { this.mezcla ??= new Rincones(this.v, this.w, this.h); this.mezcla.pintar(); } else this.v.r.render(this.v.escena, this.v.camara);
-    if (this.elegida !== 'auto' || dt > 0.4 || document.hidden) return;
+    if (this.a.rincones) { this.mezcla ??= new Rincones(this.v, this.w, this.h); this.mezcla.pintar(); } else this.v.r.render(this.v.escena, this.v.camara);
+    if (dt > 0.4 || document.hidden) return;
+    this.media += (dt * 1000 - this.media) * 0.05;
+    if (this.elegida !== 'auto') return;
     if (this.espera > 0) { this.espera -= dt; return; }
     this.suma += dt; this.cuadros++;
-    if (this.suma < 3) return;
-    const ms = (this.suma / this.cuadros) * 1000, i = ORDEN.indexOf(this.nivel);
-    this.suma = this.cuadros = 0;
-    if (ms > 30 && i) { this.poner(ORDEN[i - 1]); this.v.talla(); }
+    if (this.suma < 2) return;
+    // primero se afina la nitidez, que casi no se nota; solo si no basta se baja de nivel
+    const ms = (this.suma / this.cuadros) * 1000, tope = 1000 / this.fps, i = ORDEN.indexOf(this.nivel); this.suma = this.cuadros = 0;
+    if (ms > tope * 1.45) { if (this.fino > 0.72) this.fino = Math.max(0.7, this.fino - (ms > tope * 2 ? 0.2 : 0.1)); else if (i > 0) { this.fino = 0.9; this.poner(ORDEN[i - 1]); } else return; this.v.talla(); this.espera = 1; } else if (ms < tope * 1.08 && this.fino < 1 && (this.calma = (this.calma ?? 0) + 1) > 5) { this.calma = 0; this.fino = Math.min(1, this.fino + 0.1); this.v.talla(); this.espera = 1; } else if (ms >= tope * 1.08) this.calma = 0;
   }
 }
 
@@ -89,19 +109,4 @@ class Rincones {
   }
 
   dispose() { this.foto.depthTexture.dispose(); this.foto.dispose(); this.sombra.dispose(); this.ao.dispose(); this.fin.dispose(); this.cuadro.geometry.dispose(); }
-}
-
-/** Bóveda con el degradado del cielo y el resplandor del sol. */
-export function cielo(sol) {
-  const m = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false,
-    vertexShader: 'varying vec3 d; void main() { d = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `varying vec3 d; void main() { vec3 n = normalize(d); float h = max(n.y, 0.), s = max(dot(n, normalize(vec3(-1100., 1900., 1000.))), 0.);
-      vec3 c = mix(vec3(.60, .70, .75), vec3(.16, .36, .66), pow(h, .55)); c += vec3(1., .85, .6) * pow(s, 60.) * .35; gl_FragColor = vec4(c, 1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`,
-  });
-  const o = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 12), m); o.frustumCulled = false; o.renderOrder = -10;
-  return o;
 }

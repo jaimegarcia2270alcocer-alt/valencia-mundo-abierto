@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { arboles } from './arboles.js';
 import paleta from '../modelos/talleres/colormap.png?inline';
 
 const ARCHIVOS = import.meta.glob('../modelos/**/*.glb', { query: '?inline', import: 'default', eager: true });
@@ -13,15 +14,12 @@ function bytes(url) {
 }
 
 /** Junta las piezas de un modelo. Los materiales lisos pasan a color de vértice. */
-const HOJA = { naranjo: '#4f7d2e', arbol: '#6d9440', palmera: '#7f9a45', pino: '#5b7f3c' };
-
-function fundir(escena, nombre) {
+function fundir(escena) {
   const partes = [];
   escena.updateMatrixWorld(true);
   escena.traverse((o) => {
     if (!o.isMesh) return;
-    const g = o.geometry.clone().applyMatrix4(o.matrixWorld), n = g.attributes.position.count, c = new Float32Array(n * 3), v = g.attributes.color, m = o.material.color, verde = HOJA[nombre] && m.g > m.r;
-    if (verde) m.set(HOJA[nombre]);
+    const g = o.geometry.clone().applyMatrix4(o.matrixWorld), n = g.attributes.position.count, c = new Float32Array(n * 3), v = g.attributes.color, m = o.material.color;
     for (let i = 0; i < n; i++) v ? c.set([v.getX(i), v.getY(i), v.getZ(i)], i * 3) : c.set([m.r, m.g, m.b], i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
@@ -41,10 +39,10 @@ export async function cargarModelos() {
   await Promise.all(Object.entries(ARCHIVOS).map(async ([ruta, url]) => {
     const { scene } = await cargador.parseAsync(bytes(url), '');
     const n = ruta.split('/').pop().replace('.glb', '');
-    m[n] = fundir(scene, n);
+    m[n] = fundir(scene);
   }));
   const textura = await new THREE.TextureLoader().loadAsync(paleta);
   textura.colorSpace = THREE.SRGBColorSpace;
   textura.flipY = false;
-  return { ...m, paleta: textura };
+  return { ...m, ...arboles(), paleta: textura };
 }
