@@ -137,7 +137,7 @@ const primera = (p) => (p.z === ZONA.HUERTA ? 1 : Math.min(topeAltura(p), p.d >=
 const ritmo = (p) => (p.z === ZONA.HUERTA ? 0.2 : (0.11 / (0.7 + 0.3 * p.obra)) * (p.z === ZONA.VIVIENDA ? CLASES_CASA[p.e ?? 1].ritmo : 1));
 
 export function crecer(P) {
-  const { red, demanda: D } = P, orden = [...red.parcelas.values()], plazo = P.mod('obras', 1), permiso = P.mod('alturas', 0) ? 1 : 0, tam = Math.min(1, 0.3 + P.pob / 2500);
+  const { red, demanda: D } = P, orden = [...red.parcelas.values()], plazo = P.mod('obras', 1), permiso = P.mod('alturas', 0) ? 1 : 0, tam = Math.min(1, 0.3 + P.pob / 2500) * (1 - 0.62 * limitar((P.pob - 800) / 4500, 0, 1)); // una aldea crece como siempre; una ciudad, con más calma
   const cupo = { 1: (Math.max(0, D.vivienda) / 12) * tam, 2: (Math.max(0, D.comercio) / 16) * tam, 3: (Math.max(0, D.taller) / 18) * tam, 4: (Math.max(0, D.huerta) / 9) * tam };
   for (const k in cupo) cupo[k] = Math.floor(cupo[k]) + (P.azar() < cupo[k] % 1 ? 1 : 0);
   const inicio = Math.floor(P.azar() * orden.length), cubreRamo = RAMOS.map((r) => cubre(P, r.mezcla)), cubreTienda = cubre(P, MEZCLA.comercio);

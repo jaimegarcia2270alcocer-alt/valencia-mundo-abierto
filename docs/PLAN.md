@@ -56,3 +56,5 @@
 - **Pulso**: equipo de fútbol inventado, calles de moda y comentarios sueltos (`pulso.js`). Calles y tiendas con nombre (`callejero.js`).
 - **Portada** de «La Voz de la Zona» al cambiar de década (`portada.js`); se guardan en Historia.
 - Dinero parado: baja el apoyo y Madrid se lleva una parte.
+- **Ritmo** (`PASO`, `LARGA` en `avance.js`): de cada cinco meses de ciudad pasan como mucho tres de historia, y cada década pide un 25 % más de puntos. Pasados los 800 vecinos la ciudad también crece más despacio. Si se acerca un hecho histórico, no salta ninguno al azar, para que caiga en su fecha.
+- El tráfico se calcula sobre listas de números (`malla` y `alcanzar` en `trafico.js`): mismo resultado que antes, unas cinco veces más rápido.

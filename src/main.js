@@ -68,6 +68,7 @@ const juego = {
   },
 
   herramientas() {
+    $('guia').classList.toggle('corta', this.h.activa !== 'mirar');
     const h = this.h, c = CATALOGO[h.activa], op = c.op?.(this.P, h), filas = [[]];
     for (const o of op ?? []) if (o) filas.at(-1).push(o); else filas.push([]);
     const S = this.P.suministro[h.activa], falta = S && `<p class="suministro"><span>${h.activa === 'agua' ? 'Agua' : 'Luz'}: se gastan <b>${num(S.pide)}</b> de <b>${num(S.da)}</b> ${h.activa === 'agua' ? 'm³ al día' : 'kW'}</span>${barra(S.da ? (S.pide / S.da) * 100 : 0, S.pide > S.da * 0.9 ? 'mal' : 'bien')}</p>`;
@@ -119,6 +120,10 @@ const juego = {
   },
 
   guia() {
+    // lo que ya está hecho no se vuelve a pedir, aunque se haya hecho en otro orden
+    const { P } = this, l = P.tutorial < PASOS.length ? [...P.red.parcelas.values()] : [], hechos = [false, false, l.some((p) => p.sv && SERVICIOS[p.sv].luz), l.some((p) => p.z === 1), P.semana > 0 && this.vel > 0];
+    if (P.tutorial < PASOS.length && P.pob > 800) P.tutorial = PASOS.length;
+    for (let k = P.tutorial; k < hechos.length; k++) if (hechos[k]) P.tutorial = k + 1;
     const i = this.P.tutorial, ver = i < PASOS.length;
     $('guia').hidden = !ver; document.body.classList.toggle('guiando', ver);
     if (ver) $('guia').innerHTML = `<h3>${PASOS[i][0]}</h3><p>${PASOS[i][1]}</p><div class="fila"><small>Paso ${i + 1} de ${PASOS.length}</small><span class="fila"><button data-a="saltar">Lo quiero todo ya</button><button data-a="paso">Siguiente</button></span></div>`;
@@ -206,6 +211,7 @@ const juego = {
     if (que !== 'zona') this.vista.avisar(P);
     if (['agua', 'luz'].includes(this.h.activa)) this.vista.calles.verRed(P, this.h.activa);
     if ((t <= 1 && que === 'calle' && v > 0) || (t === 2 && que === 'servicio' && SERVICIOS[v].luz) || (t === 3 && que === 'zona' && v === 1) || (t === 4 && que === 'vel' && this.vel) || (t === 5 && que === 'mirar') || (t === 6 && que === 'avance')) { P.tutorial = t < 1 ? 2 : t + 1; this.guia(); this.secciones(); }
+    if (P.tutorial < PASOS.length && P.tutorial !== t + 1) this.guia();
     if (que === 'calle' || que === 'derribar' || que === 'mejorar') { this.vista.actualizar(P); this.h.zonas(); if (this.calor) this.vista.calles.verCalor(P.red, this.calor); this.herramientas(); }
     if (que === 'bus') { this.vista.calles.verLineas(P, true); this.vista.coches.buses(P); }
     this.barra();

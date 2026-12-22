@@ -5,6 +5,8 @@ export const PUNTOS = {
   politica: { nombre: 'Política', color: '#1b3f8b', gana: 'con el apoyo de la gente', gasta: 'ministros, normas, ordenanzas y viajes' },
   sociedad: { nombre: 'Sociedad', color: '#2e8540', gana: 'con barrios agradables y servicios', gasta: 'fiestas y vida de barrio' },
 };
+/** La historia va más despacio que la ciudad: de cada cinco meses que vives, pasan tres como mucho. Así da tiempo a gestionar y a vivir cada suceso. */
+export const PASO = 0.6, LARGA = 1.25;
 export const DECADAS = [
   { nombre: 'Años 60', lema: 'El control es total. Es el momento de levantar una ciudad.', desde: INICIO, hasta: 1970 * 12, meta: { desarrollo: 130, politica: 120, sociedad: 90 } },
   { nombre: 'Años 70', lema: 'Se acerca el final de Franco. Lo que hayas hecho decidirá qué puedes hacer tú.', desde: 1970 * 12, hasta: 1980 * 12, meta: { desarrollo: 210, politica: 210, sociedad: 150 } },
@@ -17,6 +19,8 @@ export const DECADAS = [
   // no hay final: las décadas siguen viniendo
   ...['El mar está más cerca y los nietos de los primeros vecinos discuten las mismas calles.', 'Las máquinas trabajan, y la gente busca qué hacer los martes.', 'La sombra vale más que el suelo.', 'Nadie recuerda por qué aquella rotonda tiene un olivo.', 'Se restauran los primeros bloques baratos. Ahora son patrimonio.', 'La ciudad ya es más vieja que cualquiera de sus vecinos.', 'Otra vez dicen que esto lo arreglan en cuatro días.'].flatMap((lema, i, l) => [0, 1, 2].map((v) => [2040 + (i + v * l.length) * 10, lema])).sort((a, b) => a[0] - b[0]).map(([a, lema]) => ({ nombre: `Años ${a}`, lema, desde: a * 12, hasta: (a + 10) * 12, meta: { desarrollo: 360, politica: 360, sociedad: 280 } })),
 ];
+
+for (const D of DECADAS) for (const k in D.meta) D.meta[k] = Math.round((D.meta[k] * LARGA) / 5) * 5;
 
 /** pob: vecinos. pib: millones de pesetas al año. cap: pesetas por persona al año. abre: qué se desbloquea. */
 export const LOGROS = [
