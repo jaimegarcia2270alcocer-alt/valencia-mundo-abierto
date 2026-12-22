@@ -2,7 +2,7 @@
 
 ## Estado
 
-Fase 1 jugable: Ciudad de las Artes y alrededores (unos 2 × 1,5 km), en coche y a pie.
+Dos zonas jugables en coche y a pie: Ciudad de las Artes (unos 2 × 1,5 km) y el Campus de Vera de la UPV (1,8 × 1,3 km).
 
 ## Fase 1: prototipo (hecho, falta tu opinión)
 
@@ -14,10 +14,14 @@ Fase 1 jugable: Ciudad de las Artes y alrededores (unos 2 × 1,5 km), en coche y
 - [ ] Medir el ritmo en un ordenador normal (tecla F). El juego baja la resolución solo si va lento
 - [ ] Probar los controles táctiles en un móvil de verdad
 
-## Siguiente (plan revisado, propuesto y pendiente de tu visto bueno)
+## Hecho en la fase 2
 
-1. **Cerrar la UPV.** Las fachadas ya siguen las fotos del plano oficial, por familias de edificios. Falta aclarar los cristales demasiado oscuros, la prueba de juego completa y actualizar la página jugable.
-2. **Prueba corta del Hemisfèric en Blender.** Un solo intento. Si no mejora claramente al actual, se queda el actual.
+- [x] UPV: fachadas por familias según las fotos del plano oficial, códigos, nombres, esculturas y vías del tranvía
+- [x] Hemisfèric en Blender (`tools/hemisferic.py`). Mejora claramente al de código, así que lo sustituye
+- [x] Menú para cambiar de zona (Esc, o botón Menú en el móvil)
+
+## Siguiente (plan aprobado)
+
 3. **Escuchar tu opinión** jugando, y medir el ritmo en tu ordenador (tecla F).
 4. **Una sola Valencia por cuadrículas.** Sustituye al menú de dos zonas sueltas: el juego carga lo que tienes cerca y suelta lo que queda lejos. Va antes de añadir más barrios.
 5. **Alturas reales** con las plantas del Catastro (comprobar antes la licencia).

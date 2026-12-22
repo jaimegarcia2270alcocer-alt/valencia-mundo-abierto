@@ -20,13 +20,14 @@ function leerGlb(carpeta, nombre) {
 export async function cargarModelos() {
   const obj = new OBJLoader();
   const calle = ['light-curved', 'light-curved-double', 'traffic-light', 'construction-barrier', 'construction-cone', 'dumpster'];
-  const [coches, piezas, personaje, banco, papelera] = await Promise.all([
+  const [coches, piezas, personaje, hemisferic, banco, papelera] = await Promise.all([
     Promise.all(COCHES.map((n) => leerGlb('coches', n))),
     Promise.all(calle.map((n) => leerGlb('calle', n))),
     leerGlb('personas', 'character-female-a'),
+    leerGlb('monumentos', 'hemisferic'),
     obj.parse(OBJ['./modelos/mobiliario/bench.obj']), obj.parse(OBJ['./modelos/mobiliario/trashcan.obj']),
   ]);
-  return { coches: coches.map((g) => g.scene), calle: Object.fromEntries(calle.map((n, i) => [n, piezas[i].scene])), personaje, banco, papelera };
+  return { coches: coches.map((g) => g.scene), calle: Object.fromEntries(calle.map((n, i) => [n, piezas[i].scene])), personaje, hemisferic: hemisferic.scene, banco, papelera };
 }
 
 /** Une un modelo entero en una geometría: { geometria, material } */

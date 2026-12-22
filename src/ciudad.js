@@ -209,7 +209,7 @@ export function crearEdificios(zona) {
     const upv = e.t === 4 && (e.c === '8E' && e.s ? ['cristal', ['#5fa544', '#3c7fae', '#7bb23c'][Math.floor(azar * 3)]] : ESTILOS[e.c] ?? ['piedra', '#d9d1c1']);
     const estilo = upv ? upv[0] : e.t >= 2 ? 'nave' : e.t === 1 ? 'oficina' : alto < 5 ? 'nave'
       : azar < 0.45 ? 'balcon' : azar < 0.72 ? 'ladrillo' : 'moderna';
-    const colores = PAREDES[estilo], color = e.t === 3 ? '#f1eee6' : upv ? upv[1] : colores[Math.floor(azarDe(n + 77) * colores.length)];
+    const colores = PAREDES[estilo], color = e.t === 3 ? '#f1eee6' : upv ? (estilo === 'cristal' ? new THREE.Color(upv[1]).lerp(new THREE.Color('#ffffff'), 0.3) : upv[1]) : colores[Math.floor(azarDe(n + 77) * colores.length)];
     for (const p of e.p) {
       const q = poligono(p);
       const conBajo = !e.s && alto > 7 && estilo !== 'nave' && (!upv || estilo === 'vera' || estilo === 'biblioteca');
@@ -232,7 +232,7 @@ export function crearEdificios(zona) {
     grupo.add(m);
   };
   for (const [k, p] of Object.entries(muros)) {
-    poner(p, new THREE.MeshStandardMaterial({ vertexColors: true, map: texturas[k], ...(k === 'cristal' ? { roughness: 0.12, metalness: 0.45 } : { roughness: 0.85 }) }));
+    poner(p, new THREE.MeshStandardMaterial({ vertexColors: true, map: texturas[k], ...(k === 'cristal' ? { roughness: 0.18, metalness: 0.1 } : { roughness: 0.85 }) }));
   }
   poner(techos, conGrano(deCalle(), 0.25));
   return grupo;

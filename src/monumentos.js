@@ -51,29 +51,6 @@ function pieza(material, geometrias) {
   return m;
 }
 
-// El ojo: cubierta blanca de costillas, párpado de cristal y esfera dentro.
-function hemisferic(largo, ancho) {
-  const L = largo / 2, W = ancho / 2, H = 25, G = Math.PI / 180;
-  const punto = (u, grados) => {
-    const s = u * 2 - 1, k = Math.max(0, 1 - s * s);
-    return [s * L, 1.2 + H * k ** 0.62 * Math.sin(grados * G), W * k ** 0.8 * Math.cos(grados * G)];
-  };
-  const casco = [lamina((u, v) => punto(u, 48 + v * 84), 48, 12)];
-  const costillas = [], vidrio = [];
-  for (const [a, b] of [[4, 48], [132, 176]]) {
-    vidrio.push(lamina((u, v) => punto(0.05 + u * 0.9, a + v * (b - a)).map((c, i) => (i ? c * 0.965 : c)), 40, 6));
-    for (let i = 0; i <= 30; i++) {
-      const u = 0.06 + (i / 30) * 0.88;
-      costillas.push(tubo([0, 1, 2, 3].map((k) => punto(u, a + (k / 3) * (b - a))), 0.26, 0.2, 5, 4));
-    }
-    costillas.push(tubo(Array.from({ length: 20 }, (_, i) => punto(0.01 + (i / 19) * 0.98, a === 4 ? 48 : 132)), 0.6, 0.6, 40));
-  }
-  const suelo = lamina((u, v) => { const [x, , z] = punto(u, 0); return [x * 1.03, 1.2, z * 1.12 * (1 - 2 * v)]; }, 40, 2);
-  const borde = [-1, 1].map((s) => lamina((u, v) => { const [x, , z] = punto(u, 0); return [x * 1.03, 1.2 * v, s * z * 1.12]; }, 40, 1));
-  const esfera = new THREE.SphereGeometry(15, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.25, 1.2, 0.95).translate(0, 1.2, 0);
-  return [pieza(BLANCO, [...casco, ...costillas]), pieza(HORMIGON, [suelo, ...borde]), pieza(CRISTAL, vidrio), new THREE.Mesh(esfera, BLANCO)];
-}
-
 // El esqueleto: pórticos repetidos, cubierta en dientes de sierra y gran muro de cristal al río.
 function museu(largo) {
   const L = largo - 6, W = 74, H = 42, N = 15, paso = L / N, blanco = [], vidrio = [];
@@ -193,7 +170,7 @@ function umbracle(largo, ancho) {
   return [pieza(BLANCO, [...grueso, ...fino]), pieza(HORMIGON, [basa]), pieza(TERRAZA, verde), pieza(TERRAZA, palmeras)];
 }
 
-const TALLER = { hemisferic, museu, palau, agora, submari, aviari, umbracle };
+const TALLER = { museu, palau, agora, submari, aviari, umbracle };
 
 // Puente de l'Assut de l'Or: pilono curvo inclinado hacia atrás y abanico de cables.
 export const PILONO = { x: 232, y: -103 };
@@ -214,12 +191,22 @@ function assut() {
   return g;
 }
 
-export function crearMonumentos(zona) {
+/** Hemisfèric hecho en Blender (tools/hemisferic.py), con los materiales del juego. */
+function desdeBlender(modelo) {
+  const materiales = { blanco: BLANCO, hormigon: HORMIGON, cristal: CRISTAL };
+  return modelo.children.map((o) => {
+    const material = materiales[o.material.name].clone();
+    material.vertexColors = true;
+    return new THREE.Mesh(o.geometry, material);
+  });
+}
+
+export function crearMonumentos(zona, modelos) {
   const grupo = new THREE.Group();
   for (const [clave, [x, y, largo, ancho, grados]] of Object.entries(zona.monumentos)) {
     const edificio = zona.edificios.find((e) => e.m === clave), g = new THREE.Group();
     g.name = clave;
-    g.add(...TALLER[clave](largo, ancho));
+    g.add(...(clave === 'hemisferic' ? desdeBlender(modelos.hemisferic) : TALLER[clave](largo, ancho)));
     g.position.set(x, edificio.b / 10, -y);
     g.rotation.y = (grados * Math.PI) / 180;
     grupo.add(g);

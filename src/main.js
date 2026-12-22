@@ -83,7 +83,7 @@ async function cargarZona(nueva) {
   aparcados = cosas.aparcados;
   mundo = new THREE.Group();
   escena.add(mundo);
-  mundo.add(suelo.grupo, agua.grupo, crearCampus(zona, mapa), crearEdificios(zona), crearArboles(zona, mapa), crearMonumentos(zona), cosas.grupo);
+  mundo.add(suelo.grupo, agua.grupo, crearCampus(zona, mapa), crearEdificios(zona), crearArboles(zona, mapa), crearMonumentos(zona, modelos), cosas.grupo);
   mundo.traverse((o) => { if (o.userData.lejos) conDistancia.push(o); });
   // luz del cielo para los reflejos de cristales y coches
   if (!soloCielo) {
@@ -109,7 +109,16 @@ function vaciar() {
   conDistancia = []; vehiculos = []; vehiculo = null;
   if (!mundo) return;
   escena.remove(mundo);
-  mundo.traverse((o) => { if (o.isMesh && !o.userData.compartido) { o.geometry.dispose(); o.dispose?.(); } });
+  mundo.traverse((o) => {
+    if (!o.isMesh || o.userData.compartido) return;
+    o.geometry.dispose();
+    o.dispose?.();
+    for (const m of [o.material].flat()) {
+      for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+      for (const u of Object.values(m.uniforms ?? {})) if (u.value?.isTexture) u.value.dispose();
+      m.dispose();
+    }
+  });
 }
 
 function nuevoCoche(tipo, x, y, rumbo, h) {

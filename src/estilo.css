@@ -7,7 +7,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc7e6; col
 #hud p { margin: 0; position: absolute; }
 /* placa de calle esmaltada */
 #calle { left: 50%; top: 18px; transform: translateX(-50%); max-width: 80vw; padding: 7px 20px 8px; background: var(--cal); border: 3px solid var(--azul); outline: 3px solid var(--cal); border-radius: 5px; font-size: 20px; font-weight: 700; text-align: center; transition: opacity .3s; }
-#calle:empty { opacity: 0; }
 #plano { position: absolute; left: 18px; bottom: 18px; width: 180px; height: 180px; border-radius: 50%; border: 4px solid var(--cal); background: #c9bda5; }
 #velocidad { right: 22px; bottom: 34px; color: #fff; text-shadow: 0 1px 6px #0009; font-size: 18px; }
 #velocidad b { font-size: 60px; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -40,6 +39,8 @@ a { color: inherit; }
 #palanca i { position: absolute; left: 37px; top: 37px; width: 50px; height: 50px; border-radius: 50%; background: #fff; }
 #tactil button { position: absolute; right: 20px; width: 96px; min-height: 54px; border: 3px solid #fffc; border-radius: 10px; background: #17377cb0; color: #fff; touch-action: none; user-select: none; }
 #tactil button:nth-of-type(1) { bottom: 220px; } #tactil button:nth-of-type(2) { bottom: 156px; } #tactil button:nth-of-type(3) { bottom: 92px; }
+#tactil button:nth-of-type(4) { bottom: calc(100dvh - 62px); min-height: 44px; }
 body.tactil #plano { bottom: auto; top: 80px; left: 12px; width: 110px; height: 110px; }
 body.tactil #velocidad b { font-size: 36px; }
 @media (max-width: 560px) { #calle { font-size: 16px; } dl div { grid-template-columns: 9em 1fr; } #inicio { padding: 14px; } #inicio > div { padding: 20px; } h1 { font-size: 40px; } }
+#calle:empty { display: none; }
