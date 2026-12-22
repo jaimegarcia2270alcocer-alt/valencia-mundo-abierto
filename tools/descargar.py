@@ -1,6 +1,6 @@
 """Descarga los datos de una zona desde Overture Maps a data/raw/ (no se suben a git).
 
-Uso: pip install pyarrow shapely && python3 tools/descargar.py artes
+Uso: pip install pyarrow shapely && python3 tools/descargar.py valencia
 Las zonas están en tools/zonas.json (caja: oeste, sur, este, norte).
 """
 import json

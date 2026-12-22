@@ -1,0 +1,37 @@
+// Textos y dibujos que se repiten en toda la interfaz.
+export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const num = (v, d = 0) => Number(v).toLocaleString('es-ES', { maximumFractionDigits: d, minimumFractionDigits: d, useGrouping: 'always' }).replace('-', '−');
+/** La partida cuenta en miles de pesetas. */
+export const pts = (v, signo = false) => {
+  const s = signo && v > 0 ? '+' : '', a = Math.abs(v);
+  return a >= 1000 ? `${s}${num(v / 1000, a < 1e5 ? 1 : 0)} M pts` : `${s}${num(Math.round(v))}${Math.round(v) ? '.000' : ''} pts`;
+};
+export const conPrecio = (t) => t.replace(/\((\+?)([\d.]+)\)/, (_, s, n) => `(${s}${pts(+n.replace('.', ''))})`);
+
+const D = {
+  mirar: '<path d="M5 3l14 9-6 1.5L10 20z"/>',
+  calle: '<path d="M8 3L4 21M16 3l4 18M12 4v3m0 4v3m0 4v3"/>',
+  casas: '<path d="M3 11l9-7 9 7M6 9.5V20h12V9.5M10 20v-6h4v6"/>',
+  tienda: '<path d="M4 9l1.5-5h13L20 9M4 9h16M4 9c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0M6 12v8h12v-8"/>',
+  taller: '<path d="M3 20V10l6 4v-4l6 4V4h4v16z"/>',
+  huerta: '<path d="M12 21V11M12 11c0-5-3-7-8-7 0 5 3 7 8 7zM12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/>',
+  quitar: '<path d="M5 5l14 14M19 5L5 19"/>',
+  servicio: '<path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M12 7v4M10 9h4"/>',
+  bus: '<path d="M5 17V6c0-2 2-2 7-2s7 0 7 2v11zM5 12h14M8 17v2.5M16 17v2.5"/>',
+  derribar: '<path d="M4 20h16M6 20l2-9 4 3 3-7 4 5-1 8M14 3l-3 3"/>',
+  economia: '<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>',
+  politica: '<path d="M12 4v5M12 9H6v4M12 9h6v4M6 13v3M18 13v3M9.500 4h5M3.500 16h5v4h-5zM15.500 16h5v4h-5z"/>',
+  trafico: '<path d="M8 3h8v18H8zM12 7.200v.1M12 12v.1M12 16.800v.1"/>',
+  mundo: '<path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  historia: '<path d="M4 5c4-1 6 0 8 1.500C14 5 16 4 20 5v14c-4-1-6 0-8 1.500C10 19 8 18 4 19zM12 6.500V20"/>',
+  partida: '<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>',
+};
+export const icono = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${D[k]}</svg>`;
+
+/** Línea sencilla para la evolución de un dato. */
+export function grafica(valores, titulo) {
+  if (valores.length < 2) return '<p class="nota">La gráfica aparecerá cuando pasen un par de meses.</p>';
+  const min = Math.min(...valores), max = Math.max(...valores), r = max - min || 1, p = valores.map((v, i) => `${((i / (valores.length - 1)) * 300).toFixed(1)},${(66 - ((v - min) / r) * 58).toFixed(1)}`);
+  return `<figure class="grafica"><figcaption>${titulo}</figcaption><svg viewBox="0 0 300 72" preserveAspectRatio="none" role="img" aria-label="${titulo}: de ${num(valores[0])} a ${num(valores.at(-1))}"><polygon points="0,72 ${p.join(' ')} 300,72"/><polyline points="${p.join(' ')}"/></svg></figure>`;
+}
+export const barra = (v, clase = '') => `<span class="medidor ${clase}"><i style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;

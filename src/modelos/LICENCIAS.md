@@ -1,10 +1,9 @@
-# Modelos de Kenney
+# Licencias de los modelos
 
-Todos son de [Kenney](https://www.kenney.nl), con licencia [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Descargados de las páginas que Kenney mantiene en OpenGameArt.
+| Carpeta | Origen | Licencia |
+|---|---|---|
+| `arboles/` | Kenney, Nature Kit 2.1 | CC0 1.0 |
+| `talleres/` | Kenney, City Kit Industrial | CC0 1.0 |
+| `monumentos/mercado.glb` | Propio, generado con `tools/mercado.py` | Propia |
 
-| Carpeta | Paquete |
-|---|---|
-| `coches/` | [Car Kit 3.1](https://opengameart.org/content/car-kit) |
-| `calle/` | [City Kit (Roads) 2.2](https://opengameart.org/content/city-kit-roads) |
-| `personas/` | [Mini Characters 2.0](https://opengameart.org/content/mini-characters) |
-| `mobiliario/` | [Furniture Pack 1.0](https://opengameart.org/content/furniture-kit) |
+CC0 no obliga a citar, pero lo hacemos: www.kenney.nl. El juego cambia los colores de las hojas de los árboles.

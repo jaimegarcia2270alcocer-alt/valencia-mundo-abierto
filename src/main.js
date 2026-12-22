@@ -1,464 +1,266 @@
-import * as THREE from 'three';
-import { crearCampus } from './campus.js';
-import { crearAgua, crearArboles, crearEdificios, crearSuelo, REFLEJA } from './ciudad.js';
-import { Coche } from './coche.js';
-import { Mapa, SUELO } from './mapa.js';
-import { cargarModelos, crearMobiliario, montarCoche, montarPersona } from './figuras.js';
-import { crearMonumentos, PILONO } from './monumentos.js';
-import { Persona } from './persona.js';
-import { ZONAS } from './salida.js';
-import { Sonido } from './sonido.js';
-import { NOMBRES } from './upv.js';
+// Arranque y bucle del juego: une la simulación, la vista y la interfaz.
+import { Partida } from './simulacion/partida.js';
+import { TIPOS, ZONA } from './simulacion/red.js';
+import { BIENES, caben, CLASES_CASA, CULTIVOS, EMPLEO, SERVICIOS } from './simulacion/economia.js';
+import { AUTONOMIA, ETAPAS, PROYECTOS } from './simulacion/politica.js';
+import { carga } from './simulacion/trafico.js';
+import { cargarModelos } from './vista/modelos.js';
+import { Escena } from './vista/escena.js';
+import { CATALOGO, DENSIDAD, Herramientas } from './interfaz/herramientas.js';
+import * as paneles from './interfaz/paneles.js';
+import { barra, esc, icono, num, pts } from './interfaz/formato.js';
 
-const $ = (id) => document.getElementById(id);
-const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
-const giroCorto = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const suave = (k, dt) => 1 - Math.exp(-k * dt);
+const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo', RITMO = [0, 1.9, 0.75, 0.28]; // segundos por semana de juego
+const PASOS = [
+  ['Esto es Patraix', 'Arrastra para moverte y usa la rueda para acercarte. Con el botón derecho giras. En el móvil, dos dedos.'],
+  ['Abre una calle', 'Pulsa Calles. Toca una calle que ya exista y después toca donde quieras llegar. Va por cuadrícula: encaja sola.'],
+  ['Pon casas', 'Pulsa Zonas y arrastra sobre las celdas. Elige la densidad y si la vivienda es barata, normal o cara.'],
+  ['Da trabajo', 'Pinta también Industria, Comercios o Huerta. La columna de la derecha te dice qué hace falta.'],
+  ['Rodéate de gente', 'En Política, nombra ministros: economistas o tu primo. En Normas decides qué se puede hacer y decir.'],
+  ['Pon el tiempo en marcha', 'Usa los botones de arriba a la derecha. Vigila el dinero, los atascos y a Madrid.'],
+];
 
-const render = new THREE.WebGLRenderer({ canvas: $('juego'), antialias: true, powerPreference: 'high-performance' });
-render.shadowMap.enabled = true;
-render.shadowMap.type = THREE.PCFShadowMap;
-render.toneMapping = THREE.ACESFilmicToneMapping;
-render.toneMappingExposure = 0.92;
-const escena = new THREE.Scene();
-const camara = new THREE.PerspectiveCamera(62, 1, 0.3, 4000);
-camara.layers.enable(REFLEJA);
-const NIEBLA = new THREE.Fog('#cfe0ea', 450, 2100);
-escena.fog = NIEBLA;
+const juego = {
+  P: null, vel: 1, panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', intro: null, calor: false, aviso: null, codigoAviso: '',
 
-// Cielo de media tarde
-const SOL = new THREE.Vector3(-0.62, 0.58, 0.52).normalize();
-const cielo = new THREE.Mesh(new THREE.SphereGeometry(3500, 32, 16), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sol: { value: SOL } },
-  vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `varying vec3 d; uniform vec3 sol;
-    float a(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float r(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(a(i), a(i+vec2(1,0)), f.x), mix(a(i+vec2(0,1)), a(i+vec2(1,1)), f.x), f.y); }
-    void main(){ vec3 v = normalize(d); float h = max(v.y, 0.);
-      vec3 c = mix(vec3(.60,.76,.86), vec3(.05,.21,.55), pow(h, .5));
-      c += vec3(1., .72, .4) * (pow(max(dot(v, sol), 0.), 10.) * .22 + pow(max(dot(v, sol), 0.), 900.) * 6.);
-      vec2 p = v.xz / (v.y + .12) * 1.4; float n = r(p) * .5 + r(p * 2.1) * .3 + r(p * 4.7) * .2;
-      c = mix(c, vec3(.98, .97, .95), smoothstep(.56, .86, n) * smoothstep(.03, .3, v.y) * .75);
-      gl_FragColor = vec4(c, 1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`,
-}));
-cielo.layers.enable(REFLEJA);
-cielo.frustumCulled = false;
-escena.add(cielo);
-const cielito = new THREE.HemisphereLight('#c9e2f5', '#8f7a58', 1.0);
-const sol = new THREE.DirectionalLight('#ffdfb0', 3.6);
-sol.castShadow = true;
-sol.shadow.mapSize.set(2048, 2048);
-Object.assign(sol.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 500 });
-sol.shadow.bias = -0.0004;
-sol.shadow.normalBias = 0.06;
-cielito.layers.enable(REFLEJA);
-sol.layers.enable(REFLEJA);
-escena.add(cielito, sol, sol.target);
+  // ---- pintar la interfaz ----
+  barra() {
+    const { P } = this, f = P.confianza(), et = P.regimen(), esc99 = et !== 'tecnocracia' && (et === 'democracia' ? P.parlamento : P.encuesta()).escanos.tuyo;
+    $('barra').innerHTML = `<div class="dato fecha"><b>${P.fecha()}</b><small>${ETAPAS[et].nombre}</small></div>
+    <div class="dato"><b>${num(P.pob)}</b><small>vecinos</small></div>
+    <button class="dato" id="b-dinero" data-a="panel" data-v="economia"><b class="${P.dinero < 0 ? 'mal' : ''}">${pts(P.dinero)}</b><small class="${P.saldo < 0 ? 'mal' : 'bien'}">${pts(P.saldo, true)} al mes</small></button>
+    <button class="dato" id="b-influencia" data-a="panel" data-v="politica"><b>${num(P.influencia)}</b><small>influencia</small></button>
+    <button class="dato" id="b-confianza" data-a="panel" data-v="politica"><b class="${f < 32 ? 'mal' : ''}">${num(f)} %</b><small>apoyo</small></button>
+    ${et === 'tecnocracia' ? `<button class="dato" id="b-madrid" data-a="panel" data-v="mundo"><b class="${P.madrid < 28 ? 'mal' : ''}">${num(P.madrid)} %</b><small>Madrid</small></button>` : `<button class="dato" id="b-madrid" data-a="panel" data-v="politica"><b>${esc99} de 99</b><small>${et === 'democracia' ? 'escaños' : 'si se votara'}</small></button>`}
+    <div class="tiempo">${['M6 4h4v16H6zM14 4h4v16h-4z', 'M7 4l12 8-12 8z', 'M3 5l9 7-9 7zM12 5l9 7-9 7z', 'M1 6l7 6-7 6zM8 6l7 6-7 6zM15 6l7 6-7 6z'].map((d, i) => `<button id="v-${i}" data-a="vel" data-v="${i}" aria-pressed="${this.vel === i}" aria-label="${['Parar el tiempo', 'Velocidad normal', 'Deprisa', 'Muy deprisa'][i]}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`).join('')}</div>`;
+  },
 
-const teclas = new Set(), sonido = new Sonido(), pulsadas = [];
-const palanca = { x: 0, y: 0 };
-let zona, clave, mundo, soloCielo, mapa, dibujo, modelos, agua, persona, figura, vehiculo = null, vehiculos = [], aparcados = [], conDistancia = [];
-let jugando = false, reloj = 0, giroCam = 0, alzaCam = 0.24, zoom = 1, quietoCam = 9, largoCam = 7;
+  herramientas() {
+    const h = this.h, c = CATALOGO[h.activa], op = c.op?.(this.P, h), filas = [[]];
+    for (const o of op ?? []) if (o) filas.at(-1).push(o); else filas.push([]);
+    $('herramientas').innerHTML = `${op ? filas.map((f) => `<div class="opciones">${f.map((o) => `<button data-a="opcion" data-v="${o.v}" aria-pressed="${o.si ?? String(h.opcion) === String(o.v)}" ${o.no ? 'disabled' : ''}>${o.c ? `<i class="muestra" style="background:${o.c}"></i>` : ''}<span>${o.t}<small>${o.no ? 'Necesita un proyecto' : o.s}</small></span></button>`).join('')}</div>`).join('') : ''}
+    <div class="principal">${Object.entries(CATALOGO).map(([k, v]) => `<button id="h-${k}" data-a="herramienta" data-v="${k}" aria-pressed="${h.activa === k}">${icono(v.icono)}${v.nombre}</button>`).join('')}</div>`;
+  },
 
-async function cargarZona(nueva) {
-  $('empezar').disabled = true;
-  $('empezar').textContent = 'Cargando…';
-  const [datos, m] = await Promise.all([
-    fetch(`datos/${nueva}.json`).then((r) => { if (!r.ok) throw new Error(`mapa ${r.status}`); return r.json(); }),
-    modelos ?? cargarModelos(),
-  ]);
-  zona = datos; modelos = m; clave = nueva;
-  $('empezar').textContent = 'Levantando la ciudad…';
-  await new Promise((r) => setTimeout(r, 30));
-  vaciar();
-  mapa = new Mapa(zona);
-  if (zona.monumentos.palau) mapa.poste(PILONO.x, PILONO.y, 3, -6, 100);
-  const suelo = crearSuelo(zona, mapa);
-  dibujo = suelo.dibujo;
-  agua = crearAgua(zona, NIEBLA, camara);
-  const cosas = crearMobiliario(zona, mapa, modelos);
-  aparcados = cosas.aparcados;
-  mundo = new THREE.Group();
-  escena.add(mundo);
-  mundo.add(suelo.grupo, agua.grupo, crearCampus(zona, mapa), crearEdificios(zona), crearArboles(zona, mapa), crearMonumentos(zona, modelos), cosas.grupo);
-  mundo.traverse((o) => { if (o.userData.lejos) conDistancia.push(o); });
-  // luz del cielo para los reflejos de cristales y coches
-  if (!soloCielo) {
-    soloCielo = new THREE.Scene();
-    soloCielo.add(cielo.clone());
-    escena.environment = new THREE.PMREMGenerator(render).fromScene(soloCielo, 0, 1, 4000).texture;
-    escena.environmentIntensity = 0.4;
-    figura = montarPersona(modelos);
-    escena.add(figura.grupo);
-  }
-  const { salida: SALIDA } = ZONAS[clave];
-  persona = new Persona(mapa, SALIDA.x, SALIDA.y, SALIDA.rumbo);
-  vehiculo = nuevoCoche(1, SALIDA.x, SALIDA.y, SALIDA.rumbo, 0);
-  giroCam = SALIDA.rumbo;
-  ajustar();
-  $('empezar').textContent = 'Entrar en Valencia';
-  $('empezar').disabled = false;
-  $('empezar').focus();
-}
+  secciones() {
+    const D = this.P.demanda, n = { vivienda: 'Casas', comercio: 'Comercios', taller: 'Industria', huerta: 'Huerta' }, C = { vivienda: '#4c9a39', comercio: '#2d86c4', taller: '#d3930e', huerta: '#a4692f' };
+    $('secciones').innerHTML = [['economia', 'Economía'], ['politica', 'Política'], ['mundo', 'Mundo'], ['trafico', 'Tráfico'], ['historia', 'Historia'], ['partida', 'Partida']].map(([k, t]) => `<button id="s-${k}" data-a="panel" data-v="${k}" aria-pressed="${this.panel === k}">${icono(k)}${t}</button>`).join('')
+      + `<div class="demanda" title="Lo que pide la ciudad">Hace falta${Object.keys(n).map((k) => `<span>${n[k]}<span class="medidor"><i style="width:${Math.max(3, D[k])}%;background:${C[k]}"></i></span></span>`).join('')}</div>`;
+  },
 
-/** Quita la zona anterior y libera su memoria. */
-function vaciar() {
-  conDistancia = []; vehiculos = []; vehiculo = null;
-  if (!mundo) return;
-  escena.remove(mundo);
-  mundo.traverse((o) => {
-    if (!o.isMesh || o.userData.compartido) return;
-    o.geometry.dispose();
-    o.dispose?.();
-    for (const m of [o.material].flat()) {
-      for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
-      for (const u of Object.values(m.uniforms ?? {})) if (u.value?.isTexture) u.value.dispose();
-      m.dispose();
+  avisos() {
+    const l = this.P.avisos();
+    if (this.aviso) l.unshift(['mal', this.aviso]);
+    const html = l.slice(0, this.P.tutorial < PASOS.length ? 1 : 3).map(([c, t]) => `<p class="${c}">${esc(t)}</p>`).join('');
+    if (html !== this.ultimoAviso) $('avisos').innerHTML = this.ultimoAviso = html;
+  },
+
+  avisa(t) { this.aviso = t; this.avisos(); clearTimeout(this.relojAviso); this.relojAviso = setTimeout(() => { this.aviso = null; this.avisos(); }, 3500); },
+
+  guia() {
+    const i = this.P.tutorial, ver = i < PASOS.length;
+    $('guia').hidden = !ver; document.body.classList.toggle('guiando', ver);
+    if (ver) $('guia').innerHTML = `<h3>${PASOS[i][0]}</h3><p>${PASOS[i][1]}</p><div class="fila"><small>Paso ${i + 1} de ${PASOS.length}</small><span class="fila"><button data-a="saltar">Quitar guía</button><button data-a="paso">Siguiente</button></span></div>`;
+  },
+
+  paneles() {
+    const { P, panel } = this, e = $('panel');
+    e.hidden = !panel; e.className = panel ?? '';
+    if (!panel) return;
+    const foco = document.activeElement?.id, c = e.querySelector('.cuerpo')?.scrollTop ?? 0, s = e.querySelector('.scroll')?.scrollLeft ?? 0;
+    e.innerHTML = panel === 'politica' ? paneles.politica(P, this) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, !!leer(), this.codigoAviso) : paneles[panel](P);
+    e.querySelector('.cuerpo').scrollTop = c; const t = e.querySelector('.scroll'); if (t) t.scrollLeft = s;
+    if (foco && e.querySelector(`#${CSS.escape(foco)}`)) $(foco).focus({ preventScroll: true });
+  },
+
+  cartel() {
+    const { P } = this, s = P.fichaSuceso(), c = $('cartel');
+    let html = '';
+    if (P.fin) html = `<article class="suceso"><h2>${P.fin.titulo}</h2><p>${P.fin.texto}</p><p>Llegaste a ${P.fecha()} con ${num(P.pob)} vecinos.</p><div><button data-a="cargar" ${leer() ? '' : 'disabled'}>Volver a la última partida guardada</button><button data-a="nueva">Empezar de nuevo</button></div></article>`;
+    else if (this.intro !== null) html = paneles.intro(this.intro, P.nombre);
+    else if (s) html = paneles.suceso(s, P.consejo(s));
+    else if (P.novedad) {
+      const p = PROYECTOS[P.novedad], e = P.parlamento?.escanos.tuyo;
+      html = p ? `<article class="suceso"><small class="proyecto">Proyecto terminado</small><h2>${p.nombre}</h2><p>${p.efecto}</p><p class="real"><b>En la historia real.</b> ${p.real}</p><div><button data-a="seguir">Seguir</button></div></article>`
+        : P.novedad === 'democracia' ? `<article class="suceso"><small class="inventado">Nueva época</small><h2>Te han votado</h2><p>${esc(P.nombre)}, el cuñado, gana unas elecciones de verdad: ${e} de 99 escaños. En la familia no salen de su asombro.</p><p>Desde hoy tus leyes y proyectos pasan por el Parlamento de la Zona. ${e >= 50 ? 'Tienes mayoría.' : 'No tienes mayoría: tocará pactar.'} Los impuestos no podrán pasar del 12 %.</p><p>En 1979 el nuevo Gobierno decidirá qué hace con la Zona. Llega rico o llega con amigos.</p><div><button data-a="seguir">Seguir gobernando</button></div></article>`
+          : `<article class="suceso"><small class="inventado">Elecciones</small><h2>Repites</h2><p>${e} de 99 escaños. ${P.autonomia ? `La Zona sigue adelante como «${AUTONOMIA[P.autonomia].nombre.toLowerCase()}».` : ''}</p><p>La entrada en Europa, el euro o la peseta y la Fórmula 1 llegarán en próximas versiones. Puedes seguir con esta ciudad.</p><div><button data-a="seguir">Seguir gobernando</button></div></article>`;
     }
-  });
-}
+    if (html !== this.ultimoCartel) { c.innerHTML = this.ultimoCartel = html; if (html) c.querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); }
+  },
 
-function nuevoCoche(tipo, x, y, rumbo, h) {
-  const v = { coche: new Coche(mapa, x, y, rumbo), ...montarCoche(modelos, tipo), rodado: 0, inclina: new THREE.Vector2() };
-  v.coche.colocar(x, y, rumbo, h);
-  v.grupo.traverse((o) => { o.userData.compartido = true; });
-  mundo.add(v.grupo);
-  vehiculos.push(v);
-  return v;
-}
+  etiqueta(t, x, y, mal) { const e = $('etiqueta'); e.hidden = !t; if (!t) return; e.textContent = t; e.className = mal ? 'mal' : ''; e.style.left = `${Math.min(x, innerWidth - 240)}px`; e.style.top = `${Math.max(y, 110)}px`; },
 
-/** El coche más cercano al que se puede subir, a menos de 3,5 m. */
-function cocheCerca() {
-  let mejor = null, d = 3.5;
-  for (const v of vehiculos) {
-    const e = Math.hypot(v.coche.x - persona.x, v.coche.y - persona.y);
-    if (e < d && Math.abs(v.coche.h - persona.h) < 2) { d = e; mejor = { v }; }
-  }
-  for (const a of aparcados) {
-    const e = Math.hypot(a.x - persona.x, a.y - persona.y);
-    if (!a.usado && e < d && Math.abs(a.h - persona.h) < 2) { d = e; mejor = { a }; }
-  }
-  return mejor;
-}
+  // ---- fichas al tocar el mapa ----
+  mirar(p, t, m) {
+    const { P } = this, f = $('ficha'), hito = Object.entries(P.red.mapa.hitos).find(([, [x, y, a]]) => Math.hypot(x - m.x, y - m.y) < a * 0.55);
+    let h = '';
+    const dl = (l) => `<dl>${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+    if (hito) h = `<h3>${HITOS[hito[0]](P)[0]}</h3><p>${HITOS[hito[0]](P)[1]}</p>`;
+    else if (p && p.z) {
+      const nombre = p.z === ZONA.VIVIENDA ? ['', 'Casas bajas', 'Finca de pisos', 'Bloque alto'][p.n] : p.z === ZONA.COMERCIO ? ['', 'Tiendas', 'Comercio con pisos', 'Oficinas'][p.n] : p.z === ZONA.TALLER ? ['', 'Taller pequeño', 'Nave', 'Fábrica'][p.n] : p.z === ZONA.HUERTA ? `Campo de ${['hortalizas', 'naranjos', 'chufa', 'arroz'][p.c ?? 0]}` : SERVICIOS[p.sv].nombre;
+      h = `<h3>${p.n ? nombre : p.obra ? 'En obras' : 'Suelo sin construir'}</h3>`;
+      if (p.z < 4 && p.z !== ZONA.SERVICIO) h += `<p class="nota">Densidad ${DENSIDAD[(p.d ?? 1) - 1].toLowerCase()}${p.z === ZONA.VIVIENDA ? `, vivienda ${CLASES_CASA[p.e ?? 1].nombre.toLowerCase()}` : ''}. Puedes subir la densidad con Zonas; para lo demás hay que derribar.</p>`;
+      if (p.dano) h += '<p class="mal">Lleno de barro por la riada. Se está limpiando.</p>';
+      if (p.n && p.z === ZONA.VIVIENDA) h += dl([['Vecinos', `${num(p.o)} de ${caben(p)}`], ['Calidad de vida', num(p.q)], ['Servicios cerca', p.da ? 'Sí' : 'No'], ['Ruido y humo', (p.ruido ?? 0) < 6 ? 'Poco' : p.ruido < 14 ? 'Bastante' : 'Mucho'], ['Valor del suelo', num((p.v ?? 0) * 100)]]);
+      else if (p.n && p.z === ZONA.HUERTA) h += dl([['Trabajan', num(p.o)], ['Precio', `${num(P.precios[CULTIVOS[p.c ?? 0]] * 10)} pts/kg`], ['Normal', `${BIENES[CULTIVOS[p.c ?? 0]].base * 10} pts/kg`]]);
+      else if (p.n && p.z !== ZONA.SERVICIO) h += dl([['Trabajan', `${num(p.o)} de ${EMPLEO[p.z][p.n]}`], ['Valor del suelo', num((p.v ?? 0) * 100)]]);
+      else if (p.n) h += `<p>${SERVICIOS[p.sv].texto}</p>${dl([['Trabajan', num(p.o)], ['Cuesta', `${pts(SERVICIOS[p.sv].mes)} al mes`]])}`;
+    } else if (t) { const c = carga(t); h = `<h3>${esc(t.nombre || 'Calle nueva')}</h3>${dl([['Tipo', TIPOS[t.tipo].nombre], ['Va al', `${num(c * 100)} %`], ['Al trabajo', num(t.flujo[0])], ['De compras', num(t.flujo[1])], ['Camiones', num(t.flujo[2])]])}${c > 0.85 ? '<p>Va muy llena. Ensánchala o abre otra calle cerca.</p>' : ''}`; }
+    f.hidden = !h;
+    f.innerHTML = h && `${h}<button class="cerrar" data-a="cerrarFicha" aria-label="Cerrar">${icono('quitar')}</button>`;
+  },
 
-function subirBajar() {
-  if (vehiculo) {
-    const c = vehiculo.coche;
-    if (Math.abs(c.avance) > 6) return;
-    c.vx = c.vy = 0;
-    // por la izquierda si hay sitio; si no, por la derecha, detrás o delante
-    const sitio = [[0, 1.9], [0, -1.9], [-3.4, 0], [3.4, 0]].map(([a, b]) => [
-      c.x + Math.cos(c.rumbo) * a - Math.sin(c.rumbo) * b, c.y + Math.sin(c.rumbo) * a + Math.cos(c.rumbo) * b,
-    ]).find(([x, y]) => !mapa.choques(x, y, 0.4, c.h + 0.4).length);
-    if (!sitio) return;
-    persona.colocar(...sitio, c.rumbo, c.h + 0.3);
-    vehiculo = null;
-  } else {
-    const cerca = cocheCerca();
-    if (!cerca) return;
-    if (cerca.a) {
-      const { a } = cerca;
-      a.usado = a.obstaculo.fuera = true;
-      a.quitar();
-      vehiculo = nuevoCoche(a.modelo, a.x, a.y, a.rumbo, a.h);
-    } else vehiculo = cerca.v;
-    quietoCam = 9;
-  }
-}
+  // ---- órdenes ----
+  elegir(k, op) { this.h.elegir(k, op); if (k !== 'mirar') $('ficha').hidden = true; this.herramientas(); this.vista.calles.verLineas(this.P, k === 'bus' || (this.panel === 'trafico')); },
 
-function volver() {
-  const quien = vehiculo?.coche ?? persona, calle = mapa.calleCerca(quien.x, quien.y);
-  if (!calle) return;
-  const rumbo = Math.cos(calle.rumbo - quien.rumbo) < 0 ? calle.rumbo + Math.PI : calle.rumbo;
-  quien.colocar(calle.x, calle.y, rumbo, 0);
-}
+  hecho(que, v) {
+    const { P } = this, t = P.tutorial;
+    if ((t <= 1 && que === 'calle') || (t === 2 && que === 'zona' && v === 1) || (t === 3 && que === 'zona' && v > 1) || (t === 4 && ['proyecto', 'ministro'].includes(que)) || (t === 5 && que === 'vel')) { P.tutorial = t < 1 ? 2 : t + 1; this.guia(); }
+    if (que === 'calle' || que === 'derribar' || que === 'mejorar') { this.vista.actualizar(P); this.h.zonas(); if (this.calor) this.vista.calles.verCalor(P.red, true); }
+    if (que === 'bus') { this.vista.calles.verLineas(P, true); this.vista.coches.buses(P); }
+    this.barra();
+  },
 
-function leerMando() {
-  const on = (...c) => (c.some((k) => teclas.has(k)) ? 1 : 0);
-  let x = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + palanca.x;
-  let y = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') + palanca.y;
-  let gas = Math.max(0, y), freno = Math.max(0, -y), salta = on('Space'), corre = on('ShiftLeft', 'ShiftRight');
-  const p = navigator.getGamepads?.().find((g) => g?.mapping === 'standard');
-  if (p) {
-    const eje = (i) => (Math.abs(p.axes[i]) > 0.15 ? p.axes[i] : 0), b = (i) => p.buttons[i].value;
-    x += eje(0); y -= eje(1);
-    gas = Math.max(gas, b(7)); freno = Math.max(freno, b(6)); salta ||= b(0); corre ||= b(1);
-    if (eje(2) || eje(3)) { giroCam -= eje(2) * 0.045; alzaCam = limitar(alzaCam + eje(3) * 0.025, -0.15, 1.3); quietoCam = 0; }
-    if (b(3) && !leerMando.y) pulsadas.push('KeyE');
-    leerMando.y = b(3);
-  }
-  return { x: limitar(x, -1, 1), y: limitar(y, -1, 1), gas: Math.min(1, gas), freno: Math.min(1, freno), salta: !!salta, corre: !!corre };
-}
+  abrir(k) { this.panel = this.panel === k ? null : k; if (k === 'politica' && !this.sel) this.sel = Object.keys(PROYECTOS).find((i) => !this.P.pega(i)) ?? 'plansur'; if (this.panel && innerWidth < 900) $('ficha').hidden = true; this.paneles(); this.secciones(); this.vista.calles.verLineas(this.P, this.panel === 'trafico' || this.h.activa === 'bus'); },
 
-const ejeY = new THREE.Vector3(0, 1, 0);
-function moverMallas(dt, mando) {
-  for (const v of vehiculos) {
-    const c = v.coche;
-    if (v !== vehiculo) {
-      if (Math.abs(c.avance) < 0.05 && c.enSuelo && v.quieto) continue;
-      c.mover(dt, { gas: 0, freno: 0, giro: 0, mano: true });
-      v.quieto = true;
-    } else v.quieto = false;
-    const cos = Math.cos(c.rumbo), sen = Math.sin(c.rumbo);
-    let cabeceo = 0, balanceo = 0;
-    if (c.enSuelo) {
-      const h = (a, b) => mapa.pisa(c.x + cos * a - sen * b, c.y + sen * a + cos * b, c.h + 0.4).h;
-      const [d, t, i, r] = [h(1.3, 0), h(-1.3, 0), h(0, 0.8), h(0, -0.8)];
-      cabeceo = Math.atan2(limitar(d - t, -1.5, 1.5), 2.6);
-      balanceo = Math.atan2(limitar(i - r, -1, 1), 1.6);
+  poner(P) {
+    this.P = P; this.panel = null; this.ultimoCartel = this.ultimoAviso = null; this.calor = false; this.vista.calles.verCalor(P.red, false);
+    this.vista.coches.vivos = [];
+    this.vista.actualizar(P, true); this.elegir('mirar'); this.todo();
+  },
+
+  todo() { this.barra(); this.secciones(); this.avisos(); this.guia(); this.paneles(); this.cartel(); },
+
+  semana() {
+    if (!this.P.avanzar()) return;
+    const { P } = this;
+    this.barra(); this.avisos();
+    if (P.semana % 4 === 0) {
+      this.secciones();
+      if (this.panel && !['partida', 'historia'].includes(this.panel) && !document.activeElement?.matches?.('input[type=range]')) this.paneles();
+      if (P.semana % 12 === 0 && !P.fin) guardar(P);
     }
-    v.inclina.x += (cabeceo - v.inclina.x) * suave(10, dt);
-    v.inclina.y += (balanceo - v.inclina.y) * suave(10, dt);
-    v.grupo.position.set(c.x, c.h + 0.02, -c.y);
-    v.grupo.quaternion.setFromAxisAngle(ejeY, c.rumbo)
-      .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-v.inclina.y, 0, v.inclina.x)));
-    v.rodado += (c.avance * dt) / 0.48;
-    for (const r of v.ruedas) r.rotation.x = v.rodado;
-    for (const r of v.delante) r.rotation.y = c.volante * 0.45;
-  }
-  figura.grupo.visible = !vehiculo;
-  if (!vehiculo) {
-    figura.grupo.position.set(persona.x, persona.h, -persona.y);
-    figura.grupo.rotation.y = persona.rumbo;
-    const v = persona.velocidad;
-    if (!persona.enSuelo) figura.animar(dt, 'jump');
-    else if (v > 4) figura.animar(dt, 'sprint', v / 6.5);
-    else if (v > 0.3) figura.animar(dt, 'walk', v / 2);
-    else figura.animar(dt, 'idle');
-  } else figura.animar(dt, 'idle');
-}
-
-const mira = new THREE.Vector3();
-function moverCamara(dt, deGolpe) {
-  const q = vehiculo?.coche ?? persona, v = vehiculo ? Math.abs(q.avance) : 0;
-  quietoCam += dt;
-  if (vehiculo && quietoCam > 1.6 && v > 2) {
-    giroCam += giroCorto(q.rumbo + (q.avance < -3 ? Math.PI : 0) - giroCam) * suave(3.2, dt);
-    alzaCam += (0.24 - alzaCam) * suave(1.5, dt);
-  }
-  const alto = vehiculo ? 1.5 : 1.55, querido = (vehiculo ? 7.2 + v * 0.05 : 4.2) * zoom;
-  const c = Math.cos(giroCam), s = Math.sin(giroCam), llano = Math.cos(alzaCam), sube = Math.sin(alzaCam);
-  // si hay una pared en medio, la cámara se acerca
-  let libre = querido;
-  for (let d = 1.2; d < querido; d += 0.5) {
-    const h = q.h + alto + sube * d;
-    const x = q.x - c * llano * d, y = q.y - s * llano * d;
-    if (mapa.choques(x, y, 0.25, h).some((k) => k.hondura > 0.02) || h < mapa.pisa(x, y, h).h + 0.25) { libre = Math.max(1, d - 0.4); break; }
-  }
-  largoCam += (libre - largoCam) * (libre < largoCam || deGolpe ? 1 : suave(3, dt));
-  const objetivo = new THREE.Vector3(q.x, q.h + alto, -q.y);
-  if (deGolpe || mira.distanceTo(objetivo) > 12) mira.copy(objetivo);
-  mira.x = objetivo.x; mira.z = objetivo.z;
-  mira.y += (objetivo.y - mira.y) * suave(9, dt);
-  camara.position.set(mira.x - c * llano * largoCam, mira.y + sube * largoCam, mira.z + s * llano * largoCam);
-  camara.lookAt(mira.x, mira.y + 0.25, mira.z);
-  const angulo = 62 + limitar(v - 10, 0, 34) * 0.4;
-  if (Math.abs(camara.fov - angulo) > 0.05) { camara.fov += (angulo - camara.fov) * suave(3, dt); camara.updateProjectionMatrix(); }
-}
-
-function edificioCerca(q) {
-  let mejor = '', d = 28;
-  for (const [codigo, , ...caras] of zona.rotulos) for (const [x, y] of caras) {
-    const e = Math.hypot(x / 10 - q.x, y / 10 - q.y);
-    if (e < d) { d = e; mejor = NOMBRES[codigo] ? `${codigo} · ${NOMBRES[codigo]}` : `Edificio ${codigo}`; }
-  }
-  return mejor;
-}
-
-function esculturaCerca(q) {
-  const e = zona.esculturas.find(([x, y, t]) => t && Math.hypot(x / 10 - q.x, y / 10 - q.y) < 6);
-  return e ? `Escultura: ${e[2]}` : '';
-}
-
-const plano = $('plano').getContext('2d');
-let ultimoTexto = 0;
-function pintarHud(q) {
-  const T = 360, R = 210, { oeste, norte, este } = mapa.limite, k = dibujo.width / (este - oeste + 120);
-  plano.save();
-  plano.fillStyle = '#c9bda5';
-  plano.fillRect(0, 0, T, T);
-  plano.translate(T / 2, T / 2);
-  plano.rotate(giroCam - Math.PI / 2);
-  plano.scale(T / (2 * R), T / (2 * R));
-  const lado = R * 1.45;
-  plano.drawImage(dibujo, (q.x - lado - oeste + 60) * k, (norte + 60 - q.y - lado) * k, 2 * lado * k, 2 * lado * k, -lado, -lado, 2 * lado, 2 * lado);
-  plano.restore();
-  plano.save();
-  plano.translate(T / 2, T / 2);
-  plano.rotate(giroCam - q.rumbo);
-  plano.fillStyle = '#e2351d'; plano.strokeStyle = '#fff'; plano.lineWidth = 4;
-  plano.beginPath(); plano.moveTo(0, -20); plano.lineTo(14, 16); plano.lineTo(0, 8); plano.lineTo(-14, 16); plano.closePath();
-  plano.stroke(); plano.fill();
-  plano.restore();
-  if (reloj - ultimoTexto < 0.25) return;
-  ultimoTexto = reloj;
-  const calle = mapa.calleCerca(q.x, q.y);
-  const texto = calle && calle.distancia < 14 && q.h > -2 ? calle.nombre : q.h < -2 ? 'Jardí del Túria' : edificioCerca(q);
-  if ($('calle').textContent !== texto) $('calle').textContent = texto;
-  $('aviso').textContent = vehiculo ? (q.tipo === SUELO.AGUA ? 'Pulsa R para volver a la calle' : '') : cocheCerca() ? 'Pulsa E para subir al coche' : esculturaCerca(q);
-  $('velocidad').hidden = !vehiculo;
-}
-
-const tiempos = [];
-let resolucion = Math.min(devicePixelRatio, 2), midiendo = 0;
-function ajustar() {
-  render.setPixelRatio(resolucion);
-  render.setSize(innerWidth, innerHeight, false);
-  camara.aspect = innerWidth / innerHeight;
-  camara.updateProjectionMatrix();
-}
-
-/** Baja la resolución si el ordenador no llega a 45 imágenes por segundo. */
-function vigilarRitmo(dt) {
-  tiempos.push(dt);
-  if (tiempos.length < 90) return;
-  const fps = 90 / tiempos.reduce((a, b) => a + b);
-  tiempos.length = 0;
-  if (midiendo++ > 0 && fps < 45 && resolucion > 0.7) { resolucion = Math.max(0.7, resolucion * 0.82); ajustar(); }
-  if (vigilarRitmo.ver) {
-    const i = render.info.render;
-    $('datos').textContent = `${fps.toFixed(0)} fps\n${(i.triangles / 1e6).toFixed(2)} M triángulos\n${i.calls} dibujos\nresolución ×${resolucion.toFixed(2)}`;
-  }
-}
-
-function paso(dt) {
-  reloj += dt;
-  const m = jugando ? leerMando() : { x: 0, y: 0, gas: 0, freno: 0 };
-  for (const t of pulsadas.splice(0)) {
-    if (!jugando) continue;
-    if (t === 'KeyE') subirBajar();
-    else if (t === 'KeyR') volver();
-    else if (t === 'KeyM') sonido.alternar();
-    else if (t === 'Escape') menu();
-    else if (t === 'KeyF') { vigilarRitmo.ver = !vigilarRitmo.ver; $('datos').textContent = ''; }
-  }
-  if (vehiculo) {
-    vehiculo.coche.mover(dt, { gas: m.gas, freno: m.freno, giro: -m.x, mano: m.salta });
-    persona.x = vehiculo.coche.x; persona.y = vehiculo.coche.y;
-    if (vehiculo.coche.golpe > 2) sonido.ruido(Math.min(0.9, vehiculo.coche.golpe / 14), 500, 0.25);
-  } else {
-    const c = Math.cos(giroCam), s = Math.sin(giroCam);
-    persona.mover(dt, { x: c * m.y + s * m.x, y: s * m.y - c * m.x, correr: m.corre, saltar: m.salta });
-  }
-  sonido.mover(!!vehiculo && jugando, vehiculo?.coche.avance ?? 0, m.gas ?? 0, vehiculo?.coche.derrape ?? 0);
-  moverMallas(dt, m);
-}
-
-function dibujar(dt) {
-  const q = vehiculo?.coche ?? persona;
-  if (jugando) moverCamara(dt, false);
-  else {
-    const a = reloj * 0.035 + 2.2; // vuelo de presentación
-    const c = ZONAS[clave].centro;
-    camara.position.set(c.x + Math.cos(a) * c.radio, c.alto, -c.y + Math.sin(a) * c.radio);
-    camara.lookAt(c.x, 5, -c.y);
-  }
-  const foco = jugando ? q : { ...ZONAS[clave].centro, h: 0 };
-  const rejilla = 220 / 2048 * 8;
-  sol.target.position.set(Math.round(foco.x / rejilla) * rejilla, foco.h, -Math.round(foco.y / rejilla) * rejilla);
-  sol.position.copy(sol.target.position).addScaledVector(SOL, 260);
-  cielo.position.copy(camara.position);
-  for (const o of conDistancia) {
-    const e = o.boundingSphere;
-    o.visible = Math.hypot(e.center.x - camara.position.x, e.center.z - camara.position.z) < o.userData.lejos + e.radius;
-  }
-  agua.mover(reloj);
-  render.render(escena, camara);
-  if (jugando) {
-    pintarHud(q);
-    if (vehiculo) $('velocidad').firstElementChild.textContent = Math.round(Math.abs(q.avance) * 3.6);
-  }
-}
-
-let antes = 0;
-function bucle(t) {
-  const dt = Math.min(0.1, (t - antes) / 1000);
-  antes = t;
-  paso(dt);
-  dibujar(dt);
-  vigilarRitmo(dt);
-}
-
-addEventListener('resize', ajustar);
-addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (jugando && /^(Arrow|Space)/.test(e.code)) e.preventDefault();
-  if (!e.repeat) pulsadas.push(e.code);
-  teclas.add(e.code);
-});
-addEventListener('keyup', (e) => teclas.delete(e.code));
-addEventListener('blur', () => teclas.clear());
-const lona = $('juego');
-lona.addEventListener('pointerdown', (e) => lona.setPointerCapture(e.pointerId));
-lona.addEventListener('pointermove', (e) => {
-  if (!lona.hasPointerCapture(e.pointerId)) return;
-  giroCam -= e.movementX * 0.0055;
-  alzaCam = limitar(alzaCam + e.movementY * 0.004, -0.15, 1.3);
-  quietoCam = 0;
-});
-lona.addEventListener('wheel', (e) => { e.preventDefault(); zoom = limitar(zoom * Math.exp(e.deltaY * 0.001), 0.6, 3); }, { passive: false });
-
-const base = $('palanca');
-const moverPalanca = (e) => {
-  if (!base.hasPointerCapture(e.pointerId)) return;
-  const r = base.getBoundingClientRect();
-  let x = (e.clientX - r.left - r.width / 2) / 50, y = (e.clientY - r.top - r.height / 2) / 50;
-  const l = Math.max(1, Math.hypot(x, y));
-  x /= l; y /= l;
-  palanca.x = x; palanca.y = -y;
-  base.firstElementChild.style.transform = `translate(${x * 40}px, ${y * 40}px)`;
+    if (this.calor && P.semana % 2 === 0) this.vista.calles.verCalor(P.red, true);
+    if (this.h.activa === 'zona' && P.semana % 4 === 0) this.h.zonas();
+    this.cartel();
+  },
 };
-base.addEventListener('pointerdown', (e) => { base.setPointerCapture(e.pointerId); moverPalanca(e); });
-base.addEventListener('pointermove', moverPalanca);
-for (const t of ['pointerup', 'pointercancel']) base.addEventListener(t, () => { palanca.x = palanca.y = 0; base.firstElementChild.style.transform = ''; });
-for (const b of document.querySelectorAll('[data-tecla]')) {
-  b.addEventListener('pointerdown', () => { teclas.add(b.dataset.tecla); pulsadas.push(b.dataset.tecla); });
-  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => teclas.delete(b.dataset.tecla));
+
+const HITOS = {
+  mercado: (P) => (P.hechos.includes('mercado') ? ['Mercado Central', 'De los arquitectos Alejandro Soler March y Francisco Guardia Vial. En la historia real se inauguró en 1928.'] : ['Un solar enorme', P.enCurso?.id === 'mercado' ? 'Aquí se está levantando el Mercado Central.' : 'Aquí cabría un gran mercado. Se puede construir desde Política, en Proyectos.']),
+  fabrica: () => ['La sedera de Patraix', 'Patraix tuvo en el siglo XIX una importante fábrica de seda, pionera en usar vapor. Su forma y su sitio en el juego son aproximados.'],
+  iglesia: () => ['Iglesia de Patraix', 'El pueblo de Patraix creció alrededor de su plaza. La forma en el juego es aproximada.'],
+};
+
+// ---- guardar ----
+function leer() { try { return localStorage.getItem(CLAVE); } catch { return null; } }
+function guardar(P) { try { localStorage.setItem(CLAVE, P.guardar()); return true; } catch { return false; } }
+
+const ACCIONES = {
+  vel: (v) => { juego.vel = +v; juego.hecho('vel'); },
+  herramienta: (v) => juego.elegir(v),
+  opcion: (v) => {
+    const { h } = juego, m = /^([zde])(\d)$/.exec(v);
+    if (m) { h.norma[m[1]] = +m[2]; return juego.elegir('zona'); }
+    if (v === 'cuadricula') { h.libre = !h.libre; return juego.herramientas(); }
+    if (v === 'fin') { juego.h.cerrarLinea(); juego.elegir('mirar'); return juego.avisa('Línea lista. Cambia sus autobuses en Tráfico.'); } juego.elegir(juego.h.activa, /^\d$/.test(v) ? +v : v); },
+  panel: (v) => juego.abrir(v),
+  cerrar: () => { juego.panel = null; juego.paneles(); juego.secciones(); },
+  cerrarFicha: () => { $('ficha').hidden = true; },
+  paso: () => { juego.P.tutorial++; juego.guia(); juego.avisos(); }, saltar: () => { juego.P.tutorial = 99; juego.guia(); juego.avisos(); },
+  prestamo: (v) => { juego.P.prestamo(+v); juego.todo(); },
+  ver: (v) => { juego.sel = v; juego.paneles(); if (innerWidth < 700) $('panel').querySelector('.proyecto')?.scrollIntoView({ block: 'nearest' }); },
+  pestana: (v) => { juego.pestana = v; juego.paneles(); $('panel').querySelector('.cuerpo').scrollTop = 0; },
+  verFiesta: (v) => { juego.selFiesta = v; juego.paneles(); if (innerWidth < 700) $('panel').querySelector('.proyecto')?.scrollIntoView({ block: 'nearest' }); },
+  fiesta: (v) => { if (juego.P.fiesta(v)) juego.vista.monumentos.estado(juego.P); juego.barra(); juego.avisos(); juego.paneles(); },
+  nombrar: (v, d) => { const { P } = juego; if (!P.nombrar(d.k, P.gabinete[d.k] === v ? null : v)) juego.avisa('Te falta influencia'); else juego.hecho('ministro'); juego.barra(); juego.avisos(); juego.paneles(); },
+  ley: (v, d) => { juego.P.ley(d.k, +v); juego.barra(); juego.paneles(); },
+  viajar: (v) => { juego.P.viajar(v); juego.barra(); juego.paneles(); },
+  intro: (v) => { const n = $('nombre')?.value.trim(); if (n) juego.P.nombre = n; juego.intro = v === 'saltar' || juego.intro >= 2 ? null : juego.intro + 1; juego.cartel(); },
+  empezar: (v) => { if (juego.P.empezar(v)) juego.hecho('proyecto'); juego.paneles(); },
+  ordenanza: (v) => { juego.P.ordenanza(v); juego.barra(); juego.paneles(); },
+  responder: (v) => { juego.P.responder(+v); juego.vista.actualizar(juego.P); juego.todo(); },
+  seguir: () => { juego.P.novedad = null; juego.cartel(); },
+  calor: () => { juego.calor = !juego.calor; juego.vista.calles.verCalor(juego.P.red, juego.calor); juego.paneles(); },
+  peor: () => { const t = juego.P.peorTramo(), a = juego.P.red.nodos.get(t.a), b = juego.P.red.nodos.get(t.b); juego.vista.irA((a.x + b.x) / 2, (a.y + b.y) / 2, 480, 0.75); if (!juego.calor) ACCIONES.calor(); if (innerWidth < 700) ACCIONES.cerrar(); },
+  bus: (v, d) => { const l = juego.P.lineas[+d.l]; l.buses = Math.max(1, Math.min(12, l.buses + +v)); juego.vista.coches.buses(juego.P); juego.paneles(); },
+  borrarLinea: (v, d) => { juego.P.lineas.splice(+d.l, 1); juego.vista.coches.buses(juego.P); juego.vista.calles.verLineas(juego.P, true); juego.paneles(); },
+  guardar: () => { juego.codigoAviso = guardar(juego.P) ? `Guardada: ${juego.P.fecha()}.` : 'Este navegador no deja guardar. Copia el código para no perderla.'; juego.paneles(); },
+  cargar: () => abrirCodigo(leer()),
+  copiar: async () => { const t = juego.P.guardar(); try { await navigator.clipboard.writeText(t); juego.codigoAviso = 'Código copiado.'; } catch { juego.codigoAviso = 'No se ha podido copiar solo: selecciona el código de abajo y cópialo.'; } juego.paneles(); if (!juego.codigoAviso.startsWith('Código')) { $('codigo').value = t; $('codigo').select(); } },
+  pegar: () => abrirCodigo($('codigo').value.trim()),
+  nueva: () => { const c = $('cartel'); juego.ultimoCartel = c.innerHTML = '<article class="suceso"><h2>¿Empezar de cero?</h2><p>La partida guardada se borrará cuando la nueva se guarde por primera vez.</p><div><button data-a="nuevaSi">Sí, nueva partida</button><button data-a="nuevaNo">No, seguir con esta</button></div></article>'; },
+  nuevaSi: () => { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, Math.floor(Math.random() * 1e9))); ACCIONES.vel(1); },
+  nuevaNo: () => { juego.ultimoCartel = null; juego.cartel(); },
+  jugar: (v) => { if (v === 'nueva') { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, 57)); } $('portada').style.opacity = 0; setTimeout(() => { $('portada').hidden = true; }, 500); juego.corre = true; juego.vista.irA(...juego.mapa.casco.slice(0, 2), innerWidth < 600 ? 900 : 780, 0.8); $('mapa').focus({ preventScroll: true }); },
+};
+
+function abrirCodigo(texto) {
+  try { juego.poner(Partida.cargar(juego.mapa, texto)); juego.vel = 0; juego.barra(); return true; } catch { juego.codigoAviso = 'Ese código no es de una partida válida. No se ha cambiado nada.'; if (juego.panel === 'partida') { const v = $('codigo')?.value; juego.paneles(); if (v) $('codigo').value = v; } return false; }
 }
 
-$('empezar').addEventListener('click', () => {
-  sonido.empezar();
-  pulsadas.length = 0;
-  jugando = true;
-  $('inicio').hidden = true;
-  $('hud').hidden = false;
-  if (matchMedia('(pointer: coarse)').matches) { $('tactil').hidden = false; document.body.classList.add('tactil'); }
-  moverCamara(0, true);
-  document.activeElement.blur();
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACCIONES[b.dataset.a](b.dataset.v, b.dataset); });
+$('panel').addEventListener('input', (e) => { const k = e.target.dataset.imp; if (k) { juego.P.impuesto(k, +e.target.value); e.target.nextElementSibling.value = `${e.target.value} %`; } });
+$('panel').addEventListener('change', (e) => { if (e.target.dataset.imp) e.target.blur(); });
+const teclas = new Set();
+addEventListener('keydown', (e) => {
+  if (e.target.matches('textarea, input') || e.ctrlKey || e.metaKey || !juego.corre) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ' && !e.target.matches('button')) { e.preventDefault(); ACCIONES.vel(juego.vel ? 0 : juego.antes || 1); } else if ('0123'.includes(k)) ACCIONES.vel(+k);
+  else if (k === 'escape') { if (juego.panel) ACCIONES.cerrar(); else juego.h.cancelar(); } else teclas.add(k);
 });
+addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
+addEventListener('blur', () => teclas.clear());
+addEventListener('resize', () => juego.vista?.talla());
+document.addEventListener('visibilitychange', () => { if (document.hidden && juego.corre && !juego.P.fin) guardar(juego.P); });
 
-async function elegir(nueva) {
-  const botones = [...document.querySelectorAll('[name=zona]')];
-  for (const b of botones) b.disabled = true;
-  try {
-    await cargarZona(nueva);
-    render.setAnimationLoop(bucle);
-  } catch (e) {
-    console.error(e);
-    $('empezar').textContent = 'No se ha podido cargar. Recarga la página.';
+function moverCamara(dt) {
+  if (!teclas.size) return;
+  const { camara, control } = juego.vista, t = control.target, dx = t.x - camara.position.x, dz = t.z - camara.position.z, l = Math.hypot(dx, dz), v = juego.vista.distancia() * 0.9 * dt;
+  let a = 0, b = 0;
+  if (teclas.has('w') || teclas.has('arrowup')) a++; if (teclas.has('s') || teclas.has('arrowdown')) a--;
+  if (teclas.has('d') || teclas.has('arrowright')) b++; if (teclas.has('a') || teclas.has('arrowleft')) b--;
+  const x = ((dx * a - dz * b) / l) * v, z = ((dz * a + dx * b) / l) * v;
+  t.x += x; t.z += z; camara.position.x += x; camara.position.z += z;
+  const g = ((teclas.has('q') ? 1 : 0) - (teclas.has('e') ? 1 : 0)) * dt * 1.4;
+  if (g) { const c = Math.cos(g), s = Math.sin(g), ox = camara.position.x - t.x, oz = camara.position.z - t.z; camara.position.x = t.x + ox * c - oz * s; camara.position.z = t.z + ox * s + oz * c; }
+}
+
+let antes = 0, acumulado = 0;
+function bucle(ahora) {
+  const dt = Math.min(0.25, (ahora - antes) / 1000); antes = ahora;
+  const { P, vista } = juego;
+  if (juego.vel) juego.antes = juego.vel;
+  if (juego.corre && juego.vel && !P.suceso && !P.fin && !P.novedad && !$('cartel').innerHTML) {
+    acumulado += dt;
+    if (acumulado >= RITMO[juego.vel]) { acumulado = 0; juego.semana(); if (P.cambiadas.size || vista.hechos !== P.hechos.join()) vista.actualizar(P); }
   }
-  for (const b of botones) b.disabled = false;
-}
-for (const b of document.querySelectorAll('[name=zona]')) b.addEventListener('change', () => elegir(b.value));
-elegir(document.querySelector('[name=zona]:checked').value);
-
-function menu() {
-  jugando = false;
-  $('inicio').hidden = false;
-  $('hud').hidden = $('tactil').hidden = true;
-  $('empezar').focus();
+  moverCamara(dt);
+  vista.pintar(P, dt, ahora / 1000, juego.vel > 0);
+  if (!juego.prueba) requestAnimationFrame(bucle);
 }
 
-// Para las capturas y pruebas automáticas (?prueba)
-if (new URLSearchParams(location.search).has('prueba')) {
-  window.prueba = {
-    parar: () => render.setAnimationLoop(null), paso, dibujar, teclas, pulsadas, camara, render, escena, sonido,
-    get estado() { const q = vehiculo?.coche ?? persona; return { enCoche: !!vehiculo, x: q.x, y: q.y, h: q.h, rumbo: q.rumbo, v: vehiculo ? q.avance : q.velocidad, golpe: q.golpe }; },
-    ir(x, y, rumbo, h = 0) { (vehiculo?.coche ?? persona).colocar(x, y, rumbo, h); giroCam = rumbo; quietoCam = 9; moverCamara(0, true); },
-    ver(ojo, a) { camara.position.set(ojo[0], ojo[2], -ojo[1]); camara.lookAt(a[0], a[2], -a[1]); cielo.position.copy(camara.position); sol.target.position.set(a[0], 0, -a[1]); sol.position.copy(sol.target.position).addScaledVector(SOL, 260); render.render(escena, camara); },
-    get aparcados() { return aparcados; },
-  };
+async function arrancar(guardado) {
+  try {
+    const [mapa, modelos] = await Promise.all([fetch('./datos/valencia.json').then((r) => { if (!r.ok) throw new Error('No se ha podido cargar el mapa'); return r.json(); }), cargarModelos()]);
+    juego.mapa = mapa;
+    juego.P = Partida.nueva(mapa, 57);
+    juego.vista = new Escena($('mapa'), mapa, modelos);
+    juego.h = new Herramientas(juego.vista, juego);
+    juego.prueba = new URLSearchParams(location.search).has('prueba');
+    juego.poner(juego.P);
+    let sigue = false;
+    const previo = guardado?.partida ?? leer();
+    if (previo) sigue = abrirCodigo(previo);
+    juego.vel = 1; juego.barra();
+    $('estado').hidden = true; $('empezar').hidden = false;
+    $('empezar').innerHTML = `${sigue ? `<button data-a="jugar" data-v="seguir" class="fuerte">Seguir en ${juego.P.fecha()}</button>` : ''}<button data-a="jugar" data-v="nueva" class="${sigue ? '' : 'fuerte'}">Nueva partida</button>`;
+    $('portada').classList.add('lista');
+    window.claude?.hot?.snapshot?.(() => ({ partida: juego.P.guardar() }));
+    if (juego.prueba) window.juego = { ...{ juego, ACCIONES, bucle, Partida, barra } };
+    if (guardado?.partida && sigue) ACCIONES.jugar('seguir');
+    requestAnimationFrame((t) => { antes = t; bucle(t); });
+  } catch (e) { console.error(e); $('estado').textContent = 'No se ha podido abrir el juego. Recarga la página; si sigue igual, prueba con otro navegador.'; }
 }
+const hot = window.claude?.hot;
+if (hot?.ready) hot.ready(arrancar); else arrancar(hot?.data ?? {});
