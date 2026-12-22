@@ -21,10 +21,11 @@
 - [x] Empresarios inventados con cadenas de tiendas, cartas con exigencias, celos y amenaza real de irse (`magnates.js`)
 - [x] Cinco ayudas públicas en Política → Ayudas; subirlas justo antes de votar da votos y corrupción
 - [x] Periódico de cada mes, «La Voz de la Zona» (`prensa.js` y `periodico.js`)
+- [x] Siete tipos de persona y seis animales de modelado propio (`figuras.js`), finos de cerca y sencillos de lejos; ajuste «Multitud» en Opciones. Solo se dibuja a quien cae en pantalla
 
 ## Siguiente
 
-0. **En marcha (lo pidió el usuario):** personas y animales mejor hechos, con más o menos cantidad y detalle según el rendimiento. Después, pulir Valencia y empezar Bilbao (`CIUDADES.md`).
+0. Pulir Valencia (cruces del carril bici, solares vacíos, orilla del mar) y después empezar Bilbao (`CIUDADES.md`).
 
 **Rumbo (usuario): sin final, como Cities: Skylines. La clave es que la ciudad tenga vida propia.** Ampliar solo cuando esté pulido.
 

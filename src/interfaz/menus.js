@@ -12,7 +12,7 @@ const AJUSTES = [
   ['rincones', 'Luz de los rincones', ['No', 'Sí'], 'Oscurece patios y balcones. Pesa bastante.'],
   ['plantas', 'Huerta con volumen', ['No', 'Cerca', 'Media', 'Lejos'], 'Naranjos y surcos alrededor de donde miras.'],
   ['alcance', 'Detalle a lo lejos', ['Bajo', 'Medio', 'Alto', 'Muy alto', 'Máximo'], 'Hasta dónde se ven balcones, antenas y farolas.'],
-  ['gente', 'Gente y coches aparcados', ['No', 'Pocos', 'Bastantes', 'Muchos'], ''],
+  ['gente', 'Gente y coches aparcados', ['No', 'Pocos', 'Bastantes', 'Muchos', 'Multitud'], 'Cuánta gente anda por la calle. De cerca salen con todo el detalle.'],
 ];
 
 export function principal(guardada) {

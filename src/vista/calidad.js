@@ -9,10 +9,10 @@ export const NIVELES = {
   baja: { pixel: 0.8, sombras: 1, plantas: 0, alcance: 0.35, gente: 0.4, rincones: false },
   media: { pixel: 1, sombras: 2, plantas: 1, alcance: 0.8, gente: 0.8, rincones: false },
   alta: { pixel: 1.35, sombras: 3, plantas: 2, alcance: 1.2, gente: 1, rincones: true },
-  ultra: { pixel: 2, sombras: 4, plantas: 3, alcance: 2, gente: 1, rincones: true },
-  realista: { pixel: 2, sombras: 5, plantas: 3, alcance: 3, gente: 1, rincones: true, cine: true },
+  ultra: { pixel: 2, sombras: 4, plantas: 3, alcance: 2, gente: 1.6, rincones: true },
+  realista: { pixel: 2, sombras: 5, plantas: 3, alcance: 3, gente: 1.6, rincones: true, cine: true },
 };
-export const ESCALONES = { pixel: [0.6, 0.8, 1, 1.35, 2], sombras: [0, 1, 2, 3, 4, 5], plantas: [0, 1, 2, 3], alcance: [0.35, 0.8, 1.2, 2, 3], gente: [0, 0.4, 0.8, 1], rincones: [false, true], cine: [false, true] };
+export const ESCALONES = { pixel: [0.6, 0.8, 1, 1.35, 2], sombras: [0, 1, 2, 3, 4, 5], plantas: [0, 1, 2, 3], alcance: [0.35, 0.8, 1.2, 2, 3], gente: [0, 0.4, 0.8, 1, 1.6], rincones: [false, true], cine: [false, true] };
 const ORDEN = ['baja', 'media', 'alta'], SOMBRA = [0, 1024, 2048, 3072, 4096, 8192], SIEMBRA = [0, 300, 480, 640];
 const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) ?? {}; } catch { return {}; } };
 
@@ -47,7 +47,7 @@ export class Calidad {
     r.setPixelRatio(this.pixel());
     if (antes?.sombras !== a.sombras) { sol.castShadow = a.sombras > 0; const n = Math.min(r.capabilities.maxTextureSize, SOMBRA[a.sombras] || 512); sol.shadow.mapSize.set(n, n); sol.shadow.map?.dispose(); sol.shadow.map = null; this.v.sombrear = true; }
     this.a.cine = !!a.cine; r.toneMapping = a.cine ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = a.cine ? 1.95 : 1.12; ponRealista(this.a.cine); this.v.frondoso(this.a.cine);
-    edificios.alcance = a.alcance; huerta.radio = SIEMBRA[a.plantas]; vida.cuanta = a.gente; if (this.v.escenas) this.v.escenas.cuanta = a.gente; this.v.ambiente.modo = this.luz;
+    edificios.alcance = a.alcance; huerta.radio = SIEMBRA[a.plantas]; vida.cuanta = a.gente; vida.fino = a.alcance < 0.5 ? 0 : 25 + a.alcance * 55; if (this.v.escenas) this.v.escenas.cuanta = a.gente; this.v.ambiente.modo = this.luz;
     this.mezcla?.dispose(); this.mezcla = null;
   }
 
