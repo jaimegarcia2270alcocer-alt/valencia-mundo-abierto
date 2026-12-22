@@ -46,3 +46,5 @@ Las caras de los doce ministros son de personas que no tienen relación con esos
 | `pilota` | [Llevant-del-grau 1928.jpg](https://commons.wikimedia.org/wiki/File:Llevant-del-grau_1928.jpg) | Autor desconocido | Dominio público |
 | `julio` | [Finezas i Vidal al certamen musical, plaça de bous de València (País Valencià, 1960).jpg](https://commons.wikimedia.org/wiki/File:Finezas_i_Vidal_al_certamen_musical%2C_pla%C3%A7a_de_bous_de_Val%C3%A8ncia_%28Pa%C3%ADs_Valenci%C3%A0%2C_1960%29.jpg) | Ismael Latorre Mendoza | CC BY-SA 3.0 |
 | `mundo` | [Falles de València - 1912 - 1r premi.jpg](https://commons.wikimedia.org/wiki/File:Falles_de_Val%C3%A8ncia_-_1912_-_1r_premi.jpg) | Prensa de 1912 | Dominio público |
+
+`ayuntamiento` es un dibujo propio hecho con `tools/ayuntamiento.mjs`, sin foto de base.

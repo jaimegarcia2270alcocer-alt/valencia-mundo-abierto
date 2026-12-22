@@ -8,6 +8,7 @@ export const DIBUJO_PUNTOS = { desarrollo: 'engrane', politica: 'sello', socieda
 
 // Fotos de archivo en blanco y negro (autores y licencias en docs/FOTOS.md; se preparan con tools/recortes.py).
 const FOTOS = Object.fromEntries(Object.entries(import.meta.glob('./fotos/*.jpg', { query: '?url', import: 'default', eager: true })).map(([k, u]) => [k.slice(8, -4), u]));
+export const foto = (id) => FOTOS[id];
 export const retrato = (id) => `<img class="retrato" src="${FOTOS[id]}" alt="" width="200" height="240">`;
 export const recorte = (id) => `<img class="recorte" src="${FOTOS[id]}" alt="" width="330" height="220">`;
 /** Portada inventada de «La Voz de la Zona» para un proyecto o una fiesta. El pie dice qué es de verdad la foto. */

@@ -30,7 +30,8 @@ const TROPIEZOS = {
     return { titulo: 'Madrid te manda un interventor', texto: 'Una llamada del Pardo. Muy corta. Al día siguiente hay un señor con bigote sentado en tu silla.', sigue: 'Durante un año no tocas impuestos, leyes ni ministros. Ha cesado a todos los tuyos y ha cerrado la mano con las libertades. Puedes seguir construyendo. En la comida familiar, tu cuñado no dice nada, y eso es lo peor.' };
   },
   quiebra: (P) => {
-    const cuota = Math.round((-P.dinero * 1.15) / 72); P.prestamos = []; P.dinero = 900; P.rescates = (P.rescates ?? 0) + 1; P.intervenida = P.luna() + 8;
+    const entra = Object.values(P.entradas).reduce((x, v) => x + v, 0), cuota = Math.round(Math.min((-P.dinero * 1.15) / 72, Math.max(20, entra * 0.08))); P.prestamos = []; P.mods = P.mods.filter((m) => m.nombre !== 'Devolver el rescate'); // un rescate sustituye al anterior: si se suman, no se sale nunca
+    P.dinero = 900; P.rescates = (P.rescates ?? 0) + 1; P.intervenida = P.luna() + 8;
     for (const k in P.impuestos) P.impuestos[k] = Math.max(P.impuestos[k], P.regimen() === 'democracia' ? 11 : 12);
     P.mods.push({ nombre: 'Devolver el rescate', meses: 72, m: { gasto: cuota } }); P.efecto({ vecinos: -9, comercio: -9, huerta: -5, empresa: -9, madrid: -8, influencia: -25 });
     return { titulo: 'La Zona, en quiebra', texto: P.rescates > 1 ? 'Otra vez. El director del banco ya ni se levanta cuando entras.' : 'Resulta que no se arreglaba en cuatro días. Los bancos cierran el grifo y Madrid paga la deuda con cara de asco.', sigue: `Empiezas de nuevo con la caja casi vacía. Han subido los impuestos, durante ocho meses no los tocas y devolverás ${cuota}.000 pesetas al mes durante seis años.` };

@@ -241,3 +241,5 @@ img.pinta { object-fit: contain; }
 /* en el móvil, mientras construyes, la ayuda se encoge para no tapar el suelo */
 @media (max-width: 700px) { #guia.corta > p, #guia.corta small { display: none; } #guia.corta h3 { margin: 0; } #guia.corta > .fila { justify-content: flex-end; } }
 .planes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; } .planes button { align-self: end; }
+.portadilla.casa { margin-bottom: 14px; } .portadilla.casa figure { margin: 0; } .portadilla.casa img { display: block; width: 100%; height: auto; border: 1px solid #1c1712; } .portadilla.casa figcaption { color: #5a4c38; } .portadilla.casa .lead { font-size: 17px; line-height: 1.35; color: #2a231a; margin: 0; }
+@media (min-width: 800px) { .portadilla.casa { display: grid; grid-template-columns: 1fr 380px; column-gap: 26px; align-items: start; } .portadilla.casa .cabecera { grid-column: 1 / -1; } .portadilla.casa figure { grid-column: 2; grid-row: 2 / 5; } .portadilla.casa h4 { font-size: 36px; text-align: left; margin: 8px 0; } }

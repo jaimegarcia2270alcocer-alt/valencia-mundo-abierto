@@ -1,7 +1,7 @@
 // Los paneles de Economía, Política, Tráfico, Historia y Partida. Cada función devuelve HTML a partir de la partida.
 import { vecinos as fichasVecinos } from './vecinos.js';
 import { barra, conPrecio, esc, grafica, icono, num, pts } from './formato.js';
-import { DIBUJO_PUNTOS, pintado, portada, recorte, retrato, vacante } from './arte.js';
+import { DIBUJO_PUNTOS, foto, pintado, portada, recorte, retrato, vacante } from './arte.js';
 import { BIENES } from '../simulacion/economia.js';
 import { AUTONOMIA, enMadrid, ESCANOS, ETAPAS, EXTERIOR, FIESTAS, GRUPOS, LEYES, MADRID, MINISTERIOS, MISION, ORDENANZAS, PARTIDOS, PROYECTOS } from '../simulacion/politica.js';
 import { PLAN, PLANES, VERBENA } from '../simulacion/politica.js';
@@ -103,8 +103,9 @@ export function politica(P, { pestana, sel, selFiesta, selDistrito }) {
 }
 
 function gobierno(P) {
-  const et = P.regimen(), m = enMadrid(P.mes());
-  return `<p class="titular">${ETAPAS[et].nombre}</p><p class="nota">${ETAPAS[et].texto}</p>
+  const et = P.regimen(), m = enMadrid(P.mes()), f = P.confianza();
+  const titular = P.oposicion ? 'Otro partido calienta tu silla' : P.intervenida > P.luna() ? 'Hay un interventor en el despacho' : f < 35 ? 'Silbidos bajo el balcón del Ayuntamiento' : f < 60 ? 'Luz en el Ayuntamiento hasta las tantas' : 'Aplausos en la plaza, y nadie los había pagado';
+  return `<div class="portadilla casa"><div class="cabecera"><b>La Voz de la Zona</b><span>Patraix, ${P.anyo()} · Diario de la mañana · 2 ptas.</span></div><h4>${titular}</h4><figure><img src="${foto('ayuntamiento')}" alt="Dibujo de la fachada del Ayuntamiento de València" width="660" height="440"><figcaption>Dibujo de esta redacción, inspirado en el Ayuntamiento de València.</figcaption></figure><p class="lead"><b>${ETAPAS[et].nombre}.</b> ${ETAPAS[et].texto}</p></div>
   <div class="grupos">${Object.entries(GRUPOS).map(([k, g]) => `<div><b>${g.nombre}</b><span>${num(P.grupos[k])}</span>${barra(P.grupos[k], P.grupos[k] < 35 ? 'mal' : P.grupos[k] > 60 ? 'bien' : '')}<small>Quieren ${g.quiere}.</small></div>`).join('')}
   <div><b>Corrupción</b><span>${num(P.corrupcion)}</span>${barra(P.corrupcion, 'mal')}<small>${['Con censura tarda en saberse.', 'Si pasa de 48, saldrá en los periódicos.', 'Con prensa libre se sabe enseguida.'][P.leyes.prensa]}</small></div></div>
   ${et === 'tecnocracia' ? '' : `<h3>${et === 'democracia' ? 'Parlamento de la Zona' : 'Si se votara hoy'} <em>${ESCANOS} escaños</em></h3>${escanos((et === 'democracia' ? P.parlamento : P.encuesta()).escanos)}<p class="nota">${et === 'democracia' ? 'Hacen falta 50 votos. Lo que no apoya nadie más se pacta con puntos de política, y sale más caro. Hay elecciones cada cuatro años.' : 'Las elecciones son en junio de 1977. Si otro partido saca más que tú, gobernará cuatro años y tú pasarás a la oposición.'}</p>`}

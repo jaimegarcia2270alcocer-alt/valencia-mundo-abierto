@@ -58,3 +58,6 @@
 - Dinero parado: baja el apoyo y Madrid se lleva una parte.
 - **Ritmo** (`PASO`, `LARGA` en `avance.js`): de cada cinco meses de ciudad pasan como mucho tres de historia, y cada década pide un 25 % más de puntos. Pasados los 800 vecinos la ciudad también crece más despacio. Si se acerca un hecho histórico, no salta ninguno al azar, para que caiga en su fecha.
 - El tráfico se calcula sobre listas de números (`malla` y `alcanzar` en `trafico.js`): mismo resultado que antes, unas cinco veces más rápido.
+- Un rescate sustituye al anterior y su cuota no pasa del 8 % de los ingresos: antes se sumaban y no se salía de la quiebra.
+- **Siguientes ciudades**: Bilbao y después Berlín desde 1945. Plan en `docs/CIUDADES.md`.
+- **Ahora**: antes de Bilbao, pulir Valencia al máximo y dar vida a la ciudad (pedido por el usuario).
