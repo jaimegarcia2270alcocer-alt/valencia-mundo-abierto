@@ -61,3 +61,5 @@
 - Un rescate sustituye al anterior y su cuota no pasa del 8 % de los ingresos: antes se sumaban y no se salía de la quiebra.
 - **Siguientes ciudades**: Bilbao y después Berlín desde 1945. Plan en `docs/CIUDADES.md`.
 - **Ahora**: antes de Bilbao, pulir Valencia al máximo y dar vida a la ciudad (pedido por el usuario).
+- **Vida en la calle (hecho)**: `src/vista/escenas.js` dibuja terrazas, puestos, quioscos, ropa tendida, críos con balón, petanca, palomas, llauradors, carros y tractores; en marzo, guirnaldas, fallas de barrio y cremà; de noche en fiestas, fuegos artificiales. Solo cerca de donde se mira (0,2 ms por imagen con la gente incluida).
+- **Siguiente**: que sobre menos dinero en ciudades maduras, menos meses sin novedad, fallas distintas cada año, cruces de carril bici.

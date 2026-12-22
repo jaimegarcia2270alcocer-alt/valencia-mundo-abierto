@@ -6,10 +6,10 @@ import { utilitario } from './coches.js';
 
 const azar = (n) => { const s = Math.sin(n * 78.233) * 43758.5453; return s - Math.floor(s); };
 const CHAPA = ['#e9e4d6', '#d8d2c0', '#b63a2e', '#5b87a6', '#7f8f62', '#c99a3c', '#3f4a52', '#c9b48e', '#8c9aa0'], ROPA = ['#2f4a6b', '#7a3b2e', '#c9b48e', '#3d4247', '#8a9c50', '#b5533c', '#e9e4d6', '#5f5a78'];
-const RADIO = 420, COCHES = 520, GENTE = 300; // de cada una de las cuatro figuras
+const RADIO = 420, COCHES = 520, GENTE = 420; // de cada una de las cuatro figuras
 
 /** Figuras: hombre, mujer con falda, niño y señora con bolsas. «#ffffff» es la ropa, que cambia de color. */
-function persona(k) {
+export function persona(k) {
   const s = new Piezas(), e = k === 2 ? 0.68 : k === 1 ? 0.95 : 1;
   const caja = (x, y, w, d, h0, h1, c, w1 = w, d1 = d) => { const q = (a, b) => [[x - a / 2, y - b / 2], [x + a / 2, y - b / 2], [x + a / 2, y + b / 2], [x - a / 2, y + b / 2]], A = q(w, d), B = q(w1, d1); s.tinte(c); for (let i = 0; i < 4; i++) { const n = (i + 1) % 4, N = [[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]][i]; s.cuadro([...A[i], h0 * e], [...A[n], h0 * e], [...B[n], h1 * e], [...B[i], h1 * e], N); } s.tapa([B], h1 * e); };
   const pierna = k === 1 || k === 3 ? '#c99a7a' : '#4a4640', piel = '#c99a7a', pelo = ['#2f2620', '#3a2a1e', '#5a3d24', '#a9a49a'][k];
@@ -21,10 +21,13 @@ function persona(k) {
   return s;
 }
 
+/** El color de cada figura solo pinta lo que era blanco: ropa, lona o chapa. La piel y las ruedas se quedan como son. */
+export const TINTE = ['#include <color_vertex>', '#include <color_vertex>\nif (min(color.r, min(color.g, color.b)) < .98) vColor.rgb = color.rgb;'];
+
 /** Las piernas y los brazos se balancean en la tarjeta gráfica: mover a mil personas cuesta lo mismo que a una. */
-function andante() {
+export function andante() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.uniforms = { paso: { value: 0 } };
-  m.onBeforeCompile = (s) => { s.uniforms.paso = m.uniforms.paso; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float paso;').replace('#include <begin_vertex>', `#include <begin_vertex>
+  m.onBeforeCompile = (s) => { s.uniforms.paso = m.uniforms.paso; s.vertexShader = s.vertexShader.replace(...TINTE).replace('#include <common>', '#include <common>\nuniform float paso;').replace('#include <begin_vertex>', `#include <begin_vertex>
     float vaiven = sin(paso * 7. + float(gl_InstanceID) * 2.4) * sign(position.z), abajo = 1. - smoothstep(.0, .85, position.y), brazo = step(.21, abs(position.z)) * step(.5, position.y) * (1. - smoothstep(.85, 1.4, position.y));
     transformed.x += vaiven * (abajo * .26 - brazo * .2); transformed.y += abs(cos(paso * 7. + float(gl_InstanceID) * 2.4)) * .035;`); };
   return m;
@@ -53,7 +56,7 @@ export class Vida {
         this.coches.setMatrixAt(n, M); this.coches.setColorAt(n, c.set(CHAPA[Math.floor(azar(s + 2) * CHAPA.length)])); n++;
       }
       // tanta gente como pasa a pie por esa calle: la acera de la escuela se llena y la del polígono no
-      const pasan = (t.pie ?? 0) / 34 + casas * 0.12, g = Math.min(Math.round(hay * pasan * (t.largo / 90)), t.largo / (t.peatonal ? 0.8 : 1.6));
+      const pasan = (t.pie ?? 0) / 9 + casas * 0.7, g = Math.min(Math.round(hay * pasan * (t.largo / 90)), t.largo / (t.peatonal ? 0.8 : 1.6));
       for (let i = 0; i < g; i++) {
         const s = id * 17 + i, z = azar(s + 6), k = z < 0.42 ? 0 : z < 0.78 ? 1 : z < 0.9 ? 2 : 3; if (cuantos[k] >= tope) continue;
         const j = cuantos[k]++; this.gente[k].setColorAt(j, c.set(ROPA[Math.floor(azar(s) * ROPA.length)]));
