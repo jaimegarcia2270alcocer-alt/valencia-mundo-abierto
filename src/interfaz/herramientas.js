@@ -114,7 +114,7 @@ export class Herramientas {
       return nota(s.ok ? `${T.nota ? `${T.nota} · ` : ''}${Math.round(s.largo)} m · ${pts(s.coste)}${s.campos ? ` · expropias ${s.campos} ${s.campos === 1 ? 'campo' : 'campos'}` : ''}${s.puente ? ' · con puente' : ''}` : s.motivo, !s.ok);
     }
     if (CRUCES[this.opcion] && this.activa === 'calle') { const n = this.cruce(m, 45), ok = n?.tramos.length > 2; this.e.verGuia(n ? { ok, a: { ...n, nodo: n.id }, tipo: 0 } : null); return nota(!n ? 'Busca un cruce' : !ok ? 'Hace falta un cruce de tres calles o más' : (n.c ?? 0) === CRUCES[this.opcion] ? 'Quitar' : pts(PRECIO_CRUCE[CRUCES[this.opcion]]), !ok); }
-    if (this.activa === 'terreno') { const b = red.bloque(m.x, m.y), k = b.join(), mal = red.terrenos.has(k) ? 'Este ya es tuyo' : P.pegaTerreno(k); this.e.verGuia({ bloque: b, bloques: red.vella.includes(k) && red.vella.map((q) => q.split(',').map(Number)), color: mal ? '#c0341d' : '#5fd06a' }); const c = P.precioTerreno(k); return nota(mal || `${red.vella.includes(k) ? 'Comprar la Ciutat Vella entera' : 'Comprar este terreno'}: ${pts(c.dinero)} y ${c.puntos} de desarrollo`, !!mal); }
+    if (this.activa === 'terreno') { const b = red.bloque(m.x, m.y), k = b.join(), mal = red.terrenos.has(k) ? 'Este ya es tuyo' : P.pegaTerreno(k); this.e.verGuia({ bloque: b, bloques: red.vella.includes(k) ? red.vella.map((q) => q.split(',').map(Number)) : undefined, color: mal ? '#c0341d' : '#5fd06a' }); const c = P.precioTerreno(k); return nota(mal || `${red.vella.includes(k) ? 'Comprar la Ciutat Vella entera' : 'Comprar este terreno'}: ${pts(c.dinero)} y ${c.puntos} de desarrollo`, !!mal); }
     if (this.activa === 'zona') return this.pintando ? this.arrastra(m) : this.marca(red.parcelaEn(m.x, m.y));
     if (PLANTA.includes(this.activa)) { const p = red.parcelaEn(m.x, m.y), mal = P.pegaServicio(p, this.opcion); this.previa(p, m, mal); return nota(mal || `${SERVICIOS[this.opcion].nombre}: ${pts(SERVICIOS[this.opcion].coste)}`, !!mal); }
     if (this.activa === 'derribar' || this.opcion === 'mejorar') {
@@ -166,6 +166,7 @@ export class Herramientas {
     if (!m) return;
     if (this.activa === 'mirar') { if (toque) this.j.mirar(red.parcelaEn(m.x, m.y), red.tramoEn(m.x, m.y, 6), m); return; }
     if (this.traza) {
+      if (!this.inicio) return;
       if (this.recien && toque) { this.recien = false; suena('toque'); return; } // primer toque: solo marca el inicio
       this.recien = false;
       const T = this.trazo(m), r = T.puntos ? P.calles(T.puntos, this.opcion) : P.malla(T.pares, this.opcion), seguir = T.puntos && r.ok && toque && v.pointerType === 'mouse';

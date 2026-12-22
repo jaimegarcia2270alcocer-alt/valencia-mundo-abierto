@@ -266,7 +266,7 @@ $('panel').addEventListener('input', (e) => { const k = e.target.dataset.imp; if
 $('panel').addEventListener('change', (e) => { if (e.target.dataset.imp) e.target.blur(); });
 const teclas = new Set();
 addEventListener('keydown', (e) => {
-  if (e.target.matches('textarea, input') || e.ctrlKey || e.metaKey || !juego.corre) return;
+  if (e.target.matches?.('textarea, input') || e.ctrlKey || e.metaKey || !juego.corre) return;
   const k = e.key.toLowerCase();
   if (k === ' ' && !e.target.matches('button')) { e.preventDefault(); ACCIONES.vel(juego.vel ? 0 : juego.antes || 1); } else if ('0123'.includes(k)) ACCIONES.vel(+k);
   else if (k === 'escape') { if (juego.panel) ACCIONES.cerrar(); else juego.h.cancelar(); } else teclas.add(k);

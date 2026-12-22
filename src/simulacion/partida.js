@@ -614,7 +614,7 @@ export class Partida {
     red.siguiente = d.sig;
     red.repasar([], false);
     P.asentar();
-    P.saldo = d.s.saldo; P.precios = d.s.precios; P.semilla = d.s.semilla; P.mundo = d.s.mundo;
+    P.saldo = d.s.saldo; P.precios = d.s.precios; P.prestamos = structuredClone(d.s.prestamos); P.semilla = d.s.semilla; P.mundo = d.s.mundo;
     calcularTrafico(P); calcularBarrios(P);
     for (const k of ['sueldo', 'alquiler', 'pib', 'pibCap']) P[k] = structuredClone(d.s[k]);
     Object.assign(P, { trafico: d.s.trafico, exporta: d.s.exporta, importa: d.s.importa ?? P.importa, paro: d.s.paro, calidad: d.s.calidad });
