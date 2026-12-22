@@ -13,12 +13,14 @@ export const DECADAS = [
   { nombre: 'Años 2000', lema: 'Dinero barato, grúas y grandes eventos. ¿Qué puede salir mal?', desde: 2000 * 12, hasta: 2010 * 12, meta: { desarrollo: 340, politica: 320, sociedad: 250 } },
   { nombre: 'Años 2010', lema: 'La resaca. Recortes, plazas llenas y bicis.', desde: 2010 * 12, hasta: 2020 * 12, meta: { desarrollo: 350, politica: 340, sociedad: 270 } },
   { nombre: 'Años 2020', lema: 'Pandemia, agua y alquileres. Y una pregunta que vuelve: qué quiere ser la Zona.', desde: 2020 * 12, hasta: 2027 * 12, meta: { desarrollo: 260, politica: 260, sociedad: 200 } },
-  { nombre: 'El futuro', lema: 'Desde aquí nadie ha estado. Todo lo que pase es inventado, y lo decides tú.', desde: 2027 * 12, hasta: 2060 * 12, meta: { desarrollo: 900, politica: 900, sociedad: 700 } },
+  { nombre: 'El futuro', lema: 'Desde aquí nadie ha estado. Todo lo que pase es inventado, y lo decides tú.', desde: 2027 * 12, hasta: 2040 * 12, meta: { desarrollo: 360, politica: 360, sociedad: 280 } },
+  // no hay final: las décadas siguen viniendo
+  ...['El mar está más cerca y los nietos de los primeros vecinos discuten las mismas calles.', 'Las máquinas trabajan, y la gente busca qué hacer los martes.', 'La sombra vale más que el suelo.', 'Nadie recuerda por qué aquella rotonda tiene un olivo.', 'Se restauran los primeros bloques baratos. Ahora son patrimonio.', 'La ciudad ya es más vieja que cualquiera de sus vecinos.', 'Otra vez dicen que esto lo arreglan en cuatro días.'].flatMap((lema, i, l) => [0, 1, 2].map((v) => [2040 + (i + v * l.length) * 10, lema])).sort((a, b) => a[0] - b[0]).map(([a, lema]) => ({ nombre: `Años ${a}`, lema, desde: a * 12, hasta: (a + 10) * 12, meta: { desarrollo: 360, politica: 360, sociedad: 280 } })),
 ];
 
 /** pob: vecinos. pib: millones de pesetas al año. cap: pesetas por persona al año. abre: qué se desbloquea. */
 export const LOGROS = [
-  { id: 'v40', pob: 40, nombre: 'Los primeros vecinos', da: 100, abre: ['zona2'], texto: 'Ya puedes pintar comercios.' },
+  { id: 'v40', pob: 40, nombre: 'Los primeros vecinos', da: 100, abre: ['zona2', 'vecinos'], texto: 'Ya puedes pintar comercios. Y en Vecinos conocerás a algunos.' },
   { id: 'p4', pib: 4, nombre: 'La sedera a pleno ritmo', da: 150, abre: ['zona3'], texto: 'Ya puedes pintar industria.' },
   { id: 'v150', pob: 150, nombre: 'Una aldea', da: 150, abre: ['servicio', 'escuela', 'parque', 'historia'], texto: 'Servicios: escuela y jardín de barrio.' },
   { id: 'v300', pob: 300, nombre: 'Un pueblecito', da: 200, abre: ['politica'], texto: 'Política: nombra ministros y cambia normas.' },

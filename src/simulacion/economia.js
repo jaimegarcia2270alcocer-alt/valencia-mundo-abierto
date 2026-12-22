@@ -1,3 +1,5 @@
+import { parado } from './tropiezos.js';
+import { independiente } from './futuro.js';
 // Dinero, mercancías y edificios. Los importes van en miles de pesetas; los precios son del juego, no históricos.
 import { TIPOS, ZONA } from './red.js';
 import { CUIDADO_NIVEL } from './niveles.js';
@@ -257,6 +259,7 @@ export function cuentas(P) {
   if (costeLineas(P)) g['Barcos y camiones'] = costeLineas(P);
   g.Préstamos = P.prestamos.reduce((s, p) => s + p.cuota, 0);
   if (P.mod('gasto', 0)) g['Medidas políticas'] = P.mod('gasto', 0);
+  const cepillo = independiente(P) ? 0 : Math.max(0, parado(P) - 0.4) * 12 * Object.values(e).reduce((a, b) => a + b, 0) * 0.03; if (cepillo > 1) g['Madrid pasa el cepillo'] = cepillo; // la caja que no se usa acaba en otra
   P.entradas = e; P.gastos = g;
   P.saldo = Object.values(e).reduce((a, b) => a + b, 0) - Object.values(g).reduce((a, b) => a + b, 0);
   P.dinero += P.saldo;

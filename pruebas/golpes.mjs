@@ -14,6 +14,6 @@ const GOLPES = {
 console.log(['golpe'.padEnd(30), 'pob', 'saldo', 'saldo mín', 'caja', 'paro', 'real €', 'ahogo%', 'malestar', 'apoyo'].map((t) => t.padStart(10)).join(''));
 for (const [n, f] of Object.entries(GOLPES)) {
   const P = Partida.cargar(mapa, texto); P.suceso = null; P.novedad = null; P.buscarSuceso = () => {}; P.capitulo = () => false; f(P); let min = Infinity;
-  for (let i = 0; i < 96 && !P.fin; i++) { P.suceso = null; P.novedad = null; P.avanzar(); if (i % 4 === 3) min = Math.min(min, P.saldo); }
+  for (let i = 0; i < 96; i++) { P.suceso = null; P.novedad = null; P.avanzar(); if (i % 4 === 3) min = Math.min(min, P.saldo); }
   console.log([n.padEnd(30), P.pob, R(P.saldo), R(min), R(P.dinero), P.paro.toFixed(1), R(P.vida.real * 235), R(P.vida.ahogo), R(P.lucha.malestar), R(P.confianza())].map((t) => String(t).padStart(10)).join(''));
 }

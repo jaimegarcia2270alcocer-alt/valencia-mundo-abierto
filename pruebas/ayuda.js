@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { Partida } from '../src/simulacion/partida.js';
 
 export const mapa = JSON.parse(readFileSync(new URL('../public/datos/valencia.json', import.meta.url)));
-export const pasar = (P, semanas) => { for (let i = 0; i < semanas && !P.fin; i++) { if (P.suceso) P.responder(0); P.avanzar(); } return P; };
+export const pasar = (P, semanas) => { for (let i = 0; i < semanas; i++) { if (P.suceso) P.responder(0); P.avanzar(); } return P; };
 
 export const lista = (P) => [...P.red.parcelas.values()], tipo = (P, p) => P.red.tramos.get(p.t).tipo;
 

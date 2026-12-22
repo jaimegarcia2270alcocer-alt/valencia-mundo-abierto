@@ -64,10 +64,10 @@ test('expropiar barato enfada más que a precio justo', () => {
   assert.ok(caro > barato && bien > mal);
 });
 
-test('el año avanza al gastar puntos, y si no haces nada Madrid te echa', () => {
+test('el año avanza al gastar puntos, y si no haces nada Madrid manda un interventor', () => {
   const A = pueblo2(true), B = pueblo2(false);
   assert.ok(A.anyo() > 1964); assert.equal(B.anyo(), 1964);
-  assert.ok(pasar(B, 800).fin);
+  pasar(B, 800); assert.ok(B.tropiezos.some(([, t]) => t === 'madrid')); B.intervenida = B.luna() + 5; assert.equal(B.ley('industria', 2), false);
   function pueblo2(gasta) { const P = Partida.nueva(mapa, 57); pueblo(P); if (gasta) for (const k in P.puntos) { P.puntos[k] = 60; P.gastar(k, 50); } return pasar(P, 120); }
 });
 
@@ -122,9 +122,10 @@ test('las normas de la industria cambian la producción', () => {
   assert.ok(con(0) > con(2));
 });
 
-test('las elecciones de 1977 se pueden perder', () => {
+test('las elecciones se pueden perder: gobierna otro, y la partida sigue hasta que vuelves', () => {
   const P = Partida.nueva(mapa, 57); pueblo(P); P.avance = 13 * 12 + 5; P.decada = 1; for (const k in P.grupos) P.grupos[k] = 5;
-  assert.ok(pasar(P, 12).fin);
+  pasar(P, 12); assert.ok(P.oposicion); assert.equal(P.impuesto('vivienda', 3), false); assert.equal(Partida.cargar(mapa, P.guardar()).oposicion, P.oposicion);
+  for (const k in P.grupos) P.grupos[k] = 90; P.votar(); assert.equal(P.oposicion, null); assert.ok(P.impuesto('vivienda', 8));
 });
 
 test('siempre se reparten 99 escaños', () => {

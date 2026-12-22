@@ -73,7 +73,7 @@ async function jugar({ semilla, segundos, dedo }) {
     const P = J.P; J.P.tutorial = 99; P.dinero = 90000; P.puntos = { desarrollo: 240, politica: 240, sociedad: 240 }; P.avance = uno([14, 26, 41, 58, 64]) * 12; P.logros = [...juego.todos.logros]; P.capitulos = [...juego.todos.capitulos];
     while (P.decada < 7 && P.mes() >= juego.todos.decadas[P.decada]) P.decada++; for (const h of ['trengrau', 'viajeros', 'trencosta', 'aeropuerto', 'internacional']) if (azar() < 0.8) P.terminar(h); J.vista.actualizar(P); J.todo(); pasos.push(`año ${P.anyo()}`);
   }
-  const fin = performance.now() + segundos * 1000, cuenta = {}, tiempos = []; let vueltas = 0, max = 0, total = 0, partidas = 1;
+  const fin = performance.now() + segundos * 1000, cuenta = {}, tiempos = []; let vueltas = 0, max = 0, total = 0;
   while (performance.now() < fin) {
     const k = uno(['boton', 'boton', 'boton', 'mapa', 'mapa', 'mapa', 'tecla', 'crecer', ...(vueltas % 20 === 0 ? ['guardar'] : [])]); cuenta[k] = (cuenta[k] ?? 0) + 1;
     try { ACTOS[k](); cuadro(2); } catch (e) { mal(e.stack); }
@@ -81,14 +81,13 @@ async function jugar({ semilla, segundos, dedo }) {
       for (let i = 0; i < 4 && J.P.suceso; i++) { A.responder(uno($('[data-a=responder]').filter((b) => !b.disabled))?.dataset.v ?? 0); cuadro(); }
       if (J.P.novedad) A.seguir(); if (J.panel) A.cerrar(); while (J.capas.length) A.ventana('atras'); if (!J.corre) A.jugar('seguir'); J.vel = 3; document.getElementById('portada').hidden = true; J.cartel();
       const antes = J.P.semana, t = performance.now(); cuadro(18); tiempos.push((performance.now() - t) / 18); total += J.P.semana - antes;
-      if (J.P.semana === antes && !J.P.suceso && !J.P.novedad && !J.P.fin && !document.querySelector('#cartel').innerHTML) mal('El tiempo no avanza aunque nada lo pare');
+      if (J.P.semana === antes && !J.P.suceso && !J.P.novedad && !document.querySelector('#cartel').innerHTML) mal('El tiempo no avanza aunque nada lo pare');
     } catch (e) { mal(e.stack); }
     if (vueltas % 5 === 0) { try { revisar(); } catch (e) { mal(e.stack); } await new Promise((s) => setTimeout(s, 40)); }
     max = Math.max(max, J.P.pob);
-    if (J.P.fin) { partidas++; A.nuevaSi(); A.intro('saltar'); J.corre = true; }
   }
   tiempos.sort((a, b) => a - b);
-  return { fallos: [...fallos.values()], resumen: `${vueltas} acciones, ${total} semanas, hasta ${max} vecinos, logros ${J.P.logros.length}, partidas ${partidas}, fotograma ${tiempos[tiempos.length >> 1]?.toFixed(0)} ms (peor ${tiempos.at(-1)?.toFixed(0)})` };
+  return { fallos: [...fallos.values()], resumen: `${vueltas} acciones, ${total} semanas, hasta ${max} vecinos, logros ${J.P.logros.length}, tropiezos ${J.P.tropiezos.length}, fotograma ${tiempos[tiempos.length >> 1]?.toFixed(0)} ms (peor ${tiempos.at(-1)?.toFixed(0)})` };
 }
 
 await build({ logLevel: 'error' });

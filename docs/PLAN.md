@@ -47,3 +47,12 @@
 
 - Licencia del código (sin ella, otros no tienen permiso claro para reutilizarlo)
 - Alojamiento web fijo
+
+## Vida propia (hecho)
+
+- Sin final: perder las elecciones, quebrar, cansar a Madrid o ser condenado son **tropiezos** (`tropiezos.js`). La partida sigue. Las décadas continúan después de 2060.
+- **Vecinos**: seis familias inventadas que viven en casas reales de la simulación y cambian de generación (`familias.js`, frases en `estampas.js`).
+- **Memoria**: lo que respondes se guarda en `P.memoria` y algunos sucesos vuelven años después (`ECOS`). Las familias escriben cartas (`CARTAS`).
+- **Pulso**: equipo de fútbol inventado, calles de moda y comentarios sueltos (`pulso.js`). Calles y tiendas con nombre (`callejero.js`).
+- **Portada** de «La Voz de la Zona» al cambiar de década (`portada.js`); se guardan en Historia.
+- Dinero parado: baja el apoyo y Madrid se lleva una parte.
