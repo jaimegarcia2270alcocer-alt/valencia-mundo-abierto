@@ -26,6 +26,8 @@
 
 ## Decisiones
 
+- El menú de cada herramienta se recoge al elegir o al tocar el mapa; queda una etiqueta con lo elegido y «Cambiar» (lo pidió el usuario).
+
 - Una ciudad de más de 2.500 vecinos paga limpieza y luces, cada vez más por persona: antes sobraban millones hacia 1968. En partidas automáticas quedan ahora de 6 a 14 millones en el mes 144.
 - Rumbo artístico elegido por el usuario entre tres maquetas: Mediterráneo realista, con interfaz de azulejo.
 - El usuario cambió el rumbo: del juego de conducir a uno de gestión. El anterior queda en la rama `paseo-v1`.

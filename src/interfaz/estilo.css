@@ -37,7 +37,7 @@ small { font-size: 13px; }
 #mesa { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; background: #fdfcf7fa; padding: 20px 14px 8px; box-shadow: 0 -4px 18px #1a244040; z-index: 2; }
 #mesa::before { content: ''; position: absolute; inset: 0 0 auto; height: 13px; background: var(--cenefa) 0 0 / 26px 13px; }
 #herramientas { position: relative; min-width: 0; }
-#herramientas .tapas { position: absolute; left: 0; bottom: calc(100% + 26px); display: grid; gap: 6px; width: max-content; max-width: calc(100vw - 28px); }
+#herramientas .tapas { position: absolute; left: 0; bottom: calc(100% + 26px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: max-content; max-width: calc(100vw - 28px); }
 #herramientas .opciones { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; background: #fdfcf7f5; border-radius: 10px; padding: 6px; box-shadow: 0 2px 10px #1a244033; width: max-content; max-width: 100%; }
 #mesa button { flex: none; }
 #herramientas .opciones button { display: flex; align-items: center; gap: 8px; text-align: left; line-height: 1.15; }
@@ -155,8 +155,13 @@ small.real { background: none; padding: 0; color: var(--cobalto); font-weight: 7
   body.guiando #avisos { display: none; }
   #avisos, #guia { left: 6px; width: calc(100vw - 12px); } #guia h3 { font-size: 18px; }
   #panel { bottom: 146px; } #panel .cuerpo { padding: 12px 14px 28px; } .azulejo { padding: 22px 18px; } .suceso { padding: 16px; } .suceso h2 { font-size: 28px; }
-  .niveles { grid-template-columns: 1fr; } #herramientas .opciones button { padding: 4px 10px; font-size: 15px; } #ficha { bottom: 156px; } #credito { bottom: 150px; }
+  .niveles { grid-template-columns: 1fr; } #herramientas .opciones button { padding: 4px 10px; font-size: 15px; } #ficha { bottom: 156px; } #credito { bottom: 200px; }
   .cuentas li { grid-template-columns: 100px 1fr 92px; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media (max-height: 500px) { #ficha { max-height: calc(100vh - 170px); bottom: 104px; width: min(460px, calc(100vw - 24px)); } .muro { grid-template-columns: 1fr 1fr; } }
+
+/* Es un juego: arrastrar no debe marcar los textos. */
+body { user-select: none; -webkit-user-select: none; } textarea, input { user-select: text; -webkit-user-select: text; }
+#herramientas .elegido { display: flex; align-items: center; gap: 8px; width: max-content; max-width: 100%; background: #fdfcf7f5; border: 0; border-radius: 10px; padding: 8px 12px; box-shadow: 0 2px 10px #1a244033; text-align: left; }
+#herramientas .elegido b { color: var(--azul); text-decoration: underline; }

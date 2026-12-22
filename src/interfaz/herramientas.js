@@ -83,6 +83,7 @@ export class Herramientas {
     if (this.dedos.size > 1) { this.pintando = false; this.inicio = this.tira = null; this.e.verGuia(null); this.multi = true; return; }
     this.multi = false;
     if (v.button !== 0 || this.activa === 'mirar') return;
+    this.j.plegar();
     const m = this.e.punto(v.clientX, v.clientY);
     if (!m) return;
     if (this.traza && !this.inicio) { this.inicio = this.j.P.red.ajustar(m.x, m.y); this.recien = true; }
