@@ -151,6 +151,10 @@ export class Escena {
       if (e.b && e.largo > 1) this.tira(s, e.a, e.b, TIPOS[e.tipo].medio);
       for (const p of [e.a, e.b]) if (p) s.tapa([Array.from({ length: 20 }, (_, i) => [p.x + (p.nodo || p.tramo ? 13 : 9) * Math.cos(i / 3.183), p.y + (p.nodo || p.tramo ? 13 : 9) * Math.sin(i / 3.183)])], 1.4);
     }
+    for (const [a, b] of e.guias ?? []) { // líneas de ayuda, a trazos
+      const l = Math.hypot(b.x - a.x, b.y - a.y), u = (d) => ({ x: a.x + ((b.x - a.x) * d) / l, y: a.y + ((b.y - a.y) * d) / l });
+      s.tinte('#1c4fd0'); for (let d = 0; d < l; d += 16) this.tira(s, u(d), u(Math.min(l, d + 9)), 1.3);
+    }
     this.guia = s.malla(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthTest: false }));
     this.guia.renderOrder = 5;
     this.escena.add(this.guia);

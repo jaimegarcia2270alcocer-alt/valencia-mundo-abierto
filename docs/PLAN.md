@@ -35,7 +35,7 @@
 - Mapa parecido al real, no una copia exacta: trabajar de forma eficiente.
 - Dificultad media. Mercado Central como monumento. Políticos reales solo en Madrid.
 - Las reglas van separadas del dibujo para probarlas solas con partidas automáticas.
-- La cuadrícula gira de 45 en 45 grados y mide manzanas enteras; se puede desactivar.
+- Las calles se trazan de cuatro maneras: recta (ángulos limpios y alineada con los cruces vecinos), curva suave (sigue la calle de salida), manzanas de esquina a esquina y a mano.
 - Una vivienda ya construida puede subir de densidad, pero no cambiar de clase sin derribar.
 
 ## Por decidir

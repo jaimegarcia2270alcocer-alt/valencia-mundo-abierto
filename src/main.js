@@ -18,7 +18,7 @@ import { barra, esc, icono, num, pts } from './interfaz/formato.js';
 const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo', RITMO = [0, 5, 2, 0.6]; // segundos por semana de juego
 const PASOS = [
   ['Esto es todo lo que hay', `Una sedera, una iglesia, un pozo y huerta. Ni una casa. ${matchMedia('(pointer: coarse)').matches ? 'Arrastra con un dedo para moverte y usa dos para acercarte o girar.' : 'Arrastra para moverte, rueda para acercarte y botón derecho para girar.'}`],
-  ['Abre tu primera calle', 'Pulsa Calles. Toca la calle de la plaza y después toca donde quieras llegar. El agua y la luz van por las calles; los caminos de tierra no llevan nada.'],
+  ['Abre tu primera calle', 'Pulsa Calles. Toca la calle de la plaza y después toca donde quieras llegar. Se endereza sola; en el menú también hay curvas y manzanas enteras. El agua y la luz van por las calles; los caminos de tierra no llevan nada.'],
   ['Trae la luz', 'Pulsa Luz y pon una caseta junto a una calle. Sin luz nadie construye. Agua ya tienes: la del pozo.'],
   ['Pinta suelo para casas', 'Pulsa Zonas y arrastra sobre las parcelas de tus calles. Casas primero: la sedera busca obreros y no tienen dónde vivir.'],
   ['Pon el tiempo en marcha', 'Pulsa el triángulo de arriba a la derecha. Las casas se levantan solas.'],
@@ -27,6 +27,8 @@ const PASOS = [
 ];
 /** Qué botón se ilumina con cada cosa que se desbloquea. */
 const DONDE = { zona2: 'zona', zona3: 'zona', d2: 'zona', d3: 'zona', e2: 'zona', escuela: 'servicio', parque: 'servicio', ambulatorio: 'servicio', mercado: 'servicio', semaforo: 'calle', rotonda: 'calle', calle2: 'calle', calle3: 'calle', deposito: 'agua', bombeo: 'agua', subestacion: 'luz', termica: 'luz', ramos: 'economia' };
+
+const DIBUJOS = {'recta': 'M4 26L36 6', 'curva': 'M4 28C4 14 14 6 36 6', 'manzanas': 'M5 5h30v22H5zM20 5v22M5 16h30', 'mano': 'M4 26l9-13 8 7 15-14'}; // iconos de las formas de calle
 
 const juego = {
   P: null, plegado: false, vel: 0, nuevas: new Set(), panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', pestanaEco: 'cuentas', intro: null, calor: false, pendientes: [], aviso: null, codigoAviso: '',
@@ -49,8 +51,8 @@ const juego = {
     const h = this.h, c = CATALOGO[h.activa], op = c.op?.(this.P, h), filas = [[]];
     for (const o of op ?? []) if (o) filas.at(-1).push(o); else filas.push([]);
     const S = this.P.suministro[h.activa], falta = S && `<p class="suministro"><span>${h.activa === 'agua' ? 'Agua' : 'Luz'}: se gastan <b>${num(S.pide)}</b> de <b>${num(S.da)}</b> ${h.activa === 'agua' ? 'm³ al día' : 'kW'}</span>${barra(S.da ? (S.pide / S.da) * 100 : 0, S.pide > S.da * 0.9 ? 'mal' : 'bien')}</p>`;
-    const pon = op?.filter((o) => o && !o.no && !['justo', 'curva', 'cuadricula'].includes(o.v) && (o.si ?? String(h.opcion) === String(o.v))) ?? [];
-    $('herramientas').innerHTML = `<div class="tapas">${op && this.plegado ? `<button class="elegido" data-a="desplegar">${pon.at(-1)?.foto ? `<img src="${pon.at(-1).foto}" alt="" draggable="false">` : ''}${pon[0]?.c ? `<i class="muestra" style="background:${pon[0].c}"></i>` : ''}<span>${pon.map((o) => o.t).join(' · ')}</span><b>Cambiar</b></button>` : falta || ''}${op && !this.plegado ? filas.map((f) => `<div class="opciones">${f.map((o) => `<button data-a="opcion" data-v="${o.v}" aria-pressed="${o.si ?? String(h.opcion) === String(o.v)}" ${o.no ? 'disabled' : ''}>${o.foto ? `<img src="${o.foto}" alt="" draggable="false">` : ''}${o.c ? `<i class="muestra" style="background:${o.c}"></i>` : ''}<span>${o.t}<small>${o.no || o.s}</small></span></button>`).join('')}</div>`).join('') : ''}</div>
+    const pon = op?.filter((o) => o && !o.no && o.v !== 'justo' && (o.si ?? String(h.opcion) === String(o.v))) ?? [];
+    $('herramientas').innerHTML = `<div class="tapas">${op && this.plegado ? `<button class="elegido" data-a="desplegar">${pon.at(-1)?.foto ? `<img src="${pon.at(-1).foto}" alt="" draggable="false">` : ''}${pon[0]?.c ? `<i class="muestra" style="background:${pon[0].c}"></i>` : ''}<span>${pon.map((o) => o.t).join(' · ')}</span><b>Cambiar</b></button>` : falta || ''}${op && !this.plegado ? filas.map((f) => `<div class="opciones">${f.map((o) => `<button data-a="opcion" data-v="${o.v}" aria-pressed="${o.si ?? String(h.opcion) === String(o.v)}" ${o.no ? 'disabled' : ''}>${o.dibujo ? `<svg class="forma" viewBox="0 0 40 32"><path d="${DIBUJOS[o.dibujo]}"/></svg>` : ''}${o.foto ? `<img src="${o.foto}" alt="" draggable="false">` : ''}${o.c ? `<i class="muestra" style="background:${o.c}"></i>` : ''}<span>${o.t}<small>${o.no || o.s}</small></span></button>`).join('')}</div>`).join('') : ''}</div>
     <div class="principal">${Object.entries(CATALOGO).filter(([k]) => this.P.abierto(k)).map(([k, v]) => `<button id="h-${k}" class="${this.nuevas.has(k) ? 'nueva' : ''}" data-a="herramienta" data-v="${k}" aria-pressed="${h.activa === k}"><i style="--c:${v.color}">${icono(v.icono)}</i>${v.nombre}</button>`).join('')}</div>`;
   },
 
@@ -215,12 +217,11 @@ const ACCIONES = {
   opcion: (v) => {
     const { h } = juego;
     suena('toque');
-    if (v === 'curva') { h.curva = !h.curva; if (h.inicio) h.cancelar(); return juego.herramientas(); }
+    if (v.startsWith('f-')) { h.forma = v.slice(2); if (h.inicio) h.cancelar(); if (typeof h.opcion !== 'number') h.opcion = 1; return juego.plegar(); }
     if (v === 'justo') { juego.P.justo = !juego.P.justo; return juego.herramientas(); }
     if (v === 'comprar') return juego.plegar();
     const m = /^([zde])(\d)$/.exec(v);
     if (m) { h.norma[m[1]] = +m[2]; juego.elegir('zona'); const { z } = h.norma; if (m[1] === 'e' || z === 0 || z === 4 || (m[1] === 'd' && z > 1)) juego.plegar(); return; } // con la última elección ya no queda nada que decidir
-    if (v === 'cuadricula') { h.libre = !h.libre; return juego.herramientas(); }
     if (v === 'fin') { juego.h.cerrarLinea(); juego.elegir('mirar'); return juego.avisa('Línea lista. Cambia sus autobuses en Tráfico.'); } juego.elegir(juego.h.activa, /^\d$/.test(v) ? +v : v); juego.plegar(); },
   panel: (v) => juego.abrir(v),
   cerrar: () => { juego.panel = null; juego.paneles(); juego.secciones(); },

@@ -265,13 +265,17 @@ export class Partida {
   }
 
   /** Estudia una calle recta o curva (puntos = lista de puntos): precio total, campos que hay que expropiar y pegas. */
-  estudiarCalle(puntos, tipo) {
+  estudiarCalle(puntos, tipo) { return this.estudiarPares(puntos.slice(1).map((p, i) => [puntos[i], p]), tipo); }
+
+  /** Lo que costaría una lista de trozos de calle, sin construir nada. */
+  estudiarPares(pares, tipo) {
     const r = { ok: true, motivo: '', coste: 0, largo: 0, puente: 0, campos: 0, partes: [] }, pisa = new Set();
-    for (let i = 1; i < puntos.length; i++) {
-      const e = this.red.estudiar(puntos[i - 1].x, puntos[i - 1].y, puntos[i].x, puntos[i].y, tipo);
-      if (!e.ok) return { ...r, ok: false, motivo: e.motivo, partes: [...r.partes, e] };
+    if (!pares.length) return { ...r, ok: false, motivo: 'Ahí ya están todas las calles' };
+    for (const [p, q] of pares) {
+      const e = this.red.estudiar(p.x, p.y, q.x, q.y, tipo);
+      if (!e.ok) return { ...r, ok: false, motivo: e.motivo, partes: pares.map(([a, b]) => ({ a, b, largo: Math.hypot(b.x - a.x, b.y - a.y) })) };
       r.partes.push(e); r.coste += e.coste; r.largo += e.largo; r.puente += e.puente;
-      for (const p of this.red.pisadas(e.a, e.b, tipo)) pisa.add(p);
+      for (const c of this.red.pisadas(e.a, e.b, tipo)) pisa.add(c);
     }
     r.coste *= this.mod('costeCalle', 1);
     if ([...pisa].some((p) => p.z !== ZONA.HUERTA)) return { ...r, ok: false, motivo: 'Hay edificios en medio: derríbalos antes' };
@@ -293,6 +297,15 @@ export class Partida {
     for (let i = 1; i < puntos.length; i++) { const a = r?.b ?? puntos[i - 1]; r = this.red.construir(a.x, a.y, puntos[i].x, puntos[i].y, tipo); if (!r.ok) break; }
     this.dinero -= e.coste; this.expropiar(e.campos); this.limpiarLineas(); calcularBarrios(this);
     return { ...e, ok: true, b: r.b };
+  }
+
+  /** Construye de una vez los trozos de unas manzanas. */
+  malla(pares, tipo) {
+    const e = this.estudiarPares(pares, tipo);
+    if (!e.ok) return e;
+    for (const [a, b] of pares) this.red.construir(a.x, a.y, b.x, b.y, tipo);
+    this.dinero -= e.coste; this.expropiar(e.campos); this.limpiarLineas(); calcularBarrios(this);
+    return e;
   }
 
   /** Pone un semáforo (1), una rotonda (2) o nada (0) en un cruce. */

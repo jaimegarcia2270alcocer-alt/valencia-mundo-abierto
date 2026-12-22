@@ -17,7 +17,7 @@ const lista = (P) => [...P.red.parcelas.values()], tipo = (P, p) => P.red.tramos
 function calles(P) {
   P.dinero = 9000;
   let a = P.red.ajustar(-2035, -420);
-  for (const [x, y] of [[-2095, -240], [-2280, -200], [-2310, -40], [-2130, 0]]) { const f = P.red.cuadricula(a, x, y), r = P.calle(a.x, a.y, f.x, f.y, 1); assert.ok(r.ok, r.motivo); a = P.red.ajustar(r.b.x, r.b.y, 5); }
+  for (const [x, y] of [[-2095, -240], [-2280, -200], [-2310, -40], [-2130, 0]]) { const f = P.red.guiar(a, x, y), r = P.calle(a.x, a.y, f.x, f.y, 1); assert.ok(r.ok, r.motivo); a = P.red.ajustar(r.b.x, r.b.y, 5); }
 }
 function pueblo(P, d = 1, e = 1) {
   calles(P);
@@ -47,11 +47,24 @@ test('sin luz no se construye y con luz sí', () => {
 
 test('las calles curvas se construyen enteras y las rotondas y semáforos piden un cruce', () => {
   const P = Partida.nueva(mapa, 57); P.dinero = 9000;
-  const antes = P.red.tramos.size, a = P.red.ajustar(-2035, -420), r = P.calles(P.red.curva(a, { x: -2060, y: -250 }, { x: -2280, y: -200 }), 1);
+  const antes = P.red.tramos.size, a = P.red.ajustar(-2035, -420), r = P.calles(P.red.arco(a, -2200, -240).puntos, 1);
   assert.ok(r.ok, r.motivo); assert.ok(P.red.tramos.size >= antes + 4);
   const n = P.red.nodos.get(a.nodo); assert.equal(P.cruce(n, 1), ''); assert.equal(P.cruce(n, 2), '');
   assert.ok(P.cruce([...P.red.nodos.values()].find((m) => m.tramos.length === 1), 2));
   assert.equal(Partida.cargar(mapa, P.guardar()).red.nodos.get(n.id).c, 2);
+});
+
+test('el juego endereza las calles, las curvas salen suaves y las manzanas cierran', () => {
+  const P = Partida.nueva(mapa, 57), R = P.red, a = R.ajustar(-2035, -420), g = Math.PI / 180, difer = (p, q) => Math.abs(Math.atan2(Math.sin(p - q), Math.cos(p - q))); P.dinero = 9000;
+  for (let k = 0; k < 40; k++) { // apunte donde apunte, el ángulo es limpio
+    const h = k * 9.3 * g, q = R.guiar(a, a.x + Math.cos(h) * 150, a.y + Math.sin(h) * 150);
+    if (!q.nodo && !q.tramo) assert.ok(R.rumbos(a).some((b) => { const d = (difer(Math.atan2(q.y - a.y, q.x - a.x), b) / g) % 15; return Math.min(d, 15 - d) < 0.01; }));
+    const { puntos } = R.arco(a, a.x + Math.cos(h) * 200, a.y + Math.sin(h) * 200), rumbo = puntos.slice(1).map((p, i) => Math.atan2(p.y - puntos[i].y, p.x - puntos[i].x));
+    assert.ok(puntos.every((p) => Number.isFinite(p.x + p.y)));
+    for (let i = 2; i < rumbo.length; i++) assert.ok(Math.abs(difer(rumbo[i], rumbo[i - 1]) - difer(rumbo[1], rumbo[0])) < 0.02); // dobla siempre igual
+  }
+  const o = R.ajustar(-2100, -430), antes = R.nodos.size, m = R.manzanas(o, -2140, -180), r = P.malla(m.pares, 1);
+  assert.ok(r.ok, r.motivo); assert.ok(R.nodos.size > antes); assert.equal(R.manzanas(R.ajustar(-2100, -430), -2140, -180).pares.length, 0); // ya está todo hecho
 });
 
 test('fuera de tu terreno no se construye hasta que lo compras', () => {

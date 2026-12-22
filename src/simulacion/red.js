@@ -135,12 +135,6 @@ export class Red {
     return l;
   }
 
-  /** Puntos de una calle curva: una parábola suave que sale de a, tira hacia c y llega a b. */
-  curva(a, c, b) {
-    const largo = Math.hypot(c.x - a.x, c.y - a.y) + Math.hypot(b.x - c.x, b.y - c.y), n = Math.max(2, Math.min(18, Math.round(largo / 46)));
-    return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y }; });
-  }
-
   // ---- puntos de enganche ----
   /** Punto donde caería una calle que empieza o acaba en (x, y). */
   ajustar(x, y, margen = 24) {
@@ -158,18 +152,72 @@ export class Red {
     return mejor ?? { x, y };
   }
 
-  /** Alinea la calle con la cuadrícula: gira de 45 en 45 grados respecto a la calle de salida y mide manzanas enteras. */
-  cuadricula(a, x, y) {
-    const t = a.tramo ? this.tramos.get(a.tramo) : a.nodo && this.nodos.has(a.nodo) ? this.tramos.get(this.nodos.get(a.nodo).tramos[0]) : null;
-    const p = this.ajustar(x, y);
-    if (p.nodo || p.tramo) return p;
-    let base = 0, l = Math.hypot(x - a.x, y - a.y), r = Math.atan2(y - a.y, x - a.x);
-    if (t) { const A = this.nodos.get(t.a), B = this.nodos.get(t.b); base = Math.atan2(B.y - A.y, B.x - A.x); }
-    const c = Math.PI / 4;
-    r = base + Math.round((r - base) / c) * c;
-    l = Math.max(FRENTE * 2, Math.round((l - 24) / FRENTE) * FRENTE + 24); // 24 m se van en los cruces
-    const q = { x: a.x + Math.cos(r) * l, y: a.y + Math.sin(r) * l }, cerca = this.ajustar(q.x, q.y, 16);
-    return cerca.nodo || cerca.tramo ? cerca : q;
+  /** Rumbos de las calles que tocan un punto. Si no toca ninguna, el de la calle más cercana. */
+  rumbos(a) {
+    const de = (t) => { const A = this.nodos.get(t.a), B = this.nodos.get(t.b); return Math.atan2(B.y - A.y, B.x - A.x); };
+    if (a.tramo) return [de(this.tramos.get(a.tramo))];
+    if (a.nodo && this.nodos.get(a.nodo)?.tramos.length) return this.nodos.get(a.nodo).tramos.map((t) => de(this.tramos.get(t)));
+    let mejor = null, d = 400;
+    for (const t of this.tramos.values()) { const e = this.proyectar(t, a.x, a.y).d; if (e < d) { d = e; mejor = t; } }
+    return [mejor ? de(mejor) : 0];
+  }
+
+  /** Ayuda para calles rectas: busca el ángulo limpio más cercano y alinea el final con los cruces de alrededor. «guias» son las líneas que se enseñan. */
+  guiar(a, x, y) {
+    const p = this.ajustar(x, y), G = Math.PI / 180;
+    if (p.nodo) return { ...p, guias: [] };
+    if (p.tramo) { // al llegar a otra calle, mejor en ángulo recto si cae cerca
+      const t = this.tramos.get(p.tramo), q = this.proyectar(t, a.x, a.y);
+      const A = this.nodos.get(t.a), B = this.nodos.get(t.b), u = ((a.x - A.x) * (B.x - A.x) + (a.y - A.y) * (B.y - A.y)) / t.largo;
+      return Math.hypot(q.x - p.x, q.y - p.y) < 26 && u > 18 && u < t.largo - 18 ? { x: q.x, y: q.y, tramo: t.id, s: q.s, guias: [], nota: 'en ángulo recto' } : { ...p, guias: [] };
+    }
+    const l0 = Math.hypot(x - a.x, y - a.y), r0 = Math.atan2(y - a.y, x - a.x);
+    let r = r0, mejor = Infinity, giro = 0;
+    for (const base of this.rumbos(a)) for (let k = 0; k < 24; k++) { // cada 15 grados, con preferencia por seguir recto, 90 y 45
+      const c = base + k * 15 * G, e = Math.abs(Math.atan2(Math.sin(c - r0), Math.cos(c - r0))) + (k % 6 === 0 ? 0 : k % 3 === 0 ? 5 * G : 11 * G);
+      if (e < mejor) { mejor = e; r = c; giro = (k * 15) % 180; }
+    }
+    const ux = Math.cos(r), uy = Math.sin(r), bruto = Math.max(1, l0 * Math.cos(r - r0));
+    let l = 0, d = 13, de = null;
+    for (const n of this.nodos.values()) { // ¿queda a la altura de otro cruce?
+      const nx = n.x - a.x, ny = n.y - a.y; if (nx * nx + ny * ny > 360000 || n.id === a.nodo || !n.tramos.length) continue;
+      const s = nx * ux + ny * uy, lado = Math.abs(nx * uy - ny * ux), e = Math.abs(s - bruto) + lado / 100;
+      if (s > FRENTE * 2 && lado < 400 && e < d) { d = e; l = s; de = n; }
+    }
+    if (!de) l = Math.max(FRENTE * 2, Math.round((bruto - 24) / FRENTE) * FRENTE + 24); // parcelas enteras: 24 m se van en los cruces
+    const q = { x: a.x + ux * l, y: a.y + uy * l }, cerca = this.ajustar(q.x, q.y, 16);
+    const g = Math.min(giro, 180 - giro), nota = de ? 'a la altura de otro cruce' : g === 0 ? 'recta' : g === 90 ? 'en ángulo recto' : `a ${g}°`;
+    return { ...(cerca.nodo || cerca.tramo ? cerca : q), guias: [...(de ? [[de, q]] : []), [q, { x: q.x + ux * 90, y: q.y + uy * 90 }]], nota };
+  }
+
+  /** Curva suave: sale siguiendo la calle (o en ángulo recto a ella) y dobla como un compás hasta el destino. */
+  arco(a, x, y) {
+    const n = a.nodo && this.nodos.get(a.nodo), G = Math.PI / 180, fin = this.ajustar(x, y), suelto = !fin.nodo && !fin.tramo;
+    let L = Math.hypot(fin.x - a.x, fin.y - a.y), r = Math.atan2(fin.y - a.y, fin.x - a.x), sale = [];
+    const dif = (p, q) => Math.atan2(Math.sin(p - q), Math.cos(p - q));
+    if (n && n.tramos.length === 1) { const t = this.tramos.get(n.tramos[0]), o = this.nodos.get(t.a === n.id ? t.b : t.a), c = Math.atan2(n.y - o.y, n.x - o.x); sale = [[c, 35], [c + Math.PI / 2, 0], [c - Math.PI / 2, 0]]; }
+    else for (const c of this.rumbos(a)) sale.push(...(a.tramo ? [90, 270] : [0, 90, 180, 270]).map((k) => [c + k * G, 0]));
+    const [u] = sale.reduce((m, c) => (Math.abs(dif(r, c[0])) - c[1] * G < Math.abs(dif(r, m[0])) - m[1] * G ? c : m));
+    let w = dif(r, u); // el giro total es el doble del ángulo hasta el destino
+    if (suelto) { const v = Math.round(w / (15 * G)) * 15 * G; if (Math.abs(v - w) < 5 * G) { w = v; r = u + w; } }
+    const b = suelto ? { x: a.x + Math.cos(r) * L, y: a.y + Math.sin(r) * L } : fin;
+    const largo = Math.abs(w) < 0.03 ? L : (L * w) / Math.sin(w), N = Math.max(1, Math.min(Math.floor(largo / 36), Math.ceil(Math.max(largo / 46, Math.abs(2 * w) / (12 * G)))));
+    const puntos = [{ ...a }]; let px = a.x, py = a.y;
+    const paso = Math.abs(w) < 0.03 ? L / N : (L / Math.sin(w)) * Math.sin(w / N); // cuerda de cada trozo del círculo
+    for (let i = 0; i < N; i++) { const h = u + (w / N) * (2 * i + 1); px += Math.cos(h) * paso; py += Math.sin(h) * paso; puntos.push({ x: px, y: py }); }
+    puntos[N] = b;
+    return { puntos, giro: Math.round(Math.abs(2 * w) / G) };
+  }
+
+  /** Manzanas: rectángulo de calles entre dos esquinas, girado como la calle de salida. Devuelve los trozos que faltan. */
+  manzanas(a, x, y) {
+    const M = FRENTE * 4 + 24, r = this.rumbos(a)[0], c = Math.cos(r), s = Math.sin(r), U = (x - a.x) * c + (y - a.y) * s, V = -(x - a.x) * s + (y - a.y) * c;
+    const cuantas = (d) => Math.max(1, Math.min(4, Math.round(Math.abs(d) / M))), nu = cuantas(U), nv = cuantas(V), su = Math.sign(U) || 1, sv = Math.sign(V) || 1, red = [];
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i * M * su, v = j * M * sv; red.push(this.ajustar(a.x + u * c - v * s, a.y + u * s + v * c, 20)); }
+    const pares = [], en = (i, j) => red[i * (nv + 1) + j];
+    const hecha = (p, q) => [0.25, 0.5, 0.75].every((k) => this.tramoEn(p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, 9));
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { if (i < nu && !hecha(en(i, j), en(i + 1, j))) pares.push([en(i, j), en(i + 1, j)]); if (j < nv && !hecha(en(i, j), en(i, j + 1))) pares.push([en(i, j), en(i, j + 1)]); }
+    return { pares, cuantas: nu * nv };
   }
 
   proyectar(t, x, y) {

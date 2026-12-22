@@ -167,3 +167,4 @@ body { user-select: none; -webkit-user-select: none; } textarea, input { user-se
 #herramientas .elegido b { color: var(--azul); text-decoration: underline; }
 #herramientas img { width: 66px; height: 48px; border-radius: 6px; flex: none; object-fit: cover; } #herramientas .opciones button:has(img) { padding: 5px 12px 5px 5px; } #herramientas :disabled img { filter: grayscale(.7); }
 @media (max-width: 700px), (max-height: 500px) { #herramientas img { width: 50px; height: 36px; } }
+#herramientas .forma { width: 34px; height: 27px; flex: none; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }

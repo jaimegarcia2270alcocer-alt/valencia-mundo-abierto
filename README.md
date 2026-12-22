@@ -4,7 +4,7 @@ Juego de gestión de ciudades en 3D para el navegador. **1964, realidad alternat
 
 ![Patraix al empezar la partida](docs/capturas/inicio.jpg)
 
-- **Construye:** calles en cuadrícula y zonas de casas, comercios, industria y huerta, con tres densidades y vivienda barata, normal o cara.
+- **Construye:** calles rectas, curvas o por manzanas y zonas de casas, comercios, industria y huerta, con tres densidades y vivienda barata, normal o cara.
 - **Recupera la Ciutat Vella:** una muralla en ruinas que puedes derribar o rehabilitar.
 - **Gobierna:** impuestos, normas para las fábricas, qué se puede decir y qué no, ministros (economistas o tu primo) y proyectos.
 - **Aguanta:** riadas, protestas, corrupción, atascos, Madrid y el resto del mundo.
