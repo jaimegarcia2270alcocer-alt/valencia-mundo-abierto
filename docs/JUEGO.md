@@ -24,7 +24,13 @@ Se toman ideas de funcionamiento de otros juegos; nunca código, textos, nombres
 - **Economía** (ideas de base: Victoria 3, Anno, Tropico). Hortalizas, naranja, chufa, arroz, madera y muebles tienen precio propio. El dinero de Madrid baja cada mes hasta desaparecer.
 - **Ministros.** Saben más o menos y aconsejan en los sucesos. Quien no sabe suele aconsejar lo peor. Decide siempre el jugador.
 - **Mundo.** Las relaciones mueven precios, inversión y coste de las obras. La riqueza propia decide qué autonomía se puede exigir en 1979.
-- **Expectativas.** Si la Zona crece menos de lo prometido, baja el apoyo.
+- **Nivel de vida.** Sueldo mediano y real, coste de la vida, alquiler y Gini. Con sueldos cortos y mucho reparto desigual sube el malestar: peticiones, huelgas y disturbios.
+- **Orden público.** La delincuencia sale de la desigualdad, el paro y las familias que no llegan. Se responde con policía, órdenes, plan de barrios o, mal, con los «incontrolados»: dan miedo unos meses y dejan papeles que acaban en un juicio.
+- **Distritos.** Hasta ocho trozos de ciudad con altura, industria, tráfico, noche, alquiler e impuestos propios.
+- **Transporte.** Autobús, carril bici (desde los 80), metro (1988) y tranvía (1994). El tren empieza con mercancías hacia el Grau y después lleva viajeros, como en 1852.
+- **Complejidad.** Sencilla, media (por defecto) o completa; se cambia en cualquier momento.
+- **Después de 2026.** Todo inventado y marcado así: quedarse, España federal, pactar la salida o irse por las bravas, con la Unión Europea dentro o fuera según el camino.
+- **Expectativas. Si la Zona crece menos de lo prometido, baja el apoyo.
 
 ## Real e inventado
 
@@ -73,4 +79,19 @@ Se toman ideas de funcionamiento de otros juegos; nunca código, textos, nombres
 | 1979 | Referéndums de los estatutos vasco y catalán (25 de octubre) | Real Decreto-ley 13/1979 (BOE), enciclopedia.cat |
 | 1981 | Tanques en Valencia el 23 de febrero | valenciaplaza.com |
 
-**Escritas de memoria, sin fuente leída todavía:** mayo del 68, fin de la convertibilidad del dólar (agosto de 1971), Revolución de los Claveles (25-4-1974), caso Matesa (1969), Constitución (6-12-1978), Pactos de la Moncloa (octubre de 1977), Estatuto valenciano (1982), primer ninot indultado (1934), Feria de Julio (1871), Batalla de Flores (1891), trinquet de Pelayo y Fallas en la Unesco (2016).
+### De 1984 a 2026
+
+| Fecha | Hecho | Fuente |
+|---|---|---|
+| Principios de los 80 | Primeros carriles bici | [uv.es](https://www.uv.es/~univbici/docus/ConsellValenciaCulturaSobreBici.pdf) |
+| 14-12-1988 | Huelga general | [valenciaplaza.com](https://valenciaplaza.com/valenciaplaza/noticia30107) |
+| 26-11-2003 | Valencia, sede de la Copa América | [iese.edu](https://www.iese.edu/es/insight/articulos/deporte-estrategia-crecimiento-ciudad/?print=pdf) |
+| 2008 | Fórmula 1 en el puerto | [El Temps](https://www.eltemps.cat/documents/el-temps_2009_08_1314_0011_0015.pdf) |
+| 21-11-2011 | El Banco de España interviene el Banco de Valencia | [bde.es](https://www.bde.es/wbe/es/noticias-eventos/actualidad-banco-espana/notas-banco-espana/banco-espana-sustituye-administradores-banco-valencia--peticion-su-consejo-administracion.html) |
+| 3-3-2017 | Anillo ciclista, 4,7 km | [valenciaplaza.com](https://valenciaplaza.com/el-anillo-ciclista-cumple-un-ano-consolidado-y-en-continuo-crecimiento) |
+| 29-10-2024 | DANA | [maldita.es](https://maldita.es/malditateexplica/20241030/dana-comunidad-valenciana-castilla-la-mancha/), [uva.es](https://infotransparente.uva.es/files/2025/01/Dana-gestion-cuestionada.pdf) |
+| 1978 y 1981 | Atentados contra Sanchis Guarner y Fuster | [3cat.cat](https://www.3cat.cat/3catinfo/el-pais-valencia-de-finals-dels-70-laboratori-de-lextrema-dreta-anticatalanista/noticia/3104034/), [vilaweb.cat](https://www.vilaweb.cat/noticies/mil-actes-de-violencia-i-tretze-morts-una-tesi-demostra-lestrategia-de-la-dreta-valenciana-per-a-atemorir-lesquerra-durant-la-transicio/) |
+
+El accidente de metro de 2006 se ha dejado fuera a propósito.
+
+**Escritas de memoria, sin fuente leída todavía:** reconversión de Sagunt (1984), entrada en la CEE (1986), crisis de 1992-93, euro (1998-2002), «No a la guerra» (2003), AVE (diciembre de 2010), 15-M (2011), protesta del Lluís Vives (febrero de 2012), cierre de RTVV (29-11-2013), otoño catalán (2017), pandemia (2020), mayo del 68, fin de la convertibilidad del dólar (agosto de 1971), Revolución de los Claveles (25-4-1974), caso Matesa (1969), Constitución (6-12-1978), Pactos de la Moncloa (octubre de 1977), Estatuto valenciano (1982), primer ninot indultado (1934), Feria de Julio (1871), Batalla de Flores (1891), trinquet de Pelayo y Fallas en la Unesco (2016).

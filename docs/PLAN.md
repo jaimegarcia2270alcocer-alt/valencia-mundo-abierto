@@ -10,19 +10,17 @@
 - [x] Ciutat Vella: muralla en ruinas que se derriba o se rehabilita, y calles viejas vacías
 - [x] Gráficos «Mediterráneo realista»: tejas, balcones, azoteas, coches aparcados, gente; tres calidades y automático (`src/vista/calidad.js`)
 - [x] Ciudad grande: con las calles principales reales caben 13.000 edificios; una semana de juego se calcula en unos 0,1 s
+- [x] Interfaz de metal con iconos propios, fotos de archivo y recortes de periódico; modo «Realista» para gráfica dedicada
+- [x] Comercio por mercancías y rutas, comarcas, aranceles, empresas, sindicatos, nivel de vida y euros de 2026
+- [x] Mapa ampliado, trenes, aeropuerto, metro, tranvía, carril bici y distritos
+- [x] Orden público, historia real hasta 2026, futuro inventado y tres niveles de complejidad
 
 ## Siguiente
 
-1. **Escuchar al usuario** y medir la fluidez en su Pixel 8 Pro y en su ThinkPad: solo se ha probado en un navegador automático.
-2. Equilibrio de una ciudad de más de 60.000 vecinos: ya no se hunde como antes, pero la prueba grande (artificial) aún pierde población.
-3. El paro casi nunca sube del mínimo.
-
-## Más adelante
-
-- **Años 80:** negociar la entrada en Europa (1986), drogas en los barrios, metro y tranvía.
-- **Años 90:** el euro o seguir con la peseta. La riqueza de la Zona debe pesar en la historia de España y en lo que piden vascos y catalanes.
-- **Años 2000:** Fórmula 1, Ciudad de las Artes, burbuja y corrupción. Se puede aprovechar lo archivado en `paseo-v1`.
-- Textos en valenciano.
+1. **Escuchar al usuario** y medir la fluidez en su Pixel 8 Pro, su ThinkPad y su portátil con gráfica: solo se ha probado en un navegador automático.
+2. Que las décadas de 1980 en adelante se vean distintas: edificios, coches y ropa de cada época.
+3. Ciudad de las Artes, circuito y estadios como edificios que se colocan. Se puede aprovechar lo archivado en `paseo-v1`.
+4. Textos en valenciano.
 
 ## Decisiones
 
@@ -30,6 +28,8 @@
 - El menú de cada herramienta se recoge al elegir o al tocar el mapa; queda una etiqueta con lo elegido y «Cambiar» (lo pidió el usuario).
 
 - Una ciudad de más de 2.500 vecinos paga limpieza y luces, cada vez más por persona: antes sobraban millones hacia 1968. En partidas automáticas quedan ahora de 6 a 14 millones en el mes 144.
+- Desde 1978 la ciudad paga «Colegios y médicos» y los sueldos suben un 1,8 % al año: sin eso, en los 80 sobraban millones y la gente se empobrecía cada década.
+- `P.progreso()` es cuánto llevas de la década; `P.productividad()`, cuánto han subido los sueldos desde 1964.
 - Rumbo artístico elegido por el usuario entre tres maquetas: Mediterráneo realista, con interfaz de azulejo.
 - El usuario cambió el rumbo: del juego de conducir a uno de gestión. El anterior queda en la rama `paseo-v1`.
 - Mapa parecido al real, no una copia exacta: trabajar de forma eficiente.

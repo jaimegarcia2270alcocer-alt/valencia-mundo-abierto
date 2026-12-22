@@ -63,8 +63,9 @@ function jugar() {
     for (const tipo of Object.keys(TRANSPORTE)) if (P.abierto(TRANSPORTE[tipo].cap ?? 'bus') && P.luna() % 9 === 0 && P.saldo > 150 && P.dinero > 3000 + guarda && P.lineas.filter((l) => (l.tipo ?? 'bus') === tipo).length < Math.min(4, 1 + P.pob / 9000)) linea(tipo);
     if (P.abierto('bici') && P.luna() % 4 === 0 && P.dinero > 2500) { let n = 0; for (const t of P.red.tramos.values()) if (!t.bici && t.tipo && !P.pegaBici(t) && n++ < 6) P.carril(t); }
     if (P.abierto('futuro') && process.env.RUMBO) for (const id of process.env.RUMBO.split(',')) if (!pegaPaso(P, id)) { darPaso(P, id); sucesos.push(`${P.luna()}:paso-${id}`); break; }
-    if (P.influencia > 45 && P.abierto('politica')) for (const l of ['industria', 'salario', 'prensa', 'sindicatos', 'calle', 'lengua']) if (P.leyes[l] < (P.anyo() < 1970 ? 1 : 2) && P.ley(l, P.leyes[l] + 1)) break;
-    if (P.influencia > 60 && P.abierto('mundo')) P.viajar(['europa', 'eeuu'][P.luna() % 2]);
+    if (P.madrid < 26 && P.regimen() === 'tecnocracia') { for (const l of ['prensa', 'calle', 'sindicatos']) if (P.leyes[l] > 0 && P.influencia > 20) { P.ley(l, P.leyes[l] - 1); break; } } // si Madrid se enfada, afloja
+    else if (P.influencia > 45 && P.madrid > 35 && P.abierto('politica')) for (const l of ['industria', 'salario', 'prensa', 'sindicatos', 'calle', 'lengua']) if (P.leyes[l] < (P.anyo() < 1970 ? 1 : 2) && P.ley(l, P.leyes[l] + 1)) break;
+    if (P.influencia > 60 && P.madrid > 40 && P.abierto('mundo')) P.viajar(['europa', 'eeuu'][P.luna() % 2]);
     const cap = (c) => P.capitulos.includes(c), sobra = P.dinero > 1600 + guarda;
     if (cap('comarcas') && sobra) for (const c of ['horta', 'ribera', 'turia', 'serrans']) if (P.comercio.comarcas[c] < 1 + P.pob / 5000 && !C.invertir(P, c)) break;
     if (cap('rutas') && sobra && P.uso.camion > C.capacidad(P, 'camion') * 0.9) C.playa(P);

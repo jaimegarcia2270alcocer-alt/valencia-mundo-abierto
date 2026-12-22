@@ -10,4 +10,5 @@ Juego de gestión de ciudades en el navegador, en una realidad alternativa que e
 - No subas al repositorio los datos originales descargados (van en `data/raw/`, ignorado por git). Sube el script que los descarga y procesa.
 - `src/simulacion/` no puede depender de la vista ni de la interfaz. Si cambias lo que se guarda, sube `VERSION` en `partida.js`.
 - Lanza `npm test`, prueba los cambios visuales en un navegador y enseña capturas antes de darlos por hechos. Con `?prueba` en la dirección se controla el juego desde fuera (`window.juego`).
+- Antes de entregar, lanza también `npm run robot` (juega solo y busca fallos) y, si has tocado la economía, `npm run equilibrio`.
 - Al terminar una tarea, actualiza `docs/PLAN.md`: qué está hecho, qué sigue y las decisiones tomadas.

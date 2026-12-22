@@ -8,7 +8,8 @@ Juego de gestión de ciudades en 3D para el navegador. **1964, realidad alternat
 - **Recupera la Ciutat Vella:** una muralla en ruinas que puedes derribar o rehabilitar.
 - **Gobierna:** impuestos, normas para las fábricas, qué se puede decir y qué no, ministros (economistas o tu primo) y proyectos.
 - **Aguanta:** riadas, protestas, corrupción, atascos, Madrid y el resto del mundo.
-- **Convence:** en 1975 muere Franco y en 1977 se vota. Si pierdes, te vas.
+- **Mueve la ciudad:** autobús, tren, metro, tranvía, carril bici y aeropuerto; y distritos con sus propias normas.
+- **Convence:** en 1975 muere Franco y en 1977 se vota. Si pierdes, te vas. Si aguantas, la historia llega a 2026 y sigue por donde tú digas.
 
 ## Jugar en tu ordenador
 
@@ -19,7 +20,7 @@ npm install
 npm run dev
 ```
 
-Pruebas: `npm test`.
+Pruebas: `npm test`. Un robot que juega y busca fallos: `npm run robot`. Cómo va la economía a lo largo de los años: `npm run equilibrio`.
 
 ## Cómo está ordenado
 
