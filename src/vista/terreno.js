@@ -45,7 +45,7 @@ function pintar(mapa) {
     d.addColorStop(0, color); d.addColorStop(1, color.replace(/[\d.]+\)$/, '0)'));
     g.globalAlpha = a; g.fillStyle = d; g.beginPath(); g.arc(X(x), Y(y), r * k, 0, 7); g.fill(); g.globalAlpha = 1;
   };
-  mancha(mapa.casco[0], mapa.casco[1], 380, 'rgba(200,184,150,1)', 0.9);
+  mancha(mapa.casco[0], mapa.casco[1], 125, 'rgba(200,184,150,1)', 0.75);
   // arrozales del sur
   for (let n = 0; n < 420; n++) { const x = -2600 + azar(n + 0.7) * 6200, y = -3080 + azar(n * 3 + 1) ** 1.6 * 1250; g.fillStyle = ['#8fae5a', '#7fa59c', '#9bb865', '#88aea6'][n % 4]; g.globalAlpha = 0.85; g.save(); g.translate(X(x), Y(y)); g.rotate(-0.2); g.fillRect(0, 0, 46 + azar(n * 5) * 46, 22 + azar(n * 9) * 22); g.restore(); }
   g.globalAlpha = 1;

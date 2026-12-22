@@ -3,11 +3,20 @@ import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Terreno } from './terreno.js';
 import { Calles } from './calles.js';
-import { Edificios, relleno } from './edificios.js';
+import { altura, arboleda, Edificios, sitiosChabolas } from './edificios.js';
 import { Monumentos } from './monumentos.js';
 import { Coches } from './coches.js';
 import { Piezas } from './geometria.js';
-import { FONDO, FONDO_HUERTA, FRENTE, TIPOS } from '../simulacion/red.js';
+import { BLOQUE, FONDO, FONDO_HUERTA, FRENTE, TIPOS, ZONA } from '../simulacion/red.js';
+import { faltaRed, llega } from '../simulacion/redes.js';
+
+/** Dibujo redondo que flota sobre un edificio al que le falta algo. */
+function signo(fondo, camino) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 96;
+  g.beginPath(); g.arc(48, 48, 42, 0, 7); g.fillStyle = '#fdfcf7'; g.fill(); g.lineWidth = 7; g.strokeStyle = fondo; g.stroke(); g.fillStyle = fondo; g.fill(new Path2D(camino));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.PointsMaterial({ map: t, size: 30, sizeAttenuation: false, transparent: true, depthTest: false, alphaTest: 0.1 });
+}
 
 export class Escena {
   constructor(lienzo, mapa, modelos) {
@@ -29,6 +38,7 @@ export class Escena {
     this.escena.add(this.sol, this.sol.target);
     this.terreno = new Terreno(mapa); this.calles = new Calles(); this.edificios = new Edificios(modelos); this.coches = new Coches(); this.monumentos = new Monumentos(mapa, modelos);
     this.escena.add(this.terreno.grupo, this.calles.grupo, this.edificios.grupo, this.coches.grupo, this.monumentos.grupo);
+    this.signos = { agua: signo('#1f7fc4', 'M48 18C40 34 30 44 30 56a18 18 0 0036 0C66 44 56 34 48 18z'), luz: signo('#d98a00', 'M54 14L28 52h16l-6 30 28-40H50z') };
     this.guia = null; this.version = -1; this.hechos = '';
     this.rayo = new THREE.Raycaster(); this.plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.talla();
@@ -59,15 +69,60 @@ export class Escena {
   actualizar(P, todo = false) {
     const h = P.hechos.join();
     this.monumentos.estado(P);
-    if (todo || this.version !== P.red.cambio || this.hechos !== h) {
-      this.version = P.red.cambio; this.hechos = h;
+    const ch = Math.min(70, Math.ceil((P.chabolas[0] + P.chabolas[1]) / 5));
+    if (todo || this.version !== P.red.cambio || this.hechos !== h || Math.abs(ch - this.nch) > 1 || (!ch && this.nch)) {
+      this.version = P.red.cambio; this.hechos = h; this.nch = ch;
       this.calles.rehacer(P.red); this.terreno.estado(P.hechos);
-      this.edificios.repartir(P.red, [...relleno(P.red), ...this.calles.arboles, ...this.terreno.arboles(P.hechos)]);
+      this.edificios.repartir(P.red, [...arboleda(P.red), ...sitiosChabolas(P.red, ch), ...this.calles.arboles, ...this.terreno.arboles(P.hechos)]);
       this.coches.buses(P);
       if (todo) for (const k of [...this.edificios.lista.keys(), ...this.edificios.extra.keys()]) this.edificios.sucios.add(k);
     }
     for (const id of P.cambiadas) { const p = P.red.parcelas.get(id); if (p) this.edificios.ensuciar(p); }
     P.cambiadas.clear();
+  }
+
+  quitarCapa(k) { const m = this[k]; if (m) { this.escena.remove(m); m.geometry.dispose(); m.material.dispose(); this[k] = null; } }
+
+  /** Un dibujo sobre cada edificio al que no le llega bien el agua o la luz. */
+  avisar(P) {
+    for (const k of ['agua', 'luz']) {
+      const pos = [];
+      for (const p of P.red.parcelas.values()) {
+        if (!p.z || p.z === ZONA.HUERTA) continue;
+        if (p.n ? llega(P, p, k) < 0.97 : !p.obra && faltaRed(P, p) === k) pos.push(p.x, (p.n ? altura(p) : 3) + 7, -p.y);
+      }
+      const m = this[`avisos_${k}`];
+      if (m) { this.escena.remove(m); m.geometry.dispose(); this[`avisos_${k}`] = null; }
+      if (!pos.length) continue;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      const n = this[`avisos_${k}`] = new THREE.Points(g, this.signos[k]); n.renderOrder = 6; n.frustumCulled = false; this.escena.add(n);
+    }
+  }
+
+  /** Tu terreno: una linde siempre visible y, al construir, sombra en lo que no es tuyo. */
+  verTerreno(red, construir, venta) {
+    for (const k of ['linde', 'sombra', 'venta']) this.quitarCapa(k);
+    const [mx, my] = red.mapa.casco, B = BLOQUE, l = new Piezas(), [x0, y0, x1, y1] = red.mapa.limite;
+    for (const k of red.terrenos) {
+      const [i, j] = k.split(',').map(Number), x = mx + (i - 0.5) * B, y = my + (j - 0.5) * B;
+      for (const [a, b, c, d, n] of [[x, y, x + B, y, [0, -1]], [x, y + B, x + B, y + B, [0, 1]], [x, y, x, y + B, [-1, 0]], [x + B, y, x + B, y + B, [1, 0]]]) {
+        if (red.terrenos.has(`${i + n[0]},${j + n[1]}`)) continue;
+        const L = Math.hypot(c - a, d - b), ux = (c - a) / L, uy = (d - b) / L;
+        for (let s = 4; s < L; s += 18) { const p = [a + ux * s, b + uy * s], q = [a + ux * (s + 10), b + uy * (s + 10)]; l.tinte('#fdfcf7').cuadro([p[0] - uy * 1.5, p[1] - ux * 1.5, 0.7], [q[0] - uy * 1.5, q[1] - ux * 1.5, 0.7], [q[0] + uy * 1.5, q[1] + ux * 1.5, 0.7], [p[0] + uy * 1.5, p[1] + ux * 1.5, 0.7], [0, 0, 1]); }
+      }
+    }
+    const pon = (s, k, op) => { if (!s.pos.length) return; this[k] = s.malla(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); this[k].renderOrder = 2; this.escena.add(this[k]); };
+    pon(l, 'linde', 0.8);
+    if (!construir) return;
+    const s = new Piezas(), v = new Piezas(), enVenta = venta ? red.enVenta() : new Set(), R = 9;
+    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
+      const k = `${i},${j}`; if (red.terrenos.has(k)) continue;
+      const x = Math.max(x0, mx + (i - 0.5) * B), y = Math.max(y0, my + (j - 0.5) * B), X = Math.min(x1, mx + (i + 0.5) * B), Y = Math.min(y1, my + (j + 0.5) * B);
+      if (X <= x || Y <= y) continue;
+      const d = enVenta.has(k) ? 8 : 0, z = enVenta.has(k) ? v : s;
+      z.tinte(enVenta.has(k) ? '#f0b429' : '#16203c').cuadro([x + d, y + d, 1], [X - d, y + d, 1], [X - d, Y - d, 1], [x + d, Y - d, 1], [0, 0, 1]);
+    }
+    pon(s, 'sombra', 0.34); pon(v, 'venta', 0.4);
   }
 
   /** Dibuja la calle que se está trazando o la parcela señalada. */
@@ -79,6 +134,12 @@ export class Escena {
     if (e.parcela) {
       const p = e.parcela, c = Math.cos(p.r), n = Math.sin(p.r), H = (p.f ? FONDO_HUERTA : FONDO) / 2, F = FRENTE / 2, q = (u, v) => [p.x + u * c - v * n, p.y + u * n + v * c, 1.2];
       s.cuadro(q(-F, -H), q(F, -H), q(F, H), q(-F, H), [0, 0, 1]);
+    } else if (e.bloque) {
+      const [i, j] = e.bloque, x = this.mapa.casco[0] + (i - 0.5) * BLOQUE + 8, y = this.mapa.casco[1] + (j - 0.5) * BLOQUE + 8, L = BLOQUE - 16;
+      s.cuadro([x, y, 1.6], [x + L, y, 1.6], [x + L, y + L, 1.6], [x, y + L, 1.6], [0, 0, 1]);
+    } else if (e.partes) {
+      e.partes.forEach((t) => { if (t.largo > 1) this.tira(s, t.a, t.b, TIPOS[e.tipo].medio); });
+      for (const p of e.puntos) s.tapa([Array.from({ length: 20 }, (_, i) => [p.x + 9 * Math.cos(i / 3.183), p.y + 9 * Math.sin(i / 3.183)])], 1.4);
     } else if (e.tramo) {
       const { a, b, medio } = e.tramo; this.tira(s, a, b, medio + 1);
     } else {
@@ -105,7 +166,7 @@ export class Escena {
     this.sol.target.position.set(X, 0, Z); this.sol.position.set(X - 1100, 1900, Z + 1000);
     this.edificios.poner({ x: t.x, y: -t.z }, this.edificios.sucios.size > 40 ? 6 : 2);
     this.edificios.detalle(d);
-    this.terreno.mover(reloj);
+    this.terreno.mover(reloj); this.calles.semaforos(reloj);
     this.coches.mover(P, corre ? Math.min(dt, 0.1) : 0, d);
     this.r.render(this.escena, this.camara);
   }

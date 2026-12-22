@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { Piezas } from './geometria.js';
 import { cultivos, fachadas } from './texturas.js';
 import { FONDO, FONDO_HUERTA, FRENTE } from '../simulacion/red.js';
+import { RAMOS } from '../simulacion/industria.js';
+import { LADRILLOS, REVOCOS, TEJAS } from './colores.js';
+import { PLANTAS, tubo } from './plantas.js';
 
 const LADO = 520, PLANTA = 3.3;
-const REVOCOS = ['#ecd9ad', '#e6c08c', '#f1e7d2', '#d9a87f', '#e9cfa0', '#d8c9a6', '#c9d0c4', '#e8b9a0', '#f4ecd9', '#cfb98f'];
-const LADRILLOS = ['#c98b63', '#b97750', '#d6a377', '#c4825e', '#d9b48c'];
-const TEJAS = ['#c5764e', '#b8683f', '#cf8558'];
 export const COLOR_ZONA = { 1: ['#9ad07a', '#5fae4b', '#2c7a34'], 2: ['#7fbbe4', '#2d86c4', '#15578a'], 3: ['#f0c75a', '#e0a11b', '#b87208'], 4: ['#a4692f', '#a4692f', '#a4692f'], 5: ['#9b59a8', '#9b59a8', '#9b59a8'] };
 const BORDE_CLASE = ['#7a5230', null, '#ffffff'];
 const NAVES = ['d', 'h', 'i', 'k', 'n', 'o', 'p'];
@@ -52,13 +52,42 @@ class Obra {
   }
 }
 
-function casas(o, p) { // casas de pueblo, como las del Cabanyal
-  const n = p.e === 2 ? 2 : p.e === 0 ? 4 : 3, a = FRENTE / n;
+function casas(o, p, sitios) {
+  if (p.e === 2) return chalet(o, p, sitios);
+  if (p.e === 1 && p.s % 6 === 0) return alqueria(o, p, sitios);
+  const n = p.e === 0 ? 4 : 3, a = FRENTE / n; // casas de pueblo, como las del Cabanyal
   for (let i = 0; i < n; i++) {
-    const s = p.e === 0 ? p.t : p.s + i * 13, u = -FRENTE / 2 + i * a, f = 10 + azar(s) * 3, alt = p.e === 0 ? 3.9 : azar(s + 1) > 0.25 ? 6.8 : 4.2, c = REVOCOS[s % REVOCOS.length], v = -FONDO / 2;
-    o.caja(u, v, u + a, v + f, 0, alt, c, 'balcon', null, 'ir'); o.tejado(u, v, u + a, v + f, alt, 2.1, TEJAS[s % 3]);
+    const s = p.e === 0 ? p.t : p.s + i * 13, u = -FRENTE / 2 + i * a, f = 10 + azar(s) * 3, alt = p.e === 0 ? 3.9 : azar(s + 1) > 0.25 ? 6.8 : 4.2, c = p.e === 0 ? '#f3ecda' : REVOCOS[s % REVOCOS.length], v = -FONDO / 2;
+    o.caja(u, v, u + a, v + f, 0, alt, c, 'balcon', null, 'ir');
+    if (azar(s + 5) > 0.3 || p.e === 0) o.tejado(u, v, u + a, v + f, alt, 2.1, TEJAS[s % 3]);
+    else { o.suelo(u, v, u + a, v + f, alt, '#c98f6c'); o.caja(u, v, u + a, v + 0.4, alt, alt + 0.9, c); ropa(o, u + 1, v + f * 0.6, a - 2, alt); }
+    o.caja(u + a / 2 - 0.7, v - 0.08, u + a / 2 + 0.7, v, 0, 2.4, ['#2f6b4f', '#1b3f8b', '#7a4a2b', '#b5402f'][s % 4]); // la puerta
     if (azar(s + 2) > 0.5) o.caja(u + 0.5, v + f, u + a * 0.6, v + f + 6, 0, 3.4, c, 'liso', TEJAS[s % 3]);
+    if (p.e === 1 && azar(s + 7) > 0.55) sitios.push({ k: 'naranjo', u: u + a / 2, v: v + f + 8.5, e: 3.4, naranjas: true }); // el corral
   }
+}
+
+/** Ropa tendida en la terraza. */
+function ropa(o, u, v, l, h) {
+  const C = ['#ffffff', '#c0341d', '#2d86c4', '#f0c75a'], s = o.por('liso');
+  s.tinte('#6b5236'); for (const x of [u, u + l]) s.barra([...o.en(x, v), h], [...o.en(x, v), h + 2.2], 0.15);
+  for (let i = 0; i + 1 < l; i += 1.5) s.tinte(C[Math.floor(i) % 4]).cuadro([...o.en(u + i, v), h + 0.9], [...o.en(u + i + 1.1, v), h + 0.9], [...o.en(u + i + 1.1, v), h + 2.1], [...o.en(u + i, v), h + 2.1], o.n(0, -1));
+}
+
+/** Alquería: la casa grande de la huerta, con su patio. */
+function alqueria(o, p, sitios) {
+  const v = -FONDO / 2 + 3;
+  o.suelo(-FRENTE / 2, -FONDO / 2, FRENTE / 2, FONDO / 2, 0.16, '#cfb98a'); o.caja(-9, v, 5, v + 9, 0, 7.6, '#f7f1e3', 'balcon', null, 'ir'); o.tejado(-9, v, 5, v + 9, 7.6, 2.8, TEJAS[p.s % 3], 0.8);
+  o.caja(5, v + 1, 11, v + 8, 0, 4, '#f7f1e3', 'liso', null); o.tejado(5, v + 1, 11, v + 8, 4, 1.8, TEJAS[(p.s + 1) % 3]); o.caja(-9.1, v - 0.06, 5.1, v, 0, 0.9, '#1b3f8b');
+  for (const [a, b] of [[-9, 8], [-3, 9], [3, 8], [9, 9]]) sitios.push({ k: 'naranjo', u: a, v: b, e: 3.4, naranjas: true }); sitios.push({ k: 'palmera', u: 10, v: v - 0.5, e: 8 });
+}
+
+/** Vivienda cara de baja densidad: chalet con jardín y piscina. */
+function chalet(o, p, sitios) {
+  const c = ['#f6f1e6', '#f0dcb4', '#eef0ea'][p.s % 3];
+  o.suelo(-FRENTE / 2, -FONDO / 2, FRENTE / 2, FONDO / 2, 0.16, '#86b04e'); o.suelo(-1.2, -FONDO / 2, 1.2, -4, 0.22, '#e0cfa6'); o.caja(-12.8, -13, 12.8, -12.7, 0, 1.1, '#f7f1e3');
+  o.caja(-8, -5, 4, 4, 0, 6.8, c, 'moderna', null); o.tejado(-8, -5, 4, 4, 6.8, 2.6, TEJAS[p.s % 3], 1); o.caja(4, -3, 9, 4, 0, 3.6, c, 'moderna', '#e8dcc2'); o.caja(-3.6, -7, -0.4, -5, 2.8, 3.2, TEJAS[1]);
+  o.caja(-7, 6.5, 1, 11, 0.1, 0.35, '#e8f0ee', 'liso', '#46b4d2'); for (const [k, u, v, e] of [['palmera', 9, -9, 8], ['pino', 8, 9, 7], ['arbol', -10, 9, 5], ['naranjo', -10, -9, 3.4]]) sitios.push({ k, u, v, e, naranjas: k === 'naranjo' });
 }
 
 function finca(o, p, nivel) {
@@ -108,18 +137,34 @@ function toldos(o, p, v, n) {
   }
 }
 
+function chimenea(o, u, v, alt) {
+  tubo(o, u, v, 1.7, 0, alt, '#b0643f', 0.95, 10); tubo(o, u, v, 1.3, alt - 1.2, alt, '#7c4229', 1.25, 10);
+}
+
+/** Cada ramo tiene su aspecto: qué hay en el patio y qué sale por la chimenea. */
+const PATIOS = {
+  mueble(o) { for (let i = 0; i < 4; i++) { o.caja(7, -9 + i * 5, 11.4, -6 + i * 5, 0, 1.2 + (i % 2) * 0.8, '#c79a5b', 'liso', '#dbb377'); } },
+  seda(o, p) { for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) tubo(o, 7.4 + j * 3, -7 + i * 5, 1.1, 0, 1.8, ['#e9b8c4', '#f0c75a', '#a9c6d6'][(i + j + p.s) % 3], 1.1, 10); },
+  conserva(o) { for (let i = 0; i < 5; i++) { o.caja(7 + (i % 2) * 2.4, -9 + i * 3.6, 9 + (i % 2) * 2.4, -6.8 + i * 3.6, 0, 1.4, '#b88b4f', 'liso', ['#e8730c', '#c0341d', '#5fae4b'][i % 3]); } },
+  azulejo(o) { tubo(o, 9, 4, 3.2, 0, 5, '#c98b63', 2.6, 14); tubo(o, 9, 4, 2.6, 5, 11, '#c98b63', 0.9, 14); for (let i = 0; i < 4; i++) o.caja(6.4, -11 + i * 2.8, 8.4, -9 + i * 2.8, 0, 1.3, ['#1b3f8b', '#fdfcf7', '#f0c75a', '#2e8540'][i], 'liso', ['#1b3f8b', '#fdfcf7', '#f0c75a', '#2e8540'][i]); },
+  maquina(o) { for (const v of [-7, -1]) tubo(o, 9.4, v, 1.8, 0, 5.4, '#9db4bd', 1.8, 12, '#7f959d'); const s = o.por('liso').tinte('#e0a11b'); s.barra([...o.en(7, 8), 0], [...o.en(7, 8), 9], 0.6); s.barra([...o.en(12, 8), 0], [...o.en(12, 8), 9], 0.6); s.barra([...o.en(6, 8), 9], [...o.en(13, 8), 9], 0.8); },
+};
+
 function taller(o, p, sitios) {
-  o.suelo(-FRENTE / 2, -FONDO / 2, FRENTE / 2, FONDO / 2, 0.14, '#b9a988');
-  const k = `nave-${NAVES[p.s % NAVES.length]}`;
-  sitios.push({ k, u: -2, v: 1, e: p.n === 1 ? 10.5 : 13 });
-  if (p.n > 1 && (p.n === 3 || p.s % 3 === 0)) { // chimenea de ladrillo
-    const [u, v] = [8.6, 8], n = 8, s = o.por('liso'), alt = p.n === 3 ? 27 : 20;
+  const R = RAMOS[p.c ?? 0].id, F = FRENTE / 2, v = -FONDO / 2;
+  o.suelo(-F, v, F, FONDO / 2, 0.14, '#b9a988');
+  if (R === 'seda' || R === 'azulejo' || (R === 'conserva' && p.s % 2)) { // nave de ladrillo con dientes de sierra
+    const alt = p.n === 3 ? 9 : 6, n = p.n === 1 ? 2 : 3, a = 17 / n, c = R === 'seda' ? '#c98b63' : R === 'azulejo' ? '#d6a377' : '#e6d3a8', s = o.por('liso');
+    o.caja(-F, v + 1, -F + 17, v + 21, 0, alt, c, 'ladrillo', '#a98f6d'); o.caja(-F - 0.05, v + 0.8, -F + 17.05, v + 1, alt - 1.2, alt, R === 'azulejo' ? '#1b3f8b' : '#efe2c4');
     for (let i = 0; i < n; i++) {
-      const [a, b] = [i, i + 1].map((j) => (j / n) * 6.2832), q = (r, t, h) => [...o.en(u + r * Math.cos(t), v + r * Math.sin(t)), h], m = (a + b) / 2;
-      s.tinte('#b0643f').cuadro(q(1.7, a, 0), q(1.7, b, 0), q(0.95, b, alt), q(0.95, a, alt), o.n(Math.cos(m), Math.sin(m)));
-      s.tinte('#7c4229').cuadro(q(1.25, a, alt - 1), q(1.25, b, alt - 1), q(1.25, b, alt), q(1.25, a, alt), o.n(Math.cos(m), Math.sin(m)));
+      const u = -F + i * a, q = (x, y, h) => [...o.en(u + x, y), h];
+      s.tinte('#8fb3bd').cuadro(q(0, v + 1, alt), q(0, v + 21, alt), q(0, v + 21, alt + 3), q(0, v + 1, alt + 3), o.n(-1, 0));
+      s.tinte(TEJAS[p.s % 3]).cuadro(q(0, v + 1, alt + 3), q(a, v + 1, alt), q(a, v + 21, alt), q(0, v + 21, alt + 3), [...o.n(0.4, 0).slice(0, 2), 0.92]);
+      s.tinte(c); for (const [y, d] of [[v + 1, -1], [v + 21, 1]]) for (const w of [q(0, y, alt), q(a, y, alt), q(0, y, alt + 3)]) s.vertice(...w, o.n(0, d));
     }
-  } else for (let i = 0; i < 4; i++) o.caja(7, -9 + i * 5, 11, -6 + i * 5, 0, 1.6, '#c79a5b'); // pilas de madera
+  } else sitios.push({ k: `nave-${NAVES[(p.s + (R === 'maquina' ? 3 : 0)) % NAVES.length]}`, u: -2.4, v: 1, e: p.n === 1 ? 10.5 : 13 });
+  PATIOS[R](o, p);
+  if (p.n > 1 || (R === 'azulejo' && p.s % 2)) chimenea(o, 10, 10, p.n === 3 ? 27 : 18);
 }
 
 function huerta(o, p, sitios) {
@@ -146,6 +191,7 @@ function barraca(o, u, v) { // la casa de la huerta: paredes blancas y tejado de
 }
 
 const SERVICIO = {
+  ...PLANTAS,
   escuela(o, p, sitios) {
     o.suelo(-13, -13, 13, 13, 0.14, '#c9a27a');
     o.caja(-13, -12, 13, -3, 0, 7.6, '#d39a6e', 'ladrillo', '#b7795a'); o.caja(-13, -3, -5, 11, 0, 7.6, '#d39a6e', 'ladrillo', '#b7795a');
@@ -231,7 +277,7 @@ export class Edificios {
       if (p.obra && p.z !== 4) enObras(o, p);
       else if (p.obra) o.suelo(-FRENTE / 2 + 1, -10, FRENTE / 2 - 1, 10, 0.15, '#8a6a45');
       else if (p.n) {
-        if (p.z === 1) p.n === 1 ? casas(o, p) : finca(o, p, p.n);
+        if (p.z === 1) p.n === 1 ? casas(o, p, sitios) : finca(o, p, p.n);
         if (p.z === 2) comercio(o, p);
         if (p.z === 3) taller(o, p, sitios);
         if (p.z === 4) huerta(o, p, sitios);
@@ -241,7 +287,7 @@ export class Edificios {
       for (const s of sitios) { const [x, y] = o.en(s.u, s.v); (inst[s.k] ??= []).push([x, y, 0.1, s.e, p.r + (s.k.startsWith('nave') ? 0 : s.u * 3), s.naranjas]); }
     }
     for (const e of this.extra.get(k) ?? []) {
-      if (e.k === 'casa') casaVieja(new Obra(e, por), e);
+      if (e.k === 'chabola') chabola(new Obra(e, por), e);
       else (inst[e.k] ??= []).push([e.x, e.y, e.h, e.e, e.g]);
     }
     for (const [c, s] of Object.entries(capas)) { const m = s.malla(this.mat[c]); m.castShadow = !c.startsWith('cultivo'); m.receiveShadow = true; m.geometry.computeBoundingSphere(); g.add(m); }
@@ -272,7 +318,7 @@ export class Edificios {
     const s = new Piezas();
     for (const p of red.parcelas.values()) {
       if ((p.n || p.obra) && ver !== 'todo') continue;
-      if (p.f && !p.z && !soloHuerta) continue;
+      if (!p.z && !soloHuerta && (p.f || !red.tramos.get(p.t).tipo)) continue; // sin calle no se pinta
       const o = new Obra(p, () => s), F = FRENTE / 2 - 0.7, H = (p.f ? FONDO_HUERTA : FONDO) / 2 - 0.7;
       const celda = FRENTE / 3, filas = Math.round((H * 2) / celda), color = p.z ? COLOR_ZONA[p.z][(p.d ?? 1) - 1] : null;
       for (let i = 0; i < 3; i++) for (let j = 0; j < filas; j++) { // la cuadrícula: celdas de unos 8 metros
@@ -288,23 +334,36 @@ export class Edificios {
   }
 }
 
-/** Casas fijas que rellenan el interior de las manzanas del viejo Patraix. Son decorado: no cuentan en la partida. */
-function casaVieja(o, e) {
-  const a = 5.4, f = 5.4, alt = e.e, c = REVOCOS[e.s % REVOCOS.length];
-  o.suelo(-a - 1.6, -f - 1.6, a + 1.6, f + 1.6, 0.06, '#c4b08a');
-  o.caja(-a, -f, a, f, 0, alt, c, 'balcon', null, 'ir');
-  if (e.s % 3) o.tejado(-a, -f, a, f, alt, 2.2, TEJAS[e.s % 3], 0.3);
-  else { o.suelo(-a, -f, a, f, alt, '#c08c6c'); o.caja(-2, -2, 2, 2, alt, alt + 2.8, '#ecdcb8', 'liso', TEJAS[1]); }
+/** Una casa hecha de un día para otro, con chapas y ladrillo suelto. */
+function chabola(o, e) {
+  const C = ['#b9a27c', '#c9b48e', '#a98f73', '#d1c3a4'], c = C[e.s % 4], a = 2.6 + azar(e.s) * 0.8, h = 2.3 + azar(e.s + 1) * 0.5, s = o.por('liso');
+  o.suelo(-a - 1.4, -a - 1.4, a + 1.4, a + 1.4, 0.1, '#b89d72'); o.caja(-a, -2.2, a, 2.2, 0, h, c, 'liso', null);
+  s.tinte(['#8f989b', '#a8674a', '#7f8a86'][e.s % 3]).cuadro([...o.en(-a - 0.4, -2.7), h + 0.1], [...o.en(a + 0.4, -2.7), h + 0.1], [...o.en(a + 0.4, 2.7), h + 0.8], [...o.en(-a - 0.4, 2.7), h + 0.8], [0, 0, 1]);
+  o.caja(-0.5, -2.28, 0.5, -2.2, 0, 1.8, '#5a4632');
 }
 
-export function relleno(red) {
-  const [mx, my, radio] = red.mapa.casco, l = [];
-  for (let i = -20; i <= 20; i++) for (let j = -20; j <= 20; j++) {
-    const x = mx + i * 12.2 + j * 1.2, y = my - i * 1.2 + j * 12.2, d = Math.hypot(x - mx, y - my);
-    if (d > radio || (i * 7 + j * 5) % 9 === 0) continue;
-    let libre = true;
-    for (const [a, b] of [[0, 0], [-8, -8], [8, -8], [8, 8], [-8, 8], [0, 8], [0, -8], [8, 0], [-8, 0]]) if (red.que(x + a, y + b)) { libre = false; break; }
-    if (libre) l.push({ k: 'casa', x, y, r: -0.1 + (azar(i * 3 + j) > 0.5 ? Math.PI / 2 : 0), e: 3.6 + Math.floor(azar(i + j * 9) * 2.4) * 3.1, s: Math.floor(azar(i * 5 + j * 2 + 60) * 1000) });
+/** Sitios libres cerca de la sedera donde se levantan las chabolas. */
+export function sitiosChabolas(red, cuantas) {
+  if (!cuantas) return [];
+  const [mx, my] = red.mapa.hitos.fabrica, l = [];
+  for (let i = -26; i <= 26; i++) for (let j = -26; j <= 26; j++) {
+    const n = (i + 26) * 53 + j + 26, x = mx + i * 9.5 + (azar(n) - 0.5) * 4, y = my + j * 9.5 + (azar(n + 0.5) - 0.5) * 4;
+    if (!red.esMio(x, y) || [[0, 0], [-4, -4], [4, -4], [4, 4], [-4, 4]].some(([a, b]) => red.que(x + a, y + b))) continue;
+    l.push({ k: 'chabola', x, y, r: azar(n + 0.2) * 6.28, s: n, d: Math.hypot(x - mx, y - my) + azar(n + 0.7) * 60 });
+  }
+  return l.sort((a, b) => a.d - b.d).slice(0, cuantas);
+}
+
+/** Árboles sueltos del campo: desaparecen donde se construye. */
+export function arboleda(red) {
+  const [mx, my] = red.mapa.casco, l = [];
+  for (let i = 0; i < 620; i++) {
+    const a = azar(i + 0.31) * 6.283, d = 60 + azar(i * 3 + 0.7) ** 0.7 * 1500, grupo = Math.floor(i / 4), x = mx + Math.cos(azar(grupo + 0.31) * 6.283) * (60 + azar(grupo * 3 + 0.7) ** 0.7 * 1500) + Math.cos(a) * d * 0.03, y = my + Math.sin(azar(grupo + 0.31) * 6.283) * (60 + azar(grupo * 3 + 0.7) ** 0.7 * 1500) + Math.sin(a) * d * 0.03;
+    if ([[0, 0], [-4, 0], [4, 0], [0, 4], [0, -4]].some(([u, v]) => red.que(x + u, y + v))) continue;
+    l.push({ k: ['arbol', 'pino', 'arbol', 'palmera', 'naranjo'][grupo % 5], x, y, h: 0, e: (grupo % 5 === 4 ? 3 : 5.5) + azar(i) * 3, g: i });
   }
   return l;
 }
+
+/** Altura aproximada de lo construido, para poner avisos encima. */
+export const altura = (p) => (p.z === 5 ? 14 : p.z === 3 ? 14 : [0, 9, 21, 38][p.n]);

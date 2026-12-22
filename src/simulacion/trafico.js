@@ -5,7 +5,13 @@ export const CLASES = ['Al trabajo', 'De compras', 'Camiones'];
 export const flujo = (t) => t.flujo[0] + t.flujo[1] + t.flujo[2];
 export const carga = (t) => flujo(t) / TIPOS[t.tipo].capacidad;
 /** Segundos en recorrer un tramo: libre, y hasta cinco veces más con atasco. */
-export const tiempo = (t) => (t.largo / TIPOS[t.tipo].velocidad) * (1 + Math.min(4, 0.8 * carga(t) ** 4)) + 5 + Math.min(40, 14 * Math.max(0, carga(t) - 0.7));
+export const tiempo = (t) => (t.largo / TIPOS[t.tipo].velocidad) * (1 + Math.min(4, 0.8 * carga(t) ** 4)) + (t.cruce ?? 1) * (5 + Math.min(40, 14 * Math.max(0, carga(t) - 0.7)));
+
+/** Lo que cuesta pasar por los cruces de cada calle: nada si solo es una curva, menos con semáforo y aún menos con rotonda. */
+export function medirCruces(red) {
+  const pasa = (n) => (n.tramos.length < 3 ? 0.1 : n.c === 2 ? 0.45 : n.c === 1 ? 0.7 : 1);
+  for (const t of red.tramos.values()) t.cruce = (pasa(red.nodos.get(t.a)) + pasa(red.nodos.get(t.b))) / 2;
+}
 
 /** El extremo del tramo más cercano a la parcela. */
 export function nodoDe(red, p) {
@@ -27,6 +33,8 @@ export function calcularTrafico(P) {
     if (p.z === ZONA.TALLER) suma(industria, n, p.o);
     if (p.z === ZONA.HUERTA) suma(huerta, n, p.o);
   }
+  if (P.sedera) { const [x, y] = red.mapa.hitos.fabrica; let m = null, d = 400; for (const n of red.nodos.values()) { const e = Math.hypot(n.x - x, n.y - y); if (e < d) { d = e; m = n.id; } } if (m) { suma(trabajo, m, P.sedera); suma(industria, m, P.sedera); } }
+  medirCruces(red);
   const salidas = P.salidas(), nuevo = new Map();
   for (const t of red.tramos.values()) nuevo.set(t.id, [0, 0, 0]);
   const cubierto = coberturaBus(P);

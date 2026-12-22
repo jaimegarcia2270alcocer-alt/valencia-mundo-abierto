@@ -18,20 +18,14 @@ OX, OY = Z["origen"]
 KX, KY = 111320 * math.cos(math.radians(OY)), 110950
 MARCO = box(*Z["limite"])
 
-# Calles con las que empieza la partida: Patraix y los caminos que salen de él, sobre sus trazados reales y simplificados.
+# Con lo que empieza la partida: una plaza y los caminos que salen de ella, sobre trazados reales y simplificados.
 # Tipo: 0 camino, 1 calle.
 CASCO = [-2040, -430, 210]
 CALLES = [
-    ("Carrer del Convent de Jesús", 1, [(-2035, -420), (-2020, -565)]),
-    ("Carrer del Marqués d'Elx", 1, [(-2035, -420), (-2165, -440)]),
-    ("Carrer de Salabert", 1, [(-2165, -440), (-2300, -375), (-2430, -300)]),
-    ("Carrer d'Enguera", 1, [(-2035, -420), (-2075, -280), (-2200, 60)]),
-    ("Carrer de Torís", 1, [(-2075, -280), (-2300, -375)]),
-    ("Carrer del Beat Nicolau Factor", 1, [(-2165, -440), (-2150, -590), (-2020, -565), (-1790, -600)]),
-    ("Carrer de Jesús", 1, [(-2035, -420), (-1800, -430), (-1520, -400), (-1222, -410)]),
-    ("Carrer de Calamocha", 1, [(-1800, -430), (-1790, -600)]),
-    ("Carrer de l'Humanista Mariner", 1, [(-2150, -590), (-2270, -760)]),
-    ("Camí de Tres Forques", 0, [(-2430, -300), (-3000, -345), (-3690, -386)]),
+    ("Plaça de Patraix", 1, [(-2035, -420), (-2165, -440)]),
+    ("Camí de la Sedera", 0, [(-2035, -420), (-2020, -565)]),
+    ("Camí de Patraix", 0, [(-2035, -420), (-1800, -430), (-1520, -400), (-1222, -410)]),
+    ("Camí de Tres Forques", 0, [(-2165, -440), (-2300, -375), (-2430, -300), (-3000, -345), (-3690, -386)]),
     ("Camí Reial", 0, [(-490, 2890), (-620, 2420), (-560, 2120), (-610, 1700), (-612, 1390), (-770, 800), (-1010, 190), (-1140, -60), (-1222, -410), (-1330, -900), (-1420, -1500), (-1560, -2150), (-1760, -3090)]),
     ("Camí del Grau", 0, [(-1010, 190), (-300, 250), (300, 285), (660, 300), (1000, 180), (2000, -240), (3060, -680)]),
 ]

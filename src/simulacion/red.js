@@ -8,6 +8,7 @@ export const TIPOS = [
 export const ZONA = { LIBRE: 0, VIVIENDA: 1, COMERCIO: 2, TALLER: 3, HUERTA: 4, SERVICIO: 5 };
 export const FRENTE = 26, FONDO = 26, FONDO_HUERTA = 44, ACERA = 2;
 const CELDA = 4, AGUA = 1, CALLE = 2, PARCELA = 3, HITO = 4, CAUCE = 5;
+export const BLOQUE = 900; // lado de cada terreno que se compra
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function dentroDe(anillo, x, y) {
@@ -31,6 +32,7 @@ export class Red {
     this.suelo = this.base.slice();
     this.nodos = new Map(); this.tramos = new Map(); this.parcelas = new Map();
     this.siguiente = 1; this.cambio = 0;
+    this.terrenos = new Set(['0,0']); this.abierto = false; // «abierto» permite construir fuera de lo tuyo al preparar la partida
   }
 
   celda(x, y) {
@@ -65,6 +67,42 @@ export class Red {
       capa[k] = v;
     }
     return true;
+  }
+
+  // ---- terreno ----
+  bloque(x, y) { const [mx, my] = this.mapa.casco; return [Math.floor((x - mx) / BLOQUE + 0.5), Math.floor((y - my) / BLOQUE + 0.5)]; }
+
+  esMio(x, y) { return this.terrenos.has(this.bloque(x, y).join()); }
+
+  /** Terrenos que tocan a los tuyos y tienen tierra dentro del mapa. */
+  enVenta() {
+    const l = new Set(), [mx, my] = this.mapa.casco;
+    for (const k of this.terrenos) { const [i, j] = k.split(',').map(Number); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = `${i + a},${j + b}`; const x = mx + (i + a) * BLOQUE, y = my + (j + b) * BLOQUE; if (!this.terrenos.has(q) && this.que(x, y) !== AGUA) l.add(q); } }
+    return l;
+  }
+
+  /** Lo que hay construido debajo de una calle nueva. */
+  pisadas(a, b, tipo) {
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), ancho = TIPOS[tipo].medio + 1, l = [];
+    for (const p of this.parcelas.values()) {
+      if (!p.n && !p.obra) continue;
+      const s = ((p.x - a.x) * dx + (p.y - a.y) * dy) / L, d = Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / L;
+      if (s < -40 || s > L + 40 || d > 45) continue;
+      const c = Math.cos(p.r), n = Math.sin(p.r), H = (p.f ? FONDO_HUERTA : FONDO) - 3;
+      let toca = false;
+      for (let i = 0; i <= 5 && !toca; i++) for (let j = 0; j <= 8; j++) {
+        const u = (i / 5 - 0.5) * (FRENTE - 3), v = (j / 8 - 0.5) * H, x = p.x + u * c - v * n - a.x, y = p.y + u * n + v * c - a.y, t = (x * dx + y * dy) / L;
+        if (t > -ancho && t < L + ancho && Math.abs(x * dy - y * dx) / L < ancho) { toca = true; break; }
+      }
+      if (toca) l.push(p);
+    }
+    return l;
+  }
+
+  /** Puntos de una calle curva: una parábola suave que sale de a, tira hacia c y llega a b. */
+  curva(a, c, b) {
+    const largo = Math.hypot(c.x - a.x, c.y - a.y) + Math.hypot(b.x - c.x, b.y - c.y), n = Math.max(2, Math.min(18, Math.round(largo / 46)));
+    return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y }; });
   }
 
   // ---- puntos de enganche ----
@@ -131,6 +169,7 @@ export class Red {
     for (let i = 0; i <= n; i++) {
       const x = a.x + (b.x - a.x) * (i / n), y = a.y + (b.y - a.y) * (i / n), q = this.que(x, y);
       if (this.celda(x, y) < 0) { r.motivo = 'Fuera del mapa'; return r; }
+      if (!this.abierto && !this.esMio(x, y)) { r.motivo = 'Ese terreno no es tuyo'; return r; }
       if (q === HITO) { r.motivo = 'Hay un monumento en medio'; return r; }
       if (q === AGUA) { r.motivo = 'No se puede construir sobre el agua'; return r; }
       if (q === CAUCE) r.puente += largo / n;
@@ -224,38 +263,67 @@ export class Red {
   }
 
   /** Vuelve a marcar el suelo, quita las parcelas pisadas y rellena los huecos junto a los tramos dados. */
-  repasar(tramos) {
+  repasar(tramos, fondos = true) {
     this.suelo.set(this.base);
+    for (const n of this.nodos.values()) if (n.c === 2) this.rect(this.suelo, n.x, n.y, 0, this.radioRotonda(n) * 1.8, this.radioRotonda(n) * 1.8, (v) => (v === HITO ? v : CALLE));
     for (const t of this.tramos.values()) {
       const A = this.nodos.get(t.a), B = this.nodos.get(t.b), r = Math.atan2(B.y - A.y, B.x - A.x);
-      this.rect(this.suelo, (A.x + B.x) / 2, (A.y + B.y) / 2, r, t.largo + TIPOS[t.tipo].medio, TIPOS[t.tipo].medio * 2, (v) => (v === HITO ? v : CALLE));
+      this.rect(this.suelo, (A.x + B.x) / 2, (A.y + B.y) / 2, r, t.largo + TIPOS[t.tipo].medio - 5, TIPOS[t.tipo].medio * 2 - 5, (v) => (v === HITO ? v : CALLE));
     }
-    for (const p of [...this.parcelas.values()]) if (!this.tramos.has(p.t) || !this.cabe(p)) this.parcelas.delete(p.id);
+    for (const p of [...this.parcelas.values()]) if (!this.tramos.has(p.t) || !this.cabe(p) || (fondos && p.f && !p.z)) this.parcelas.delete(p.id);
     for (const p of this.parcelas.values()) this.ocupar(p);
     const cerca = new Set(tramos.filter(Boolean));
     for (const t of tramos.filter(Boolean)) for (const n of [t.a, t.b]) for (const i of this.nodos.get(n)?.tramos ?? []) cerca.add(this.tramos.get(i));
-    for (const t of cerca) this.lotear(t);
+    for (const t of cerca) this.lotear(t, 0);
+    if (fondos) for (const t of this.tramos.values()) if (!t.puente) this.lotear(t, 1); // el fondo de las manzanas, lo último: no quita sitio junto a las calles
     this.cambio++;
   }
 
-  cabe(p) { return this.rect(this.suelo, p.x, p.y, p.r, FRENTE - 3, (p.f ? FONDO_HUERTA : FONDO) - 3, (v) => (v ? null : v)); }
+  radioRotonda(n) { return Math.max(...n.tramos.map((i) => TIPOS[this.tramos.get(i).tipo].medio)) + 9; }
 
-  ocupar(p) { this.rect(this.suelo, p.x, p.y, p.r, FRENTE - 3, (p.f ? FONDO_HUERTA : FONDO) - 3, () => PARCELA); }
+  cabe(p) { return this.rect(this.suelo, p.x, p.y, p.r, FRENTE - 6, (p.f ? FONDO_HUERTA : FONDO) - 6, (v) => (v ? null : v)) && !this.pisaCalle(p); }
 
-  lotear(t) {
+  ocupar(p) { this.rect(this.suelo, p.x, p.y, p.r, FRENTE - 6, (p.f ? FONDO_HUERTA : FONDO) - 6, () => PARCELA); }
+
+  /** Si la parcela se mete en una calle que no es la suya o en una rotonda. */
+  pisaCalle(p) {
+    const c = Math.cos(p.r), s = Math.sin(p.r), H = p.f ? FONDO_HUERTA : FONDO, R = Math.hypot(FRENTE, H) / 2;
+    const toca = (f) => { for (let i = 0; i <= 4; i++) for (let j = 0; j <= 6; j++) { const u = (i / 4 - 0.5) * (FRENTE - 1), v = (j / 6 - 0.5) * (H - 1); if (f(p.x + u * c - v * s, p.y + u * s + v * c)) return true; } return false; };
+    for (const t of this.tramos.values()) {
+      if (t.id === p.t) continue;
+      const a = this.nodos.get(t.a), b = this.nodos.get(t.b), m = TIPOS[t.tipo].medio + 0.8, dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+      const d2 = (x, y) => { const k = limitar(((x - a.x) * dx + (y - a.y) * dy) / L2, 0, 1), q = a.x + dx * k - x, w = a.y + dy * k - y; return q * q + w * w; };
+      if (d2(p.x, p.y) < (R + m) ** 2 && toca((x, y) => d2(x, y) < m * m)) return true;
+    }
+    for (const n of this.nodos.values()) if (n.c === 2) { const r = this.radioRotonda(n) + 1; if (Math.hypot(n.x - p.x, n.y - p.y) < R + r && toca((x, y) => Math.hypot(n.x - x, n.y - y) < r)) return true; }
+    return false;
+  }
+
+  /** Si choca con otra parcela (rectángulos girados), con un metro de margen. */
+  choca(p) {
+    const medidas = (q) => [FRENTE / 2 - 0.5, (q.f ? FONDO_HUERTA : FONDO) / 2 - 0.5];
+    const [a, b] = medidas(p), ejes = (q) => [[Math.cos(q.r), Math.sin(q.r)], [-Math.sin(q.r), Math.cos(q.r)]], E = ejes(p);
+    for (const q of this.parcelas.values()) {
+      const dx = q.x - p.x, dy = q.y - p.y; if (dx * dx + dy * dy > 2700) continue;
+      const [c, d] = medidas(q), G = ejes(q);
+      if ([...E, ...G].every(([x, y]) => Math.abs(dx * x + dy * y) < a * Math.abs(E[0][0] * x + E[0][1] * y) + b * Math.abs(E[1][0] * x + E[1][1] * y) + c * Math.abs(G[0][0] * x + G[0][1] * y) + d * Math.abs(G[1][0] * x + G[1][1] * y))) return true;
+    }
+    return false;
+  }
+
+  lotear(t, f) {
     if (t.puente) return;
     const A = this.nodos.get(t.a), B = this.nodos.get(t.b), ux = (B.x - A.x) / t.largo, uy = (B.y - A.y) / t.largo, r = Math.atan2(uy, ux);
     const borde = TIPOS[t.tipo].medio + ACERA;
-    const [mx, my, mr] = this.mapa.casco, viejo = Math.hypot((A.x + B.x) / 2 - mx, (A.y + B.y) / 2 - my) < mr; // sin campos dentro del pueblo
-    for (const f of viejo ? [0] : [0, 1]) for (const lado of [1, -1]) {
+    for (const lado of [1, -1]) {
       const d = lado * (borde + (f ? FONDO + FONDO_HUERTA / 2 : FONDO / 2));
       for (let s = FRENTE / 2; s <= t.largo - FRENTE / 2;) {
         // el eje Y local apunta hacia el fondo; el frente da a la calle
         const p = { x: A.x + ux * s - uy * d, y: A.y + uy * s + ux * d, r: Math.round((lado > 0 ? r : r + Math.PI) * 1e5) / 1e5, f };
         p.x = Math.round(p.x * 10) / 10; p.y = Math.round(p.y * 10) / 10; // se redondea antes de comprobar: así al cargar cabe igual
-        if (this.cabe(p)) {
+        if (this.cabe({ ...p, t: t.id }) && !this.choca(p)) {
           const id = this.siguiente++;
-          this.parcelas.set(id, { id, x: p.x, y: p.y, r: p.r, f, t: t.id, z: 0, n: 0, o: 0, p: 0, s: (id * 7919) % 1000, v: 0.3, q: 50 });
+          this.parcelas.set(id, { id, x: p.x, y: p.y, r: p.r, f, t: t.id, z: 0, n: 0, o: 0, p: 0, s: (id * 7919) % 1000, v: 0.3, q: 50, e: 1, g: [0, 0, 0] });
           this.ocupar(p);
           s += FRENTE;
         } else s += 3;

@@ -4,7 +4,7 @@
 const mes = (a, m) => a * 12 + m - 1;
 
 export const FECHAS = [
-  { mes: mes(1964, 9), id: 'comida1', de: 'familia', tipo: 'inventado', titulo: 'Comida familiar', texto: 'Tu cuñado levanta la copa: «¿No decías que esto lo arreglabas en cuatro días? Pues llevas ocho meses». Todos te miran.', op: [
+  { mes: mes(1964, 9), id: 'comida1', de: 'familia', tipo: 'inventado', titulo: 'Comida familiar', texto: 'Tu cuñado levanta la copa: «¿No decías que esto lo arreglabas en cuatro días? Pues llevas ya un buen rato». Todos te miran.', op: [
     { t: '«Dadme tiempo y un poco de dinero»', e: { madrid: 4, influencia: 4 } }, { t: '«En cuatro días, no: en tres»', e: { influencia: 12, madrid: -5 } }] },
   { mes: mes(1966, 3), id: 'prensa', de: 'orden', tipo: 'real', titulo: 'Una nueva Ley de Prensa', texto: 'Marzo de 1966: España aprueba una ley que acaba con la censura previa, aunque con muchos límites. ¿Y en la Zona?', op: [
     { t: 'Aplicarla aquí', e: { ley: ['prensa', 1], vecinos: 6, influencia: 5 } }, { t: 'Aquí no se publica nada sin mi permiso', e: { ley: ['prensa', 0], vecinos: -6, madrid: 3 } }] },
@@ -15,8 +15,13 @@ export const FECHAS = [
     { t: 'Ayudar a las empresas (700)', e: { dinero: -700, empresa: 8, mod: ['Crisis del petróleo', 10, { coches: 0.85, ventas: 0.94, mundo_madera: 1.2 }] } }, { t: 'Apretarse el cinturón', e: { vecinos: -6, mod: ['Crisis del petróleo', 18, { coches: 0.82, ventas: 0.88, mundo_madera: 1.35 }] } }] },
   { mes: mes(1974, 6), id: 'saler', de: 'orden', tipo: 'real', titulo: 'El Saler per al poble', texto: 'Junio de 1974: miles de firmas piden parar las obras en la playa y el bosque de El Saler.', op: [
     { t: 'Escuchar a los vecinos', e: { vecinos: 8, empresa: -6, influencia: 5 } }, { t: 'Retirar los carteles', e: { empresa: 7, vecinos: -9, madrid: 3 } }] },
-  { mes: mes(1975, 11), id: 'franco', de: 'orden', tipo: 'real', titulo: 'Muere Franco', texto: '20 de noviembre de 1975. Quien te puso aquí ya no está. Se acabó mandar porque sí: habrá elecciones, y si no te votan, te vas a casa.', op: [
-    { t: 'Abrir la mano: más libertades', e: { ley: ['calle', 1], ley2: ['prensa', 1], influencia: 20, vecinos: 8 } }, { t: 'Esperar a ver qué pasa', e: { vecinos: -6, empresa: 3 } }] },
+  { mes: mes(1975, 11), id: 'franco', de: 'orden', tipo: 'real', titulo: 'Muere Franco', con: (P) => {
+    const L = P.leyes, libre = L.prensa + L.calle + L.sindicatos, amigos = P.exterior.europa >= 45;
+    return { texto: `20 de noviembre de 1975. Quien te puso aquí ya no está. ${libre >= 3 ? 'En la Zona hace tiempo que se habla en voz alta, y la gente espera que des el paso.' : libre >= 1 ? 'Has aflojado un poco la cuerda estos años. ¿Y ahora?' : 'Aquí nadie se atreve a decir nada. Todavía.'} En España acabará habiendo elecciones: lo que decidas ahora cambia cómo llegas a ellas.`, op: [
+      { t: 'Abrirte del todo: libertades ya', e: { ley: ['calle', 2], ley2: ['prensa', 2], influencia: 25, vecinos: 14, europa: 12, madrid: -8 }, no: libre >= 3 || (libre >= 2 && amigos) ? '' : 'No te creería nadie: hacen falta más libertades antes, o amigos en Europa' },
+      { t: 'Reformar poco a poco', e: { ley: ['calle', 1], ley2: ['prensa', 1], influencia: 15, vecinos: 6 } },
+      { t: 'Resistir: aquí no cambia nada', e: { vecinos: -14, empresa: 8, madrid: 8, europa: -12, influencia: 10, mod: ['Mano dura', 18, { protestas: 1.6, vecinosMeta: -6 }] }, no: P.madrid >= 55 && libre <= 2 ? '' : 'Te faltan amigos en Madrid o te sobran libertades' }] };
+  } },
   { mes: mes(1976, 7), id: 'suarez', de: 'orden', tipo: 'real', titulo: 'Nuevo presidente en Madrid', texto: 'Julio de 1976: Adolfo Suárez llega al Gobierno y promete elecciones. Quedan once meses.', op: [{ t: 'Prepararse', e: { influencia: 15 } }] },
   { mes: mes(1976, 12), id: 'cauce', de: 'obras', tipo: 'real', titulo: '«El volem verd»', texto: 'Diciembre de 1976: en la historia real, un decreto cede el cauce viejo a la ciudad. En las paredes se lee «El llit del Túria és nostre i el volem verd».', op: [{ t: 'Seguir', e: { influencia: 12, vecinos: 3 } }] },
   { mes: mes(1977, 4), id: 'campana', de: 'orden', tipo: 'inventado', titulo: 'Empieza la campaña', texto: 'En junio se vota por primera vez en la Zona. Nadie te había preguntado nunca qué harías si perdieras.', op: [
@@ -68,11 +73,11 @@ export const riada = (fuerte) => ({ id: 'riada', de: 'obras', tipo: 'basado', ti
 const calle = (P) => (P.leyes.calle === 0 ? 0.6 : P.leyes.calle === 2 ? 1.4 : 1) * P.mod('protestas', 1);
 // cuando(P): si puede salir. peso: con qué frecuencia. de: qué ministro opina.
 export const AZAR = [
-  { id: 'casas', de: 'obras', tipo: 'basado', peso: 3, cuando: (P) => P.pob > 1800 && (P.cuenta.pob > P.cuenta.cabe * 0.93 || P.demanda.vivienda > 55), titulo: 'Faltan casas', texto: 'Llegan familias de los pueblos y de otras provincias y no encuentran piso. Algunas viven varias en una misma casa.', op: [
+  { id: 'casas', de: 'obras', tipo: 'basado', peso: 3, cuando: (P) => P.pob > 400 && P.demanda.vivienda > 55, titulo: 'Faltan casas', texto: 'Llegan familias de los pueblos y de otras provincias y no encuentran piso. Algunas viven varias en una misma casa.', op: [
     { t: 'Alquilar pisos para ellas (400)', e: { dinero: -400, vecinos: 10 } }, { t: 'Dar prisa a las obras', e: { empresa: 6, corrupcion: 5, mod: ['Obras con prisa', 10, { obras: 1.4, calidad: -2 }] } }, { t: 'No hacer nada', e: { vecinos: -10 } }] },
   { id: 'barrio', de: 'orden', tipo: 'basado', peso: (P) => 3 * calle(P), cuando: (P) => P.grupos.vecinos < 58, titulo: 'Protesta en el barrio', texto: 'Los vecinos cortan la calle: quieren asfalto, luz y una escuela para sus hijos.', op: [
     { t: 'Asfaltar y poner luz (350)', e: { dinero: -350, vecinos: 11 } }, { t: 'Reunirse y prometer', e: { influencia: -10, vecinos: 4, madrid: -2 } }, { t: 'Mandar a la policía', e: { vecinos: -15, madrid: 7, influencia: -5 } }] },
-  { id: 'sobre', de: 'hacienda', tipo: 'inventado', peso: 2.6, cuando: (P) => P.pob > 2200, titulo: 'Un sobre encima de la mesa', texto: 'La constructora Hermanos Belloch, S. A. deja un sobre en tu despacho. Solo pide que nadie mire sus planos demasiado.', op: [
+  { id: 'sobre', de: 'hacienda', tipo: 'inventado', peso: 2.6, cuando: (P) => P.pob > 900, titulo: 'Un sobre encima de la mesa', texto: 'La constructora Hermanos Belloch, S. A. deja un sobre en tu despacho. Solo pide que nadie mire sus planos demasiado.', op: [
     { t: 'Aceptarlo (+900)', e: { dinero: 900, empresa: 8, corrupcion: 26, mod: ['Obras sin control', 14, { obras: 1.3, calidad: -3 }] } }, { t: 'Devolverlo sin decir nada', e: { empresa: -4 } }, { t: 'Denunciarlo', e: { empresa: -12, vecinos: 9, influencia: 8, corrupcion: -12 } }] },
   { id: 'colocar', de: 'hacienda', tipo: 'inventado', peso: 2, cuando: (P) => P.regimen() !== 'democracia', titulo: 'Tu tía ha llamado', texto: 'Quiere que coloques a su hijo. Que es muy listo. Que ha hecho la mili en oficinas. Que ya le ha dicho que sí.', op: [
     { t: 'Darle un despacho', e: { corrupcion: 8, influencia: 10, mod: ['Sueldo del hijo de tu tía', 24, { gasto: 8 }] } }, { t: 'Que se presente como todos', e: { influencia: -8, vecinos: 4 } }] },
@@ -86,12 +91,12 @@ export const AZAR = [
     { t: 'Ayudar a los llauradors (300)', e: { dinero: -300, huerta: 12, mod: ['Helada', 4, { cosecha: 0.7, mundo_naranja: 1.3 }] } }, { t: 'Es cosa del campo', e: { huerta: -11, mod: ['Helada', 7, { cosecha: 0.6, mundo_naranja: 1.3 }] } }] },
   { id: 'expropiar', de: 'campo', tipo: 'basado', peso: 1.6, cuando: (P) => P.hechos.includes('politecnico') || P.hechos.includes('plansur'), titulo: 'Tierras a cambio de poco', texto: 'Varias familias de la huerta dicen que les han pagado una miseria por sus campos.', op: [
     { t: 'Pagar un precio justo (600)', e: { dinero: -600, huerta: 15 } }, { t: 'La ley es la ley', e: { huerta: -14, madrid: 5 } }] },
-  { id: 'cogida', de: 'campo', tipo: 'inventado', peso: 2, cuando: (P) => P.mod('bous', 0) > 0 && [6, 7, 8].includes(P.mes() % 12), titulo: 'Un toro se salta las barreras', texto: 'Tres heridos en los bous al carrer. Unos piden prohibirlos. Otros, barreras más altas y seguir.', op: [
+  { id: 'cogida', de: 'campo', tipo: 'inventado', peso: 2, cuando: (P) => P.mod('bous', 0) > 0 && [6, 7, 8].includes(P.luna() % 12), titulo: 'Un toro se salta las barreras', texto: 'Tres heridos en los bous al carrer. Unos piden prohibirlos. Otros, barreras más altas y seguir.', op: [
     { t: 'Barreras nuevas y médicos (200)', e: { dinero: -200, vecinos: 5, huerta: 4 } }, { t: 'Suspender lo que queda de verano', e: { huerta: -9, comercio: -4, vecinos: 2, europa: 3 } }, { t: '«Es que se ponen delante»', e: { vecinos: -7, huerta: 3 } }] },
   { id: 'humo', de: 'campo', tipo: 'basado', peso: 2.2, cuando: (P) => P.cuenta.taller > 110 && P.leyes.industria === 0, titulo: 'Humo en las ventanas', texto: 'La ropa tendida sale negra y un obrero se ha quedado sin dos dedos. En las fábricas no hay ninguna norma.', op: [
     { t: 'Poner normas básicas', e: { ley: ['industria', 1], vecinos: 7, empresa: -5 } }, { t: 'El progreso es así', e: { empresa: 4, vecinos: -11 } }] },
   { id: 'huelga', de: 'campo', tipo: 'basado', peso: (P) => 2 * calle(P), cuando: (P) => P.cuenta.taller > 130, titulo: 'Huelga en los talleres', texto: 'Los obreros paran las máquinas. Piden mejor sueldo. Con las leyes de Madrid, se arriesgan a que los detengan.', op: [
-    { t: 'Mediar entre las dos partes', e: { influencia: -15, vecinos: 8, empresa: -2, madrid: -4 } }, { t: 'Detener a los cabecillas', e: { empresa: 9, vecinos: -14, madrid: 6, mod: ['Talleres parados', 2, { mueble: 0.6 }] } }, { t: 'No meterse', e: { mod: ['Huelga', 4, { mueble: 0.5 }] } }] },
+    { t: 'Mediar entre las dos partes', e: { influencia: -15, vecinos: 8, empresa: -2, madrid: -4 } }, { t: 'Detener a los cabecillas', e: { empresa: 9, vecinos: -14, madrid: 6, mod: ['Talleres parados', 2, { fabrica: 0.6 }] } }, { t: 'No meterse', e: { mod: ['Huelga', 4, { fabrica: 0.5 }] } }] },
   { id: 'atasco', de: 'obras', tipo: 'inventado', peso: 3, cuando: (P) => P.trafico.atasco > 0.1, titulo: 'La ciudad no se mueve', texto: 'Los tenderos se quejan: los camiones no llegan y los clientes tampoco. Mira el mapa del tráfico.', op: [
     { t: 'Guardias en los cruces (180)', e: { dinero: -180, comercio: 5, mod: ['Guardias de tráfico', 12, { coches: 0.88, gasto: 10 }] } }, { t: 'Ya se les pasará', e: { comercio: -8 } }] },
   { id: 'turistas', de: 'hacienda', tipo: 'basado', peso: 1.8, cuando: (P) => P.anyo() >= 1965, titulo: 'Turistas camino de la playa', texto: 'Cada verano pasan más autobuses de turistas. Algunos hoteleros quieren que paren aquí.', op: [
@@ -100,6 +105,8 @@ export const AZAR = [
     { t: 'Comprar una carga (350)', e: { dinero: -350, empresa: 9 } }, { t: 'Que suban sus precios', e: { empresa: -6, mod: ['Madera cara', 7, { mundo_madera: 1.6 }] } }] },
   { id: 'ministro', de: 'orden', tipo: 'inventado', peso: 1.8, cuando: (P) => P.madrid < 75, titulo: 'Visita de Madrid', texto: 'Un alto cargo viene a ver las obras. Quiere foto, comida y pocas quejas.', op: [
     { t: 'Paella y alfombra roja (150)', e: { dinero: -150, madrid: 11 } }, { t: 'Enseñarle los barrios sin asfaltar', e: { madrid: -5, vecinos: 8, influencia: 5, mod: ['Ayuda para los barrios', 10, { ayuda: 60 }] } }] },
+  { id: 'chabolas', de: 'obras', tipo: 'basado', peso: 8, cuando: (P) => P.chabolas[0] + P.chabolas[1] > 40, titulo: 'Casas de lata junto a la sedera', texto: 'Hay trabajo pero no hay pisos. Las familias se han levantado su propia casa en una noche, con chapas y ladrillos sueltos.', op: [
+    { t: 'Llevarles agua y luz (250)', e: { dinero: -250, vecinos: 8, mod: ['Agua en las chabolas', 24, { calidad: 1 }] } }, { t: 'Realojarlas en pensiones (600)', e: { dinero: -600, vecinos: 11, chabolas: 0.3 } }, { t: 'Derribarlas al amanecer', e: { vecinos: -15, madrid: 6, chabolas: 0.2 } }] },
   { id: 'droga', de: 'orden', tipo: 'basado', peso: 2.4, cuando: (P) => P.anyo() >= 1979, titulo: 'Jeringuillas en el parque', texto: 'La heroína entra en los barrios con más paro. Las madres se organizan y piden ayuda.', op: [
     { t: 'Abrir un centro de ayuda (700)', e: { dinero: -700, vecinos: 12, mod: ['Centro de ayuda', 30, { calidad: 2, gasto: 25 }] } }, { t: 'Más policía (300)', e: { dinero: -300, comercio: 5, vecinos: -3 } }, { t: 'Negar el problema', e: { vecinos: -13 } }] },
 ];

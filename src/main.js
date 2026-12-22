@@ -1,9 +1,14 @@
 // Arranque y bucle del juego: une la simulación, la vista y la interfaz.
-import { APERTURA, Partida } from './simulacion/partida.js';
+import { Partida } from './simulacion/partida.js';
 import { TIPOS, ZONA } from './simulacion/red.js';
 import { BIENES, caben, CLASES_CASA, CULTIVOS, EMPLEO, SERVICIOS } from './simulacion/economia.js';
 import { AUTONOMIA, ETAPAS, PROYECTOS } from './simulacion/politica.js';
 import { carga } from './simulacion/trafico.js';
+import { llega, faltaRed } from './simulacion/redes.js';
+import { quienVive, vecinosDe } from './simulacion/trabajo.js';
+import { RAMOS } from './simulacion/industria.js';
+import { DECADAS, LOGROS, PUNTOS } from './simulacion/avance.js';
+import { alternar, ambiente, suena, suenaAlgo } from './interfaz/sonido.js';
 import { cargarModelos } from './vista/modelos.js';
 import { Escena } from './vista/escena.js';
 import { CATALOGO, DENSIDAD, Herramientas } from './interfaz/herramientas.js';
@@ -12,52 +17,46 @@ import { barra, esc, icono, num, pts } from './interfaz/formato.js';
 
 const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo', RITMO = [0, 5, 2, 0.6]; // segundos por semana de juego
 const PASOS = [
-  ['Esto es Patraix', 'Arrastra para moverte y usa la rueda para acercarte. Con el botón derecho giras. En el móvil, dos dedos.'],
-  ['Abre una calle', 'Pulsa Calles. Toca una calle que ya exista y después toca donde quieras llegar. Va por cuadrícula: encaja sola.'],
-  ['Pon casas', 'Pulsa Zonas y arrastra sobre las celdas. Elige la densidad y si la vivienda es barata, normal o cara.'],
-  ['Da trabajo', 'Pinta también Industria, Comercios o Huerta. La columna de la derecha te dice qué hace falta.'],
-  ['Rodéate de gente', 'En Política, nombra ministros: economistas o tu primo. En Normas decides qué se puede hacer y decir.'],
-  ['Pon el tiempo en marcha', 'Hasta ahora estaba parado. Pulsa el primer triángulo, arriba a la derecha. Lo demás irá apareciendo poco a poco.'],
+  ['Esto es todo lo que hay', 'Una sedera, una iglesia, un pozo y huerta. Ni una casa. Arrastra para moverte, rueda para acercarte y botón derecho para girar.'],
+  ['Abre tu primera calle', 'Pulsa Calles. Toca la calle de la plaza y después toca donde quieras llegar. El agua y la luz van por las calles; los caminos de tierra no llevan nada.'],
+  ['Trae la luz', 'Pulsa Luz y pon una caseta junto a una calle. Sin luz nadie construye. Agua ya tienes: la del pozo.'],
+  ['Pinta suelo para casas', 'Pulsa Zonas y arrastra sobre las parcelas de tus calles. Casas primero: la sedera busca obreros y no tienen dónde vivir.'],
+  ['Pon el tiempo en marcha', 'Pulsa el triángulo de arriba a la derecha. Las casas se levantan solas.'],
+  ['Mira una casa', 'Con Mirar, toca cualquier edificio: verás quién vive, qué hace y qué le falta.'],
+  ['La historia la mueves tú', 'Abre Avance. Aquí el año no corre solo: avanza cuando gastas puntos de desarrollo, política y sociedad.'],
 ];
-
-const NOVEDADES = {
-  servicio: 'Nuevo: Servicios. Una escuela o un ambulatorio cerca mejoran la vida del barrio.',
-  historia: 'Nuevo: Historia. Ahí queda apuntado lo que pasa en la Zona.',
-  politica: 'Nuevo: Política. Nombra ministros y cambia las normas.',
-  proyectos: 'Nuevo: Proyectos, dentro de Política. Se hace uno cada vez.',
-  trafico: 'Nuevo: Tráfico. Mira qué calles van más llenas.',
-  fiestas: 'Nuevo: Fiestas, dentro de Política. Mira qué hace falta para plantar la primera falla.',
-  bus: 'Nuevo: Autobús. Crea una línea tocando los cruces.',
-  mundo: 'Nuevo: Mundo. Tu relación con Madrid y con los de fuera.',
-};
+/** Qué botón se ilumina con cada cosa que se desbloquea. */
+const DONDE = { zona2: 'zona', zona3: 'zona', d2: 'zona', d3: 'zona', e2: 'zona', escuela: 'servicio', parque: 'servicio', ambulatorio: 'servicio', mercado: 'servicio', semaforo: 'calle', rotonda: 'calle', calle2: 'calle', calle3: 'calle', deposito: 'agua', bombeo: 'agua', subestacion: 'luz', termica: 'luz', ramos: 'economia' };
 
 const juego = {
-  P: null, vel: 0, nuevas: new Set(), panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', pestanaEco: 'cuentas', intro: null, calor: false, aviso: null, codigoAviso: '',
+  P: null, vel: 0, nuevas: new Set(), panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', pestanaEco: 'cuentas', intro: null, calor: false, pendientes: [], aviso: null, codigoAviso: '',
 
   // ---- pintar la interfaz ----
   barra() {
-    const { P } = this, f = P.confianza(), et = P.regimen(), esc99 = et !== 'tecnocracia' && (et === 'democracia' ? P.parlamento : P.encuesta()).escanos.tuyo;
-    $('barra').innerHTML = `<div class="dato fecha"><b>${P.fecha()}</b><small>${ETAPAS[et].nombre}</small></div>
+    const { P } = this, f = P.confianza(), et = P.regimen(), esc99 = et !== 'tecnocracia' && (et === 'democracia' ? P.parlamento : P.encuesta()).escanos.tuyo, D = DECADAS[P.decada];
+    $('barra').innerHTML = `<button class="dato fecha" id="b-fecha" data-a="panel" data-v="avance"><b>${P.fecha()}</b><span class="medidor" title="${D.nombre}: ${num(P.progreso() * 100)} %"><i style="width:${P.progreso() * 100}%"></i></span></button>
+    <button class="puntos" id="b-puntos" data-a="panel" data-v="avance" title="Puntos de desarrollo, política y sociedad">${Object.entries(PUNTOS).map(([k, x]) => `<span><i style="background:${x.color}">${x.nombre[0]}</i>${num(Math.floor(P.puntos[k]))}</span>`).join('')}</button>
     <div class="dato"><b>${num(P.pob)}</b><small>vecinos</small></div>
     <button class="dato" id="b-dinero" data-a="panel" data-v="economia"><b class="${P.dinero < 0 ? 'mal' : ''}">${pts(P.dinero)}</b><small class="${P.saldo < 0 ? 'mal' : 'bien'}">${pts(P.saldo, true)} al mes</small></button>
-    <button class="dato" id="b-paro" data-a="paro"><b class="${P.paro > 9 ? 'mal' : ''}">${num(P.paro, 1)} %</b><small>paro</small></button>
-    ${P.abierto('politica') ? `<button class="dato" id="b-influencia" data-a="panel" data-v="politica"><b>${num(P.influencia)}</b><small>influencia</small></button>` : ''}
-    <button class="dato" id="b-confianza" data-a="panel" data-v="${P.abierto('politica') ? 'politica' : 'economia'}"><b class="${f < 32 ? 'mal' : ''}">${num(f)} %</b><small>apoyo</small></button>
-    ${!P.abierto('mundo') ? '' : et === 'tecnocracia' ? `<button class="dato" id="b-madrid" data-a="panel" data-v="mundo"><b class="${P.madrid < 28 ? 'mal' : ''}">${num(P.madrid)} %</b><small>Madrid</small></button>` : `<button class="dato" id="b-madrid" data-a="panel" data-v="politica"><b>${esc99} de 99</b><small>${et === 'democracia' ? 'escaños' : 'si se votara'}</small></button>`}
-    <div class="tiempo">${['M6 4h4v16H6zM14 4h4v16h-4z', 'M7 4l12 8-12 8z', 'M3 5l9 7-9 7zM12 5l9 7-9 7z', 'M1 6l7 6-7 6zM8 6l7 6-7 6zM15 6l7 6-7 6z'].map((d, i) => `<button id="v-${i}" data-a="vel" data-v="${i}" aria-pressed="${this.vel === i}" aria-label="${['Parar el tiempo', 'Velocidad normal', 'Deprisa', 'Muy deprisa'][i]}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`).join('')}</div>`;
+    <button class="dato ancha" id="b-pib" data-a="eco" data-v="pib"><b>${num(P.pib, P.pib < 10 ? 1 : 0)} M</b><small>PIB al año</small></button>
+    <button class="dato ancha" id="b-paro" data-a="eco" data-v="trabajo"><b class="${P.paro > 9 ? 'mal' : ''}">${num(P.paro, 1)} %</b><small>paro</small></button>
+    <button class="dato" id="b-confianza" data-a="panel" data-v="${P.abierto('politica') ? 'politica' : 'avance'}"><b class="${f < 32 ? 'mal' : ''}">${num(f)} %</b><small>apoyo</small></button>
+    <button class="dato" id="b-madrid" data-a="panel" data-v="${P.abierto('mundo') ? 'mundo' : 'avance'}">${et === 'tecnocracia' ? `<b class="${P.madrid < 28 ? 'mal' : ''}">${num(P.madrid)} %</b><small>Madrid</small>` : `<b>${esc99} de 99</b><small>${et === 'democracia' ? 'escaños' : 'si se votara'}</small>`}</button>
+    <div class="tiempo"><button id="b-sonido" data-a="sonido" aria-label="${suenaAlgo() ? 'Quitar el sonido' : 'Poner el sonido'}">${icono(suenaAlgo() ? 'sonido' : 'silencio')}</button>${['M6 4h4v16H6zM14 4h4v16h-4z', 'M7 4l12 8-12 8z', 'M3 5l9 7-9 7zM12 5l9 7-9 7z', 'M1 6l7 6-7 6zM8 6l7 6-7 6zM15 6l7 6-7 6z'].map((d, i) => `<button id="v-${i}" class="reloj" data-a="vel" data-v="${i}" aria-pressed="${this.vel === i}" aria-label="${['Parar el tiempo', 'Velocidad normal', 'Deprisa', 'Muy deprisa'][i]}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`).join('')}</div>`;
   },
 
   herramientas() {
     const h = this.h, c = CATALOGO[h.activa], op = c.op?.(this.P, h), filas = [[]];
     for (const o of op ?? []) if (o) filas.at(-1).push(o); else filas.push([]);
-    $('herramientas').innerHTML = `${op ? filas.map((f) => `<div class="opciones">${f.map((o) => `<button data-a="opcion" data-v="${o.v}" aria-pressed="${o.si ?? String(h.opcion) === String(o.v)}" ${o.no ? 'disabled' : ''}>${o.c ? `<i class="muestra" style="background:${o.c}"></i>` : ''}<span>${o.t}<small>${o.no ? 'Necesita un proyecto' : o.s}</small></span></button>`).join('')}</div>`).join('') : ''}
-    <div class="principal">${Object.entries(CATALOGO).filter(([k]) => this.P.abierto(k)).map(([k, v]) => `<button id="h-${k}" class="${this.nuevas.has(k) ? 'nueva' : ''}" data-a="herramienta" data-v="${k}" aria-pressed="${h.activa === k}">${icono(v.icono)}${v.nombre}</button>`).join('')}</div>`;
+    const S = this.P.suministro[h.activa], falta = S && `<p class="suministro">${h.activa === 'agua' ? 'Agua' : 'Luz'}: se gastan <b>${num(S.pide)}</b> de <b>${num(S.da)}</b> ${h.activa === 'agua' ? 'm³ al día' : 'kW'}${barra(S.da ? (S.pide / S.da) * 100 : 0, S.pide > S.da * 0.9 ? 'mal' : 'bien')}</p>`;
+    $('herramientas').innerHTML = `<div class="tapas">${falta || ''}${op ? filas.map((f) => `<div class="opciones">${f.map((o) => `<button data-a="opcion" data-v="${o.v}" aria-pressed="${o.si ?? String(h.opcion) === String(o.v)}" ${o.no ? 'disabled' : ''}>${o.c ? `<i class="muestra" style="background:${o.c}"></i>` : ''}<span>${o.t}<small>${o.no || o.s}</small></span></button>`).join('')}</div>`).join('') : ''}</div>
+    <div class="principal">${Object.entries(CATALOGO).filter(([k]) => this.P.abierto(k)).map(([k, v]) => `<button id="h-${k}" class="${this.nuevas.has(k) ? 'nueva' : ''}" data-a="herramienta" data-v="${k}" aria-pressed="${h.activa === k}"><i style="--c:${v.color}">${icono(v.icono)}</i>${v.nombre}</button>`).join('')}</div>`;
   },
 
   secciones() {
     const D = this.P.demanda, n = { vivienda: 'Casas', comercio: 'Comercios', taller: 'Industria', huerta: 'Huerta' }, C = { vivienda: '#4c9a39', comercio: '#2d86c4', taller: '#d3930e', huerta: '#a4692f' };
-    $('secciones').innerHTML = [['economia', 'Economía'], ['politica', 'Política'], ['mundo', 'Mundo'], ['trafico', 'Tráfico'], ['historia', 'Historia'], ['partida', 'Partida']].filter(([k]) => this.P.abierto(k)).map(([k, t]) => `<button id="s-${k}" class="${this.nuevas.has(k) || (k === 'politica' && ['proyectos', 'fiestas'].some((n) => this.nuevas.has(n))) ? 'nueva' : ''}" data-a="panel" data-v="${k}" aria-pressed="${this.panel === k}">${icono(k)}${t}</button>`).join('')
-      + `<div class="demanda" title="Lo que pide la ciudad">Hace falta${Object.keys(n).map((k) => `<span>${n[k]}<span class="medidor"><i style="width:${Math.max(3, D[k])}%;background:${C[k]}"></i></span></span>`).join('')}</div>`;
+    $('secciones').innerHTML = [['avance', 'Avance'], ['economia', 'Economía'], ['politica', 'Política'], ['mundo', 'Mundo'], ['trafico', 'Tráfico'], ['historia', 'Historia'], ['partida', 'Partida']].filter(([k]) => this.P.abierto(k)).map(([k, t]) => `<button id="s-${k}" class="${this.nuevas.has(k) || (k === 'politica' && ['proyectos', 'fiestas'].some((n) => this.nuevas.has(n))) ? 'nueva' : ''}" data-a="panel" data-v="${k}" aria-pressed="${this.panel === k}"><i style="--c:${{ avance: '#e8730c', economia: '#2e8540', politica: '#1b3f8b', mundo: '#1f86c9', trafico: '#6b6f78', historia: '#a4692f', partida: '#5b6480' }[k]}">${icono(k)}</i>${t}</button>`).join('')
+      + `<div class="demanda" title="Lo que pide la ciudad">${Object.keys(n).map((k) => `<span>${n[k]}<span class="medidor"><i style="height:${Math.max(4, D[k])}%;background:${C[k]}"></i></span></span>`).join('')}</div>`;
   },
 
   avisos() {
@@ -68,13 +67,17 @@ const juego = {
     if (html !== this.ultimoAviso) $('avisos').innerHTML = this.ultimoAviso = html;
   },
 
-  avisa(t, dura = 3500) { this.aviso = t; this.avisos(); clearTimeout(this.relojAviso); this.relojAviso = setTimeout(() => { this.aviso = null; this.avisos(); }, dura); },
+  avisa(t, dura = 3500) { this.aviso = t; suena('error'); this.avisos(); clearTimeout(this.relojAviso); this.relojAviso = setTimeout(() => { this.aviso = null; this.avisos(); }, dura); },
 
-  /** Presenta lo que se acaba de abrir, sin parar la partida. */
+  /** Presenta los logros recién conseguidos, de uno en uno y sin parar la partida. */
   presentar() {
-    const n = this.P.tutorial === 99 ? null : Object.keys(APERTURA).find((k) => this.P.mes() - 1964 * 12 === APERTURA[k]);
-    if (!n || (n === 'politica' && this.P.tutorial > 4)) return;
-    this.nuevas.add(n); this.herramientas(); this.secciones(); this.nota = NOVEDADES[n]; clearTimeout(this.relojNota); this.relojNota = setTimeout(() => { this.nota = null; this.avisos(); }, 20000);
+    const l = (this.P.recientes ?? []).splice(0);
+    if (l.length) { this.pendientes.push(...l); for (const id of l) for (const k of LOGROS.find((x) => x.id === id).abre) this.nuevas.add(DONDE[k] ?? k); this.herramientas(); this.secciones(); }
+    if (this.ensenando || !this.pendientes.length) return;
+    const L = LOGROS.find((x) => x.id === this.pendientes.shift()), e = $('logro');
+    this.ensenando = true; suena(L.id === 'e_falla' ? 'petardos' : 'logro');
+    e.innerHTML = `<i>${icono('avance')}</i><div><small>Logro conseguido · +${pts(L.da)}</small><b>${L.nombre}</b><span>${L.texto}</span></div>`; e.hidden = false;
+    setTimeout(() => { e.hidden = true; this.ensenando = false; this.presentar(); }, 7000);
   },
 
   guia() {
@@ -88,7 +91,7 @@ const juego = {
     e.hidden = !panel; e.className = panel ?? '';
     if (!panel) return;
     const foco = document.activeElement?.id, c = e.querySelector('.cuerpo')?.scrollTop ?? 0, s = e.querySelector('.scroll')?.scrollLeft ?? 0;
-    e.innerHTML = panel === 'politica' ? paneles.politica(P, this) : panel === 'economia' ? paneles.economia(P, this.pestanaEco) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, !!leer(), this.codigoAviso) : paneles[panel](P);
+    e.innerHTML = panel === 'politica' ? paneles.politica(P, this) : panel === 'economia' ? paneles.economia(P, this.pestanaEco) : panel === 'avance' ? paneles.avance(P) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, !!leer(), this.codigoAviso) : paneles[panel](P);
     e.querySelector('.cuerpo').scrollTop = c; const t = e.querySelector('.scroll'); if (t) t.scrollLeft = s;
     if (foco && e.querySelector(`#${CSS.escape(foco)}`)) $(foco).focus({ preventScroll: true });
   },
@@ -102,6 +105,7 @@ const juego = {
     else if (P.novedad) {
       const p = PROYECTOS[P.novedad], e = P.parlamento?.escanos.tuyo;
       html = p ? `<article class="suceso"><small class="proyecto">Proyecto terminado</small><h2>${p.nombre}</h2><p>${p.efecto}</p><p class="real"><b>En la historia real.</b> ${p.real}</p><div><button data-a="seguir">Seguir</button></div></article>`
+        : P.novedad === 'decada' ? `<article class="suceso"><small class="inventado">Nueva década</small><h2>${DECADAS[P.decada].nombre}</h2><p>${DECADAS[P.decada].lema}</p><div><button data-a="seguir">Seguir</button></div></article>`
         : P.novedad === 'democracia' ? `<article class="suceso"><small class="inventado">Nueva época</small><h2>Te han votado</h2><p>${esc(P.nombre)}, el cuñado, gana unas elecciones de verdad: ${e} de 99 escaños. En la familia no salen de su asombro.</p><p>Desde hoy tus leyes y proyectos pasan por el Parlamento de la Zona. ${e >= 50 ? 'Tienes mayoría.' : 'No tienes mayoría: tocará pactar.'} Los impuestos no podrán pasar del 12 %.</p><p>En 1979 el nuevo Gobierno decidirá qué hace con la Zona. Llega rico o llega con amigos.</p><div><button data-a="seguir">Seguir gobernando</button></div></article>`
           : `<article class="suceso"><small class="inventado">Elecciones</small><h2>Repites</h2><p>${e} de 99 escaños. ${P.autonomia ? `La Zona sigue adelante como «${AUTONOMIA[P.autonomia].nombre.toLowerCase()}».` : ''}</p><p>La entrada en Europa, el euro o la peseta y la Fórmula 1 llegarán en próximas versiones. Puedes seguir con esta ciudad.</p><div><button data-a="seguir">Seguir gobernando</button></div></article>`;
     }
@@ -117,36 +121,44 @@ const juego = {
     const dl = (l) => `<dl>${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
     if (hito) h = `<h3>${HITOS[hito[0]](P)[0]}</h3><p>${HITOS[hito[0]](P)[1]}</p>`;
     else if (p && p.z) {
-      const nombre = p.z === ZONA.VIVIENDA ? ['', 'Casas bajas', 'Finca de pisos', 'Bloque alto'][p.n] : p.z === ZONA.COMERCIO ? ['', 'Tiendas', 'Comercio con pisos', 'Oficinas'][p.n] : p.z === ZONA.TALLER ? ['', 'Taller pequeño', 'Nave', 'Fábrica'][p.n] : p.z === ZONA.HUERTA ? `Campo de ${['hortalizas', 'naranjos', 'chufa', 'arroz'][p.c ?? 0]}` : SERVICIOS[p.sv].nombre;
-      h = `<h3>${p.n ? nombre : p.obra ? 'En obras' : 'Suelo sin construir'}</h3>`;
-      if (p.z < 4 && p.z !== ZONA.SERVICIO) h += `<p class="nota">Densidad ${DENSIDAD[(p.d ?? 1) - 1].toLowerCase()}${p.z === ZONA.VIVIENDA ? `, vivienda ${CLASES_CASA[p.e ?? 1].nombre.toLowerCase()}` : ''}. Puedes subir la densidad con Zonas; para lo demás hay que derribar.</p>`;
-      if (p.dano) h += '<p class="mal">Lleno de barro por la riada. Se está limpiando.</p>';
-      if (p.n && p.z === ZONA.VIVIENDA) h += dl([['Vecinos', `${num(p.o)} de ${caben(p)}`], ['Calidad de vida', num(p.q)], ['Servicios cerca', p.da ? 'Sí' : 'No'], ['Ruido y humo', (p.ruido ?? 0) < 6 ? 'Poco' : p.ruido < 14 ? 'Bastante' : 'Mucho'], ['Valor del suelo', num((p.v ?? 0) * 100)]]);
-      else if (p.n && p.z === ZONA.HUERTA) h += dl([['Trabajan', num(p.o)], ['Precio', `${num(P.precios[CULTIVOS[p.c ?? 0]] * 10)} pts/kg`], ['Normal', `${BIENES[CULTIVOS[p.c ?? 0]].base * 10} pts/kg`]]);
-      else if (p.n && p.z !== ZONA.SERVICIO) h += dl([['Trabajan', `${num(p.o)} de ${EMPLEO[p.z][p.n]}`], ['Valor del suelo', num((p.v ?? 0) * 100)]]);
-      else if (p.n) h += `<p>${SERVICIOS[p.sv].texto}</p>${dl([['Trabajan', num(p.o)], ['Cuesta', `${pts(SERVICIOS[p.sv].mes)} al mes`]])}`;
+      const de = p.z, V = de === ZONA.VIVIENDA, nombre = V ? [['', 'Casas en hilera', 'Bloque barato', 'Bloque alto y barato'], ['', 'Casas de pueblo', 'Finca de pisos', 'Finca alta'], ['', 'Chalet', 'Finca con terrazas', 'Finca de lujo']][p.e ?? 1][p.n] : de === ZONA.COMERCIO ? ['', 'Tiendas', 'Comercio con pisos', 'Oficinas'][p.n] : de === ZONA.TALLER ? RAMOS[p.c ?? 0].taller : de === ZONA.HUERTA ? `Campo de ${['hortalizas', 'naranjos', 'chufa', 'arroz'][p.c ?? 0]}` : SERVICIOS[p.sv].nombre;
+      const falta = [], agua = llega(P, p, 'agua'), luz = llega(P, p, 'luz'), fr = faltaRed(P, p);
+      h = `<h3>${p.n ? nombre : p.obra ? 'En obras' : 'Suelo sin construir'}</h3><p>${V ? `Aquí viven ${vecinosDe(p.e ?? 1)}.` : de === ZONA.COMERCIO ? 'Vende a los vecinos y da trabajo.' : de === ZONA.TALLER ? (p.n ? RAMOS[p.c ?? 0].texto : 'Vendrá el ramo que mejor lo tenga en tu ciudad.') : de === ZONA.HUERTA ? 'Da de comer y necesita tres jornaleros.' : SERVICIOS[p.sv].texto}</p>`;
+      if (!p.n && !p.obra && fr) falta.push({ calle: 'No llega ninguna calle: los caminos no llevan agua ni luz', agua: 'No queda agua para más edificios', luz: 'No queda luz para más edificios' }[fr]);
+      if (p.n && de !== ZONA.HUERTA) { if (agua < 0.97) falta.push(agua ? `Agua: solo le llega el ${num(agua * 100)} %` : 'No tiene agua'); if (luz < 0.97) falta.push(luz ? `Luz: solo le llega el ${num(luz * 100)} %` : 'No tiene luz'); }
+      if (p.dano) falta.push('Está lleno de barro por la riada');
+      const puestos = p.n && !V ? (de === ZONA.SERVICIO ? SERVICIOS[p.sv].empleo : EMPLEO[de][p.n]) : 0;
+      if (puestos && p.o < puestos * 0.6) falta.push('Faltan trabajadores');
+      if (p.n && V && !p.da && P.abierto('servicio')) falta.push('No hay escuela, jardín ni ambulatorio cerca');
+      if (p.n && V && (p.ruido ?? 0) > 13) falta.push('Demasiado ruido o humo');
+      if (p.n || (!p.obra && falta.length)) h += `<div class="falta ${falta.length ? '' : 'nada'}"><b>${falta.length ? 'Le falta' : 'No le falta nada'}</b>${falta.length ? `<ul>${falta.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}</div>`;
+      if (p.n && V) h += dl([['Vecinos', `${num(p.o)} de ${caben(p)}`], ...quienVive(p).map(([a, b]) => [`· ${a}`, num(b)]), ['Calidad de vida', num(p.q)], ['Valor del suelo', num((p.v ?? 0) * 100)]]);
+      else if (p.n && de === ZONA.HUERTA) h += dl([['Trabajan', `${num(p.o)} de 3`], ['Precio', `${num(P.precios[CULTIVOS[p.c ?? 0]] * 10)} pts/kg`]]);
+      else if (p.n) h += dl([['Trabajan', `${num(p.o)} de ${puestos}`], ...(de === ZONA.SERVICIO ? [['Cuesta', `${pts(SERVICIOS[p.sv].mes)} al mes`]] : [['Valor del suelo', num((p.v ?? 0) * 100)]])]);
     } else if (t) { const c = carga(t); h = `<h3>${esc(t.nombre || 'Calle nueva')}</h3>${dl([['Tipo', TIPOS[t.tipo].nombre], ['Va al', `${num(c * 100)} %`], ['Al trabajo', num(t.flujo[0])], ['De compras', num(t.flujo[1])], ['Camiones', num(t.flujo[2])]])}${c > 0.85 ? '<p>Va muy llena. Ensánchala o abre otra calle cerca.</p>' : ''}`; }
-    f.hidden = !h;
+    f.hidden = !h; if (p?.n) this.hecho('mirar'); if (h) suena('toque');
     f.innerHTML = h && `${h}<button class="cerrar" data-a="cerrarFicha" aria-label="Cerrar">${icono('quitar')}</button>`;
   },
 
   // ---- órdenes ----
-  elegir(k, op) { this.nuevas.delete(k); this.h.elegir(k, op); if (k !== 'mirar') $('ficha').hidden = true; this.herramientas(); this.vista.calles.verLineas(this.P, k === 'bus' || (this.panel === 'trafico')); },
+  elegir(k, op) { this.nuevas.delete(k); this.h.elegir(k, op); if (k !== 'mirar') $('ficha').hidden = true; this.herramientas(); this.vista.calles.verLineas(this.P, k === 'bus' || (this.panel === 'trafico')); if (['agua', 'luz'].includes(k)) this.vista.calles.verRed(this.P, k); else this.vista.calles.verCalor(this.P.red, this.calor); },
 
   hecho(que, v) {
     const { P } = this, t = P.tutorial;
-    if ((t <= 1 && que === 'calle') || (t === 2 && que === 'zona' && v === 1) || (t === 3 && que === 'zona' && v > 1) || (t === 4 && ['proyecto', 'ministro'].includes(que)) || (t === 5 && que === 'vel')) { P.tutorial = t < 1 ? 2 : t + 1; this.guia(); this.secciones(); }
-    if (que === 'calle' || que === 'derribar' || que === 'mejorar') { this.vista.actualizar(P); this.h.zonas(); if (this.calor) this.vista.calles.verCalor(P.red, true); }
+    if (que !== 'zona') this.vista.avisar(P);
+    if (['agua', 'luz'].includes(this.h.activa)) this.vista.calles.verRed(P, this.h.activa);
+    if ((t <= 1 && que === 'calle' && v > 0) || (t === 2 && que === 'servicio' && SERVICIOS[v].luz) || (t === 3 && que === 'zona' && v === 1) || (t === 4 && que === 'vel' && this.vel) || (t === 5 && que === 'mirar') || (t === 6 && que === 'avance')) { P.tutorial = t < 1 ? 2 : t + 1; this.guia(); this.secciones(); }
+    if (que === 'calle' || que === 'derribar' || que === 'mejorar') { this.vista.actualizar(P); this.h.zonas(); if (this.calor) this.vista.calles.verCalor(P.red, true); this.herramientas(); }
     if (que === 'bus') { this.vista.calles.verLineas(P, true); this.vista.coches.buses(P); }
     this.barra();
   },
 
-  abrir(k) { if (!this.P.abierto(k)) return; this.panel = this.panel === k ? null : k; this.nuevas.delete(k); if (!this.P.abierto(this.pestana)) this.pestana = 'gobierno'; if (k === 'politica') for (const n of ['proyectos', 'fiestas']) if (this.nuevas.delete(n)) this.pestana = n; if (k === 'politica' && !this.sel) this.sel = Object.keys(PROYECTOS).find((i) => !this.P.pega(i)) ?? 'plansur'; if (this.panel && innerWidth < 900) $('ficha').hidden = true; this.paneles(); this.secciones(); this.vista.calles.verLineas(this.P, this.panel === 'trafico' || this.h.activa === 'bus'); },
+  abrir(k) { if (!this.P.abierto(k)) return; this.panel = this.panel === k ? null : k; if (k === 'avance') this.hecho('avance'); suena('toque'); this.nuevas.delete(k); if (!this.P.abierto(this.pestana)) this.pestana = 'gobierno'; if (k === 'politica') for (const n of ['proyectos', 'fiestas']) if (this.nuevas.delete(n)) this.pestana = n; if (k === 'politica' && !this.sel) this.sel = Object.keys(PROYECTOS).find((i) => !this.P.pega(i)) ?? 'plansur'; if (this.panel && innerWidth < 900) $('ficha').hidden = true; this.paneles(); this.secciones(); this.vista.calles.verLineas(this.P, this.panel === 'trafico' || this.h.activa === 'bus'); },
 
   poner(P) {
     this.P = P; this.panel = null; this.nuevas.clear(); this.nota = null; this.pestana = 'gobierno'; this.ultimoCartel = this.ultimoAviso = null; this.calor = false; this.vista.calles.verCalor(P.red, false);
     this.vista.coches.vivos = [];
-    this.vista.actualizar(P, true); this.elegir('mirar'); this.todo();
+    this.vista.actualizar(P, true); this.vista.avisar(P); this.pendientes = []; this.elegir('mirar'); this.todo();
   },
 
   todo() { this.barra(); this.secciones(); this.avisos(); this.guia(); this.paneles(); this.cartel(); },
@@ -154,7 +166,7 @@ const juego = {
   semana() {
     if (!this.P.avanzar()) return;
     const { P } = this;
-    if (P.semana % 4 === 0) this.presentar();
+    if (P.semana % 4 === 0) { this.presentar(); this.vista.avisar(P); if (['agua', 'luz'].includes(this.h.activa)) { this.vista.calles.verRed(P, this.h.activa); this.herramientas(); } }
     this.barra(); this.avisos();
     if (P.semana % 4 === 0) {
       this.secciones();
@@ -169,7 +181,7 @@ const juego = {
 
 const HITOS = {
   mercado: (P) => (P.hechos.includes('mercado') ? ['Mercado Central', 'De los arquitectos Alejandro Soler March y Francisco Guardia Vial. En la historia real se inauguró en 1928.'] : ['Un solar enorme', P.enCurso?.id === 'mercado' ? 'Aquí se está levantando el Mercado Central.' : 'Aquí cabría un gran mercado. Se puede construir desde Política, en Proyectos.']),
-  fabrica: () => ['La sedera de Patraix', 'Patraix tuvo en el siglo XIX una importante fábrica de seda, pionera en usar vapor. Su forma y su sitio en el juego son aproximados.'],
+  fabrica: (P) => ['La sedera de Patraix', `Da trabajo a 110 personas. Ahora trabajan ${num(P.sedera)}. ${P.sedera < 60 ? 'Le faltan obreros: necesita casas cerca. ' : ''}Patraix tuvo en el siglo XIX una importante fábrica de seda, pionera en usar vapor. Su forma y su sitio en el juego son aproximados.`],
   iglesia: () => ['Iglesia de Patraix', 'El pueblo de Patraix creció alrededor de su plaza. La forma en el juego es aproximada.'],
 };
 
@@ -180,8 +192,17 @@ function guardar(P) { try { localStorage.setItem(CLAVE, P.guardar()); return tru
 const ACCIONES = {
   vel: (v) => { juego.vel = +v; juego.hecho('vel'); },
   herramienta: (v) => juego.elegir(v),
+  sonido: () => { alternar(); juego.barra(); },
+  eco: (v) => { juego.pestanaEco = v; if (juego.panel === 'economia') juego.paneles(); else juego.abrir('economia'); },
+  verbena: () => { if (juego.P.verbena()) suena('petardos'); juego.barra(); juego.paneles(); },
+  apoyar: (v) => { juego.P.apoyar(juego.P.apoyo === v ? null : v); juego.barra(); juego.paneles(); },
   opcion: (v) => {
-    const { h } = juego, m = /^([zde])(\d)$/.exec(v);
+    const { h } = juego;
+    suena('toque');
+    if (v === 'curva') { h.curva = !h.curva; if (h.inicio) h.cancelar(); return juego.herramientas(); }
+    if (v === 'justo') { juego.P.justo = !juego.P.justo; return juego.herramientas(); }
+    if (v === 'comprar') return;
+    const m = /^([zde])(\d)$/.exec(v);
     if (m) { h.norma[m[1]] = +m[2]; return juego.elegir('zona'); }
     if (v === 'cuadricula') { h.libre = !h.libre; return juego.herramientas(); }
     if (v === 'fin') { juego.h.cerrarLinea(); juego.elegir('mirar'); return juego.avisa('Línea lista. Cambia sus autobuses en Tráfico.'); } juego.elegir(juego.h.activa, /^\d$/.test(v) ? +v : v); },
@@ -193,10 +214,9 @@ const ACCIONES = {
   ver: (v) => { juego.sel = v; juego.paneles(); if (innerWidth < 700) $('panel').querySelector('.proyecto')?.scrollIntoView({ block: 'nearest' }); },
   pestana: (v) => { juego.pestana = v; juego.paneles(); $('panel').querySelector('.cuerpo').scrollTop = 0; },
   pestanaEco: (v) => { juego.pestanaEco = v; juego.paneles(); $('panel').querySelector('.cuerpo').scrollTop = 0; },
-  paro: () => { juego.pestanaEco = 'trabajo'; if (juego.panel === 'economia') juego.paneles(); else juego.abrir('economia'); },
   verFiesta: (v) => { juego.selFiesta = v; juego.paneles(); if (innerWidth < 700) $('panel').querySelector('.proyecto')?.scrollIntoView({ block: 'nearest' }); },
   fiesta: (v) => { if (juego.P.fiesta(v)) juego.vista.monumentos.estado(juego.P); juego.barra(); juego.avisos(); juego.paneles(); },
-  nombrar: (v, d) => { const { P } = juego; if (!P.nombrar(d.k, P.gabinete[d.k] === v ? null : v)) juego.avisa('Te falta influencia'); else juego.hecho('ministro'); juego.barra(); juego.avisos(); juego.paneles(); },
+  nombrar: (v, d) => { const { P } = juego; if (!P.nombrar(d.k, P.gabinete[d.k] === v ? null : v)) juego.avisa('Te faltan puntos de política'); else juego.hecho('ministro'); juego.barra(); juego.avisos(); juego.paneles(); },
   ley: (v, d) => { juego.P.ley(d.k, +v); juego.barra(); juego.paneles(); },
   viajar: (v) => { juego.P.viajar(v); juego.barra(); juego.paneles(); },
   intro: (v) => { const n = $('nombre')?.value.trim(); if (n) juego.P.nombre = n; juego.intro = v === 'saltar' || juego.intro >= 2 ? null : juego.intro + 1; juego.cartel(); },
@@ -215,7 +235,7 @@ const ACCIONES = {
   nueva: () => { const c = $('cartel'); juego.ultimoCartel = c.innerHTML = '<article class="suceso"><h2>¿Empezar de cero?</h2><p>La partida guardada se borrará cuando la nueva se guarde por primera vez.</p><div><button data-a="nuevaSi">Sí, nueva partida</button><button data-a="nuevaNo">No, seguir con esta</button></div></article>'; },
   nuevaSi: () => { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, Math.floor(Math.random() * 1e9))); ACCIONES.vel(0); },
   nuevaNo: () => { juego.ultimoCartel = null; juego.cartel(); },
-  jugar: (v) => { if (v === 'nueva') { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, 57)); ACCIONES.vel(0); } $('portada').style.opacity = 0; setTimeout(() => { $('portada').hidden = true; }, 500); juego.corre = true; juego.vista.irA(...juego.mapa.casco.slice(0, 2), innerWidth < 600 ? 900 : 780, 0.8); $('mapa').focus({ preventScroll: true }); },
+  jugar: (v) => { suena('campana'); if (v === 'nueva') { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, 57)); ACCIONES.vel(0); } $('portada').style.opacity = 0; setTimeout(() => { $('portada').hidden = true; }, 500); juego.corre = true; juego.vista.irA(juego.mapa.casco[0] + 30, juego.mapa.casco[1] - 70, innerWidth < 600 ? 760 : 620, 0.84); $('mapa').focus({ preventScroll: true }); },
 };
 
 function abrirCodigo(texto) {
@@ -259,6 +279,7 @@ function bucle(ahora) {
     if (acumulado >= RITMO[juego.vel]) { acumulado = 0; juego.semana(); if (P.cambiadas.size || vista.hechos !== P.hechos.join()) vista.actualizar(P); }
   }
   moverCamara(dt);
+  ambiente(dt, P, juego.vel > 0);
   vista.pintar(P, dt, ahora / 1000, juego.vel > 0);
   if (!juego.prueba) requestAnimationFrame(bucle);
 }

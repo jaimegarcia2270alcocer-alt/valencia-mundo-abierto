@@ -1,5 +1,5 @@
 // Política: etapas, grupos, ministros, leyes, proyectos, ordenanzas y parlamento.
-// La Zona, sus ministros y sus partidos son inventados. «real» cuenta lo que pasó de verdad; las fuentes están en docs/GESTION.md.
+// La Zona, sus ministros y sus partidos son inventados. «real» cuenta lo que pasó de verdad; las fuentes están en docs/DATOS.md.
 export const GRUPOS = {
   vecinos: { nombre: 'Vecinos', peso: 0.44, quiere: 'casas, escuelas y poder hablar' },
   comercio: { nombre: 'Comercio', peso: 0.2, quiere: 'clientes, calles sin atascos y Fallas' },
@@ -36,7 +36,9 @@ export const LEYES = {
   prensa: { nombre: 'Lo que se publica', niveles: ['Censura previa', 'Con vigilancia', 'Prensa libre'], textos: ['Los escándalos tardan en salir.', 'Se puede criticar un poco.', 'Todo sale en los periódicos, también lo tuyo.'], vecinos: [-5, 0, 5], madrid: [6, 1, -9] },
   calle: { nombre: 'Reunirse y protestar', niveles: ['Prohibido', 'Con permiso', 'Libre'], textos: ['Menos protestas, pero más duras.', 'Hay que pedirlo antes.', 'La gente protesta más y se enfada menos.'], vecinos: [-4, 0, 4], madrid: [5, 1, -7] },
   sindicatos: { nombre: 'Sindicatos', niveles: ['Solo el sindicato vertical', 'Se toleran otros', 'Libres'], textos: ['Sueldos bajos: abren más talleres.', 'Ni una cosa ni la otra.', 'Mejores sueldos y menos beneficios.'], vecinos: [-4, 0, 4], empresa: [6, 0, -6], madrid: [4, 0, -5], m: [{ demandaT: 14, calidad: -2 }, {}, { demandaT: -8, calidad: 3 }] },
-  industria: { nombre: 'Normas para las fábricas', niveles: ['Sin normas', 'Normas básicas', 'Normas estrictas'], textos: ['Producen un 20 % más, con el doble de humo.', 'Humo y producción normales.', 'Mucho menos humo y un 15 % menos de producción.'], vecinos: [-4, 0, 4], empresa: [7, 0, -7], m: [{ mueble: 1.2, humo: 2, demandaT: 10 }, {}, { mueble: 0.85, humo: 0.35, demandaT: -10 }] },
+  industria: { nombre: 'Normas para las fábricas', niveles: ['Sin normas', 'Normas básicas', 'Normas estrictas'], textos: ['Producen un 20 % más, con el doble de humo.', 'Humo y producción normales.', 'Mucho menos humo y un 15 % menos de producción.'], vecinos: [-4, 0, 4], empresa: [7, 0, -7], m: [{ fabrica: 1.2, humo: 2, demandaT: 10 }, {}, { fabrica: 0.85, humo: 0.35, demandaT: -10 }] },
+  salario: { nombre: 'Salario mínimo', niveles: ['El de Madrid', 'Un poco más', 'Alto'], textos: ['60 pesetas al día.', 'Vienen más jornaleros. Las fábricas protestan.', 'Se vive mejor, y los talleres baratos no abren.'], vecinos: [-1, 2, 5], empresa: [3, -2, -7], huerta: [2, -1, -5] },
+  alquiler: { nombre: 'Alquileres', niveles: ['Libres', 'Con tope', 'Tope bajo'], textos: ['Suben cuando no quedan pisos.', 'No pueden dispararse. Se construye algo menos.', 'Baratos para todos. Se construye bastante menos.'], vecinos: [-1, 2, 4], empresa: [3, -2, -6], m: [{}, { obras: 0.93 }, { obras: 0.8 }] },
   lengua: { nombre: 'El valenciano', niveles: ['Solo castellano', 'Se tolera', 'En la escuela y en la calle'], textos: ['Ni en los rótulos.', 'En casa y en las Fallas.', 'También en las clases y en los papeles.'], vecinos: [-2, 0, 3], huerta: [-6, 0, 6], madrid: [4, 0, -5] },
 };
 
@@ -96,19 +98,25 @@ export const enMadrid = (mes) => MADRID.find((a) => mes < a.hasta);
 
 // Árbol de fiestas: no ocupa tu proyecto en marcha. Se desbloquea al momento, cuando hay gente y ganas.
 export const FIESTAS = {
-  fallas: { col: 1, fila: 0, nombre: 'Plantar la primera falla', pob: 1800, dinero: 150, inf: 12, m: { ventas: 1.02 }, g: { vecinos: 8, comercio: 6 },
+  teleclub: { col: 4, fila: 0, nombre: 'Un teleclub', pob: 300, dinero: 60, inf: 10, m: { calidad: 1 }, g: { vecinos: 5 },
+    efecto: 'Una tele, veinte sillas y todo el pueblo opinando.', real: 'Los teleclubs se extendieron por los pueblos de España en los años 60.' },
+  cine: { col: 4, fila: 1, pide: ['teleclub'], nombre: 'Cine de verano', pob: 800, dinero: 160, inf: 15, m: { calidad: 1, ventas: 1.02 }, g: { vecinos: 5, comercio: 3 },
+    efecto: 'Pantalla en la pared, pipas y silla de casa. Las películas llegan recortadas.', real: 'Los cines de verano eran habituales en los barrios y pueblos valencianos.' },
+  casal: { col: 4, fila: 2, pide: ['cine'], nombre: 'Casa de cultura', pob: 2000, dinero: 500, inf: 25, m: { calidad: 2, gasto: 8, influencia: 1.05 }, g: { vecinos: 8, catalunya: 2 },
+    efecto: 'Biblioteca, teatro y reuniones que en Madrid no terminan de gustar.', real: 'Inventada, aunque muchos pueblos abrieron las suyas en esas décadas.' },
+  fallas: { col: 1, fila: 0, nombre: 'Plantar la primera falla', pob: 1000, dinero: 150, inf: 12, m: { ventas: 1.02 }, g: { vecinos: 8, comercio: 6 },
     efecto: 'Cada marzo se planta una falla en la plaza de Patraix, y decides cómo se celebra.', real: 'Las Fallas se queman la noche del 19 de marzo, San José.' },
-  mascleta: { col: 0, fila: 1, pide: ['fallas'], nombre: 'Mascletà al mediodía', pob: 2200, dinero: 200, inf: 15, m: { ventas: 1.03, calidad: 1 }, g: { vecinos: 5, comercio: 4 },
+  mascleta: { col: 0, fila: 1, pide: ['fallas'], nombre: 'Mascletà al mediodía', pob: 1300, dinero: 200, inf: 15, m: { ventas: 1.03, calidad: 1 }, g: { vecinos: 5, comercio: 4 },
     efecto: 'Ruido, humo y todo el mundo contento. Las tiendas venden un 3 % más.', real: 'La mascletà es música hecha con pólvora: se escucha más que se mira.' },
-  ninot: { col: 1, fila: 1, pide: ['fallas'], nombre: 'Indultar un ninot', pob: 2200, dinero: 100, inf: 15, m: { influencia: 1.08 }, g: { vecinos: 4 },
+  ninot: { col: 1, fila: 1, pide: ['fallas'], nombre: 'Indultar un ninot', pob: 1300, dinero: 100, inf: 15, m: { influencia: 1.08 }, g: { vecinos: 4 },
     efecto: 'La gente vota qué figura se salva del fuego. Ganas un 8 % más de influencia: saber reírse ayuda.', real: 'El primer ninot indultado de la historia real fue el de 1934.' },
-  bous: { col: 2, fila: 1, pide: ['fallas'], nombre: 'Bous al carrer', pob: 2500, dinero: 250, inf: 20, m: { ventas: 1.03, bous: 1 }, g: { vecinos: 6, comercio: 8, huerta: 8 },
+  bous: { col: 2, fila: 1, pide: ['fallas'], nombre: 'Bous al carrer', pob: 1700, dinero: 250, inf: 20, m: { ventas: 1.03, bous: 1 }, g: { vecinos: 6, comercio: 8, huerta: 8 },
     efecto: 'Toros por las calles del pueblo en verano. Gusta mucho en la huerta, pero a veces acaba mal.', real: 'Los bous al carrer siguen siendo fiesta en muchos pueblos valencianos, y también un debate.' },
-  pilota: { col: 3, fila: 1, nombre: 'Un trinquet de pilota', pob: 2800, dinero: 350, inf: 15, m: { calidad: 1.5 }, g: { huerta: 7, vecinos: 5, catalunya: 2 },
+  pilota: { col: 3, fila: 1, nombre: 'Un trinquet de pilota', pob: 1500, dinero: 350, inf: 15, m: { calidad: 1.5 }, g: { huerta: 7, vecinos: 5, catalunya: 2 },
     efecto: 'Tardes de pilota y apuestas en voz baja. Los barrios viven algo mejor.', real: 'El trinquet de Pelayo, en Valencia, funciona desde el siglo XIX.' },
-  embolat: { col: 2, fila: 2, pide: ['bous'], nombre: 'Bou embolat', pob: 4000, dinero: 300, inf: 20, m: { turismo: 15, comercioMeta: 3 }, g: { huerta: 6, comercio: 5, europa: -5 },
+  embolat: { col: 2, fila: 2, pide: ['bous'], nombre: 'Bou embolat', pob: 2600, dinero: 300, inf: 20, m: { turismo: 15, comercioMeta: 3 }, g: { huerta: 6, comercio: 5, europa: -5 },
     efecto: 'De noche y con fuego en los cuernos. Atrae curiosos y espanta a media Europa.', real: 'Es una de las formas tradicionales de los bous al carrer, y de las más criticadas.' },
-  julio: { col: 3, fila: 2, pide: ['pilota'], nombre: 'Feria de Julio', pob: 5000, dinero: 600, inf: 25, m: { turismo: 30, ventas: 1.03 }, g: { comercio: 9, vecinos: 6 },
+  julio: { col: 3, fila: 2, pide: ['pilota'], nombre: 'Feria de Julio', pob: 3000, dinero: 600, inf: 25, m: { turismo: 30, ventas: 1.03 }, g: { comercio: 9, vecinos: 6 },
     efecto: 'Conciertos, fuegos y Batalla de Flores para que la gente no se vaya en verano.', real: 'La Feria de Julio de Valencia nació en 1871 y su Batalla de Flores en 1891.' },
   mundo: { col: 0.5, fila: 2, pide: ['mascleta', 'ninot'], nombre: 'Fallas para el mundo', pob: 9000, dinero: 1200, inf: 40, m: { turismo: 110 }, g: { comercio: 12, europa: 10, eeuu: 5, vecinos: -3 },
     efecto: 'Trenes y aviones llenos en marzo. Mucho dinero y ni una cama libre.', real: 'La Unesco declaró las Fallas Patrimonio de la Humanidad en 2016.' },
@@ -121,6 +129,7 @@ export const EXTERIOR = {
   catalunya: { nombre: 'Cataluña', quiere: 'comercio, y que se respete la lengua', efecto: 'Es tu vecina: si va bien, tus tiendas venden más.', m: { ventas: 0.12 } },
   euskadi: { nombre: 'País Vasco', quiere: 'aliados frente a Madrid', efecto: 'Su acero abarata tus calles, o las encarece.', m: { costeCalle: -0.3 } },
 };
+export const VERBENA = { dinero: 60, puntos: 8, meses: 5 }; // se puede repetir
 export const MISION = { dinero: 150, inf: 15, meses: 8, sube: 11 };
 
 // Lo que se pacta con el Gobierno en 1979. Es inventado: la Valencia real aprobó su estatuto en 1982.

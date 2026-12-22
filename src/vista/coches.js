@@ -53,8 +53,13 @@ export class Coches {
         const m = this.mallas[tipo], k = cuenta[tipo];
         if (k >= m.instanceMatrix.count) return true;
         const ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, l = -(TIPOS[t.tipo].medio * (t.tipo > 1 ? (c.n % 2 ? 0.36 : 0.72) : 0.42));
-        v.set(a.x + ux * c.d - uy * l, 0.28, -(a.y + uy * c.d + ux * l));
-        m.setMatrixAt(k, M4.compose(v, q.setFromAxisAngle(Y, Math.atan2(uy, ux)), e.setScalar(tam)));
+        let x = a.x + ux * c.d - uy * l, y = a.y + uy * c.d + ux * l, giro = Math.atan2(uy, ux);
+        for (const n of [a, b]) if (n.c === 2 && n.tramos.length > 2) { // en la rotonda se rodea el centro
+          const R = red.radioRotonda(n) - 3.6, dx = x - n.x, dy = y - n.y, d = Math.hypot(dx, dy) || 1;
+          if (d < R) { x = n.x + (dx / d) * R; y = n.y + (dy / d) * R; giro = Math.atan2(dx, -dy); }
+        }
+        v.set(x, 0.28, -y);
+        m.setMatrixAt(k, M4.compose(v, q.setFromAxisAngle(Y, giro), e.setScalar(tam)));
         m.setColorAt(k, color.set(tipo === 'bus' ? '#c0392b' : COLORES[c.n % COLORES.length]));
         cuenta[tipo]++;
         return true;

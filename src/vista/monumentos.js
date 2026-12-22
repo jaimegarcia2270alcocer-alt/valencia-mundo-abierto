@@ -91,7 +91,7 @@ export class Monumentos {
   }
 
   estado(P) {
-    this.falla.visible = P.fiestas.includes('fallas') && [1, 2].includes(P.mes() % 12);
+    this.falla.visible = P.fiestas.includes('fallas') && [1, 2].includes(P.luna() % 12);
     const hecho = P.hechos.includes('mercado'), obra = P.enCurso?.id === 'mercado' ? P.enCurso.lleva / 15 : 0;
     this.solar.visible = !hecho; this.mercado.visible = hecho || obra > 0;
     this.mercado.scale.y = hecho ? 1 : Math.max(0.06, obra); // va subiendo mientras se construye
