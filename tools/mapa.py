@@ -9,7 +9,7 @@ from pathlib import Path
 
 import shapely
 from shapely.geometry import box, shape
-from shapely.ops import unary_union
+from shapely.ops import linemerge, unary_union
 
 RAIZ = Path(__file__).resolve().parent.parent
 CRUDO = RAIZ / "data" / "raw" / "valencia"
@@ -26,9 +26,27 @@ CALLES = [
     ("Camí de la Sedera", 0, [(-2035, -420), (-2020, -565)]),
     ("Camí de Patraix", 0, [(-2035, -420), (-1800, -430), (-1520, -400), (-1222, -410)]),
     ("Camí de Tres Forques", 0, [(-2165, -440), (-2300, -375), (-2430, -300), (-3000, -345), (-3690, -386)]),
-    ("Camí Reial", 0, [(-490, 2890), (-620, 2420), (-560, 2120), (-610, 1700), (-612, 1390), (-770, 800), (-1010, 190), (-1140, -60), (-1222, -410), (-1330, -900), (-1420, -1500), (-1560, -2150), (-1760, -3090)]),
-    ("Camí del Grau", 0, [(-1010, 190), (-300, 250), (300, 285), (660, 300), (1000, 180), (2000, -240), (3060, -680)]),
+    ("Camí Reial", 0, [(-490, 2890), (-620, 2420), (-560, 2120), (-625, 1700), (-700, 1414)]),
+    ("Camí Reial", 0, [(-945, 172), (-1010, 95), (-1140, -60), (-1222, -410), (-1330, -900), (-1420, -1500), (-1560, -2150), (-1760, -3090)]),
+    ("Camí del Grau", 0, [(-1010, 95), (-560, 40), (-160, 230), (300, 285), (660, 300), (1000, 180), (2000, -240), (3060, -680)]),
 ]
+# La muralla de 1356 (real; aquí está en ruinas). Trazado aproximado por las rondas que la sustituyeron.
+# Cada lienzo va de puerta a puerta, y la última puerta enlaza con la primera.
+PUERTAS = {"Quart": (-1373, 1047), "Portal Nou": (-1150, 1612), "Serrans": (-700, 1414), "Trinitat": (-430, 1290), "Real": (-128, 1000),
+           "la Mar": (-45, 620), "Russafa": (-560, 125), "Sant Vicent": (-945, 172)}
+LIENZOS = [("la Corona", "Quart", [(-1366, 1200), (-1350, 1308), (-1262, 1540)], "Portal Nou"), ("Blanqueries", "Portal Nou", [(-1060, 1590), (-900, 1500)], "Serrans"),
+           ("la Trinitat", "Serrans", [(-560, 1355)], "Trinitat"), ("el Temple", "Trinitat", [(-280, 1165)], "Real"), ("la Ciutadella", "Real", [(0, 815), (45, 730), (10, 650)], "la Mar"),
+           ("Colom", "la Mar", [(-180, 470), (-300, 340)], "Russafa"), ("Xàtiva", "Russafa", [(-700, 110), (-850, 140)], "Sant Vicent"),
+           ("Guillem de Castro", "Sant Vicent", [(-1060, 215), (-1325, 455), (-1368, 780)], "Quart")]
+# Calles viejas: primero los ejes de puerta a puerta y luego las que se sacan del mapa real por su nombre
+EJES = [("Carrer de Serrans", [(-700, 1414), (-690, 1250), (-655, 1125)]), ("Carrer de Sant Vicent", [(-655, 1125), (-690, 900), (-780, 640), (-880, 380), (-945, 172)]),
+        ("Carrer de Quart", [(-1373, 1047), (-1150, 1010), (-985, 1000)]), ("Carrer dels Cavallers", [(-985, 1000), (-820, 1075), (-655, 1125)]),
+        ("Carrer de la Mar", [(-45, 620), (-250, 740), (-450, 890), (-690, 900)]), ("Carrer del Palau", [(-128, 1000), (-300, 1010), (-450, 1060), (-655, 1125)]),
+        ("Carrer de la Corona", [(-1150, 1612), (-1130, 1400), (-1010, 1200), (-985, 1000)]), ("Carrer de les Barques", [(-560, 125), (-560, 330), (-600, 560), (-780, 640)]), ("Carrer de la Trinitat", [(-430, 1290), (-470, 1170), (-450, 1060)])]
+VIEJAS = ["Carrer de Baix", "Carrer de Dalt", "Carrer dels Roters", "Carrer del Salvador", "Carrer de l'Hospital", "Carrer de Murillo", "Carrer dels Carnissers", "Carrer de Guillem Sorolla", "Carrer de Lope de Rueda",
+          "Carrer de Na Jordana", "Carrer de Sant Tomàs", "Carrer del Governador Vell", "Carrer de les Avellanes", "Carrer de la Pau", "Carrer del Poeta Querol", "Carrer del Pintor Sorolla", "Carrer de Llíria",
+          "Carrer de les Comèdies", "Carrer de la Nau", "Carrer de Sant Ferran", "Carrer dels Drets", "Carrer de Navellos", "Carrer de Samaniego", "Carrer de la Beneficència", "Carrer de Santa Teresa",
+          "Carrer del Turia", "Carrer del Túria", "Carrer de Jordana", "Carrer dels Garrigues", "Carrer de la Sang", "Carrer de Sant Francesc de Borja", "Carrer del Bany", "Carrer de Balmes", "Carrer de Maldonado", "Carrer de Recaredo", "Carrer del Doctor Sanchis Bergón"]
 # Eje del cauce viejo, para el agua, el jardín o la vía rápida
 EJE = [(-3250, 810), (-2500, 1000), (-2000, 1260), (-1600, 1480), (-1290, 1680), (-1000, 1735), (-780, 1690), (-600, 1560), (-330, 1330),
        (0, 1030), (230, 700), (420, 420), (560, 90), (690, -170), (800, -500), (960, -690), (1250, -870), (1600, -1160), (1800, -1290),
@@ -79,7 +97,38 @@ for g, p in leer("building"):
 hitos["fabrica"] = [-1905, -665, 92, 44, -7]
 hitos["iglesia"] = [-2092, -497, 34, 16, 82]
 
+def viejas():
+    muro = shapely.Polygon([p for _, a, m, b in LIENZOS for p in (PUERTAS[a], *m)])
+    dentro, r, vistas = muro.buffer(-34), [(n, [list(p) for p in c]) for n, c in EJES], unary_union([shapely.LineString(c) for _, c in EJES])
+    todas = {}
+    for g, p in leer("segment"):
+        n = nombre(p)
+        if g.geom_type == "LineString" and p.get("class") in ("residential", "pedestrian", "living_street", "tertiary", "secondary", "unclassified", "footway") and g.intersects(dentro) and n.startswith(("Carrer", "Plaça")):
+            todas.setdefault(n, []).append(g)
+    orden = sorted(todas, key=lambda n: (n not in VIEJAS, -sum(g.length for g in todas[n])))
+    for n in orden:
+        u = linemerge(unary_union(todas[n]).intersection(dentro)) if len(todas[n]) > 1 else todas[n][0].intersection(dentro)
+        for g in sorted((q for q in getattr(u, "geoms", [u]) if q.geom_type == "LineString"), key=lambda q: -q.length)[:2]:
+            resto = g.difference(vistas.buffer(44)) # las manzanas del juego necesitan al menos 60 m de fondo
+            for q in getattr(resto, "geoms", [resto]):
+                if q.geom_type != "LineString" or q.length < 45:
+                    continue
+                q = q.simplify(9); c = [list(map(round, p)) for p in q.coords]
+                c = [c[0]] + [b for a, b in zip(c, c[1:]) if math.dist(a, b) > 0]
+                # cada punta se alarga hasta la calle ya puesta más cercana
+                for i in (0, -1):
+                    p = shapely.Point(c[i]); d = vistas.distance(p)
+                    if d < 75:
+                        t = shapely.ops.nearest_points(vistas, p)[0]; c.insert(0 if i == 0 else len(c), [round(t.x), round(t.y)])
+                r.append((n, c)); vistas = unary_union([vistas, shapely.LineString(c)])
+    return r
+
+
+muralla = {"puertas": [[k, *v] for k, v in PUERTAS.items()], "lienzos": [[n, [list(PUERTAS[a]), *map(list, m), list(PUERTAS[b])]] for n, a, m, b in LIENZOS], "calles": viejas()}
+print(len(muralla["calles"]), "calles viejas")
+
 salida = {
+    "muralla": muralla,
     "limite": Z["limite"], "mar": anillos(mar.simplify(5)), "cauce": anillos(cauce), "nuevo": anillos(nuevo),
     "calles": CALLES, "eje": EJE, "casco": CASCO,
     "hitos": hitos,

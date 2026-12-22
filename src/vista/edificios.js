@@ -1,6 +1,7 @@
 // Convierte las parcelas en edificios. Cada cuadro de 520 m es un grupo que solo se rehace si cambia algo dentro.
 import * as THREE from 'three';
-import { Piezas } from './geometria.js';
+import { conDetalle } from './detalle.js';
+import { NADA, Piezas } from './geometria.js';
 import { cultivos, fachadas } from './texturas.js';
 import { FONDO, FONDO_HUERTA, FRENTE } from '../simulacion/red.js';
 import { RAMOS } from '../simulacion/industria.js';
@@ -32,22 +33,24 @@ class Obra {
   caja(u0, v0, u1, v1, h0, h1, color, capa = 'liso', techo = '#c9a183', lisos = '') {
     const lado = (a, b, n, l, clave) => {
       const liso = capa === 'liso' || lisos.includes(clave), k = Math.max(1, Math.round(l / 3.6)) / 4, alto = Math.max(1, Math.round((h1 - h0) / PLANTA)) / 4;
-      this.por(liso ? 'liso' : capa).tinte(color).cuadro([...this.en(...a), h0], [...this.en(...b), h0], [...this.en(...b), h1], [...this.en(...a), h1], n, [[0, 1 - alto], [k, 1 - alto], [k, 1], [0, 1]]);
+      const pared = liso && lisos.includes(clave) && h1 - h0 > 5; // medianera vista
+      this.por(pared ? 'medianera' : liso ? 'liso' : capa).tinte(color).cuadro([...this.en(...a), h0], [...this.en(...b), h0], [...this.en(...b), h1], [...this.en(...a), h1], n, pared ? [[0, h0 / 16], [l / 16, h0 / 16], [l / 16, h1 / 16], [0, h1 / 16]] : [[0, 1 - alto], [k, 1 - alto], [k, 1], [0, 1]]);
     };
     lado([u0, v0], [u1, v0], this.n(0, -1), u1 - u0, 'd'); lado([u1, v0], [u1, v1], this.n(1, 0), v1 - v0, 'r');
     lado([u1, v1], [u0, v1], this.n(0, 1), u1 - u0, 'f'); lado([u0, v1], [u0, v0], this.n(-1, 0), v1 - v0, 'i');
-    if (techo) this.suelo(u0, v0, u1, v1, h1, techo);
+    if (techo) this.suelo(u0, v0, u1, v1, h1, techo, h1 > 3 && (u1 - u0) * (v1 - v0) > 30 ? 'terraza' : 'liso', 1 / 8);
   }
 
   /** Cubierta a dos aguas, con el caballete paralelo a la calle. */
   tejado(u0, v0, u1, v1, h, alto, color, vuelo = 0.5) {
-    const s = this.por('liso').tinte(color), m = (v0 + v1) / 2, k = Math.hypot(alto, m - v0), a = v0 - vuelo, b = v1 + vuelo;
-    s.cuadro([...this.en(u0, a), h - 0.2], [...this.en(u1, a), h - 0.2], [...this.en(u1, m), h + alto], [...this.en(u0, m), h + alto], [...this.n(0, -alto / k).slice(0, 2), (m - v0) / k]);
-    s.cuadro([...this.en(u1, b), h - 0.2], [...this.en(u0, b), h - 0.2], [...this.en(u0, m), h + alto], [...this.en(u1, m), h + alto], [...this.n(0, alto / k).slice(0, 2), (m - v0) / k]);
-    s.tinte('#e2d2b0');
+    const s = this.por('teja').tinte(color), m = (v0 + v1) / 2, k = Math.hypot(alto, m - v0), a = v0 - vuelo, b = v1 + vuelo;
+    s.cuadro([...this.en(u0, a), h - 0.2], [...this.en(u1, a), h - 0.2], [...this.en(u1, m), h + alto], [...this.en(u0, m), h + alto], [...this.n(0, -alto / k).slice(0, 2), (m - v0) / k], [[u0 / 8, 0], [u1 / 8, 0], [u1 / 8, k / 8], [u0 / 8, k / 8]]);
+    s.cuadro([...this.en(u1, b), h - 0.2], [...this.en(u0, b), h - 0.2], [...this.en(u0, m), h + alto], [...this.en(u1, m), h + alto], [...this.n(0, alto / k).slice(0, 2), (m - v0) / k], [[u1 / 8, 0], [u0 / 8, 0], [u0 / 8, k / 8], [u1 / 8, k / 8]]);
+    this.por('liso').tinte('#d9a07a').barra([...this.en(u0, m), h + alto], [...this.en(u1, m), h + alto], 0.35, 0.25); // caballete
+    const w = this.por('liso').tinte('#e2d2b0');
     for (const [u, q] of [[u0, -1], [u1, 1]]) {
       const t = [[u, v0], [u, v1]]; if (q < 0) t.reverse();
-      s.vertice(...this.en(...t[0]), h, this.n(q, 0)); s.vertice(...this.en(...t[1]), h, this.n(q, 0)); s.vertice(...this.en(u, m), h + alto, this.n(q, 0));
+      w.vertice(...this.en(...t[0]), h, this.n(q, 0)); w.vertice(...this.en(...t[1]), h, this.n(q, 0)); w.vertice(...this.en(u, m), h + alto, this.n(q, 0));
     }
   }
 }
@@ -59,6 +62,7 @@ function casas(o, p, sitios) {
   for (let i = 0; i < n; i++) {
     const s = p.e === 0 ? p.t : p.s + i * 13, u = -FRENTE / 2 + i * a, f = 10 + azar(s) * 3, alt = p.e === 0 ? 3.9 : azar(s + 1) > 0.25 ? 6.8 : 4.2, c = p.e === 0 ? '#f3ecda' : REVOCOS[s % REVOCOS.length], v = -FONDO / 2;
     o.caja(u, v, u + a, v + f, 0, alt, c, 'balcon', null, 'ir');
+    if (alt > 6) balcones(o, u, v, a, alt, 3.4, '#e2d6bf');
     if (azar(s + 5) > 0.3 || p.e === 0) o.tejado(u, v, u + a, v + f, alt, 2.1, TEJAS[s % 3]);
     else { o.suelo(u, v, u + a, v + f, alt, '#c98f6c'); o.caja(u, v, u + a, v + 0.4, alt, alt + 0.9, c); ropa(o, u + 1, v + f * 0.6, a - 2, alt); }
     o.caja(u + a / 2 - 0.7, v - 0.08, u + a / 2 + 0.7, v, 0, 2.4, ['#2f6b4f', '#1b3f8b', '#7a4a2b', '#b5402f'][s % 4]); // la puerta
@@ -90,6 +94,37 @@ function chalet(o, p, sitios) {
   o.caja(-7, 6.5, 1, 11, 0.1, 0.35, '#e8f0ee', 'liso', '#46b4d2'); for (const [k, u, v, e] of [['palmera', 9, -9, 8], ['pino', 8, 9, 7], ['arbol', -10, 9, 5], ['naranjo', -10, -9, 3.4]]) sitios.push({ k, u, v, e, naranjas: k === 'naranjo' });
 }
 
+/** Lo que hay en una azotea: antenas, depósitos de uralita, chimeneas y tendederos. Solo se ve de cerca. */
+function azotea(o, u0, v0, u1, v1, h, s) {
+  const f = o.por('fino'), en = (a, b, z) => [...o.en(u0 + (u1 - u0) * a, v0 + (v1 - v0) * b), h + z], n = 2 + (s % 3);
+  for (let i = 0; i < n; i++) { const a = 0.12 + azar(s + i) * 0.76, b = 0.62 + azar(s + i * 3) * 0.3, z = 2.6 + azar(s + i * 5) * 2; f.tinte('#6d6f70').barra(en(a, b, 0), en(a, b, z), 0.09); for (const q of [0.2, 0.6, 1]) { const [x, y] = en(a, b, 0); f.barra([x - 0.7, y, h + z - q], [x + 0.7, y, h + z - q], 0.06); } }
+  for (let i = 0; i < 1 + (s % 2); i++) { const [x, y] = en(0.2 + i * 0.5, 0.82, 0); f.tinte('#b9b7ae').barra([x, y, h + 0.3], [x, y, h + 1.7], 1.5); f.tinte('#a6a49b').barra([x, y, h + 1.7], [x, y, h + 1.85], 1.65); }
+  const [x, y] = en(0.86, 0.3, 0); f.tinte('#c79a7c').barra([x, y, h], [x, y, h + 2], 0.8); f.tinte('#8a5a44').barra([x, y, h + 2], [x, y, h + 2.25], 1.05);
+}
+
+/** Balcones de verdad, con su losa y su barandilla. */
+function balcones(o, u, v, a, alt, desde, color) {
+  const f = o.por('fino'), n = Math.max(1, Math.round(a / 3.6)), w = a / n;
+  for (let h = desde; h < alt - 2; h += (alt - desde) / Math.round((alt - desde) / PLANTA)) for (let i = 0; i < n; i++) {
+    const x0 = u + i * w + w * 0.1, x1 = u + (i + 1) * w - w * 0.1, y = v - 0.75, q = (x, z, k) => [...o.en(x, z), k];
+    f.tinte(color).cuadro(q(x0, y, h), q(x1, y, h), q(x1, v, h), q(x0, v, h), [0, 0, 1]); f.cuadro(q(x0, y, h - 0.18), q(x1, y, h - 0.18), q(x1, y, h), q(x0, y, h), o.n(0, -1));
+    f.tinte('#8b7a66').cuadro(q(x1, y, h - 0.18), q(x0, y, h - 0.18), q(x0, v, h - 0.18), q(x1, v, h - 0.18), [0, 0, -1]);
+    f.tinte('#33383b'); f.barra(q(x0, y, h + 0.95), q(x1, y, h + 0.95), 0.07); for (let k = 0; k <= 6; k++) { const x = x0 + ((x1 - x0) * k) / 6; f.cuadro(q(x - 0.04, y, h), q(x + 0.04, y, h), q(x + 0.04, y, h + 0.95), q(x - 0.04, y, h + 0.95), o.n(0, -1)); }
+  }
+}
+
+/** Ciutat Vella: fachadas estrechas y pegadas, cada una de su padre y de su madre, con patio detrás. */
+function fincaVieja(o, p, nivel) {
+  const n = 3, a = FRENTE / n, v = -FONDO / 2;
+  for (let i = 0; i < n; i++) {
+    const s = p.s + i * 7, u = -FRENTE / 2 + i * a, alt = 3.8 + (nivel === 1 ? 1 + (s % 2) : (p.e === 2 ? 3 : 2) + nivel - 2 + (s % 3)) * PLANTA, f = 15 + azar(s) * 3, c = REVOCOS[(s * 5 + i) % REVOCOS.length];
+    o.caja(u, v, u + a, v + f, 0, 3.8, ['#d9c7a2', '#cdb892', '#e6dac0'][s % 3], 'bajos', null, 'fir'); o.caja(u, v, u + a, v + f, 3.8, alt, c, 'balcon', null, 'ir');
+    o.caja(u, v - 0.35, u + a, v + 0.1, alt - 0.35, alt + 0.15, '#efe4cb', 'liso', '#efe4cb'); balcones(o, u, v, a, alt, 3.8, '#d9cdb4');
+    if (azar(s + 5) > 0.35) o.tejado(u, v, u + a, v + f, alt, 1.9, TEJAS[s % 4]); else { o.suelo(u, v, u + a, v + f, alt, '#c08c6c', 'terraza', 1 / 8); azotea(o, u, v, u + a, v + f, alt, s); }
+    if (azar(s + 2) > 0.3) { const h = 3.4 + (s % 2) * PLANTA; o.caja(u, v + f, u + a, FONDO / 2 + 5, 0, h, c, 'medianera', null); o.tejado(u, v + f, u + a, FONDO / 2 + 5, h, 1.3, TEJAS[(s + 1) % 4], 0.2); }
+  }
+}
+
 function finca(o, p, nivel) {
   if (p.e === 0) return bloqueBarato(o, p, nivel);
   if (p.e === 2) return fincaCara(o, p, nivel);
@@ -100,6 +135,7 @@ function finca(o, p, nivel) {
     o.caja(u, v, u + a, v + f, 0, 4, '#e8dcc2', 'bajos', null, 'fir');
     o.caja(u, v, u + a, v + f, 4, alt, c, nivel === 2 ? 'balcon' : 'ladrillo', '#c08c6c', 'ir');
     o.caja(u, v - 0.5, u + a, v + 0.2, alt - 0.2, alt + 0.7, '#efe4cb', 'liso', '#efe4cb');
+    balcones(o, u, v, a, alt, 4, '#d9cdb4'); azotea(o, u, v, u + a, v + f, alt, s);
     const k = u + a * 0.3; // caseta de la escalera, como los miramares
     o.caja(k, v + 5, k + 4.4, v + 10, alt, alt + (nivel === 2 && s % 4 === 0 ? 5.6 : 3), '#ecdcb8', 'liso', TEJAS[s % 3]);
   }
@@ -108,7 +144,7 @@ function finca(o, p, nivel) {
 /** Vivienda barata: bloques iguales, sin adornos, con los bajos cerrados. */
 function bloqueBarato(o, p, nivel) {
   const v = -FONDO / 2, F = FRENTE / 2, plantas = nivel === 2 ? 5 : 10, alt = 1 + plantas * PLANTA, c = ['#c9a98a', '#cdbf9f', '#b9917a', '#c7b9a2'][p.t % 4]; // toda la calle del mismo color
-  for (const [a, b] of [[v, v + 10.5], [v + 14.5, v + 25]]) { o.caja(-F + 0.6, a, F - 0.6, b, 0, 1, '#8f8778'); o.caja(-F + 0.6, a, F - 0.6, b, 1, alt, c, 'ladrillo', '#9c9184', 'ir'); o.caja(-1.6, a + 3, 1.6, a + 7, alt, alt + 2.4, '#a79c8d', 'liso', '#8f8778'); }
+  for (const [a, b] of [[v, v + 10.5], [v + 14.5, v + 25]]) { o.caja(-F + 0.6, a, F - 0.6, b, 0, 1, '#8f8778'); o.caja(-F + 0.6, a, F - 0.6, b, 1, alt, c, 'ladrillo', '#9c9184', 'ir'); o.caja(-1.6, a + 3, 1.6, a + 7, alt, alt + 2.4, '#a79c8d', 'liso', '#8f8778'); azotea(o, -F + 0.6, a, F - 0.6, b, alt, p.s + a); }
   o.caja(-1.4, v - 0.12, 1.4, v, 1, alt, '#8a7f70'); // la caja de la escalera
 }
 
@@ -120,13 +156,14 @@ function fincaCara(o, p, nivel) {
   for (let h = 3.6; h < alt - 1; h += PLANTA) o.caja(-F + 1.2, v - 1.7, F - 1.2, v, h - 0.25, h + 0.75, '#ffffff', 'liso', '#d8c6a4');
   o.caja(-F + 5, v + 3, F - 5, v + 11, alt, alt + 3.2, c, 'moderna', '#c06d45');
   o.caja(5, v + 16.5, 11, v + 20, 0.1, 0.35, '#e8f0ee', 'liso', '#4fb0c9'); // piscina
+  azotea(o, -F + 5, v + 3, F - 5, v + 11, alt + 3.2, p.s);
 }
 
 function comercio(o, p) {
   const v = -FONDO / 2, c = REVOCOS[(p.s + 3) % REVOCOS.length], F = FRENTE / 2;
   if (p.n === 1) { o.caja(-F, v, F, v + 14, 0, 4.6, '#efe2c4', 'bajos', '#b98a68', 'fir'); o.caja(-F, v - 0.3, F, v, 4.2, 5.8, c, 'liso', c); toldos(o, p, v, 5); }
-  else if (p.n === 2) { o.caja(-F, v, F, v + 17, 0, 4.4, '#e8dcc2', 'bajos', null, 'fir'); o.caja(-F, v, F, v + 17, 4.4, 17.6, c, 'balcon', '#c08c6c', 'ir'); o.caja(-3, v + 4, 3, v + 9, 17.6, 22, '#ecdcb8', 'liso', '#4d7d8c'); toldos(o, p, v, 4); }
-  else { o.caja(-F, v, F, v + 20, 0, 4.4, '#d9d4c8', 'bajos', '#a99f8f', 'fir'); o.caja(-F + 2, v + 1, F - 2, v + 17, 4.4, 34, '#dfe3e0', 'oficina', '#a99f8f'); }
+  else if (p.n === 2) { o.caja(-F, v, F, v + 17, 0, 4.4, '#e8dcc2', 'bajos', null, 'fir'); o.caja(-F, v, F, v + 17, 4.4, 17.6, c, 'balcon', '#c08c6c', 'ir'); o.caja(-3, v + 4, 3, v + 9, 17.6, 22, '#ecdcb8', 'liso', '#4d7d8c'); toldos(o, p, v, 4); balcones(o, -F, v, FRENTE, 17.6, 4.4, '#d9cdb4'); azotea(o, -F, v, F, v + 17, 17.6, p.s); }
+  else { o.caja(-F, v, F, v + 20, 0, 4.4, '#d9d4c8', 'bajos', '#a99f8f', 'fir'); o.caja(-F + 2, v + 1, F - 2, v + 17, 4.4, 34, '#dfe3e0', 'oficina', '#a99f8f'); azotea(o, -F + 2, v + 1, F - 2, v + 17, 34, p.s); }
 }
 
 function toldos(o, p, v, n) {
@@ -229,9 +266,10 @@ function enObras(o, p) {
 export class Edificios {
   constructor(modelos) {
     this.modelos = modelos; this.grupo = new THREE.Group(); this.cuadros = new Map(); this.sucios = new Set();
-    this.mat = { liso: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) };
-    for (const [k, t] of Object.entries(fachadas())) this.mat[k] = new THREE.MeshLambertMaterial({ vertexColors: true, map: t });
-    cultivos().forEach((t, i) => { this.mat[`cultivo${i}`] = new THREE.MeshLambertMaterial({ vertexColors: true, map: t }); });
+    this.mat = { liso: conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'obra', true) };
+    this.mat.fino = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'fino', true);
+    for (const [k, t] of Object.entries(fachadas())) this.mat[k] = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, map: t, side: THREE.DoubleSide }), 'obra', true);
+    cultivos().forEach((t, i) => { this.mat[`cultivo${i}`] = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, map: t }), 'fino', true); });
     this.matArbol = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.matNave = new THREE.MeshLambertMaterial({ map: modelos.paleta });
     const o = new THREE.IcosahedronGeometry(0.075, 0), pos = [];
@@ -247,6 +285,7 @@ export class Edificios {
 
   /** Prepara todo de nuevo cuando cambian las calles. */
   repartir(red, extra) {
+    this.red = red;
     const antes = this.lista ?? new Map();
     this.lista = new Map(); this.extra = new Map();
     for (const p of red.parcelas.values()) { const k = this.clave(p); if (!this.lista.has(k)) this.lista.set(k, []); this.lista.get(k).push(p); }
@@ -266,18 +305,19 @@ export class Edificios {
     for (const k of orden.slice(0, cuantos)) { this.sucios.delete(k); this.rehacer(k); }
   }
 
-  rehacer(k) {
-    const viejo = this.cuadros.get(k);
-    if (viejo) { this.grupo.remove(viejo.g); viejo.g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else o.geometry?.dispose(); }); }
-    const g = new THREE.Group(), capas = {}, por = (c) => (capas[c] ??= new Piezas()), inst = {};
+  /** Pone todos los edificios de un cuadro en las capas que dé «por». */
+  levantar(k, por, inst) {
     for (const p of this.lista.get(k) ?? []) {
       if (!p.z && !p.n) continue;
       const o = new Obra(p, por), sitios = [];
-      if (p.z !== 4 && (p.n || p.obra) && !p.f) o.suelo(-FRENTE / 2, -FONDO / 2, FRENTE / 2, FONDO / 2 + 6, 0.07, '#c9b793');
+      if (p.z !== 4 && (p.n || p.obra) && !p.f) { // el suelo de ciudad se come el campo que queda dentro de las manzanas, sin asomarse al agua
+          const seco = [[-20, 40], [20, 40], [0, 26], [-20, 0], [20, 0]].every(([u, v]) => { const q = this.red.base[this.red.celda(...o.en(u, v))]; return !q || q === 4; });
+          o.suelo(seco ? -20 : -FRENTE / 2, -FONDO / 2, seco ? 20 : FRENTE / 2, FONDO / 2 + (seco ? 27 : 6), 0.07, '#bfae8b');
+        }
       if (p.obra && p.z !== 4) enObras(o, p);
       else if (p.obra) o.suelo(-FRENTE / 2 + 1, -10, FRENTE / 2 - 1, 10, 0.15, '#8a6a45');
       else if (p.n) {
-        if (p.z === 1) p.n === 1 ? casas(o, p, sitios) : finca(o, p, p.n);
+        if (p.z === 1) this.red.tramos.get(p.t)?.tipo === 4 && p.e ? fincaVieja(o, p, p.n) : p.n === 1 ? casas(o, p, sitios) : finca(o, p, p.n);
         if (p.z === 2) comercio(o, p);
         if (p.z === 3) taller(o, p, sitios);
         if (p.z === 4) huerta(o, p, sitios);
@@ -286,11 +326,25 @@ export class Edificios {
       if (p.dano) o.suelo(-FRENTE / 2 - 2, -FONDO / 2 - 8, FRENTE / 2 + 2, FONDO / 2, 1.3, '#8c6b42');
       for (const s of sitios) { const [x, y] = o.en(s.u, s.v); (inst[s.k] ??= []).push([x, y, 0.1, s.e, p.r + (s.k.startsWith('nave') ? 0 : s.u * 3), s.naranjas]); }
     }
+  }
+
+  /** Balcones, barandillas y azoteas de un cuadro: solo existen mientras la cámara está cerca. */
+  afinar(k, c) {
+    const s = new Piezas(); this.levantar(k, (q) => (q === 'fino' ? s : NADA), {}); c.fino = true;
+    if (!s.pos.length) return;
+    const m = s.mallaLigera(this.mat.fino); m.receiveShadow = true; m.geometry.computeBoundingSphere(); m.name = 'fino'; c.g.add(m);
+  }
+
+  rehacer(k) {
+    const viejo = this.cuadros.get(k);
+    if (viejo) { this.grupo.remove(viejo.g); viejo.g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else o.geometry?.dispose(); }); }
+    const g = new THREE.Group(), capas = {}, por = (c) => (c === 'fino' ? NADA : capas[c] ??= new Piezas()), inst = {};
+    this.levantar(k, por, inst);
     for (const e of this.extra.get(k) ?? []) {
       if (e.k === 'chabola') chabola(new Obra(e, por), e);
       else (inst[e.k] ??= []).push([e.x, e.y, e.h, e.e, e.g]);
     }
-    for (const [c, s] of Object.entries(capas)) { const m = s.malla(this.mat[c]); m.castShadow = !c.startsWith('cultivo'); m.receiveShadow = true; m.geometry.computeBoundingSphere(); g.add(m); }
+    for (const [c, s] of Object.entries(capas)) { const m = s.mallaLigera(this.mat[c]); m.castShadow = !c.startsWith('cultivo'); m.receiveShadow = true; m.geometry.computeBoundingSphere(); g.add(m); }
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), e = new THREE.Vector3(), v = new THREE.Vector3();
     const siembra = (geo, mat, lista) => {
       const m = new THREE.InstancedMesh(geo, mat, lista.length);
@@ -307,8 +361,15 @@ export class Edificios {
     this.grupo.add(g);
   }
 
-  detalle(distancia) {
-    for (const { g } of this.cuadros.values()) for (const m of g.children) if (m.userData.detalle) m.visible = distancia < m.userData.detalle;
+  /** Lo pequeño solo se dibuja en los cuadros cercanos a la cámara. */
+  detalle(camara) {
+    let mejor = null, cerca = Infinity;
+    for (const [k, c] of this.cuadros) {
+      const [i, j] = k.split(',').map(Number), d = Math.hypot((i + 0.5) * LADO - camara.x, (j + 0.5) * LADO + camara.z, camara.y) - LADO * 0.7, A = this.alcance ?? 1;
+      for (const m of c.g.children) if (m.userData.detalle) m.visible = d < m.userData.detalle * A;
+      if (d < 420 * A) { if (!c.fino && d < cerca) { cerca = d; mejor = [k, c]; } } else if (c.fino && d > 620 * A) { const m = c.g.getObjectByName('fino'); if (m) { c.g.remove(m); m.geometry.dispose(); } c.fino = false; }
+    }
+    if (mejor && !this.sucios.has(mejor[0])) this.afinar(...mejor); // como mucho uno por fotograma
   }
 
   /** Marcas de color sobre las parcelas mientras se pintan zonas. */
@@ -318,6 +379,7 @@ export class Edificios {
     const s = new Piezas();
     for (const p of red.parcelas.values()) {
       if ((p.n || p.obra) && ver !== 'todo') continue;
+      if (!p.z && !red.esMio(p.x, p.y)) continue;
       if (!p.z && !soloHuerta && (p.f || !red.tramos.get(p.t).tipo)) continue; // sin calle no se pinta
       const o = new Obra(p, () => s), F = FRENTE / 2 - 0.7, H = (p.f ? FONDO_HUERTA : FONDO) / 2 - 0.7;
       const celda = FRENTE / 3, filas = Math.round((H * 2) / celda), color = p.z ? COLOR_ZONA[p.z][(p.d ?? 1) - 1] : null;

@@ -5,6 +5,9 @@ import { Terreno } from './terreno.js';
 import { Calles } from './calles.js';
 import { altura, arboleda, Edificios, sitiosChabolas } from './edificios.js';
 import { Monumentos } from './monumentos.js';
+import { Murallas } from './murallas.js';
+import { Vida } from './vida.js';
+import { Calidad, cielo } from './calidad.js';
 import { Coches } from './coches.js';
 import { Piezas } from './geometria.js';
 import { BLOQUE, FONDO, FONDO_HUERTA, FRENTE, TIPOS, ZONA } from '../simulacion/red.js';
@@ -22,31 +25,30 @@ export class Escena {
   constructor(lienzo, mapa, modelos) {
     this.lienzo = lienzo; this.mapa = mapa;
     this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
-    this.r.setPixelRatio(Math.min(devicePixelRatio, 1.75));
     this.r.shadowMap.enabled = true;
-    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.12;
+    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.08;
     this.escena = new THREE.Scene();
-    this.escena.background = new THREE.Color('#cfe0e4');
-    this.escena.fog = new THREE.Fog('#d3e0df', 3500, 9500);
+    this.escena.background = new THREE.Color('#c9dbe6');
+    this.escena.fog = new THREE.Fog('#ccdae0', 1800, 10500);
     this.camara = new THREE.PerspectiveCamera(42, 1, 8, 14000);
     this.control = new MapControls(this.camara, lienzo);
     Object.assign(this.control, { minDistance: 90, maxDistance: 5200, maxPolarAngle: 1.32, dampingFactor: 0.12, enableDamping: true, zoomToCursor: true, screenSpacePanning: false });
     this.irA(...mapa.casco.slice(0, 2), 900, 0.85);
-    this.escena.add(new THREE.HemisphereLight('#dfeefa', '#b59a6a', 1.55));
-    this.sol = new THREE.DirectionalLight('#fff0d2', 2.9);
-    this.sol.castShadow = true; this.sol.shadow.mapSize.set(2048, 2048); this.sol.shadow.normalBias = 1.2; this.sol.shadow.bias = -0.0004;
+    this.escena.add(new THREE.HemisphereLight('#c9def5', '#a08a63', 1.35));
+    this.sol = new THREE.DirectionalLight('#ffe9c4', 3.3);
+    this.sol.castShadow = true; this.sol.shadow.normalBias = 1.2; this.sol.shadow.bias = -0.0004;
     this.escena.add(this.sol, this.sol.target);
-    this.terreno = new Terreno(mapa); this.calles = new Calles(); this.edificios = new Edificios(modelos); this.coches = new Coches(); this.monumentos = new Monumentos(mapa, modelos);
-    this.escena.add(this.terreno.grupo, this.calles.grupo, this.edificios.grupo, this.coches.grupo, this.monumentos.grupo);
+    this.terreno = new Terreno(mapa); this.calles = new Calles(); this.edificios = new Edificios(modelos); this.coches = new Coches(); this.vida = new Vida(); this.murallas = new Murallas(); this.monumentos = new Monumentos(mapa, modelos);
+    this.escena.add(this.terreno.grupo, this.calles.grupo, this.edificios.grupo, this.coches.grupo, this.vida.grupo, this.murallas.grupo, this.monumentos.grupo, cielo(this.sol));
     this.signos = { agua: signo('#1f7fc4', 'M48 18C40 34 30 44 30 56a18 18 0 0036 0C66 44 56 34 48 18z'), luz: signo('#d98a00', 'M54 14L28 52h16l-6 30 28-40H50z') };
     this.guia = null; this.version = -1; this.hechos = '';
     this.rayo = new THREE.Raycaster(); this.plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    this.talla();
+    this.calidad = new Calidad(this); this.talla();
   }
 
   talla() {
     const w = this.lienzo.clientWidth || innerWidth, h = this.lienzo.clientHeight || innerHeight;
-    this.r.setSize(w, h, false); this.camara.aspect = w / h; this.camara.fov = w < h ? 56 : 42; this.camara.updateProjectionMatrix();
+    this.r.setSize(w, h, false); this.camara.aspect = w / h; this.camara.fov = w < h ? 56 : 42; this.camara.updateProjectionMatrix(); this.calidad?.talla(w, h);
   }
 
   irA(x, y, distancia = this.distancia(), polar = 0.9) {
@@ -72,8 +74,8 @@ export class Escena {
     const ch = Math.min(70, Math.ceil((P.chabolas[0] + P.chabolas[1]) / 5));
     if (todo || this.version !== P.red.cambio || this.hechos !== h || Math.abs(ch - this.nch) > 1 || (!ch && this.nch)) {
       this.version = P.red.cambio; this.hechos = h; this.nch = ch;
-      this.calles.rehacer(P.red); this.terreno.estado(P.hechos);
-      this.edificios.repartir(P.red, [...arboleda(P.red), ...sitiosChabolas(P.red, ch), ...this.calles.arboles, ...this.terreno.arboles(P.hechos)]);
+      this.calles.rehacer(P.red); this.murallas.rehacer(P.red); this.terreno.estado(P.hechos);
+      this.edificios.repartir(P.red, [...arboleda(P.red), ...sitiosChabolas(P.red, ch), ...this.calles.arboles, ...this.murallas.arboles, ...this.terreno.arboles(P.hechos)]);
       this.coches.buses(P);
       if (todo) for (const k of [...this.edificios.lista.keys(), ...this.edificios.extra.keys()]) this.edificios.sucios.add(k);
     }
@@ -86,10 +88,10 @@ export class Escena {
   /** Un dibujo sobre cada edificio al que no le llega bien el agua o la luz. */
   avisar(P) {
     for (const k of ['agua', 'luz']) {
-      const pos = [];
-      for (const p of P.red.parcelas.values()) {
-        if (!p.z || p.z === ZONA.HUERTA) continue;
-        if (p.n ? llega(P, p, k) < 0.97 : !p.obra && faltaRed(P, p) === k) pos.push(p.x, (p.n ? altura(p) : 3) + 7, -p.y);
+      const mal = (p) => p.z && p.z !== ZONA.HUERTA && (p.n ? llega(P, p, k) < 0.97 : !p.obra && faltaRed(P, p) === k), L = [...P.red.parcelas.values()].filter(mal), lado = L.length > 400 ? 260 : L.length > 120 ? 130 : 60;
+      const pos = [], sitios = new Set(); // un aviso por manzana: si falta en todas partes, no hace falta decirlo mil veces
+      for (const p of L) {
+        const c = `${Math.round(p.x / lado)},${Math.round(p.y / lado)}`; if (sitios.has(c)) continue; sitios.add(c); pos.push(p.x, (p.n ? altura(p) : 3) + 7, -p.y);
       }
       const m = this[`avisos_${k}`];
       if (m) { this.escena.remove(m); m.geometry.dispose(); this[`avisos_${k}`] = null; }
@@ -134,8 +136,10 @@ export class Escena {
     if (e.parcela) {
       const p = e.parcela, c = Math.cos(p.r), n = Math.sin(p.r), H = (p.f ? FONDO_HUERTA : FONDO) / 2, F = FRENTE / 2, q = (u, v) => [p.x + u * c - v * n, p.y + u * n + v * c, 1.2];
       s.cuadro(q(-F, -H), q(F, -H), q(F, H), q(-F, H), [0, 0, 1]);
-    } else if (e.bloque) {
-      const [i, j] = e.bloque, x = this.mapa.casco[0] + (i - 0.5) * BLOQUE + 8, y = this.mapa.casco[1] + (j - 0.5) * BLOQUE + 8, L = BLOQUE - 16;
+    } else if (e.muro) {
+      for (const t of e.muro.trozos) { const c = Math.cos(t.r) * t.largo / 2, n = Math.sin(t.r) * t.largo / 2; this.tira(s, { x: t.x - c, y: t.y - n }, { x: t.x + c, y: t.y + n }, 9); }
+    } else if (e.bloque) for (const [i, j] of e.bloques ?? [e.bloque]) {
+      const x = this.mapa.casco[0] + (i - 0.5) * BLOQUE + 8, y = this.mapa.casco[1] + (j - 0.5) * BLOQUE + 8, L = BLOQUE - 16;
       s.cuadro([x, y, 1.6], [x + L, y, 1.6], [x + L, y + L, 1.6], [x, y + L, 1.6], [0, 0, 1]);
     } else if (e.partes) {
       e.partes.forEach((t) => { if (t.largo > 1) this.tira(s, t.a, t.b, TIPOS[e.tipo].medio); });
@@ -160,14 +164,16 @@ export class Escena {
     this.control.update();
     const t = this.control.target, [x0, y0, x1, y1] = this.mapa.limite, x = THREE.MathUtils.clamp(t.x, x0 + 200, x1 - 100), z = THREE.MathUtils.clamp(t.z, -y1 + 100, -y0 - 100);
     if (x !== t.x || z !== t.z || t.y) { this.camara.position.x += x - t.x; this.camara.position.z += z - t.z; this.camara.position.y -= t.y; t.set(x, 0, z); }
-    const d = this.distancia(), s = THREE.MathUtils.clamp(d * 0.85, 160, 1500), c = this.sol.shadow.camera;
+    const lejos = this.distancia(); this.escena.fog.near = Math.max(1800, lejos * 1.15); this.escena.fog.far = Math.max(10500, lejos * 3.6);
+    const d = lejos, s = THREE.MathUtils.clamp(d * 0.85, 160, 1500), c = this.sol.shadow.camera;
     if (Math.abs(c.right - s) > s * 0.12) { c.left = c.bottom = -s; c.right = c.top = s; c.near = 10; c.far = 5200; c.updateProjectionMatrix(); }
     const paso = (c.right * 2) / 1024, X = Math.round(t.x / paso) * paso, Z = Math.round(t.z / paso) * paso; // evita que tiemblen las sombras
     this.sol.target.position.set(X, 0, Z); this.sol.position.set(X - 1100, 1900, Z + 1000);
     this.edificios.poner({ x: t.x, y: -t.z }, this.edificios.sucios.size > 40 ? 6 : 2);
-    this.edificios.detalle(d);
+    this.edificios.detalle(this.camara.position); this.vida.mover(P, t.x, -t.z, corre ? Math.min(dt, 0.1) : 0, d);
     this.terreno.mover(reloj); this.calles.semaforos(reloj);
+    for (const k of ['agua', 'luz']) if (this[`avisos_${k}`]) this[`avisos_${k}`].visible = d < 1700;
     this.coches.mover(P, corre ? Math.min(dt, 0.1) : 0, d);
-    this.r.render(this.escena, this.camara);
+    this.calidad.pintar(dt);
   }
 }

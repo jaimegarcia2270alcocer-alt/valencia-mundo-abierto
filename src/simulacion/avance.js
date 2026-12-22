@@ -24,7 +24,7 @@ export const LOGROS = [
   { id: 'v1000', pob: 1000, nombre: 'Mil vecinos', da: 300, abre: ['fiestas', 'mercado'], texto: 'Fiestas y mercado de barrio.' },
   { id: 'v1500', pob: 1500, nombre: 'Media villa', da: 300, abre: ['e2', 'bus'], texto: 'Vivienda cara y autobuses.' },
   { id: 'p60', pib: 60, nombre: 'Sesenta millones', da: 400, abre: ['ramos', 'subestacion'], texto: 'Ayudas a un ramo de la industria y subestación eléctrica.' },
-  { id: 'v2200', pob: 2200, nombre: 'Una villa', da: 400, abre: ['mundo'], texto: 'Mundo: tu relación con los de fuera.' },
+  { id: 'v2200', pob: 2200, nombre: 'Una villa', da: 400, abre: ['mundo', 'vella'], texto: 'Mundo: tu relación con los de fuera. Y se vende la Ciutat Vella: cómprala en Terreno.' },
   { id: 'v3000', pob: 3000, nombre: 'Una pequeña ciudad', da: 500, abre: ['d3'], texto: 'Densidad alta.' },
   { id: 'p130', pib: 130, nombre: 'Una economía de verdad', da: 600, abre: ['termica', 'bombeo'], texto: 'Central térmica y estación de bombeo.' },
   { id: 'c45', cap: 45000, minimo: 800, nombre: 'Más ricos que la media', da: 500, abre: [], texto: 'Cada vecino produce más de 45.000 pesetas al año, algo por encima de la España de 1964.' },
@@ -33,6 +33,8 @@ export const LOGROS = [
   { id: 'v10000', pob: 10000, nombre: 'Diez mil vecinos', da: 1200, abre: [], texto: 'En Madrid empiezan a mirar el mapa.' },
   { id: 'v20000', pob: 20000, nombre: 'Veinte mil vecinos', da: 2000, abre: [], texto: 'Esto ya no lo arregla nadie en cuatro días.' },
   { id: 'e_falla', suceso: 'fallas', nombre: 'La primera falla', da: 200, abre: [], texto: 'Ha ardido entera y nadie ha salido ardiendo.' },
+  { id: 'e_vella', suceso: 'vella', nombre: 'La Ciutat Vella es tuya', da: 200, abre: [], texto: 'Una muralla en ruinas, calles viejas y ni una casa. Toca la muralla para decidir qué haces con ella.' },
+  { id: 'e_muralla', suceso: 'muralla', nombre: 'La muralla entera en pie', da: 1500, abre: [], texto: 'En 1865 la tiraron para dar trabajo a los parados. Aquí no.' },
   { id: 'e_riada', suceso: 'riada', nombre: 'Sobrevivir a la riada', da: 300, abre: [], texto: 'El barro se va. La mancha en la pared, no.' },
 ];
 export const CERRADO = new Set(LOGROS.flatMap((l) => l.abre));

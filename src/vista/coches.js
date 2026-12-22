@@ -11,7 +11,7 @@ function caja(s, a, b, h0, h1, x0, color, corte = 0) { // morro hacia +x
   s.tinte(color).paredes([q], h0, h1); s.tapa([q.map(([x, y]) => [x0 + (x - x0) * c, y * c])], h1);
 }
 
-function utilitario() { const s = new Piezas(); caja(s, 3.5, 1.5, 0.3, 0.95, 0, '#ffffff'); caja(s, 2.1, 1.35, 0.95, 1.45, -0.15, '#7d8d95'); caja(s, 1.9, 1.3, 1.44, 1.5, -0.15, '#ffffff'); for (const x of [-1.1, 1.1]) caja(s, 0.6, 1.6, 0, 0.6, x, '#26282a'); return s; }
+export function utilitario() { const s = new Piezas(); caja(s, 3.5, 1.5, 0.3, 0.95, 0, '#ffffff'); caja(s, 2.1, 1.35, 0.95, 1.45, -0.15, '#7d8d95'); caja(s, 1.9, 1.3, 1.44, 1.5, -0.15, '#ffffff'); for (const x of [-1.1, 1.1]) caja(s, 0.6, 1.6, 0, 0.6, x, '#26282a'); return s; }
 function camion() { const s = new Piezas(); caja(s, 1.7, 2, 0.5, 2.3, 2.2, '#ffffff'); caja(s, 0.7, 1.8, 1.4, 2, 2.75, '#6e7f88'); caja(s, 4.2, 2.2, 0.8, 1.6, -0.9, '#8a6a45'); caja(s, 3.8, 1.9, 1.6, 2.3, -0.9, '#e08a2c'); for (const x of [-2, 2]) caja(s, 0.9, 2.3, 0, 0.9, x, '#26282a'); return s; }
 function autobus() { const s = new Piezas(); caja(s, 10, 2.5, 0.5, 1.6, 0, '#ffffff'); caja(s, 9.8, 2.45, 1.6, 2.4, 0, '#5d7580'); caja(s, 10, 2.5, 2.4, 2.9, 0, '#f3eedd'); for (const x of [-3, 3.2]) caja(s, 1, 2.6, 0, 1, x, '#26282a'); return s; }
 
@@ -52,7 +52,7 @@ export class Coches {
         if (c.d >= t.largo) { c.d -= t.largo; c.i++; continue; }
         const m = this.mallas[tipo], k = cuenta[tipo];
         if (k >= m.instanceMatrix.count) return true;
-        const ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, l = -(TIPOS[t.tipo].medio * (t.tipo > 1 ? (c.n % 2 ? 0.36 : 0.72) : 0.42));
+        const ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, l = -(TIPOS[t.tipo].medio * (t.tipo > 1 && t.tipo < 4 ? (c.n % 2 ? 0.36 : 0.72) : 0.42));
         let x = a.x + ux * c.d - uy * l, y = a.y + uy * c.d + ux * l, giro = Math.atan2(uy, ux);
         for (const n of [a, b]) if (n.c === 2 && n.tramos.length > 2) { // en la rotonda se rodea el centro
           const R = red.radioRotonda(n) - 3.6, dx = x - n.x, dy = y - n.y, d = Math.hypot(dx, dy) || 1;

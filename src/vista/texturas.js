@@ -16,13 +16,15 @@ function repetida(c) {
 }
 
 // Cada fachada es un mosaico de 4 huecos por 4 plantas; el borde izquierdo siempre es pared lisa.
-const HUECOS = 4, PLANTAS = 4, L = 128;
+const HUECOS = 4, PLANTAS = 4, L = 128, FINO = 2;
 const TOLDOS = ['#2f6b4f', '#b5533c', '#d9b25f', '#3d5f8a'];
 
 function fachada(pintarHueco, pared = '#ffffff') {
-  const [c, g] = lienzo(HUECOS * L, PLANTAS * L);
+  const [c, g] = lienzo(HUECOS * L * FINO, PLANTAS * L * FINO);
+  g.scale(FINO, FINO);
   g.fillStyle = pared;
   g.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 90; i++) { const x = (i * 71) % 512, y = (i * 137) % 512; g.fillStyle = i % 2 ? 'rgba(90,60,30,.05)' : 'rgba(255,255,255,.10)'; g.fillRect(x, y, 5 + (i % 7) * 6, 20 + (i % 5) * 16); }
   for (let i = 0; i < HUECOS; i++) for (let j = 0; j < PLANTAS; j++) {
     g.save();
     g.translate(i * L, j * L);
@@ -42,14 +44,17 @@ function cristal(g, x, y, w, h, tono = 0) {
 
 export function fachadas() {
   const balcon = fachada((g, i, j) => {
-    g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(0, 0, L, 5);
-    g.fillStyle = '#e9e4da'; g.fillRect(24, 22, 80, 100);
-    cristal(g, 29, 27, 34, 92, i + j); cristal(g, 66, 27, 34, 92, i * 2 + j);
-    if ((i * 3 + j * 5) % 4 === 0) { g.fillStyle = TOLDOS[(i + j) % 4]; g.fillRect(20, 18, 88, 40); }
-    else if ((i + j * 3) % 3 === 0) { g.fillStyle = '#d8d2c4'; g.fillRect(29, 27, 71, 30 + 10 * (i % 3)); }
-    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(12, 120, 104, 8);
-    g.fillStyle = '#3d4247'; g.fillRect(12, 84, 104, 3);
-    for (let x = 12; x <= 114; x += 6) g.fillRect(x, 84, 2, 38);
+    const madera = ['#4f6b4a', '#7a5236', '#8c8478', '#3f5c66'][(i + j) % 4], s = (i * 3 + j * 5) % 4;
+    g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(0, 0, L, 3); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(0, 3, L, 4); // imposta
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(27, 20, 80, 100); g.fillStyle = '#efe8da'; g.fillRect(24, 17, 80, 103); // recercado con su sombra
+    g.fillStyle = '#20282e'; g.fillRect(31, 24, 66, 96); cristal(g, 34, 28, 28, 90, i + j); cristal(g, 66, 28, 28, 90, i * 2 + j);
+    g.fillStyle = '#e8e0d0'; for (const y of [54, 84]) g.fillRect(34, y, 60, 2.5); g.fillRect(62.5, 28, 3, 92); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(31, 24, 66, 6);
+    if (s === 0) { g.fillStyle = TOLDOS[(i + j) % 4]; g.fillRect(20, 15, 88, 40); g.fillStyle = 'rgba(255,255,255,.35)'; for (let x = 26; x < 108; x += 16) g.fillRect(x, 15, 7, 40); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(24, 55, 84, 7); }
+    else if (s === 1 || s === 2) for (const x of s === 1 ? [31, 65] : [12, 98]) { g.fillStyle = madera; g.fillRect(x, 24, 32 - (s === 2 ? 14 : 0), 96); g.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 28; y < 118; y += 5) g.fillRect(x + 3, y, 26 - (s === 2 ? 14 : 0), 1.6); } // mallorquinas
+    else { g.fillStyle = '#d8d2c4'; g.fillRect(34, 28, 60, 34); g.fillStyle = 'rgba(0,0,0,.13)'; for (let y = 32; y < 62; y += 4) g.fillRect(34, y, 60, 1); }
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(12, 121, 104, 7); g.fillStyle = '#2e3336'; g.fillRect(12, 82, 104, 3); g.fillRect(12, 116, 104, 2.5);
+    for (let x = 12; x <= 114; x += 5) g.fillRect(x, 82, 1.4, 36);
+    if (s === 3) { g.fillStyle = '#5a8a3e'; for (let x = 18; x < 60; x += 9) { g.beginPath(); g.arc(x, 80, 5, 0, 7); g.fill(); } g.fillStyle = '#c8412f'; for (let x = 20; x < 60; x += 12) g.fillRect(x, 76, 3, 3); } // geranios
   });
   const ladrillo = (() => {
     const t = fachada((g, i, j) => {
@@ -88,7 +93,23 @@ export function fachadas() {
       g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(28, 24, 40 + 10 * tipo, 6);
     }
   });
-  return { balcon, ladrillo, moderna, oficina, nave, bajos };
+  // cubiertas: se miden en metros (8 m por repetición)
+  const plana = (n, pinta) => { const [c, g] = lienzo(512, 512); g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); pinta(g, n); return repetida(c); };
+  const teja = plana(0, (g) => {
+    for (let x = 0; x < 512; x += 16) { const d = g.createLinearGradient(x, 0, x + 16, 0); d.addColorStop(0, 'rgba(60,20,5,.5)'); d.addColorStop(0.35, 'rgba(255,255,255,0)'); d.addColorStop(0.6, 'rgba(255,240,220,.18)'); d.addColorStop(1, 'rgba(60,20,5,.4)'); g.fillStyle = d; g.fillRect(x, 0, 16, 512); }
+    for (let y = 0; y < 512; y += 22) for (let x = 0; x < 512; x += 16) { const k = (Math.sin(x * 12.98 + y * 78.2) * 43758.5) % 1; g.fillStyle = `rgba(${k > 0 ? '255,225,190' : '70,30,15'},${Math.abs(k) * 0.24})`; g.fillRect(x, y, 16, 22); g.fillStyle = 'rgba(50,20,8,.32)'; g.fillRect(x, y, 16, 2.4); }
+  });
+  const terraza = plana(0, (g) => { // rasilla con juntas y charcos secos
+    for (let y = 0; y < 512; y += 16) for (let x = 0; x < 512; x += 32) { const k = Math.abs((Math.sin(x * 3.1 + y * 17.7) * 9371.3) % 1); g.fillStyle = `rgba(80,40,20,${k * 0.16})`; g.fillRect(x, y, 32, 16); }
+    g.fillStyle = 'rgba(90,60,40,.22)'; for (let y = 0; y < 512; y += 16) g.fillRect(0, y, 512, 1.5); for (let x = 0; x < 512; x += 32) g.fillRect(x, 0, 1.5, 512);
+    for (let i = 0; i < 16; i++) { const x = (i * 197) % 460, y = (i * 311) % 460, d = g.createRadialGradient(x + 30, y + 30, 4, x + 30, y + 30, 46); d.addColorStop(0, 'rgba(70,50,35,.24)'); d.addColorStop(1, 'rgba(70,50,35,0)'); g.fillStyle = d; g.fillRect(x - 20, y - 20, 100, 100); }
+  });
+  const medianera = plana(0, (g) => { // pared sin vecinos: revoco viejo, chorretones y ventanucos (16 m por repetición)
+    for (let i = 0; i < 60; i++) { const x = (i * 83) % 512, w = 4 + (i % 5) * 5, y = (i * 47) % 380, d = g.createLinearGradient(0, y, 0, y + 150); d.addColorStop(0, 'rgba(70,55,40,.2)'); d.addColorStop(1, 'rgba(70,55,40,0)'); g.fillStyle = d; g.fillRect(x, y, w, 150); }
+    g.fillStyle = 'rgba(80,60,45,.12)'; for (let y = 0; y < 512; y += 106) g.fillRect(0, y, 512, 3);
+    for (const [x, y] of [[120, 34], [120, 140], [120, 246], [120, 352], [368, 140], [368, 352]]) { g.fillStyle = '#efe9dc'; g.fillRect(x - 3, y - 3, 34, 44); cristal(g, x, y, 28, 38, x); }
+  });
+  return { balcon, ladrillo, moderna, oficina, nave, bajos, teja, terraza, medianera };
 }
 
 /** Un bancal de cada cultivo; se repite cada 8 metros. */

@@ -4,10 +4,11 @@ export const TIPOS = [
   { nombre: 'Calle', medio: 6, capacidad: 270, velocidad: 8.5, coste: 2, cuidado: 0.011 },
   { nombre: 'Avenida', medio: 10, capacidad: 760, velocidad: 12.5, coste: 5, cuidado: 0.024 },
   { nombre: 'Gran vía', medio: 15, capacidad: 1700, velocidad: 14, coste: 10, cuidado: 0.043 },
+  { nombre: 'Carrer viejo', medio: 3.4, capacidad: 120, velocidad: 5.5, coste: 2, cuidado: 0.008 }, // las de la Ciutat Vella: lleva agua y luz, pero es estrecha
 ]; // coste y cuidado mensual, en miles de pesetas por metro
 export const ZONA = { LIBRE: 0, VIVIENDA: 1, COMERCIO: 2, TALLER: 3, HUERTA: 4, SERVICIO: 5 };
 export const FRENTE = 26, FONDO = 26, FONDO_HUERTA = 44, ACERA = 2;
-const CELDA = 4, AGUA = 1, CALLE = 2, PARCELA = 3, HITO = 4, CAUCE = 5;
+const CELDA = 4, AGUA = 1, CALLE = 2, PARCELA = 3, HITO = 4, CAUCE = 5, MURO = 6;
 export const BLOQUE = 900; // lado de cada terreno que se compra
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -20,6 +21,18 @@ export function dentroDe(anillo, x, y) {
   return d;
 }
 
+/** Parte un lienzo en tramos rectos y deja libre el hueco de las puertas, que están en las puntas. */
+const HUECO = 17;
+function trocear(pts) {
+  const l = [];
+  for (let i = 1; i < pts.length; i++) {
+    let [x, y] = pts[i - 1], [X, Y] = pts[i]; const L = Math.hypot(X - x, Y - y), ux = (X - x) / L, uy = (Y - y) / L;
+    if (i === 1) { x += ux * HUECO; y += uy * HUECO; } if (i === pts.length - 1) { X -= ux * HUECO; Y -= uy * HUECO; }
+    l.push({ x: (x + X) / 2, y: (y + Y) / 2, r: Math.atan2(uy, ux), largo: Math.hypot(X - x, Y - y) });
+  }
+  return l;
+}
+
 export class Red {
   constructor(mapa) {
     this.mapa = mapa;
@@ -29,10 +42,30 @@ export class Red {
     this.base = new Uint8Array(this.ancho * this.alto);
     for (const [lista, valor] of [[mapa.mar, AGUA], [mapa.nuevo, AGUA], [mapa.cauce, CAUCE]]) for (const p of lista) this.rellenar(p, valor);
     for (const [x, y, a, b, g] of Object.values(mapa.hitos)) this.rect(this.base, x, y, (g * Math.PI) / 180, a + 8, b + 8, () => HITO);
-    this.suelo = this.base.slice();
+    const { lienzos = [], puertas = [] } = mapa.muralla ?? {};
+    this.lienzos = lienzos.map(([nombre, pts], i) => ({ i, nombre, pts, trozos: trocear(pts) })); this.puertas = puertas;
+    this.recinto = lienzos.flatMap(([, pts]) => pts.slice(0, -1).flat()); // el polígono de la Ciutat Vella
+    this.muralla = lienzos.map(() => 0); // 0 en ruinas, 1 rehabilitado, 2 derribado
+    this.suelo = this.base.slice(); this.levantarMuros();
     this.nodos = new Map(); this.tramos = new Map(); this.parcelas = new Map();
     this.siguiente = 1; this.cambio = 0;
     this.terrenos = new Set(['0,0']); this.abierto = false; // «abierto» permite construir fuera de lo tuyo al preparar la partida
+  }
+
+  /** La muralla ocupa suelo mientras siga en pie, menos en las puertas. */
+  levantarMuros() { for (const l of this.lienzos) if (this.muralla[l.i] < 2) for (const t of l.trozos) this.rect(this.suelo, t.x, t.y, t.r, t.largo, 9, () => MURO); }
+
+  muroEn(x, y, margen = 11) {
+    for (const l of this.lienzos) if (this.muralla[l.i] < 2) for (const t of l.trozos) { const c = Math.cos(t.r), s = Math.sin(t.r), dx = x - t.x, dy = y - t.y; if (Math.abs(dx * c + dy * s) < t.largo / 2 + 4 && Math.abs(-dx * s + dy * c) < margen) return l; }
+    return null;
+  }
+
+  intramuros(x, y) { return this.recinto.length > 0 && dentroDe(this.recinto, x, y); }
+
+  /** Cambia el estado de un lienzo y rehace el suelo de alrededor. */
+  obraMuro(i, estado) {
+    this.muralla[i] = estado; const p = this.lienzos[i].pts, X = p.map((q) => q[0]), Y = p.map((q) => q[1]), z = [Math.min(...X) - 60, Math.min(...Y) - 60, Math.max(...X) + 60, Math.max(...Y) + 60];
+    this.repasar([...this.tramos.values()].filter((t) => [t.a, t.b].some((n) => { const q = this.nodos.get(n); return q.x > z[0] && q.x < z[2] && q.y > z[1] && q.y < z[3]; })), true, z);
   }
 
   celda(x, y) {
@@ -73,6 +106,9 @@ export class Red {
   bloque(x, y) { const [mx, my] = this.mapa.casco; return [Math.floor((x - mx) / BLOQUE + 0.5), Math.floor((y - my) / BLOQUE + 0.5)]; }
 
   esMio(x, y) { return this.terrenos.has(this.bloque(x, y).join()); }
+
+  /** Los terrenos que ocupa la Ciutat Vella: se compran de una vez. */
+  get vella() { return this._vella ??= [...new Set(this.lienzos.flatMap((l) => l.pts.map(([x, y]) => this.bloque(x, y).join())))]; }
 
   /** Terrenos que tocan a los tuyos y tienen tierra dentro del mapa. */
   enVenta() {
@@ -165,12 +201,13 @@ export class Red {
     if (largo < 32) { r.motivo = 'Demasiado corta'; return r; }
     if (largo > 900) { r.motivo = 'Demasiado larga: hazla en varios trozos'; return r; }
     const n = Math.ceil(largo / 3), ux = (b.x - a.x) / largo, uy = (b.y - a.y) / largo;
-    for (const p of [a, b]) if (!p.nodo && [AGUA, CAUCE, HITO].includes(this.que(p.x, p.y))) { r.motivo = 'Una calle no puede acabar en el agua ni en un monumento'; return r; }
+    for (const p of [a, b]) if (!p.nodo && [AGUA, CAUCE, HITO, MURO].includes(this.que(p.x, p.y))) { r.motivo = 'Una calle no puede acabar en el agua ni en un monumento'; return r; }
     for (let i = 0; i <= n; i++) {
       const x = a.x + (b.x - a.x) * (i / n), y = a.y + (b.y - a.y) * (i / n), q = this.que(x, y);
       if (this.celda(x, y) < 0) { r.motivo = 'Fuera del mapa'; return r; }
       if (!this.abierto && !this.esMio(x, y)) { r.motivo = 'Ese terreno no es tuyo'; return r; }
       if (q === HITO) { r.motivo = 'Hay un monumento en medio'; return r; }
+      if (q === MURO) { r.motivo = 'La muralla está en medio: entra por una puerta o derriba ese trozo'; return r; }
       if (q === AGUA) { r.motivo = 'No se puede construir sobre el agua'; return r; }
       if (q === CAUCE) r.puente += largo / n;
     }
@@ -258,24 +295,47 @@ export class Red {
   demoler(t) {
     for (const p of [...this.parcelas.values()]) if (p.t === t.id) this.parcelas.delete(p.id);
     const vecinos = [t.a, t.b].flatMap((n) => this.nodos.get(n).tramos).filter((i) => i !== t.id);
+    const A = this.nodos.get(t.a), B = this.nodos.get(t.b), M = 130;
     this.quitarTramo(t);
-    this.repasar(vecinos.map((i) => this.tramos.get(i)));
+    this.repasar(vecinos.map((i) => this.tramos.get(i)), true, [Math.min(A.x, B.x) - M, Math.min(A.y, B.y) - M, Math.max(A.x, B.x) + M, Math.max(A.y, B.y) + M]);
   }
 
   /** Vuelve a marcar el suelo, quita las parcelas pisadas y rellena los huecos junto a los tramos dados. */
-  repasar(tramos, fondos = true) {
-    this.suelo.set(this.base);
+  // ---- cuadrícula de búsqueda: con miles de calles y parcelas no se puede mirar una por una ----
+  lugar(x, y) { return Math.floor(x / 80) * 4096 + Math.floor(y / 80); }
+
+  /** Apunta por qué cuadros pasa cada calle y en cuál está cada parcela. */
+  indexar() {
+    this.porTramo = new Map(); this.porParcela = new Map(); this.rotondas = [...this.nodos.values()].filter((n) => n.c === 2);
+    for (const t of this.tramos.values()) {
+      const a = this.nodos.get(t.a), b = this.nodos.get(t.b), m = TIPOS[t.tipo].medio + 45, n = Math.max(1, Math.ceil(t.largo / 40)), k = new Set();
+      for (let i = 0; i <= n; i++) { const x = a.x + ((b.x - a.x) * i) / n, y = a.y + ((b.y - a.y) * i) / n; for (const u of [-m, 0, m]) for (const v of [-m, 0, m]) k.add(this.lugar(x + u, y + v)); }
+      for (const q of k) { const l = this.porTramo.get(q); if (l) l.push(t); else this.porTramo.set(q, [t]); }
+    }
+    for (const p of this.parcelas.values()) this.apuntar(p);
+  }
+
+  apuntar(p) { const q = this.lugar(p.x, p.y), l = this.porParcela.get(q); if (l) l.push(p); else this.porParcela.set(q, [p]); }
+
+  /** Rehace el suelo y las parcelas alrededor de lo que ha cambiado; el resto de la ciudad no se toca. */
+  repasar(tramos, fondos = true, zona = null) {
+    if (this.enBloque) return;
+    this.suelo.set(this.base); this.levantarMuros();
+    const cerca = new Set(tramos.filter(Boolean)), Z = zona ?? [Infinity, Infinity, -Infinity, -Infinity], M = 130;
+    for (const t of tramos.filter(Boolean)) for (const n of [t.a, t.b]) for (const i of this.nodos.get(n)?.tramos ?? []) cerca.add(this.tramos.get(i));
+    for (const t of cerca) for (const n of [this.nodos.get(t.a), this.nodos.get(t.b)]) { Z[0] = Math.min(Z[0], n.x - M); Z[1] = Math.min(Z[1], n.y - M); Z[2] = Math.max(Z[2], n.x + M); Z[3] = Math.max(Z[3], n.y + M); }
+    const dentro = (p) => p.x > Z[0] && p.x < Z[2] && p.y > Z[1] && p.y < Z[3];
     for (const n of this.nodos.values()) if (n.c === 2) this.rect(this.suelo, n.x, n.y, 0, this.radioRotonda(n) * 1.8, this.radioRotonda(n) * 1.8, (v) => (v === HITO ? v : CALLE));
     for (const t of this.tramos.values()) {
       const A = this.nodos.get(t.a), B = this.nodos.get(t.b), r = Math.atan2(B.y - A.y, B.x - A.x);
       this.rect(this.suelo, (A.x + B.x) / 2, (A.y + B.y) / 2, r, t.largo + TIPOS[t.tipo].medio - 5, TIPOS[t.tipo].medio * 2 - 5, (v) => (v === HITO ? v : CALLE));
     }
-    for (const p of [...this.parcelas.values()]) if (!this.tramos.has(p.t) || !this.cabe(p) || (fondos && p.f && !p.z)) this.parcelas.delete(p.id);
-    for (const p of this.parcelas.values()) this.ocupar(p);
-    const cerca = new Set(tramos.filter(Boolean));
-    for (const t of tramos.filter(Boolean)) for (const n of [t.a, t.b]) for (const i of this.nodos.get(n)?.tramos ?? []) cerca.add(this.tramos.get(i));
+    this.indexar();
+    for (const p of [...this.parcelas.values()]) if (!this.tramos.has(p.t) || (dentro(p) && (!this.cabe(p) || (fondos && p.f && !p.z)))) this.parcelas.delete(p.id);
+    this.porParcela.clear();
+    for (const p of this.parcelas.values()) { this.ocupar(p); this.apuntar(p); }
     for (const t of cerca) this.lotear(t, 0);
-    if (fondos) for (const t of this.tramos.values()) if (!t.puente) this.lotear(t, 1); // el fondo de las manzanas, lo último: no quita sitio junto a las calles
+    if (fondos) for (const t of this.tramos.values()) if (!t.puente && [t.a, t.b].some((n) => dentro(this.nodos.get(n)))) this.lotear(t, 1); // el fondo de las manzanas, lo último: no quita sitio junto a las calles
     this.cambio++;
   }
 
@@ -289,13 +349,13 @@ export class Red {
   pisaCalle(p) {
     const c = Math.cos(p.r), s = Math.sin(p.r), H = p.f ? FONDO_HUERTA : FONDO, R = Math.hypot(FRENTE, H) / 2;
     const toca = (f) => { for (let i = 0; i <= 4; i++) for (let j = 0; j <= 6; j++) { const u = (i / 4 - 0.5) * (FRENTE - 1), v = (j / 6 - 0.5) * (H - 1); if (f(p.x + u * c - v * s, p.y + u * s + v * c)) return true; } return false; };
-    for (const t of this.tramos.values()) {
+    for (const t of this.porTramo.get(this.lugar(p.x, p.y)) ?? []) {
       if (t.id === p.t) continue;
       const a = this.nodos.get(t.a), b = this.nodos.get(t.b), m = TIPOS[t.tipo].medio + 0.8, dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
       const d2 = (x, y) => { const k = limitar(((x - a.x) * dx + (y - a.y) * dy) / L2, 0, 1), q = a.x + dx * k - x, w = a.y + dy * k - y; return q * q + w * w; };
       if (d2(p.x, p.y) < (R + m) ** 2 && toca((x, y) => d2(x, y) < m * m)) return true;
     }
-    for (const n of this.nodos.values()) if (n.c === 2) { const r = this.radioRotonda(n) + 1; if (Math.hypot(n.x - p.x, n.y - p.y) < R + r && toca((x, y) => Math.hypot(n.x - x, n.y - y) < r)) return true; }
+    for (const n of this.rotondas) { const r = this.radioRotonda(n) + 1; if (Math.hypot(n.x - p.x, n.y - p.y) < R + r && toca((x, y) => Math.hypot(n.x - x, n.y - y) < r)) return true; }
     return false;
   }
 
@@ -303,7 +363,7 @@ export class Red {
   choca(p) {
     const medidas = (q) => [FRENTE / 2 - 0.5, (q.f ? FONDO_HUERTA : FONDO) / 2 - 0.5];
     const [a, b] = medidas(p), ejes = (q) => [[Math.cos(q.r), Math.sin(q.r)], [-Math.sin(q.r), Math.cos(q.r)]], E = ejes(p);
-    for (const q of this.parcelas.values()) {
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of this.porParcela.get(this.lugar(p.x + i * 80, p.y + j * 80)) ?? []) {
       const dx = q.x - p.x, dy = q.y - p.y; if (dx * dx + dy * dy > 2700) continue;
       const [c, d] = medidas(q), G = ejes(q);
       if ([...E, ...G].every(([x, y]) => Math.abs(dx * x + dy * y) < a * Math.abs(E[0][0] * x + E[0][1] * y) + b * Math.abs(E[1][0] * x + E[1][1] * y) + c * Math.abs(G[0][0] * x + G[0][1] * y) + d * Math.abs(G[1][0] * x + G[1][1] * y))) return true;
@@ -323,8 +383,8 @@ export class Red {
         p.x = Math.round(p.x * 10) / 10; p.y = Math.round(p.y * 10) / 10; // se redondea antes de comprobar: así al cargar cabe igual
         if (this.cabe({ ...p, t: t.id }) && !this.choca(p)) {
           const id = this.siguiente++;
-          this.parcelas.set(id, { id, x: p.x, y: p.y, r: p.r, f, t: t.id, z: 0, n: 0, o: 0, p: 0, s: (id * 7919) % 1000, v: 0.3, q: 50, e: 1, g: [0, 0, 0] });
-          this.ocupar(p);
+          const q = { id, x: p.x, y: p.y, r: p.r, f, t: t.id, z: 0, n: 0, o: 0, p: 0, s: (id * 7919) % 1000, v: 0.3, q: 50, e: 1, g: [0, 0, 0] };
+          this.parcelas.set(id, q); this.ocupar(q); this.apuntar(q);
           s += FRENTE;
         } else s += 3;
       }

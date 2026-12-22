@@ -11,13 +11,17 @@ const area = (a) => a.reduce((s, [x, y], i) => {
 /** Exterior en sentido antihorario y agujeros al revés. */
 export const ordenar = (poligono) => poligono.map((a, i) => (area(a) > 0 === (i === 0) ? a : [...a].reverse()));
 
+const COLORES = new Map(); // cada color se convierte una sola vez
+/** Sumidero: acepta piezas y no guarda nada. Sirve para rehacer solo una capa. */
+export const NADA = { tinte: () => NADA, vertice() {}, cuadro() {}, tapa() {}, paredes() {}, barra() {} };
+
 export class Piezas {
   constructor() { this.pos = []; this.nor = []; this.uv = []; this.col = []; this.color = [1, 1, 1]; }
 
-  tinte(c) { const k = new THREE.Color(c); this.color = [k.r, k.g, k.b]; return this; }
+  tinte(c) { let q = COLORES.get(c); if (!q) { const k = new THREE.Color(c); COLORES.set(c, q = [k.r, k.g, k.b]); } this.color = q; return this; }
 
   vertice(x, y, h, n, u = 0, v = 0) {
-    this.pos.push(x, h, -y); this.nor.push(n[0], n[2], -n[1]); this.uv.push(u, v); this.col.push(...this.color);
+    this.pos.push(x, h, -y); this.nor.push(n[0], n[2], -n[1]); this.uv.push(u, v); this.col.push(this.color[0], this.color[1], this.color[2]);
   }
 
   cuadro(a, b, c, d, n, uvs = [[0, 0], [1, 0], [1, 1], [0, 1]]) {
@@ -63,6 +67,15 @@ export class Piezas {
         .addScaledVector(lado, (s + s2) / 2).addScaledVector(alza, (t + t2) / 2).normalize();
       this.cuadro(en(a, s, t), en(b, s, t), en(b, s2, t2), en(a, s2, t2), [n.x, n.y, n.z]);
     });
+  }
+
+  /** Versión que ocupa la mitad de memoria, para los edificios. */
+  mallaLigera(material) {
+    const n = this.pos.length / 3, nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), g = new THREE.BufferGeometry();
+    for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { nor[i * 4 + j] = Math.round(this.nor[i * 3 + j] * 127); col[i * 4 + j] = Math.round(Math.sqrt(Math.min(1, this.col[i * 3 + j])) * 255); }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
+    if (material.map) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.uv), 2));
+    return new THREE.Mesh(g, material);
   }
 
   malla(material) {

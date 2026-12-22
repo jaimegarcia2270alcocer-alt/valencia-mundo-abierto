@@ -1,5 +1,5 @@
 // Arranque y bucle del juego: une la simulación, la vista y la interfaz.
-import { Partida } from './simulacion/partida.js';
+import { Partida, PRECIO_MURO } from './simulacion/partida.js';
 import { TIPOS, ZONA } from './simulacion/red.js';
 import { BIENES, caben, CLASES_CASA, CULTIVOS, EMPLEO, SERVICIOS } from './simulacion/economia.js';
 import { AUTONOMIA, ETAPAS, PROYECTOS } from './simulacion/politica.js';
@@ -17,7 +17,7 @@ import { barra, esc, icono, num, pts } from './interfaz/formato.js';
 
 const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo', RITMO = [0, 5, 2, 0.6]; // segundos por semana de juego
 const PASOS = [
-  ['Esto es todo lo que hay', 'Una sedera, una iglesia, un pozo y huerta. Ni una casa. Arrastra para moverte, rueda para acercarte y botón derecho para girar.'],
+  ['Esto es todo lo que hay', `Una sedera, una iglesia, un pozo y huerta. Ni una casa. ${matchMedia('(pointer: coarse)').matches ? 'Arrastra con un dedo para moverte y usa dos para acercarte o girar.' : 'Arrastra para moverte, rueda para acercarte y botón derecho para girar.'}`],
   ['Abre tu primera calle', 'Pulsa Calles. Toca la calle de la plaza y después toca donde quieras llegar. El agua y la luz van por las calles; los caminos de tierra no llevan nada.'],
   ['Trae la luz', 'Pulsa Luz y pon una caseta junto a una calle. Sin luz nadie construye. Agua ya tienes: la del pozo.'],
   ['Pinta suelo para casas', 'Pulsa Zonas y arrastra sobre las parcelas de tus calles. Casas primero: la sedera busca obreros y no tienen dónde vivir.'],
@@ -91,7 +91,7 @@ const juego = {
     e.hidden = !panel; e.className = panel ?? '';
     if (!panel) return;
     const foco = document.activeElement?.id, c = e.querySelector('.cuerpo')?.scrollTop ?? 0, s = e.querySelector('.scroll')?.scrollLeft ?? 0;
-    e.innerHTML = panel === 'politica' ? paneles.politica(P, this) : panel === 'economia' ? paneles.economia(P, this.pestanaEco) : panel === 'avance' ? paneles.avance(P) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, !!leer(), this.codigoAviso) : paneles[panel](P);
+    e.innerHTML = panel === 'politica' ? paneles.politica(P, this) : panel === 'economia' ? paneles.economia(P, this.pestanaEco) : panel === 'avance' ? paneles.avance(P) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, !!leer(), this.codigoAviso, this.vista.calidad) : paneles[panel](P);
     e.querySelector('.cuerpo').scrollTop = c; const t = e.querySelector('.scroll'); if (t) t.scrollLeft = s;
     if (foco && e.querySelector(`#${CSS.escape(foco)}`)) $(foco).focus({ preventScroll: true });
   },
@@ -116,10 +116,10 @@ const juego = {
 
   // ---- fichas al tocar el mapa ----
   mirar(p, t, m) {
-    const { P } = this, f = $('ficha'), hito = Object.entries(P.red.mapa.hitos).find(([, [x, y, a]]) => Math.hypot(x - m.x, y - m.y) < a * 0.55);
+    const { P } = this, f = $('ficha'), muro = P.red.muroEn(m.x, m.y), hito = Object.entries(P.red.mapa.hitos).find(([, [x, y, a]]) => Math.hypot(x - m.x, y - m.y) < a * 0.55);
     let h = '';
     const dl = (l) => `<dl>${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
-    if (hito) h = `<h3>${HITOS[hito[0]](P)[0]}</h3><p>${HITOS[hito[0]](P)[1]}</p>`;
+    if (muro && !hito) h = fichaMuro(P, muro); else if (hito) h = `<h3>${HITOS[hito[0]](P)[0]}</h3><p>${HITOS[hito[0]](P)[1]}</p>`;
     else if (p && p.z) {
       const de = p.z, V = de === ZONA.VIVIENDA, nombre = V ? [['', 'Casas en hilera', 'Bloque barato', 'Bloque alto y barato'], ['', 'Casas de pueblo', 'Finca de pisos', 'Finca alta'], ['', 'Chalet', 'Finca con terrazas', 'Finca de lujo']][p.e ?? 1][p.n] : de === ZONA.COMERCIO ? ['', 'Tiendas', 'Comercio con pisos', 'Oficinas'][p.n] : de === ZONA.TALLER ? RAMOS[p.c ?? 0].taller : de === ZONA.HUERTA ? `Campo de ${['hortalizas', 'naranjos', 'chufa', 'arroz'][p.c ?? 0]}` : SERVICIOS[p.sv].nombre;
       const falta = [], agua = llega(P, p, 'agua'), luz = llega(P, p, 'luz'), fr = faltaRed(P, p);
@@ -189,7 +189,14 @@ const HITOS = {
 function leer() { try { return localStorage.getItem(CLAVE); } catch { return null; } }
 function guardar(P) { try { localStorage.setItem(CLAVE, P.guardar()); return true; } catch { return false; } }
 
+function fichaMuro(P, l) {
+  const e = P.red.muralla[l.i], boton = (que, t, s) => { const no = P.pegaMuro(l.i, que); return `<button data-a="muro" data-v="${que}" data-k="${l.i}" ${no ? 'disabled' : ''}><b>${t}</b><small>${pts(PRECIO_MURO[que])} · ${no || s}</small></button>`; };
+  return `<h3>Muralla: ${esc(l.nombre)}</h3><p>${e ? 'Rehabilitada. Los vecinos pasean por aquí y el barrio vale más.' : 'Medio caída desde hace un siglo. Así como está, estropea un poco el barrio.'}</p>
+    <div class="muro">${e ? '' : boton('rehabilitar', 'Rehabilitar', 'sube el valor del barrio y da sociedad')}${boton('derribar', 'Derribar', 'deja sitio para calles y casas')}</div>`;
+}
+
 const ACCIONES = {
+  muro: (v, d) => { const mal = juego.P.muro(+d.k, v); if (mal) return juego.avisa(mal); suena(v === 'derribar' ? 'derribar' : 'obra'); $('ficha').hidden = true; juego.hecho('mejorar'); juego.barra(); },
   vel: (v) => { juego.vel = +v; juego.hecho('vel'); },
   herramienta: (v) => juego.elegir(v),
   sonido: () => { alternar(); juego.barra(); },
@@ -224,6 +231,7 @@ const ACCIONES = {
   ordenanza: (v) => { juego.P.ordenanza(v); juego.barra(); juego.paneles(); },
   responder: (v) => { juego.P.responder(+v); juego.vista.actualizar(juego.P); juego.todo(); },
   seguir: () => { juego.P.novedad = null; juego.cartel(); },
+  graficos: (v) => { juego.vista.calidad.elegir(v); juego.paneles(); },
   calor: () => { juego.calor = !juego.calor; juego.vista.calles.verCalor(juego.P.red, juego.calor); juego.paneles(); },
   peor: () => { const t = juego.P.peorTramo(), a = juego.P.red.nodos.get(t.a), b = juego.P.red.nodos.get(t.b); juego.vista.irA((a.x + b.x) / 2, (a.y + b.y) / 2, 480, 0.75); if (!juego.calor) ACCIONES.calor(); if (innerWidth < 700) ACCIONES.cerrar(); },
   bus: (v, d) => { const l = juego.P.lineas[+d.l]; l.buses = Math.max(1, Math.min(12, l.buses + +v)); juego.vista.coches.buses(juego.P); juego.paneles(); },

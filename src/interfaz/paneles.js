@@ -174,15 +174,18 @@ export function historia(P) {
   <h3>Lo que ha pasado en tu ciudad</h3><ol class="diario">${P.diario.map((d) => `<li><time>${f(d.mes)}</time><b>${esc(d.titulo)}</b><small class="${d.tipo}">${TIPO_SUCESO[d.tipo]}</small></li>`).join('') || '<li>De momento, nada. Pon el tiempo en marcha.</li>'}</ol>
   <h3>Quién mandaba de verdad en Madrid</h3>${MADRID.map((a) => `<p><b>${a.nombre}</b>, ${a.cargo}. ${a.hecho}</p>`).join('')}
   <h3>Qué es real y qué no</h3><p>Esto es una realidad alternativa: aquí Valencia no existe y Franco crea una zona económica que nunca hubo.</p>
-  <p>Son reales el río, la costa, el trazado de Patraix, los cargos de Madrid y lo que pone «${TIPO_SUCESO.real}», aunque sus efectos en la Zona son inventados. La Albufera está más cerca que en la realidad.</p>
+  <p>Son reales el río, la costa, el trazado de Patraix, los cargos de Madrid y lo que pone «${TIPO_SUCESO.real}», aunque sus efectos en la Zona son inventados. La muralla de la Ciutat Vella sigue el trazado aproximado de la de 1356, que se derribó desde 1865; solo quedan las torres de Serrans y de Quart. La Albufera está más cerca que en la realidad.</p>
   <p>Son inventados tú, tu familia, tus ministros, los partidos de la Zona, los precios y las empresas de los sucesos.</p></div>`;
 }
 
-export function partida(P, hay, aviso) {
+const GRAFICOS = { auto: 'Automático', baja: 'Bajos', media: 'Medios', alta: 'Altos' };
+export function partida(P, hay, aviso, calidad) {
   return `${cabeza('Partida')}<div class="cuerpo">
   <p>La partida se guarda sola en este navegador cada tres meses de juego.</p>
   <div class="fila"><button data-a="guardar" class="fuerte">Guardar ahora</button><button data-a="cargar" ${hay ? '' : 'disabled'}>Volver a lo guardado</button></div>
   <p class="nota" id="aviso-partida" role="status">${aviso ?? ''}</p>
+  <h3>Gráficos</h3><p>En automático bajan solos si el equipo no llega. Ahora: ${GRAFICOS[calidad.nivel].toLowerCase()}.</p>
+  <div class="graficos">${['auto', 'baja', 'media', 'alta'].map((k) => `<button data-a="graficos" data-v="${k}" class="${calidad.elegida === k ? 'fuerte' : ''}">${GRAFICOS[k]}</button>`).join('')}</div>
   <h3>Llevarla a otro ordenador</h3><p class="nota">Copia el código y pégalo en el otro sitio.</p>
   <button data-a="copiar">Copiar código de la partida</button>
   <textarea id="codigo" rows="4" placeholder="Pega aquí un código de partida" aria-label="Código de partida"></textarea>

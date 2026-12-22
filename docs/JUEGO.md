@@ -12,6 +12,10 @@ Realidad alternativa. Valencia no existe. En 1964 Franco crea la Zona Económica
 
 ## Cómo funciona
 
+**Se empieza sin nada:** un camino, la sedera, la iglesia, un pozo y huerta. El agua y la luz van por las calles, no por los caminos; si faltan, no se construye más. La historia avanza al gastar puntos de desarrollo, política y sociedad, y las herramientas se abren con logros de vecinos y de PIB.
+
+**Ciutat Vella.** Desde el principio se ve una muralla en ruinas. Con 2.200 vecinos se puede comprar todo el recinto, si toca con tu terreno. Dentro solo quedan las calles viejas. Cada uno de los ocho lienzos se derriba (barato, deja sitio) o se rehabilita (caro, sube el valor del barrio y da sociedad). Las calles nuevas solo la cruzan por las puertas o por donde se haya derribado.
+
 Se toman ideas de funcionamiento de otros juegos; nunca código, textos, nombres ni arte.
 
 - **Construir** (idea de base: Cities: Skylines). Las zonas dicen uso, densidad y clase de vivienda. La barata se construye rápido y mete a más gente, pero baja la calidad de vida y el valor del barrio; la cara hace lo contrario y paga más.
@@ -26,6 +30,7 @@ Se toman ideas de funcionamiento de otros juegos; nunca código, textos, nombres
 
 - **Real:** río, costa, trazado simplificado de Patraix, cargos de Madrid y los sucesos marcados como «Pasó de verdad».
 - **Basado en la historia:** riadas, falta de vivienda, protestas, huelgas, heladas, expropiaciones.
+- **La muralla:** se levantó desde 1356 y se empezó a derribar el 20 de febrero de 1865 para dar trabajo a parados; quedan en pie las torres de Serrans y de Quart ([ficha municipal](https://www.valencia.es/documents/20142/629631/1.22bis+MURALLA+BAJOMEDIEVAL_firmado.pdf/135cddf6-8aaf-caef-7046-30f73a724d04), [Torres de Serranos](https://en.wikipedia.org/wiki/Torres_de_Serranos)). El trazado y las calles son aproximados; sus ruinas en el juego son inventadas.
 - **Inventado:** la Zona, el protagonista y su familia, ministros, partidos, empresas, precios y todos los efectos. También la banda del puerto: no se ha encontrado fuente de contrabando de tabaco en el puerto de Valencia.
 - **Aproximado:** sitio y forma de la sedera y de la iglesia de Patraix; la Albufera está más cerca que en la realidad.
 

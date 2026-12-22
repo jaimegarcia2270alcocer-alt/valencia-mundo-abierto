@@ -12,6 +12,8 @@
 
 Las fuentes de las fechas históricas están en [JUEGO.md](JUEGO.md).
 
+Cifras de partida: salario mínimo de 60 pts al día en 1963-66 ([BBVA](https://www.bbva.es/finanzas-vistazo/ef/finanzas-personales/cual-es-el-salario-minimo-en-espana-y-como-ha-evolucionado.html)) y PIB por persona de España en 1964, unas 41.700 pts ([FRED](https://fred.stlouisfed.org/data/PCAGDPESA646NWDB), a 60 pts por dólar: aproximación).
+
 ## Regenerar el mapa
 
 ```bash

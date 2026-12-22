@@ -84,6 +84,7 @@ button.nueva:not([aria-pressed=true]) { border: 2px solid var(--naranja); }
 body.guiando #avisos { top: 290px; }
 
 #ficha { max-height: 46vh; overflow-y: auto; position: fixed; left: 12px; bottom: 108px; width: min(330px, calc(100vw - 24px)); background: var(--loza); border-radius: 8px; padding: 12px 14px; box-shadow: 0 4px 16px #1a244044; }
+.muro, .graficos { display: grid; gap: 6px; margin-top: 10px; } .graficos { grid-template-columns: repeat(4, 1fr); } .muro button { text-align: left; padding: 8px 12px; } .muro small { display: block; opacity: .8; } .muro button[disabled] { opacity: .55; }
 #ficha h3 { font-size: 20px; padding-right: 40px; } #ficha .cerrar { position: absolute; right: 4px; top: 4px; border: 0; background: none; padding: 8px; }
 #ficha dl, #panel dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 8px 0; } dd { margin: 0; font-weight: 700; text-align: right; }
 .fila { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -158,3 +159,4 @@ small.real { background: none; padding: 0; color: var(--cobalto); font-weight: 7
   .cuentas li { grid-template-columns: 100px 1fr 92px; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (max-height: 500px) { #ficha { max-height: calc(100vh - 170px); bottom: 104px; width: min(460px, calc(100vw - 24px)); } .muro { grid-template-columns: 1fr 1fr; } }

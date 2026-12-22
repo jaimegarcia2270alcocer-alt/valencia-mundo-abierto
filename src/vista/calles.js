@@ -1,13 +1,14 @@
 // Dibuja la red de calles, los puentes, el mapa de tráfico y las líneas de autobús.
 import * as THREE from 'three';
+import { conDetalle } from './detalle.js';
 import { Piezas } from './geometria.js';
 import { TIPOS } from '../simulacion/red.js';
 import { carga, rutaLinea } from '../simulacion/trafico.js';
 
-const ASFALTO = ['#a58b63', '#6d6a66', '#5c5b5c', '#525256'];
+const ASFALTO = ['#a58b63', '#5f5d5b', '#525153', '#4a4a4e', '#8f8371'];
 export const colorCarga = (c) => new THREE.Color().setHSL(0.33 * Math.max(0, 1 - Math.max(0, c - 0.25) / 0.85), 0.82, 0.45);
 export const COLOR_LINEA = ['#c8342b', '#1f6fb2', '#e08a1e', '#2f8a57'];
-const LISO = () => new THREE.MeshLambertMaterial({ vertexColors: true });
+const LISO = () => conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), 'calle');
 
 function disco(s, x, y, r, h, n = 18) {
   s.tapa([Array.from({ length: n }, (_, i) => [x + r * Math.cos((i / n) * 6.2832), y + r * Math.sin((i / n) * 6.2832)])], h);
@@ -39,13 +40,13 @@ export class Calles {
       s.tinte('#e9e4d4');
       if (t.tipo === 1 || t.tipo === 2) for (let d = ra + 4; d < L - rb - 6; d += 13) franja(d, d + 5, -0.22, 0.22, 0.3);
       if (t.tipo === 2) for (const l of [-5, 5]) for (let d = ra + 4; d < L - rb - 6; d += 13) franja(d, d + 4, l - 0.15, l + 0.15, 0.3);
-      if (t.tipo) for (const [d, o] of [[ra + 1, A], [L - rb - 4, B]]) if (o.tramos.length > 2 && L > 40) for (let k = -T.medio + 1; k < T.medio - 0.8; k += 1.8) franja(d, d + 3, k, k + 0.9, 0.3);
+      if (t.tipo && t.tipo !== 4) for (const [d, o] of [[ra + 1, A], [L - rb - 4, B]]) if (o.tramos.length > 2 && L > 40) for (let k = -T.medio + 1; k < T.medio - 0.8; k += 1.8) franja(d, d + 3, k, k + 0.9, 0.3);
       if (t.tipo === 3) {
         s.tinte('#8a9c50'); franja(ra + 5, Math.max(ra + 5, L - rb - 5), -3.4, 3.4, 0.45);
         if (!t.puente) for (let d = ra + 10; d < L - rb - 8; d += 13) this.arboles.push({ x: P(d, 0)[0], y: P(d, 0)[1], h: 0.3, e: 6.5, k: Math.round(d) % 3 ? 'arbol' : 'palmera', g: d });
       }
       if (t.tipo === 2 && !t.puente) for (let d = ra + 12; d < L - rb - 8; d += 26) for (const l of [-1, 1]) this.arboles.push({ x: P(d, l * (T.medio + 1.1))[0], y: P(d, l * (T.medio + 1.1))[1], h: 0.1, e: 4.6, k: 'naranjo', g: d });
-      if (t.tipo && !t.puente) for (let d = ra + 8, k = 0; d < L - rb - 5; d += t.tipo === 1 ? 42 : 34, k++) { // farolas
+      if (t.tipo && t.tipo !== 4 && !t.puente) for (let d = ra + 8, k = 0; d < L - rb - 5; d += t.tipo === 1 ? 42 : 34, k++) { // farolas
         const l = (T.medio + 1.5) * (k % 2 ? 1 : -1), i = l - Math.sign(l) * 2.4;
         s.tinte('#3d4a4a').barra(P(d, l, 0.1), P(d, l, 6.2), 0.22); s.barra(P(d, l, 6.2), P(d, i, 6.5), 0.16); s.tinte('#fff3c4').barra(P(d, i - 0.4, 6.35), P(d, i + 0.4, 6.35), 0.5, 0.3);
       }
@@ -62,7 +63,7 @@ export class Calles {
         for (let d = 14; d < L - 8; d += 22) if (celda(d)) s.barra([...P(d, -m).slice(0, 2), -4], [...P(d, m).slice(0, 2), -4], 4, 5);
       }
     }
-    for (const o of n) { s.tinte(ASFALTO[Math.max(...o.tramos.map((i) => red.tramos.get(i).tipo))]); disco(s, o.x, o.y, medio(o), 0.25, o.c === 2 ? 40 : 18);
+    for (const o of n) { s.tinte(ASFALTO[o.tramos.map((i) => red.tramos.get(i).tipo).sort((a, b) => TIPOS[b].medio - TIPOS[a].medio)[0]]); disco(s, o.x, o.y, medio(o), 0.25, o.c === 2 ? 40 : 18);
       if (o.c !== 2 || o.tramos.length < 3) continue;
       const R = medio(o) - 7.5; // la rotonda: bordillo, césped, azulejo y una palmera
       s.tinte('#fdfcf7'); disco(s, o.x, o.y, R + 0.5, 0.5, 32); s.tinte('#7fae4c'); disco(s, o.x, o.y, R, 0.62, 32);

@@ -2,38 +2,31 @@
 
 ## Estado (22-12-2026)
 
-**Primera versión jugable.** Su objetivo es saber si poner casas, normas e impuestos en Patraix es divertido. No se añade nada más hasta tener la opinión del usuario.
+**Segunda versión jugable**, rehecha con las respuestas del usuario.
 
-Hecho:
-
-- [x] Patraix en 1964 sobre calles reales simplificadas, con el Turia, la costa y la Albufera
-- [x] Calles en cuadrícula de cuatro tipos, zonas con tres densidades y vivienda barata, normal o cara
-- [x] Edificios que crecen, vecinos, empleo, seis productos con precio, impuestos y préstamos
-- [x] Tráfico con viajes reales, atascos y autobuses
-- [x] Normas en tres niveles (prensa, protestas, sindicatos, fábricas, lengua), ordenanzas y ministros que aconsejan
-- [x] Árbol de proyectos y árbol de fiestas
-- [x] Sucesos con fecha y al azar; relaciones con Madrid, Europa, Estados Unidos, Cataluña y País Vasco
-- [x] Paso a la democracia: elecciones desde junio de 1977, Parlamento y negociación de la autonomía en 1979
-- [x] Ritmo más lento tras la primera opinión: un mes dura 20 segundos, la partida empieza parada, el tiempo se detiene con un panel abierto, el primer año no hay sucesos al azar y las secciones se abren de una en una
-- [x] Economía en cuatro pestañas: cuentas, impuestos, trabajo (paro) y comercio (lo que llega y lo que se exporta)
-- [x] Guardar, cargar y copiar la partida; guía de seis pasos
+- [x] Empieza desde cero; agua y luz por las calles; tres niveles de gente; chabolas; salarios y alquileres de mercado
+- [x] Historia por puntos, logros que abren cosas, compra de terreno, expropiación, industria por ramos
+- [x] Curvas, rotondas, semáforos; sonido hecho por código; ficha de cada edificio con lo que le falta
+- [x] Ciutat Vella: muralla en ruinas que se derriba o se rehabilita, y calles viejas vacías
+- [x] Gráficos «Mediterráneo realista»: tejas, balcones, azoteas, coches aparcados, gente; tres calidades y automático (`src/vista/calidad.js`)
+- [x] Ciudad grande: con las calles principales reales caben 13.000 edificios; una semana de juego se calcula en unos 0,1 s
 
 ## Siguiente
 
-1. **Volver a escuchar al usuario**: su primera opinión fue que pasaban demasiadas cosas muy rápido.
-1. El paro casi nunca sube del mínimo porque sobran puestos: revisar el equilibrio si al usuario le resulta soso.
-2. Medir la fluidez en un ordenador y un móvil de verdad (solo se ha probado en un navegador automático).
-3. Ajustar la dificultad con personas. Las partidas automáticas que construyen llegan a 1981 con 17.000 a 23.000 vecinos; las que no construyen pierden en 1977.
+1. **Escuchar al usuario** y medir la fluidez en su Pixel 8 Pro y en su ThinkPad: solo se ha probado en un navegador automático.
+2. Equilibrio de una ciudad de más de 60.000 vecinos: la prueba grande es artificial y pierde población.
+3. El paro casi nunca sube del mínimo.
 
 ## Más adelante
 
 - **Años 80:** negociar la entrada en Europa (1986), drogas en los barrios, metro y tranvía.
 - **Años 90:** el euro o seguir con la peseta. La riqueza de la Zona debe pesar en la historia de España y en lo que piden vascos y catalanes.
 - **Años 2000:** Fórmula 1, Ciudad de las Artes, burbuja y corrupción. Se puede aprovechar lo archivado en `paseo-v1`.
-- Más barrios, textos en valenciano, sonido.
+- Textos en valenciano.
 
 ## Decisiones
 
+- Rumbo artístico elegido por el usuario entre tres maquetas: Mediterráneo realista, con interfaz de azulejo.
 - El usuario cambió el rumbo: del juego de conducir a uno de gestión. El anterior queda en la rama `paseo-v1`.
 - Mapa parecido al real, no una copia exacta: trabajar de forma eficiente.
 - Dificultad media. Mercado Central como monumento. Políticos reales solo en Madrid.

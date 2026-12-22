@@ -160,3 +160,18 @@ test('las partes del juego se abren con logros', () => {
   P.pob = 45; P.mirarLogros(); assert.ok(P.abierto('zona2') && !P.abierto('politica'));
   const abren = LOGROS.flatMap((l) => l.abre); assert.equal(new Set(abren).size, abren.length);
 });
+
+test('la muralla se atraviesa por las puertas, y se derriba o se rehabilita', () => {
+  const P = Partida.nueva(mapa, 57), R = P.red; P.dinero = 60000; P.puntos.desarrollo = 200; P.tutorial = 99;
+  const dentro = [...R.parcelas.values()].filter((p) => R.intramuros(p.x, p.y));
+  assert.ok(dentro.length > 400); assert.ok(dentro.every((p) => !p.z && !p.n), 'dentro no hay nada construido');
+  assert.match(P.muro(5, 'derribar'), /no es tuya/);
+  assert.ok(P.comprar('1,0')); assert.ok(P.comprar('1,1')); assert.equal(R.terrenos.size, 6, 'la Ciutat Vella va entera');
+  const [a, b] = [[-330, 255], [-440, 330]]; // cruza el lienzo de Colom
+  assert.match(R.estudiar(...a, ...b, 1).motivo, /muralla/);
+  const caja = P.dinero; assert.equal(P.muro(5, 'derribar'), ''); const barato = caja - P.dinero;
+  assert.doesNotMatch(R.estudiar(...a, ...b, 1).motivo, /muralla/);
+  const antes = P.dinero; assert.equal(P.muro(0, 'rehabilitar'), ''); assert.ok(antes - P.dinero > barato * 5);
+  assert.ok(P.muro(0, 'rehabilitar')); assert.ok(P.muro(5, 'derribar'));
+  const texto = P.guardar(); assert.equal(Partida.cargar(mapa, texto).guardar(), texto);
+});

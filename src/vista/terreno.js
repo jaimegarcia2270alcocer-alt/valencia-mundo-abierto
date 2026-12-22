@@ -1,5 +1,6 @@
 // Suelo, mar, cauce viejo del Turia y cauce nuevo.
 import * as THREE from 'three';
+import { conDetalle } from './detalle.js';
 import { Piezas } from './geometria.js';
 import { ondas } from './texturas.js';
 
@@ -49,6 +50,14 @@ function pintar(mapa) {
   // arrozales del sur
   for (let n = 0; n < 420; n++) { const x = -2600 + azar(n + 0.7) * 6200, y = -3080 + azar(n * 3 + 1) ** 1.6 * 1250; g.fillStyle = ['#8fae5a', '#7fa59c', '#9bb865', '#88aea6'][n % 4]; g.globalAlpha = 0.85; g.save(); g.translate(X(x), Y(y)); g.rotate(-0.2); g.fillRect(0, 0, 46 + azar(n * 5) * 46, 22 + azar(n * 9) * 22); g.restore(); }
   g.globalAlpha = 1;
+  // dentro de la muralla: tierra pisada, hierbajos y la huella de lo que hubo
+  if (mapa.muralla) {
+    const dentro = new Path2D(); mapa.muralla.lienzos.forEach(([, pts], i) => pts.forEach(([x, y], j) => (i || j ? dentro.lineTo(X(x), Y(y)) : dentro.moveTo(X(x), Y(y))))); dentro.closePath();
+    g.save(); g.fillStyle = '#b9a67e'; g.fill(dentro); g.clip(dentro);
+    for (let n = 0; n < 2600; n++) { const x = -1400 + azar(n + 0.4) * 1500, y = 80 + azar(n * 3 + 0.9) * 1580, r = 10 + azar(n * 5) * 34; g.globalAlpha = 0.16 + azar(n * 7) * 0.2; g.fillStyle = ['#8f9a58', '#a8925f', '#cbb98f', '#97a063', '#c2ab7c'][n % 5]; g.beginPath(); g.ellipse(X(x), Y(y), r * k, r * k * 0.6, azar(n) * 3, 0, 7); g.fill(); }
+    g.lineWidth = 1.2; g.strokeStyle = '#8d7a56'; for (let n = 0; n < 520; n++) { g.globalAlpha = 0.45; g.save(); g.translate(X(-1380 + azar(n + 0.6) * 1460), Y(110 + azar(n * 3 + 0.2) * 1500)); g.rotate(azar(Math.floor(n / 9)) * 1.57); g.strokeRect(0, 0, 4 + azar(n) * 8, 4 + azar(n * 2) * 6); g.restore(); }
+    g.restore(); g.globalAlpha = 1;
+  }
   // playa y muelles
   const p = new Path2D();
   for (const pol of mapa.mar) for (const a of pol) { pares(a).forEach(([x, y], i) => (i ? p.lineTo(X(x), Y(y)) : p.moveTo(X(x), Y(y)))); p.closePath(); }
@@ -82,13 +91,13 @@ export class Terreno {
     const g = new THREE.ShapeGeometry(suelo), uv = g.attributes.uv, pos = g.attributes.position;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) - x0) / (x1 - x0), (pos.getY(i) - y0) / (y1 - y0));
     g.rotateX(-Math.PI / 2);
-    this.poner(g, new THREE.MeshLambertMaterial({ map: pintar(mapa) })).receiveShadow = true;
+    this.poner(g, conDetalle(new THREE.MeshLambertMaterial({ map: pintar(mapa) }), 'campo')).receiveShadow = true;
     // horizonte: tierra hacia el interior y mar al este
     const lejos = new Piezas();
     lejos.tinte('#93a359');
     for (const q of [[x0 - F, y0 - F, x0, y1 + F], [x0, y1, 3850, y1 + F], [x0, y0 - F, 3700, y0]]) lejos.tapa([[[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]]], -0.5);
     lejos.tinte('#81914c').cuadro([x0, y0, -0.5], [x0, y1, -0.5], [x0, y1, 0], [x0, y0, 0], [-1, 0, 0]);
-    this.grupo.add(lejos.malla(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+    this.grupo.add(lejos.malla(conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'campo')));
     this.ondas = ondas();
     const agua = (color, rep) => {
       const n = this.ondas.clone(); n.repeat.set(rep, rep); n.needsUpdate = true;
@@ -115,7 +124,7 @@ export class Terreno {
     for (const p of [...mapa.cauce, ...mapa.nuevo]) muros.tinte('#c9b791').paredes([pares(p[0])], -HONDO, 0);
     muros.tinte('#d9caa6');
     this.poner(muros.malla(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-    this.tierra = new THREE.MeshLambertMaterial({ color: '#a3a062' });
+    this.tierra = conDetalle(new THREE.MeshLambertMaterial({ color: '#a3a062' }), 'campo');
     plano(mapa.cauce, -HONDO, this.tierra, 1 / 40);
     this.fondoNuevo = plano(mapa.nuevo, -HONDO, new THREE.MeshLambertMaterial({ color: '#b99a6c' }), 1 / 40);
     this.rio = cinta(mapa.eje, 78, -HONDO + 0.8, '#ffffff').malla(agua('#54796a', 3));
