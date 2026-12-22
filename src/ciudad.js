@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { Piezas, aMundo, ordenar } from './geometria.js';
 import { puntos } from './mapa.js';
+import { ESTILOS } from './upv.js';
 import { dibujarSuelo, fachadas } from './texturas.js';
 
 export const REFLEJA = 1; // capa de lo que se ve reflejado en el agua
@@ -204,20 +205,22 @@ export function crearEdificios(zona) {
     if (e.m) return; // los monumentos van modelados aparte
     const base = e.b / 10, arriba = base + e.h / 10, abajo = base + (e.s ?? 0) / 10;
     const azar = azarDe(n + 1), alto = arriba - abajo;
-    const estilo = e.t === 4 ? (azar < 0.55 ? 'moderna' : 'oficina') : e.t >= 2 ? 'nave' : e.t === 1 ? 'oficina' : alto < 5 ? 'nave'
+    // los cubos que coronan la Ciudad Politécnica de la Innovación son de vidrio de colores
+    const upv = e.t === 4 && (e.c === '8E' && e.s ? ['cristal', ['#5fa544', '#3c7fae', '#7bb23c'][Math.floor(azar * 3)]] : ESTILOS[e.c] ?? ['piedra', '#d9d1c1']);
+    const estilo = upv ? upv[0] : e.t >= 2 ? 'nave' : e.t === 1 ? 'oficina' : alto < 5 ? 'nave'
       : azar < 0.45 ? 'balcon' : azar < 0.72 ? 'ladrillo' : 'moderna';
-    const colores = PAREDES[estilo], color = e.t === 3 ? '#f1eee6' : e.t === 4 ? ['#e9e6de', '#dedbd2', '#f1efe9', '#d5d3cc'][Math.floor(azar * 97) % 4] : colores[Math.floor(azarDe(n + 77) * colores.length)];
+    const colores = PAREDES[estilo], color = e.t === 3 ? '#f1eee6' : upv ? upv[1] : colores[Math.floor(azarDe(n + 77) * colores.length)];
     for (const p of e.p) {
       const q = poligono(p);
-      const conBajo = !e.s && alto > 7 && estilo !== 'nave' && e.t !== 4;
+      const conBajo = !e.s && alto > 7 && estilo !== 'nave' && (!upv || estilo === 'vera' || estilo === 'biblioteca');
       const pie = conBajo ? abajo + BAJO : abajo - (e.s ? 0 : 0.3);
       const plantas = Math.max(1, Math.round((arriba - pie) / PLANTA)) / 4;
       const huecos = (l) => (l < 2 ? 0 : Math.max(1, Math.round(l / HUECO)) / 4);
       const salto = Math.floor(azar * 4) / 4;
       muros[estilo].tinte(color).paredes(q, pie, arriba, (l) => [salto, salto + huecos(l), 0, plantas]);
-      if (conBajo) muros.bajos.tinte(color).paredes(q, abajo - 0.3, pie, (l) => [salto, salto + huecos(l), salto, salto + 0.25]);
-      const tejado = alto < 9 && !e.t ? ['#b0623f', '#a85a3a', '#bd7350'] : ['#a79c8c', '#b8ada0', '#96897a', '#b57e60'];
-      techos.tinte(e.t === 3 ? '#dedad0' : tejado[Math.floor(azar * 97) % tejado.length]).tapa(q, arriba);
+      if (conBajo) muros[upv ? 'porche' : 'bajos'].tinte(upv ? '#ffffff' : color).paredes(q, abajo - 0.3, pie, (l) => [salto, salto + huecos(l), salto, salto + 0.25]);
+      const tejado = alto < 9 && !e.t ? ['#b0623f', '#a85a3a', '#bd7350'] : e.t ? ['#a79c8c', '#b8ada0', '#96897a'] : ['#a79c8c', '#b8ada0', '#96897a', '#b57e60'];
+      techos.tinte(e.t === 3 ? '#dedad0' : upv ? (e.c === '9E' ? '#a85a3a' : ['#a9a397', '#b7b2a7', '#9c988f'][Math.floor(azar * 97) % 3]) : tejado[Math.floor(azar * 97) % tejado.length]).tapa(q, arriba);
       if (e.s) techos.tapa(q, abajo, 1, true);
     }
   });
@@ -229,7 +232,7 @@ export function crearEdificios(zona) {
     grupo.add(m);
   };
   for (const [k, p] of Object.entries(muros)) {
-    poner(p, new THREE.MeshStandardMaterial({ vertexColors: true, map: texturas[k], roughness: 0.85 }));
+    poner(p, new THREE.MeshStandardMaterial({ vertexColors: true, map: texturas[k], ...(k === 'cristal' ? { roughness: 0.12, metalness: 0.45 } : { roughness: 0.85 }) }));
   }
   poner(techos, conGrano(deCalle(), 0.25));
   return grupo;

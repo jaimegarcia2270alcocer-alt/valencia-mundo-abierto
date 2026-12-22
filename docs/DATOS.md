@@ -29,3 +29,9 @@ python3 tools/procesar.py artes
 ```
 
 Las zonas se definen en `tools/zonas.json`. En la nube hace falta acceso a `overturemaps-us-west-2.s3.amazonaws.com`.
+
+## Fachadas y nombres de la UPV
+
+- Referencia: plano y fotos de www.upv.es, consultados el 22-12-2026. Las fotos solo se han mirado; no están en el juego ni en el repositorio.
+- De ahí salen los nombres y los códigos que faltaban en OpenStreetMap. Los colores y las familias de fachada de `src/upv.js` son una interpretación a ojo.
+- Las alturas que no están en el mapa son estimadas, y la forma de las esculturas es inventada.

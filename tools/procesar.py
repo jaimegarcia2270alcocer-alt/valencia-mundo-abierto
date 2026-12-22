@@ -43,6 +43,17 @@ MONUMENTOS = {"L'Hemisfèric": "hemisferic", "Museu de les Ciències «Príncep 
               "L'Umbracle": "umbracle"}
 
 
+# Edificios de la UPV que en el mapa llevan nombre en lugar de código (códigos del plano de www.upv.es)
+CODIGOS = {"Casa de l'Alumne": "4K", "Piscina UPV": "6F", "ETS d'Enginyeria del Disseny - ETSED": "7B",
+           "Escola Tècnica Superior d'Enginyeria Geodèsica, Cartogràfica i Topogràfica": "7I",
+           "Trinquet Politècnic El Genovés - 9A": "9A", "a294806f": "8E"}
+
+
+def codigo(p):
+    n = nombre(p)
+    return n if re.fullmatch(r"\d[A-Z]", n) else CODIGOS.get(n) or CODIGOS.get(p["id"][:8], "")
+
+
 def leer(tipo):
     datos = json.loads((CRUDO / f"{tipo}.geojson").read_text())
     for e in datos["features"]:
@@ -258,9 +269,9 @@ def main():
                     casa["s"] = round((3.8 if techo else suelo_y) * 10)
                 if recinto.contains(q.centroid):
                     casa["t"] = 3
-                elif re.fullmatch(r"\d[A-Z]", nombre(p)):
+                elif codigo(p):
                     casa["t"] = 4
-                    casa["c"] = nombre(p)
+                    casa["c"] = codigo(p)
                 elif p.get("subtype") in ("commercial", "education", "civic", "medical", "entertainment"):
                     casa["t"] = 1
                 elif p.get("subtype") in ("industrial", "agricultural"):
@@ -359,9 +370,9 @@ def main():
     # Rótulos con el código de cada edificio (3A, 5F...) y esculturas con su título
     rotulos, campus = [], unary_union([g for g, p in usos if "Campus de Vera" in nombre(p)])
     for g, p in edificios:
-        if re.fullmatch(r"\d[A-Z]", nombre(p)) and LIMITE.contains(g.centroid):
+        if codigo(p) and LIMITE.contains(g.centroid):
             trozos = [alto_de(q, r)[0] for q, r in partes.get(p["id"], [])] or [alto_de(g, p)[0]]
-            rotulos.append(rotular(nombre(p), g, max(trozos), solidos))
+            rotulos.append(rotular(codigo(p), g, max(trozos), solidos))
     esculturas = [[round(g.x * 10), round(g.y * 10), nombre(p)] for g, p in infra
                   if p["class"] == "artwork" and g.geom_type == "Point" and LIMITE.contains(g)
                   and not solidos.contains(g) and not llano.contains(g)] if not campus.is_empty else []
@@ -395,7 +406,7 @@ def main():
         "cesped": pintar(("grass", "garden", "dog_park")), "parque": pintar(("park", "recreation_ground")),
         "campo": pintar(("orchard",)), "tierra": pintar(("brownfield", "playground", "construction", "greenfield")),
         "pista": pintar(("pitch",)), "plaza": pintar(("plaza", "pedestrian")),
-        "agua": agua, "rotulos": rotulos, "esculturas": esculturas, "vias": vias,
+        "agua": agua, "campus": plano(campus, 0.5), "rotulos": rotulos, "esculturas": esculturas, "vias": vias,
         "edificios": casas, "muebles": muebles, "aparcados": aparcados, "arboles": arboles, "calles": nombres,
     }
     SALIDA.mkdir(parents=True, exist_ok=True)

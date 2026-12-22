@@ -29,6 +29,7 @@ export function dibujarSuelo(zona, ancho) {
     }
     g.fill('evenodd');
   };
+  area(zona.campus, '#b8b3a8');
   area(zona.tierra, '#c8ac82');
   area(zona.plaza, '#d6cab4');
   area(zona.parque, '#86a558');
@@ -117,6 +118,53 @@ export function fachadas() {
     g.fillStyle = 'rgba(0,0,0,.07)';
     for (let x = 0; x < L; x += 16) g.fillRect(x, 0, 6, L);
   });
+  // ---- UPV ----
+  const vera = fachada((g, i, j) => {
+    g.fillStyle = 'rgba(90,70,40,.10)';
+    for (let x = 0; x < L; x += 7) g.fillRect(x, 0, 3, L);
+    g.fillStyle = 'rgba(60,45,30,.25)'; g.fillRect(0, 0, L, 3);
+    const lamas = (i + j) % 3;
+    if (lamas < 2) {
+      g.fillStyle = '#5d4a40'; g.fillRect(14, 44, 114, 44);
+      g.fillStyle = '#8f7c6c'; for (let y = 47; y < 88; y += 7) g.fillRect(14, y, 114, 3);
+    } else { cristal(g, 14, 44, 114, 40, i + j); g.fillStyle = '#6b1f2a'; g.fillRect(14, 82, 114, 7); g.fillRect(70, 44, 4, 40); }
+    g.fillStyle = 'rgba(205,198,184,1)'; g.fillRect(0, 0, 11, L);
+    g.fillStyle = 'rgba(40,30,20,.4)'; g.fillRect(11, 0, 3, L);
+  });
+  const porche = fachada((g, i) => {
+    g.fillStyle = '#3a302b'; g.fillRect(0, 0, L, L);
+    cristal(g, 18, 30, 104, 80, i); g.fillStyle = '#6b1f2a'; g.fillRect(18, 24, 104, 8); g.fillRect(68, 30, 4, 80); g.fillRect(18, 108, 104, 12);
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(12, 0, 116, 26);
+    g.fillStyle = '#c9c0ae'; g.fillRect(0, 0, 13, L);
+  });
+  const piedra = fachada((g, i, j) => {
+    g.fillStyle = 'rgba(80,60,40,.14)';
+    for (let y = 0; y < L; y += 21) { g.fillRect(0, y, L, 1.5); for (let x = (y / 21) % 2 * 32; x < L; x += 64) g.fillRect(x, y, 1.5, 21); }
+    if ((i + j) % 4 !== 3) cristal(g, 20, 48, 100, 30, i + j);
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(20, 45, 100, 4);
+  });
+  const cristalera = fachada((g, i, j) => {
+    const d = g.createLinearGradient(0, 0, L, L);
+    d.addColorStop(0, '#f2fbff'); d.addColorStop(0.5, ['#a5bccb', '#b4c9d6', '#97b0c1'][(i * 2 + j) % 3]); d.addColorStop(1, '#6f8a9c');
+    g.fillStyle = d; g.fillRect(0, 0, L, L);
+    g.fillStyle = 'rgba(30,40,48,.7)'; g.fillRect(0, 0, L, 5); g.fillRect(0, 62, L, 2); g.fillRect(0, 0, 4, L); g.fillRect(63, 0, 3, L);
+    g.fillStyle = 'rgba(20,30,40,.35)'; g.fillRect(0, 100, L, 28);
+  });
+  const panel = fachada((g, i, j) => {
+    g.fillStyle = 'rgba(0,0,0,.2)';
+    for (let k = 0; k < L; k += 32) { g.fillRect(k, 0, 1.5, L); g.fillRect(0, k, L, 1.5); }
+    if (i === 2 && j !== 1) { cristal(g, 34, 34, 62, 40, j); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(34, 53, 62, 2); }
+  });
+  const celosia = fachada((g) => {
+    g.fillStyle = '#4b5054'; g.fillRect(0, 0, L, L);
+    g.strokeStyle = '#ffffff'; g.lineWidth = 6;
+    for (let x = 0; x < L; x += 32) for (let y = 0; y < L; y += 32) { g.beginPath(); g.arc(x + 16, y + 16, 13, 0, 7); g.stroke(); g.strokeRect(x, y, 32, 32); }
+  });
+  const biblioteca = fachada((g, i) => {
+    g.fillStyle = 'rgba(120,80,60,.12)'; for (let x = 0; x < L; x += 16) g.fillRect(x, 0, 2, L);
+    g.fillStyle = 'rgba(60,40,30,.25)'; g.fillRect(0, 0, L, 3);
+    if (i % 2) { cristal(g, 0, 6, L, 116, i); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(62, 6, 3, 116); g.fillRect(0, 62, L, 3); }
+  });
   const bajos = fachada((g, i, j) => {
     const tipo = (i + j * 2) % 4;
     g.fillStyle = '#a59c8d'; g.fillRect(0, 108, L, 20);
@@ -129,5 +177,5 @@ export function fachadas() {
       g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(28, 24, 40 + 10 * tipo, 6);
     }
   });
-  return { balcon, ladrillo, moderna, oficina, nave, bajos };
+  return { balcon, ladrillo, moderna, oficina, nave, bajos, vera, porche, piedra, cristal: cristalera, panel, celosia, biblioteca };
 }

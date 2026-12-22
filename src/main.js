@@ -8,6 +8,7 @@ import { crearMonumentos, PILONO } from './monumentos.js';
 import { Persona } from './persona.js';
 import { ZONAS } from './salida.js';
 import { Sonido } from './sonido.js';
+import { NOMBRES } from './upv.js';
 
 const $ = (id) => document.getElementById(id);
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -253,7 +254,7 @@ function edificioCerca(q) {
   let mejor = '', d = 28;
   for (const [codigo, , ...caras] of zona.rotulos) for (const [x, y] of caras) {
     const e = Math.hypot(x / 10 - q.x, y / 10 - q.y);
-    if (e < d) { d = e; mejor = `Edificio ${codigo}`; }
+    if (e < d) { d = e; mejor = NOMBRES[codigo] ? `${codigo} · ${NOMBRES[codigo]}` : `Edificio ${codigo}`; }
   }
   return mejor;
 }

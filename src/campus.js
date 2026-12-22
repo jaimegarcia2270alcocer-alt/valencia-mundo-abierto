@@ -4,19 +4,20 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { azarDe } from './ciudad.js';
 import { Piezas } from './geometria.js';
 import { puntos } from './mapa.js';
+import { ESTILOS } from './upv.js';
 
 function rotulos(zona) {
   const L = 128, C = 12, filas = Math.ceil(zona.rotulos.length / C), c = document.createElement('canvas');
   c.width = C * L; c.height = filas * L;
   const g = c.getContext('2d');
-  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = '#1d2126'; g.font = '800 82px Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#fff'; g.font = '800 88px Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const p = new Piezas();
   zona.rotulos.forEach(([codigo, alto, ...caras], n) => {
-    const i = n % C, j = Math.floor(n / C), lado = 2.6;
+    const i = n % C, j = Math.floor(n / C), lado = 3.2;
     g.fillText(codigo, (i + 0.5) * L, (j + 0.54) * L);
     const u0 = i / C, u1 = (i + 1) / C, v1 = 1 - j / filas, v0 = 1 - (j + 1) / filas;
     const h = Math.max(1.2, Math.min(alto / 10 - lado - 0.4, 5.5));
+    p.tinte(ESTILOS[codigo]?.[2] ?? '#6b1f2a');
     for (const [x, y, grados] of caras) {
       const r = (grados * Math.PI) / 180, nx = Math.cos(r), ny = Math.sin(r);
       const e = (s, z) => [x / 10 + nx * 0.18 - ny * s, y / 10 + ny * 0.18 + nx * s, z];
@@ -25,8 +26,8 @@ function rotulos(zona) {
   });
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return p.malla(new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
+  t.anisotropy = 16;
+  return p.malla(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 }
 
 // Las esculturas están en su sitio real, pero su forma es una interpretación libre a partir del título.

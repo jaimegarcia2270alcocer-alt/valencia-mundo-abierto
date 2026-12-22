@@ -63,7 +63,9 @@ export function crearMobiliario(zona, mapa, modelos) {
   poner(calle['traffic-light'], 7, muebles.semaforo, G, 400);
   poner(calle.dumpster, 6.5, muebles.contenedor, 0, 350);
   const alto = (m) => new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
-  poner(modelos.banco, 1.9 / Math.max(alto(modelos.banco).x, alto(modelos.banco).z), muebles.banco, G, 250,
+  const b = alto(modelos.banco);
+  modelos.banco.scale.multiply(new THREE.Vector3(1.8 / b.x, 0.85 / b.y, 0.65 / b.z));
+  poner(modelos.banco, 1, muebles.banco, G, 250,
     new THREE.MeshStandardMaterial({ color: '#a9793f', roughness: 0.8 }));
   poner(modelos.papelera, 1.05 / alto(modelos.papelera).y, muebles.papelera, 0, 200,
     new THREE.MeshStandardMaterial({ color: '#3f6b55', roughness: 0.7 }));

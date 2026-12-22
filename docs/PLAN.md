@@ -14,18 +14,27 @@ Fase 1 jugable: Ciudad de las Artes y alrededores (unos 2 × 1,5 km), en coche y
 - [ ] Medir el ritmo en un ordenador normal (tecla F). El juego baja la resolución solo si va lento
 - [ ] Probar los controles táctiles en un móvil de verdad
 
-## Siguiente
+## Siguiente (plan revisado, propuesto y pendiente de tu visto bueno)
 
-1. Hemisfèric hecho en Blender, para compararlo con el de código.
-2. Zona UPV (Campus de Vera), a medias: se puede recorrer, con edificios, códigos y esculturas en su sitio real. Las fachadas y la forma de las esculturas son inventadas; falta ajustarlas con fotos, revisar los tejados de color teja y el tamaño de los bancos.
-3. Túneles: ahora la calle acaba en unas vallas donde empieza cada túnel.
+1. **Cerrar la UPV.** Las fachadas ya siguen las fotos del plano oficial, por familias de edificios. Falta aclarar los cristales demasiado oscuros, la prueba de juego completa y actualizar la página jugable.
+2. **Prueba corta del Hemisfèric en Blender.** Un solo intento. Si no mejora claramente al actual, se queda el actual.
+3. **Escuchar tu opinión** jugando, y medir el ritmo en tu ordenador (tecla F).
+4. **Una sola Valencia por cuadrículas.** Sustituye al menú de dos zonas sueltas: el juego carga lo que tienes cerca y suelta lo que queda lejos. Va antes de añadir más barrios.
+5. **Alturas reales** con las plantas del Catastro (comprobar antes la licencia).
+6. **Unir la UPV y la Ciudad de las Artes** con los barrios que hay entre medias, por familias de fachadas y sin trabajo a mano.
+7. **Vida y diversión:** tráfico, tranvía, peatones y el primer minijuego.
 
-## Fases siguientes
+Fuera de la lista por ahora: túneles, retocar edificios corrientes uno a uno y la barca de la Albufera.
 
-2. **Que parezca Valencia:** fachadas, naranjos, luz mediterránea, cauce del Turia y monumentos modelados a mano.
-3. **Que esté viva:** tráfico, peatones, EMT, tranvía, bici y barco.
-4. **Que sea divertida:** minijuegos (repartir paellas, montar una falla antes de la cremà, mascletà con ritmo, puesto de horchata, navegar por la Albufera).
-5. **Ampliar y publicar:** resto de la ciudad cargada por zonas, en una web pública.
+## Qué hacen otros proyectos
+
+Solo se han leído sus descripciones; no se ha copiado nada.
+
+- **Vilnius Tycoon:** clasifica los edificios corrientes en familias y reserva el trabajo a mano para lo conocido. Igual haremos aquí.
+- **city3d-skill:** cada edificio es una pieza sustituible y el terreno crece por cuadrículas. Es la idea del punto 4 y de los monumentos en Blender.
+- **Streets GL:** sirve OpenStreetMap troceado en cuadrículas. Necesita una buena tarjeta gráfica; nosotros buscamos que vaya en ordenadores normales.
+- **OSM2World:** convierte OpenStreetMap a 3D ya hecho. No se adopta: ya tenemos esa parte, con el estilo y los choques del juego.
+- **Rhyflitzer, OpenStreetDrive:** juegos de conducir sobre datos abiertos, el mismo camino que este.
 
 ## Decisiones
 
