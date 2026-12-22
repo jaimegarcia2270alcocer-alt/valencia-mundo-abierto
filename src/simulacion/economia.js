@@ -221,25 +221,26 @@ export function mercado(P) {
   // PIB: lo que añade cada actividad en un año
   const tiendas = Math.min(c.comercio * cubre(P, MEZCLA.comercio), c.pob * 0.16);
   P.sectores = { Huerta: P.valorHuerta, Industria: P.valorTaller, Comercios: tiendas * (c.comercio ? c.caja / c.comercio : 1) * 6.4 * P.mod('ventas', 1), 'Servicios y administración': (c.servicio + c.otros) * cubre(P, MEZCLA.servicio) * 5.4, Obras: c.obra * P.cubierto[0] * 5, Alquileres: c.renta * 0.32 * P.alquiler, Turismo: P.mod('turismo', 0) * 1.5 };
-  const pib = (Object.values(P.sectores).reduce((a, b) => a + Math.max(0, b), 0) * 12) / 1000;
+  const pib = (Object.values(P.sectores).reduce((a, b) => a + Math.max(0, b), 0) * 12) / 1000 * P.productividad();
   P.pib += (pib - P.pib) * 0.35; // en millones de pesetas al año
   P.pibCap = P.pob > 20 ? (P.pib * 1e6) / P.pob : 0;
 }
 
 export function cuentas(P) {
   const c = P.cuenta, I = P.impuestos, e = {}, g = {};
-  const cobro = P.mod('recaudacion', 1);
+  const cobro = P.mod('recaudacion', 1) * (1 + (P.productividad() - 1) * 0.35);
   e.Viviendas = c.renta * 1.35 * (I.vivienda / 100) * cobro * (1 - Math.max(0, P.paro - 4) / 130);
   e.Comercios = P.sectores.Comercios * 0.9 * (I.comercio / 100) * cobro * (1 - 0.4 * P.trafico.atasco);
   e.Talleres = Math.max(0, P.valorTaller) * 0.95 * (I.taller / 100) * cobro;
   e.Huerta = P.valorHuerta * 0.5 * (I.huerta / 100) * cobro;
-  e.Puerto = P.exporta * 0.012 * P.mod('puerto', 1);
+  e.Puerto = P.exporta * 0.009 * P.mod('puerto', 1);
   if (P.aduana > 0) e.Aduana = P.aduana * cobro;
-  if (P.valorComarcas > 0) e.Comarcas = P.valorComarcas * 0.07 * cobro;
+  if (P.valorComarcas > 0) e.Comarcas = P.valorComarcas * 0.05 * cobro;
   e['Dinero de Madrid'] = P.asignacion() + P.mod('ayuda', 0);
   if (P.mod('turismo', 0)) e.Turismo = P.mod('turismo', 0);
   g.Ayuntamiento = (60 + c.pob * 0.068) * (1 + 0.02 * (P.anyo() - 1964)); // los sueldos suben cada año
   if (c.pob > 2500) g['Limpieza y luces'] = (c.pob * 0.15 * (c.pob - 2500)) / (c.pob + 2000); // un pueblo se apaña; una ciudad, no
+  const bienestar = Math.max(0, Math.min(1, (P.anyo() - 1977) / 12)); if (bienestar) g['Colegios y médicos'] = c.pob * 0.085 * bienestar; // con la democracia la gente pide lo que no tenía
   g.Calles = 0;
   for (const t of P.red.tramos.values()) if (t.tipo && (t.tipo !== 4 || P.red.esMio((P.red.nodos.get(t.a).x + P.red.nodos.get(t.b).x) / 2, (P.red.nodos.get(t.a).y + P.red.nodos.get(t.b).y) / 2))) g.Calles += t.largo * TIPOS[t.tipo].cuidado * (t.puente ? 2.5 : 1);
   g.Servicios = 0; g['Agua y luz'] = 0;

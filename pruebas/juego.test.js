@@ -5,31 +5,12 @@ import { PETICIONES } from '../src/simulacion/lucha.js';
 import { EMPRESAS, pegaEmpresa, traerEmpresa } from '../src/simulacion/empresas.js';
 import { CAPITULOS } from '../src/simulacion/avance.js';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { calles, lista, mapa, pasar, pueblo, tipo } from './ayuda.js';
 import { Partida } from '../src/simulacion/partida.js';
 import { caben } from '../src/simulacion/economia.js';
 import { FIESTAS, LEYES, MINISTERIOS, PROYECTOS, repartirEscanos, ESCANOS } from '../src/simulacion/politica.js';
 import { LOGROS } from '../src/simulacion/avance.js';
 import { AZAR, FECHAS } from '../src/simulacion/sucesos.js';
-
-const mapa = JSON.parse(readFileSync(new URL('../public/datos/valencia.json', import.meta.url)));
-const pasar = (P, semanas) => { for (let i = 0; i < semanas && !P.fin; i++) { if (P.suceso) P.responder(0); P.avanzar(); } return P; };
-
-const lista = (P) => [...P.red.parcelas.values()], tipo = (P, p) => P.red.tramos.get(p.t).tipo;
-
-/** Unas calles, luz y suelo para casas, como haría quien empieza. */
-function calles(P) {
-  P.dinero = 9000;
-  let a = P.red.ajustar(-2035, -420);
-  for (const [x, y] of [[-2095, -240], [-2280, -200], [-2310, -40], [-2130, 0]]) { const f = P.red.guiar(a, x, y), r = P.calle(a.x, a.y, f.x, f.y, 1); assert.ok(r.ok, r.motivo); a = P.red.ajustar(r.b.x, r.b.y, 5); }
-}
-function pueblo(P, d = 1, e = 1) {
-  calles(P);
-  for (const k of ['caseta', 'caseta', 'pozo']) assert.ok(P.servicio(lista(P).filter((p) => !P.pegaServicio(p, k)).at(-1), k));
-  const l = lista(P).filter((p) => !p.z && !p.f && tipo(P, p));
-  l.forEach((p, i) => P.zonificar(p, 1, typeof d === 'function' ? d(i) : d, e));
-  return l;
-}
 
 test('se empieza en 1964 sin una sola casa', () => {
   const P = Partida.nueva(mapa, 57);

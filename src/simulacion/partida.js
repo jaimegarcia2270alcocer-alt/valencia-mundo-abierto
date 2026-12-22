@@ -110,6 +110,8 @@ export class Partida {
   /** De 0 a 100: lo que la Zona ingresa por sí misma. Decide cuánto pesa al negociar con Madrid. */
   riqueza() { return limitar((Object.entries(this.entradas).reduce((s, [k, v]) => s + (k === 'Dinero de Madrid' ? 0 : v), 0)) / 38, 0, 100); }
   /** De 0 a 1: cuánto se queda corta la Zona frente a lo que la gente espera de quien iba a arreglarlo en cuatro días. */
+  /** Con los años se produce más por persona: sube lo que se cobra, el alquiler y lo que recaudas. */
+  productividad() { return 1 + 0.018 * limitar(this.anyo() - 1964, 0, 70); }
   retraso() { return limitar(1 - this.pob / (120 + Math.min(this.avance, 168) * 50 + Math.max(0, this.avance - 168) * 12), 0, 1); }
   sueldos() { return Object.entries(this.gabinete).reduce((s, [k, g]) => s + MINISTERIOS[k].gente[g].sueldo, 0); }
   cocheUso() { return (0.32 + 0.032 * Math.min(16, this.anyo() - 1964)) * this.mod('coches', 1); }
@@ -604,7 +606,7 @@ export class Partida {
       if (this.enCurso.lleva >= p.meses) this.terminar(this.enCurso.id);
     }
     // Con Franco decide Madrid; después, los votos. Las dos cosas avisan antes de llegar.
-    this.malos = etapa === 'tecnocracia' && this.madrid < 20 ? this.malos + 1 : Math.max(0, this.malos - 2);
+    this.malos = etapa === 'tecnocracia' && this.madrid < 15 ? this.malos + 1 : Math.max(0, this.malos - 2);
     if (this.malos >= 10) this.fin = { titulo: 'Te quitan la Zona', texto: 'Una llamada del Pardo. Muy corta. En la próxima comida familiar tu cuñado no dirá nada, y eso será lo peor.' };
     if (this.dinero < -6000) this.fin = { titulo: 'La Zona, en quiebra', texto: 'La deuda pasa de seis millones de pesetas. Resulta que no se arreglaba en cuatro días.' };
   }

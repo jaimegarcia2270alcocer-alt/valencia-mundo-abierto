@@ -2,7 +2,7 @@
 
 Todas vienen de Wikimedia Commons (descargadas el 22 de diciembre de 2026). Están recortadas, pasadas a blanco y negro y con trama de imprenta mediante `tools/recortes.py`. Las derivadas de una foto CC BY-SA se comparten con esa misma licencia. Los originales no se suben.
 
-Las caras de los doce ministros son de personas que no tienen relación con esos personajes inventados: sus nombres y sus vidas no se usan en el juego. Las de Madrid sí son de los políticos nombrados. `viviendas` y `salerurba` son capturas del propio juego.
+Las caras de los doce ministros son de personas que no tienen relación con esos personajes inventados: sus nombres y sus vidas no se usan en el juego. Las de Madrid sí son de los políticos nombrados. `viviendas`, `salerurba`, `trengrau`, `viajeros`, `trensur`, `trencosta`, `aeropuerto` e `internacional` son capturas del propio juego.
 
 | Se usa en | Archivo en Commons | Autor | Licencia |
 |---|---|---|---|

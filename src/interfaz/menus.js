@@ -1,4 +1,5 @@
 // Menú principal, menú de pausa y ventana de opciones. Cada función devuelve HTML.
+import { COMPLEJIDAD } from '../simulacion/avance.js';
 import { escudo, pintado } from './arte.js';
 import { FOTOS_CREDITO } from './creditos.js';
 import { esc, icono, num } from './formato.js';
@@ -30,8 +31,8 @@ export function pausa(P, aviso) {
 const paso = (k, n, nombres, i, ayuda) => `<div class="ajuste"><span><b>${n}</b>${ayuda ? `<small>${ayuda}</small>` : ''}</span><span class="paso"><button data-a="ajuste" data-k="${k}" data-v="-1" ${i <= 0 ? 'disabled' : ''} aria-label="Bajar ${n.toLowerCase()}">${icono('menos')}</button><output>${nombres[i]}<i>${nombres.map((_, j) => `<u class="${j <= i ? 'si' : ''}"></u>`).join('')}</i></output><button data-a="ajuste" data-k="${k}" data-v="1" ${i >= nombres.length - 1 ? 'disabled' : ''} aria-label="Subir ${n.toLowerCase()}">${icono('mas')}</button></span></div>`;
 const elige = (k, n, op, v, ayuda) => `<div class="ajuste"><span><b>${n}</b>${ayuda ? `<small>${ayuda}</small>` : ''}</span><span class="elige">${op.map(([x, t]) => `<button data-a="elige" data-k="${k}" data-v="${x}" aria-pressed="${String(x) === String(v)}">${t}</button>`).join('')}</span></div>`;
 
-export function opciones(c, escalones, pestana, volumen) {
-  const i = (k) => { let m = 0; escalones[k].forEach((v, j) => { if (Math.abs(+v - +c.a[k]) < Math.abs(+escalones[k][m] - +c.a[k])) m = j; }); return m; }, P = { graficos: 'Gráficos', sonido: 'Sonido', controles: 'Controles' };
+export function opciones(c, escalones, pestana, volumen, complejidad) {
+  const i = (k) => { let m = 0; escalones[k].forEach((v, j) => { if (Math.abs(+v - +c.a[k]) < Math.abs(+escalones[k][m] - +c.a[k])) m = j; }); return m; }, P = { graficos: 'Gráficos', sonido: 'Sonido', controles: 'Controles', ...(complejidad === undefined ? {} : { juego: 'Juego' }) };
   const cuerpo = pestana === 'graficos' ? `
     <div class="niveles5">${Object.entries(NIVEL).map(([k, n]) => `<button data-a="graficos" data-v="${k}" aria-pressed="${c.elegida === k}">${n}</button>`).join('')}</div>
     <p class="nota">${c.elegida === 'auto' ? `Se adapta a tu equipo: ahora van en ${NIVEL[c.nivel]?.toLowerCase() ?? 'propios'}, a ${Math.round(c.pixel() / Math.min(devicePixelRatio, c.a.pixel) * 100)} % de nitidez.` : c.elegida === 'propia' ? 'Ajustes a tu medida.' : c.elegida === 'realista' ? 'Para ordenadores con tarjeta gráfica dedicada. En un portátil sin ella irá a tirones.' : 'Puedes retocar cualquier ajuste suelto.'} <span id="ritmo"></span></p>
@@ -39,7 +40,7 @@ export function opciones(c, escalones, pestana, volumen) {
     ${elige('luz', 'Hora del día', [['ciclo', 'Va pasando'], ['dia', 'Día'], ['tarde', 'Tarde'], ['noche', 'Noche']], c.luz)}
     ${elige('fps', 'Imágenes por segundo', [[60, 'Fluido'], [30, 'Ahorro']], c.fps, 'En ahorro calienta menos y dura más la batería.')}
     ${elige('contador', 'Enseñar el contador', [[true, 'Sí'], [false, 'No']], c.contador)}`
-    : pestana === 'sonido' ? `${paso('volumen', 'Volumen', ['Apagado', 'Muy bajo', 'Bajo', 'Medio', 'Alto', 'Máximo'], volumen, 'Pájaros, obras, campanas y petardos.')}` : CONTROLES;
+    : pestana === 'sonido' ? `${paso('volumen', 'Volumen', ['Apagado', 'Muy bajo', 'Bajo', 'Medio', 'Alto', 'Máximo'], volumen, 'Pájaros, obras, campanas y petardos.')}` : pestana === 'juego' ? `<h3>Complejidad de la economía</h3><p class="nota">Se puede cambiar cuando quieras, sin empezar de nuevo.</p><div class="lista-elige">${COMPLEJIDAD.map(([n, x], i) => `<button id="oc-${i}" data-a="complejidad" data-v="${i}" aria-pressed="${complejidad === i}"><b>${n}</b><small>${x}</small></button>`).join('')}</div>` : CONTROLES;
   return marco('Opciones', `<div class="pestanas" role="tablist">${Object.entries(P).map(([k, n]) => `<button role="tab" data-a="opcionesDe" data-v="${k}" aria-selected="${k === pestana}">${n}</button>`).join('')}</div><div class="cuerpo">${cuerpo}</div>`);
 }
 

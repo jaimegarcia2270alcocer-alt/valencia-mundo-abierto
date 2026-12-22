@@ -145,7 +145,7 @@ const juego = {
   /** Pausa, opciones, ayuda y créditos: una sola ventana encima de todo. */
   ventana() {
     const e = $('ventana'), v = this.capas.at(-1), c = e.querySelector('.cuerpo')?.scrollTop ?? 0, igual = e.dataset.v === v, foco = document.activeElement?.dataset;
-    e.innerHTML = !v ? '' : v === 'opciones' ? menus.opciones(this.vista.calidad, ESCALONES, this.pestanaOp, volumen()) : v === 'pausa' ? menus.pausa(this.P, this.codigoAviso) : menus[v](); e.dataset.v = v ?? '';
+    e.innerHTML = !v ? '' : v === 'opciones' ? menus.opciones(this.vista.calidad, ESCALONES, this.pestanaOp, volumen(), this.corre ? this.P.complejidad : undefined) : v === 'pausa' ? menus.pausa(this.P, this.codigoAviso) : menus[v](); e.dataset.v = v ?? '';
     if (igual && v) { e.firstChild.style.animation = 'none'; e.querySelector('.cuerpo').scrollTop = c; } if (v) ((igual && foco?.a && e.querySelector(`[data-a="${foco.a}"][data-v="${foco.v}"]${foco.k ? `[data-k="${foco.k}"]` : ''}:not(:disabled)`)) || e.querySelector('.cuerpo button:not(:disabled), .cerrar')).focus({ preventScroll: true });
   },
 
@@ -427,7 +427,7 @@ async function arrancar(guardado) {
     juego.P.suceso = juego.P.novedad = null; juego.vel = 1; juego.todo(); juego.vista.irA(mapa.casco[0] + (innerWidth < 700 ? 0 : -110), mapa.casco[1] - 20, innerWidth < 700 ? 620 : 470, 1.12);
     $('carga').firstElementChild.style.width = '100%'; juego.menu();
     window.claude?.hot?.snapshot?.(() => (juego.corre ? { partida: juego.P.guardar() } : {}));
-    if (juego.prueba) window.juego = { ...{ juego, ACCIONES, bucle, Partida, barra } };
+    if (juego.prueba) window.juego = { juego, ACCIONES, bucle, Partida, barra, todos: { logros: LOGROS.map((l) => l.id), capitulos: CAPITULOS.map((c) => c.id), decadas: DECADAS.map((d) => d.hasta) } };
     if (guardado?.partida && sigue) ACCIONES.jugar('seguir');
     requestAnimationFrame((t) => { antes = t; bucle(t); });
   } catch (e) { console.error(e); $('estado').textContent = 'No se ha podido abrir el juego. Recarga la página; si sigue igual, prueba con otro navegador.'; }

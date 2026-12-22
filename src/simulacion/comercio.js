@@ -32,7 +32,7 @@ export const COMARCAS = {
   turia: { nombre: 'Camp de Túria', donde: 'al oeste', da: { naranja: 1.1 }, sitio: 'o', texto: 'Naranjos por todas partes.' },
   serrans: { nombre: 'Els Serrans', donde: 'al noroeste, monte adentro', da: { madera: 1.6 }, sitio: 'no', texto: 'Pinares. Si pones serrerías, tus talleres dejan de traer madera.' },
 };
-export const NIVEL_COMARCA = { nombres: ['Sin nada', 'Caminos', 'Acequias', 'Almacenes', 'Cooperativa', 'Agroindustria'], carga: [0, 70, 180, 400, 800, 1500], dinero: [0, 500, 1100, 2400, 5000, 9500], puntos: [0, 8, 14, 22, 32, 45] };
+export const NIVEL_COMARCA = { nombres: ['Sin nada', 'Caminos', 'Acequias', 'Almacenes', 'Cooperativa', 'Agroindustria'], carga: [0, 70, 180, 400, 620, 860], dinero: [0, 500, 1100, 2400, 5000, 9500], puntos: [0, 8, 14, 22, 32, 45] };
 
 export const nuevoComercio = () => ({ aranceles: { campo: 0, fabrica: 0, materia: 0 }, casa: [], lineas: {}, tratados: {}, comarcas: { horta: 0, ribera: 0, turia: 0, serrans: 0 }, playa: 0 });
 

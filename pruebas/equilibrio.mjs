@@ -6,6 +6,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { Partida } from '../src/simulacion/partida.js';
 import { FIESTAS, PROYECTOS } from '../src/simulacion/politica.js';
 import * as C from '../src/simulacion/comercio.js';
+import { DECADAS } from '../src/simulacion/avance.js';
+import { TRANSPORTE } from '../src/simulacion/trafico.js';
+import { cambiarOrden, PALANCAS } from '../src/simulacion/orden.js';
+import { darPaso, PASOS, pegaPaso } from '../src/simulacion/futuro.js';
 import { EMPRESAS, pegaEmpresa, traerEmpresa } from '../src/simulacion/empresas.js';
 
 const [modo, semilla = 57, meses = 96, carpeta] = process.argv.slice(2), R = Math.round;
@@ -26,10 +30,10 @@ function jugar() {
     }
     if (P.novedad?.startsWith?.('cap:')) capitulos.push(`${P.luna()}:${P.novedad.slice(4)}`);
     P.novedad = null; P.avanzar(); if (P.dinero < 0) rojo++; min = Math.min(min, P.dinero);
-    if (P.semana % 4 === 1) turno();
-    if (P.luna() % 12 === 0 && P.semana % 4 === 0) { const V = P.vida; filas.push([P.luna(), P.anyo(), P.pob, R(P.dinero), R(P.saldo), R(P.paro), R(P.pib), R(P.exporta), R(P.importa), R(P.despensa() * 100), P.alquiler.toFixed(2), R(V.mediana * 1000), R(V.real * 1000), R(V.coste), V.gini.toFixed(2), R(V.ahogo), R(P.lucha.malestar), R(P.confianza()), R(P.madrid), R(P.trafico.atasco * 100)]); if (carpeta) writeFileSync(`${carpeta}/${modo[0]}q${P.luna()}.txt`, P.guardar()); }
+    if (P.semana % 4 === 1) { turno(); if (process.env.PRISA && P.luna() > 60) for (const k in P.gastado) P.gastado[k] += DECADAS[P.decada].meta[k] / +process.env.PRISA; } // PRISA=30: cada década en 30 meses de gasto
+    if (P.luna() % 12 === 0 && P.semana % 4 === 0) { const V = P.vida; filas.push([P.luna(), P.anyo(), P.pob, R(P.dinero), R(P.saldo), R(P.paro), R(P.pib), R(P.exporta), R(P.importa), R(P.despensa() * 100), P.alquiler.toFixed(2), R(V.mediana * 1000), R(V.real * 1000), R(V.coste), V.gini.toFixed(2), R(V.ahogo), R(P.lucha.malestar), R(P.confianza()), R(P.madrid), R(P.trafico.atasco * 100), R(P.orden?.crimen ?? 0), R(P.futuro?.soberania ?? 0)]); if (carpeta) writeFileSync(`${carpeta}/${modo[0]}q${P.luna()}.txt`, P.guardar()); }
   }
-  const cab = ['mes', 'año', 'pob', 'caja', 'saldo', 'paro', 'pib', 'vende', 'compra', 'comida%', 'alq', 'mediana', 'real', 'coste', 'gini', 'ahogo%', 'malest', 'apoyo', 'madrid', 'atasco'];
+  const cab = ['mes', 'año', 'pob', 'caja', 'saldo', 'paro', 'pib', 'vende', 'compra', 'comida%', 'alq', 'mediana', 'real', 'coste', 'gini', 'ahogo%', 'malest', 'apoyo', 'madrid', 'atasco', 'crimen', 'soberan'];
   console.log(`== ${modo}, semilla ${semilla}${P.fin ? ` · FIN: ${P.fin.titulo}` : ''} · semanas en rojo ${rojo}, caja mínima ${R(min)}`); console.log([cab, ...filas].map((f) => f.map((v) => String(v).padStart(8)).join('')).join('\n'));
   const u = (o) => Object.entries(o).filter(([, v]) => v > 0.5).map(([a, v]) => `${a} ${R(v)}`).join(', '); console.log(`entra: ${u(P.entradas)}\nsale: ${u(P.gastos)}\ncapítulos: ${capitulos.join(' ')}\nsucesos: ${sucesos.join(' ')}\nhechos: ${P.hechos.join(' ')} · empresas: ${P.empresas.join(' ')} · promesas ${P.lucha.cumplidas} cumplidas, ${P.lucha.rotas} rotas · uso ${u(P.uso)}\n`);
 
@@ -51,6 +55,14 @@ function jugar() {
     if (P.abierto('proyectos')) for (const o of Object.keys(PROYECTOS)) if (o !== 'recalificar' && o !== 'via' && o !== 'salerurba' && !P.pega(o) && P.dinero > PROYECTOS[o].dinero * 1.2) { P.empezar(o); break; }
     if (P.abierto('fiestas')) { const f = Object.keys(FIESTAS).find((x) => !P.pegaFiesta(x)); if (f) P.fiesta(f); else if (P.puntos.sociedad > 25) P.verbena(); }
     if (novato) return;
+    if (P.capitulos.includes('orden') && P.influencia > 20) { // manda como alguien sensato: algo de policía, hablar primero y plan de barrios
+      const O = P.orden, quiere = { policia: O.crimen > 25 ? 2 : 1, mando: 0, barrio: O.crimen > 18 ? 2 : 1 };
+      for (const k in quiere) if (O[k] !== quiere[k] && P.saldo > 80) { cambiarOrden(P, k, quiere[k]); break; }
+      if (P.vida.gini > 0.37 && (P.leyes.reparto ?? 0) < 1 && P.influencia > 30) P.ley('reparto', 1);
+    }
+    for (const tipo of Object.keys(TRANSPORTE)) if (P.abierto(TRANSPORTE[tipo].cap ?? 'bus') && P.luna() % 9 === 0 && P.saldo > 150 && P.dinero > 3000 + guarda && P.lineas.filter((l) => (l.tipo ?? 'bus') === tipo).length < Math.min(4, 1 + P.pob / 9000)) linea(tipo);
+    if (P.abierto('bici') && P.luna() % 4 === 0 && P.dinero > 2500) { let n = 0; for (const t of P.red.tramos.values()) if (!t.bici && t.tipo && !P.pegaBici(t) && n++ < 6) P.carril(t); }
+    if (P.abierto('futuro') && process.env.RUMBO) for (const id of process.env.RUMBO.split(',')) if (!pegaPaso(P, id)) { darPaso(P, id); sucesos.push(`${P.luna()}:paso-${id}`); break; }
     if (P.influencia > 45 && P.abierto('politica')) for (const l of ['industria', 'salario', 'prensa', 'sindicatos', 'calle', 'lengua']) if (P.leyes[l] < (P.anyo() < 1970 ? 1 : 2) && P.ley(l, P.leyes[l] + 1)) break;
     if (P.influencia > 60 && P.abierto('mundo')) P.viajar(['europa', 'eeuu'][P.luna() % 2]);
     const cap = (c) => P.capitulos.includes(c), sobra = P.dinero > 1600 + guarda;
@@ -59,6 +71,10 @@ function jugar() {
     if (cap('puerto') && sobra) for (const m of ['alemania', 'eeuu', 'reino']) if (!P.comercio.lineas[m] && P.exporta > 3000) { C.linea(P, m, 1); break; }
     if (cap('tratados') && sobra) for (const m in C.MERCADOS) if (!C.pegaTratado(P, m)) { C.tratado(P, m); break; }
     if (cap('empresas') && sobra) for (const e in EMPRESAS) if (e !== 'belloch' && !pegaEmpresa(P, e)) { traerEmpresa(P, e); break; }
+  }
+  function linea(tipo) {
+    const n = [...P.red.nodos.values()].filter((q) => mio(q) && q.tramos.some((t) => P.red.tramos.get(t).tipo)).sort((a, b) => a.x - b.x), l = { paradas: [], buses: 3, ...(tipo === 'bus' ? {} : { tipo }) }; P.lineas.push(l);
+    for (let i = 0; i < 6; i++) P.parada(l, n[Math.floor(((i + P.azar()) * n.length) / 6)]); if (l.paradas.length < 2) P.lineas.pop();
   }
   function calle() { for (let i = 0; i < 12; i++) { const n = [...P.red.nodos.values()].filter((q) => mio(q) && q.tramos.some((t) => P.red.tramos.get(t).tipo)), a = n[Math.floor(P.azar() * n.length)], g = P.azar() * 6.28, f = P.red.guiar({ x: a.x, y: a.y, nodo: a.id }, a.x + Math.cos(g) * 130, a.y + Math.sin(g) * 130); if (P.calle(a.x, a.y, f.x, f.y, 1).ok) return; } }
 }

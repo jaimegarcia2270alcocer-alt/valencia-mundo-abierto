@@ -1,4 +1,5 @@
 // El mapa pequeño de la esquina: tu ciudad vista desde arriba, el trozo que miras y un toque para ir a cualquier sitio.
+import { SUELO } from '../simulacion/vias.js';
 import { COLOR_ZONA } from '../vista/edificios.js';
 
 const W = 210, H = 148;
@@ -28,6 +29,7 @@ export class Mapita {
     const tam = Math.max(2.6, 30 * this.k);
     for (const p of P.red.parcelas.values()) if (p.z && (p.n || p.obra || p.z !== 4)) { const [u, v] = this.de(p.x, p.y); g.fillStyle = p.z === 1 ? ['#ffd9a0', '#f2b46a', '#df8d45'][(p.n || 1) - 1] : p.z === 4 ? '#8aa84a' : COLOR_ZONA[p.z][Math.max(0, (p.n || 1) - 1)]; g.fillRect(u - tam / 2, v - tam / 2, tam, tam); }
     for (const t of P.red.tramos.values()) { const A = P.red.nodos.get(t.a), B = P.red.nodos.get(t.b); g.strokeStyle = t.tipo ? '#fdfcf7' : '#d6c59a'; g.lineWidth = Math.max(0.6, [5, 9, 16, 24, 7][t.tipo] * this.k); g.beginPath(); g.moveTo(...this.de(A.x, A.y)); g.lineTo(...this.de(B.x, B.y)); g.stroke(); }
+    for (const [k, [l]] of Object.entries(SUELO)) if (P.hechos.includes(k)) { const pista = k === 'aeropuerto'; for (const [ancho, color, raya] of pista ? [[4, '#6b6d70', []]] : [[3, '#2c2a26', []], [1.2, '#e9e2cf', [3, 3]]]) { g.strokeStyle = color; g.lineWidth = ancho; g.setLineDash(raya); g.beginPath(); l.forEach((q, i) => (i ? g.lineTo(...this.de(...q)) : g.moveTo(...this.de(...q)))); g.stroke(); } g.setLineDash([]); }
     this.version = `${P.red.cambio}|${P.semana >> 2}|${P.hechos.length}`; this.P = P;
   }
 

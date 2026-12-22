@@ -22,6 +22,8 @@ RECORTES = {  # proyecto o fiesta: (original, caja)
     'salerpoble': ('salerpoble', (0, .1, 1, .99)), 'salerurba': ('juego-salerurba', (0, 0, 1, 1)), 'partido': ('partido', (.04, .06, .96, .9)), 'teleclub': ('teleclub', (.02, .24, 1, .88)),
     'cine': ('cine', (.12, .25, .95, .68)), 'casal': ('casal', (.02, .06, .98, .9)), 'fallas': ('fallas', (.02, .1, .98, .61)), 'mascleta': ('mascleta', (0, .05, 1, .98)),
     'ninot': ('ninot', (.02, .05, .98, .9)), 'bous': ('bous', (.1, .05, .97, 1)), 'embolat': ('embolat', (.05, .06, .98, .9)), 'pilota': ('pilota', (.05, .05, .95, 1)),
+    'trengrau': ('juego-trengrau', (0, .1, 1, .9)), 'viajeros': ('juego-viajeros', (.1, .1, .95, 1)), 'trensur': ('juego-trensur', (.1, 0, 1, .95)), 'trencosta': ('juego-trencosta', (.1, .05, .95, .95)),
+    'aeropuerto': ('juego-aeropuerto', (0, .1, 1, 1)), 'internacional': ('juego-internacional', (.15, .02, .9, .7)),
     'julio': ('julio', (0, .18, 1, .63)), 'mundo': ('mundo', (0, .22, 1, .69)),
 }
 

@@ -57,7 +57,7 @@ export class Red {
   levantarMuros() { for (const l of this.lienzos) if (this.muralla[l.i] < 2) for (const t of l.trozos) this.rect(this.suelo, t.x, t.y, t.r, t.largo, 9, () => MURO); }
 
   /** La vía ocupa suelo. Las calles la cruzan con paso a nivel; las parcelas, no. */
-  marcarVia(pts, ancho = ANCHO_VIA) { for (let i = 1; i < pts.length; i++) { const [[x, y], [X, Y]] = [pts[i - 1], pts[i]], L = Math.hypot(X - x, Y - y), n = Math.ceil(L / 60); for (let k = 0; k < n; k++) { const u = (k + 0.5) / n; this.rect(this.base, x + (X - x) * u, y + (Y - y) * u, Math.atan2(Y - y, X - x), L / n + 4, ancho, (v) => v || VIA); } } }
+  marcarVia(pts, ancho = ANCHO_VIA) { for (let i = 1; i < pts.length; i++) { const [[x, y], [X, Y]] = [pts[i - 1], pts[i]], L = Math.hypot(X - x, Y - y), n = Math.ceil(L / 60); for (let k = 0; k < n; k++) { const u = (k + 0.5) / n; this.rect(this.base, x + (X - x) * u, y + (Y - y) * u, Math.atan2(Y - y, X - x), L / n + 4, ancho, (v) => v || VIA, 2.6); } } }
 
   /** Parcelas que quedan debajo de una vía. */
   pisaVia(pts, ancho = ANCHO_VIA) {
@@ -111,8 +111,8 @@ export class Red {
   }
 
   /** Recorre las celdas de un rectángulo girado. f(valor) devuelve el nuevo valor. Si f da null, para y devuelve false. */
-  rect(capa, x, y, r, largo, ancho, f) {
-    const c = Math.cos(r), s = Math.sin(r), na = Math.max(1, Math.ceil(largo / 3)), nb = Math.max(1, Math.ceil(ancho / 3));
+  rect(capa, x, y, r, largo, ancho, f, fino = 3) {
+    const c = Math.cos(r), s = Math.sin(r), na = Math.max(1, Math.ceil(largo / fino)), nb = Math.max(1, Math.ceil(ancho / fino));
     for (let i = 0; i <= na; i++) for (let j = 0; j <= nb; j++) {
       const a = (i / na - 0.5) * largo, b = (j / nb - 0.5) * ancho, k = this.celda(x + a * c - b * s, y + a * s + b * c);
       if (k < 0) return false;

@@ -3,10 +3,10 @@
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export const PALANCAS = {
-  policia: { nombre: 'Policía', niveles: [['Los justos', 'Cuatro guardias y un silbato.'], ['De barrio', 'Se conocen a la gente por su nombre.'], ['Reforzada', 'Más coches, más patrullas, más gasto.'], ['Antidisturbios', 'Furgones en cada esquina. Impone, y asusta.']], coste: [0, 0.016, 0.036, 0.062] },
+  policia: { nombre: 'Policía', niveles: [['Los justos', 'Cuatro guardias y un silbato.'], ['De barrio', 'Se conocen a la gente por su nombre.'], ['Reforzada', 'Más coches, más patrullas, más gasto.'], ['Antidisturbios', 'Furgones en cada esquina. Impone, y asusta.']], coste: [0, 0.011, 0.026, 0.046] },
   mando: { nombre: 'Órdenes que tiene', niveles: [['Hablar primero', 'Las protestas duran más y acaban mejor.'], ['Mantener el orden', 'Ni blandos ni brutos.'], ['Mano dura', 'Las calles se vacían rápido. Hay heridos, y nadie lo olvida.']] },
   foco: { nombre: 'A quién vigila', niveles: [['A los delincuentes', 'Baja el crimen de verdad.'], ['Las protestas', 'Las huelgas duran la mitad. El crimen, a su aire.'], ['A los sindicatos', 'Se organizan menos. En Europa toman nota.']] },
-  barrio: { nombre: 'Plan de barrios', niveles: [['Nada', 'Que se busquen la vida.'], ['Talleres y becas', 'Los chavales tienen algo mejor que hacer.'], ['Plan a fondo', 'Trabajo, deporte y ayudas donde más falta hacen.']], coste: [0, 0.022, 0.05] },
+  barrio: { nombre: 'Plan de barrios', niveles: [['Nada', 'Que se busquen la vida.'], ['Talleres y becas', 'Los chavales tienen algo mejor que hacer.'], ['Plan a fondo', 'Trabajo, deporte y ayudas donde más falta hacen.']], coste: [0, 0.014, 0.032] },
   para: { nombre: 'Los «incontrolados»', niveles: [['Perseguirlos', 'La ley es para todos.'], ['Mirar a otro lado', 'Tú no sabes nada. Reparten palizas a quien protesta.'], ['Pagarles a escondidas', 'Rompen huelgas y asustan a cualquiera. Todo queda apuntado en algún papel.']], coste: [0, 0, 0.012] },
 };
 export const nuevoOrden = () => ({ crimen: 6, abusos: 0, policia: 0, mando: 1, foco: 0, barrio: 0, para: 0, heridos: 0 });

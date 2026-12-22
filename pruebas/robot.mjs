@@ -1,12 +1,12 @@
 // Robot que juega solo en un navegador de verdad y busca fallos: toca botones y mapa al azar, hace crecer la ciudad y vigila que todo siga en orden.
 // Uso: npm run robot            (tres partidas a la vez, 50 segundos)
-//      npm run robot -- 120     (más tiempo)      npm run robot -- 50 7   (repite solo la partida 7)
+//      npm run robot -- 120     (más tiempo)      npm run robot -- 50 7   (solo la partida 7; con 7,8 las dos)
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { build, preview } from 'vite';
 
 const { chromium } = (() => { try { return createRequire(import.meta.url)('playwright'); } catch { return createRequire(`${execSync('npm root -g').toString().trim()}/`)('playwright'); } })();
-const segundos = +(process.argv[2] ?? 50), semillas = process.argv[3] ? [+process.argv[3]] : [1, 2, 3].map((i) => i + (Math.floor(Date.now() / 1000) % 10000) * 10);
+const segundos = +(process.argv[2] ?? 50), semillas = process.argv[3] ? process.argv[3].split(',').map(Number) : [1, 2, 3].map((i) => i + (Math.floor(Date.now() / 1000) % 10000) * 10);
 const PANTALLAS = [{ viewport: { width: 1366, height: 768 } }, { viewport: { width: 448, height: 870 }, hasTouch: true, isMobile: true }, { viewport: { width: 1024, height: 640 } }];
 
 /** Se ejecuta dentro de la página. Devuelve los fallos encontrados. */
@@ -64,10 +64,14 @@ async function jugar({ semilla, segundos, dedo }) {
     for (const t of R.tramos.values()) if (!R.nodos.get(t.a)?.tramos.includes(t.id) || !R.nodos.get(t.b)?.tramos.includes(t.id)) { mal('Calle mal unida a su cruce'); break; }
     const roto = /.{0,30}(undefined|NaN|\[object|Infinity|\bnull\b).{0,30}/.exec(document.body.innerText); if (roto) mal(`Texto roto en pantalla: «${roto[0]}»`);
     if (document.documentElement.scrollWidth > innerWidth + 1) mal('La página se sale por los lados');
-    const cartel = document.querySelector('#cartel'); if (cartel.innerHTML && visible(cartel) && !$('#cartel button').some((b) => !b.disabled && !tapado(b))) mal(`Cartel sin salida: «${cartel.innerText.slice(0, 80)}»`);
+    const cartel = document.querySelector('#cartel'); if (cartel.innerHTML && !J.capas.length && visible(cartel) && !$('#cartel button').some((b) => !b.disabled && !tapado(b))) mal(`Cartel sin salida: «${cartel.innerText.slice(0, 80)}»`);
   };
 
   document.getElementById('portada').hidden = true; A.jugar('nueva'); A.intro('saltar'); if (semilla % 3 === 0) J.P.tutorial = 99;
+  if (semilla % 2 === 0) { // ciudad adelantada: todo abierto y el calendario en otra época, para probar lo que tarda horas en salir
+    const P = J.P; J.P.tutorial = 99; P.dinero = 90000; P.puntos = { desarrollo: 240, politica: 240, sociedad: 240 }; P.avance = uno([14, 26, 41, 58, 64]) * 12; P.logros = [...juego.todos.logros]; P.capitulos = [...juego.todos.capitulos];
+    while (P.decada < 7 && P.mes() >= juego.todos.decadas[P.decada]) P.decada++; for (const h of ['trengrau', 'viajeros', 'trencosta', 'aeropuerto', 'internacional']) if (azar() < 0.8) P.terminar(h); J.vista.actualizar(P); J.todo(); pasos.push(`año ${P.anyo()}`);
+  }
   const fin = performance.now() + segundos * 1000, cuenta = {}, tiempos = []; let vueltas = 0, max = 0, total = 0, partidas = 1;
   while (performance.now() < fin) {
     const k = uno(['boton', 'boton', 'boton', 'mapa', 'mapa', 'mapa', 'tecla', 'crecer', ...(vueltas % 20 === 0 ? ['guardar'] : [])]); cuenta[k] = (cuenta[k] ?? 0) + 1;
