@@ -1,5 +1,16 @@
 # Plan
 
+## Rumbo actual (22-12-2026): primero, el juego de gestión
+
+El juego de alcalde va en `gestion/`, con su propia página. Plan e historia: [docs/GESTION.md](GESTION.md). Pendiente del visto bueno del usuario antes de programar.
+
+**El juego de conducir queda en pausa**, sin borrar nada. Su versión está en la rama `paseo-v1` y su página sigue funcionando.
+
+- **Se reutiliza:** monumentos, fachadas, árboles, agua, coches, la forma real del Turia y los datos descargados.
+- **Queda pendiente para cuando se retome:** opinión del usuario y ritmo en un ordenador y un móvil de verdad; una sola Valencia por cuadrículas; alturas del Catastro; unir la UPV y la Ciudad de las Artes; tráfico y minijuegos; túneles.
+
+Lo que sigue describe el juego de conducir.
+
 ## Estado
 
 Dos zonas jugables en coche y a pie: Ciudad de las Artes (unos 2 × 1,5 km) y el Campus de Vera de la UPV (1,8 × 1,3 km).
