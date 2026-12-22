@@ -108,9 +108,9 @@ export function calcularTrafico(P) {
   for (let i = 0; i < 260 && total2; i++) {
     let k = ((i + 0.5) / 260) * total2, j = 0;
     while (j < rutasVista.length - 1 && k > rutasVista[j][0]) k -= rutasVista[j++][0];
-    const [, o, d, clase, r] = rutasVista[j], camino = [d];
-    for (let n = d; n !== o;) { const t = r.desde.get(n); if (!t) break; n = t.a === n ? t.b : t.a; camino.push(n); }
-    if (camino.length > 1) P.rutasVista.push({ camino: camino.reverse(), clase });
+    const [, o, d, clase, r] = rutasVista[j], camino = [d], vias = [];
+    for (let n = d; n !== o;) { const t = r.desde.get(n); if (!t) break; n = t.a === n ? t.b : t.a; camino.push(n); vias.push(t.id); }
+    if (camino.length > 1) P.rutasVista.push({ camino: camino.reverse(), vias: vias.reverse(), clase });
   }
   P.trafico = { coches: Math.round(total), media: total ? segundos / total : 0, peor, atasco: km ? atasco / km : 0, bus: Math.round(bus), bici: Math.round(enBici), andando: Math.round(andando) };
 }
@@ -147,7 +147,7 @@ export function rutaLinea(P, l) {
   const camino = [], paradas = l.paradas.filter((n) => P.red.nodos.has(n));
   if (l.tipo === 'metro') return paradas; // va por debajo, en línea recta
   for (let i = 0; i + 1 < paradas.length; i++) {
-    const r = P.red.rutas(paradas[i], (t) => t.largo), tramo = [paradas[i + 1]];
+    const r = P.red.rutas(paradas[i], (t) => (t.alto ? (l.tipo ? Infinity : t.largo * 1.05) : t.largo)), tramo = [paradas[i + 1]];
     for (let n = paradas[i + 1]; n !== paradas[i];) { const t = r.desde.get(n); if (!t) return camino; n = t.a === n ? t.b : t.a; tramo.push(n); }
     tramo.reverse();
     camino.push(...(camino.length ? tramo.slice(1) : tramo));

@@ -61,7 +61,7 @@ export class Huerta {
       for (const v of L) { pos.push(...v); nor.push(q * 0.55, 0.84, 0); }
     }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+    const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
     mat.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM; varying float vAlto;').replace('#include <project_vertex>', '#include <project_vertex>\nvM = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz; vAlto = position.y;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vM; varying float vAlto; float az(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
@@ -112,7 +112,7 @@ export class Hierba {
     const g = new THREE.BufferGeometry(), pos = [], alt = [];
     for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.1 + 0.32 * ((i * 0.618) % 1), x = Math.cos(a) * r, z = Math.sin(a) * r, b = a + 1.1, h = 0.55 + 0.45 * ((i * 0.37) % 1), c = Math.cos(a * 1.7) * 0.22, d = Math.sin(a * 1.7) * 0.22; pos.push(x - Math.cos(b) * 0.05, 0, z - Math.sin(b) * 0.05, x + Math.cos(b) * 0.05, 0, z + Math.sin(b) * 0.05, x + c, h, z + d); alt.push(0, 0, h); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('alt', new THREE.Float32BufferAttribute(alt, 1)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
     m.onBeforeCompile = (s) => { s.uniforms.reloj = reloj; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float alt; uniform float reloj; varying float vAl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAl = alt; vec3 st = instanceMatrix[3].xyz; transformed.x += sin(reloj * 1.7 + st.x * .13 + st.z * .09) * alt * alt * .16;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAl;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .55 + vAl * .85;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
     this.malla = new THREE.InstancedMesh(g, m, 16000); this.malla.count = 0; this.malla.frustumCulled = false; this.malla.receiveShadow = true; this.malla.setColorAt(0, new THREE.Color('#fff'));
   }

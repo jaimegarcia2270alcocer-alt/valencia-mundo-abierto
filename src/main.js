@@ -43,7 +43,7 @@ const PASOS = [
 /** Qué botón se ilumina con cada cosa que se desbloquea. */
 const DONDE = { zona2: 'zona', zona3: 'zona', d2: 'zona', d3: 'zona', e2: 'zona', escuela: 'servicio', parque: 'servicio', ambulatorio: 'servicio', mercado: 'servicio', semaforo: 'calle', rotonda: 'calle', calle2: 'calle', calle3: 'calle', deposito: 'agua', bombeo: 'agua', subestacion: 'luz', termica: 'luz', ramos: 'economia' };
 
-const DIBUJOS = {'recta': 'M4 26L36 6', 'curva': 'M4 28C4 14 14 6 36 6', 'manzanas': 'M5 5h30v22H5zM20 5v22M5 16h30', 'mano': 'M4 26l9-13 8 7 15-14'}; // iconos de las formas de calle
+const DIBUJOS = { n0: 'M3 22H37M3 28H37', n1: 'M2 27C10 27 10 12 18 12H22C30 12 30 27 38 27M20 13V28', n2: 'M2 28C10 28 9 6 17 6H23C31 6 30 28 38 28M20 7V28M8 17H32', 'n-1': 'M2 8C10 8 10 23 18 23H22C30 23 30 8 38 8M12 8H28','recta': 'M4 26L36 6', 'curva': 'M4 28C4 14 14 6 36 6', 'manzanas': 'M5 5h30v22H5zM20 5v22M5 16h30', 'mano': 'M4 26l9-13 8 7 15-14'}; // iconos de las formas de calle
 
 const juego = {
   P: null, fallos: new Set(), plegado: false, vel: 0, nuevas: new Set(), panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', pestanaEco: 'cuentas', intro: null, calor: false, pendientes: [], capas: [], pestanaOp: 'graficos', aviso: null, codigoAviso: '',
@@ -288,6 +288,7 @@ const ACCIONES = {
   opcion: (v) => {
     const { h } = juego;
     suena('toque');
+    if (/^n-?\d$/.test(v) && h.activa === 'calle') { h.nivel = +v.slice(1); if (h.nivel && h.forma === 'manzanas') h.forma = 'recta'; if (h.inicio) h.cancelar(); if (typeof h.opcion !== 'number' || (h.nivel && !h.opcion)) h.opcion = 1; return juego.plegar(); }
     if (v.startsWith('f-')) { h.forma = v.slice(2); if (h.inicio) h.cancelar(); if (typeof h.opcion !== 'number') h.opcion = 1; return juego.plegar(); }
     if (v === 'justo') { juego.P.justo = !juego.P.justo; return juego.herramientas(); }
     if (v === 'comprar') return juego.plegar();

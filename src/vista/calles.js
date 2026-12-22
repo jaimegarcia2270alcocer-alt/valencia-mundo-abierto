@@ -1,6 +1,7 @@
 // Dibuja la red de calles, los puentes, el mapa de tráfico y las líneas de autobús.
 import * as THREE from 'three';
-import { conDetalle, noche as NOCHE } from './detalle.js';
+import { conDetalle, conHoyos, noche as NOCHE } from './detalle.js';
+import { ALTO, LIBRE, alturaEn } from '../simulacion/niveles.js';
 import { Piezas } from './geometria.js';
 import { TIPOS } from '../simulacion/red.js';
 import { carga, rutaLinea } from '../simulacion/trafico.js';
@@ -9,7 +10,7 @@ const LADO = 520;
 const ASFALTO = ['#a58b63', '#5f5d5b', '#525153', '#4a4a4e', '#8f8371'];
 export const colorCarga = (c) => new THREE.Color().setHSL(0.33 * Math.max(0, 1 - Math.max(0, c - 0.25) / 0.85), 0.82, 0.45);
 export const COLOR_LINEA = ['#c8342b', '#1f6fb2', '#e08a1e', '#2f8a57', '#8b5fb0', '#d86f9a', '#2fa79a', '#b9a02c', '#5a6b8c', '#a3552c', '#6fae3c', '#444b50', '#e0574a'];
-const LISO = () => conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), 'calle');
+const LISO = () => conHoyos(conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), 'calle'));
 
 function disco(s, x, y, r, h, n = 18) {
   s.tapa([Array.from({ length: n }, (_, i) => [x + r * Math.cos((i / n) * 6.2832), y + r * Math.sin((i / n) * 6.2832)])], h);
@@ -18,7 +19,8 @@ function disco(s, x, y, r, h, n = 18) {
 export class Calles {
   constructor() {
     this.grupo = new THREE.Group();
-    this.calor = null; this.bus = null; this.arboles = []; this.mallas = []; this.liso = LISO();
+    this.calor = null; this.bus = null; this.arboles = []; this.mallas = []; this.liso = LISO(); this.obra = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'calle');
+    this.boca = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp, side: THREE.DoubleSide });
     this.luces = [new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial()]; // los semáforos se turnan: unos en verde y otros en rojo
   }
 
@@ -30,8 +32,12 @@ export class Calles {
     let s, f;
     this.arboles = []; const faroles = [];
     const n = [...red.nodos.values()], medio = (o) => (o.c === 2 && o.tramos.length > 2 ? red.radioRotonda(o) : Math.max(...o.tramos.map((i) => TIPOS[red.tramos.get(i).tipo].medio))), focos = [new Piezas(), new Piezas()];
-    for (const o of n) disco(en(o.x, o.y)[0].tinte('#cbbfa6'), o.x, o.y, medio(o) + 2.4, 0.12);
+    const altas = [...red.tramos.values()].filter((t) => t.alto);
+    for (const t of red.tramos.values()) t.tapada = !t.alto && t.tipo > 1 && altas.some((q) => red.arropa(t, q.tipo) && [0.02, 0.25, 0.5, 0.75, 0.98].some((u) => this.debajo(red, t, u * t.largo, [q])));
+    const tapa = (t, d) => t.tapada && this.debajo(red, t, d, altas);
+    for (const o of n) if (!o.nivel) disco(en(o.x, o.y)[0].tinte('#cbbfa6'), o.x, o.y, medio(o) + 2.4, 0.12);
     for (const t of red.tramos.values()) {
+      if (t.alto) continue;
       const A = red.nodos.get(t.a), B = red.nodos.get(t.b), T = TIPOS[t.tipo], ux = (B.x - A.x) / t.largo, uy = (B.y - A.y) / t.largo;
       [s, f] = en((A.x + B.x) / 2, (A.y + B.y) / 2);
       const P = (d, l, h) => [A.x + ux * d - uy * l, A.y + uy * d + ux * l, h], L = t.largo;
@@ -41,12 +47,12 @@ export class Calles {
       const ra = medio(A) + 1, rb = medio(B) + 1;
       if (t.bici) { const w = t.tipo === 1 ? 1.5 : 2.2, k = T.medio - w - 0.2; s.tinte('#a8432f'); franja(0, L, k, k + w, 0.31); s.tinte('#f4f1e6'); franja(0, L, k - 0.22, k, 0.33); for (let d = ra + 5; d < L - rb - 4; d += 24) franja(d, d + 2.4, k + w / 2 - 0.35, k + w / 2 + 0.35, 0.34); }
       s.tinte('#e9e4d4');
-      if (t.tipo === 1 || t.tipo === 2) for (let d = ra + 4; d < L - rb - 6; d += 13) franja(d, d + 5, -0.22, 0.22, 0.3);
+      if (t.tipo === 1 || t.tipo === 2) for (let d = ra + 4; d < L - rb - 6; d += 13) if (!tapa(t, d)) franja(d, d + 5, -0.22, 0.22, 0.3);
       if (t.tipo === 2) for (const l of [-5, 5]) for (let d = ra + 4; d < L - rb - 6; d += 13) franja(d, d + 4, l - 0.15, l + 0.15, 0.3);
-      if (t.tipo && t.tipo !== 4) for (const [d, o] of [[ra + 1, A], [L - rb - 4, B]]) if (o.tramos.length > 2 && L > 40) for (let k = -T.medio + 1; k < T.medio - 0.8; k += 1.8) franja(d, d + 3, k, k + 0.9, 0.3);
+      if (t.tipo && t.tipo !== 4) for (const [d, o] of [[ra + 1, A], [L - rb - 4, B]]) if (o.tramos.length > 2 && L > 40 && !(t.tapada && o.tramos.some((i) => red.tramos.get(i).alto))) for (let k = -T.medio + 1; k < T.medio - 0.8; k += 1.8) franja(d, d + 3, k, k + 0.9, 0.3);
       if (t.tipo === 3) {
-        s.tinte('#8a9c50'); franja(ra + 5, Math.max(ra + 5, L - rb - 5), -3.4, 3.4, 0.45);
-        if (!t.puente) for (let d = ra + 10; d < L - rb - 8; d += 13) this.arboles.push({ x: P(d, 0)[0], y: P(d, 0)[1], h: 0.3, e: 6.5, k: Math.round(d) % 3 ? 'arbol' : 'palmera', g: d });
+        s.tinte('#8a9c50'); if (!t.tapada) franja(ra + 5, Math.max(ra + 5, L - rb - 5), -3.4, 3.4, 0.45); else for (let d = ra + 5; d + 6 < L - rb - 5; d += 6) if (!tapa(t, d) && !tapa(t, d + 6)) franja(d, d + 6, -3.4, 3.4, 0.45);
+        if (!t.puente) for (let d = ra + 10; d < L - rb - 8; d += 13) if (!tapa(t, d)) this.arboles.push({ x: P(d, 0)[0], y: P(d, 0)[1], h: 0.3, e: 6.5, k: Math.round(d) % 3 ? 'arbol' : 'palmera', g: d });
       }
       if (t.tipo === 2 && !t.puente) for (let d = ra + 12; d < L - rb - 8; d += 26) for (const l of [-1, 1]) this.arboles.push({ x: P(d, l * (T.medio + 1.1))[0], y: P(d, l * (T.medio + 1.1))[1], h: 0.1, e: 4.6, k: 'naranjo', g: d });
       if (t.tipo && t.tipo !== 4 && !t.puente) for (let d = ra + 8, k = 0; d < L - rb - 5; d += t.tipo === 1 ? 42 : 34, k++) { // farolas
@@ -66,7 +72,8 @@ export class Calles {
         for (let d = 14; d < L - 8; d += 22) if (celda(d)) s.barra([...P(d, -m).slice(0, 2), -4], [...P(d, m).slice(0, 2), -4], 4, 5);
       }
     }
-    for (const o of n) { [s] = en(o.x, o.y); s.tinte(ASFALTO[o.tramos.map((i) => red.tramos.get(i).tipo).sort((a, b) => TIPOS[b].medio - TIPOS[a].medio)[0]]); disco(s, o.x, o.y, medio(o), 0.25, o.c === 2 ? 40 : 18);
+    this.niveles(red, altas);
+    for (const o of n) { if (o.nivel) continue; [s] = en(o.x, o.y); s.tinte(ASFALTO[o.tramos.map((i) => red.tramos.get(i).tipo).sort((a, b) => TIPOS[b].medio - TIPOS[a].medio)[0]]); disco(s, o.x, o.y, medio(o), 0.25, o.c === 2 ? 40 : 18);
       if (o.c !== 2 || o.tramos.length < 3) continue;
       const R = medio(o) - 7.5; // la rotonda: bordillo, césped, azulejo y una palmera
       s.tinte('#fdfcf7'); disco(s, o.x, o.y, R + 0.5, 0.5, 32); s.tinte('#7fae4c'); disco(s, o.x, o.y, R, 0.62, 32);
@@ -83,6 +90,45 @@ export class Calles {
     });
     this.alumbrar(faroles);
   }
+
+  /** Si ese punto de la calle queda debajo de un puente o encima de una boca de túnel que va en su misma dirección. */
+  debajo(red, t, d, altas) {
+    const A = red.nodos.get(t.a), B = red.nodos.get(t.b), x = A.x + ((B.x - A.x) * d) / t.largo, y = A.y + ((B.y - A.y) * d) / t.largo;
+    return altas.some((q) => { const p = red.proyectar(q, x, y); if (p.d > 4 || !q.huella.some(([a, b]) => p.s >= a - 1 && p.s <= b + 1)) return false; const C = red.nodos.get(q.a), D = red.nodos.get(q.b); return Math.abs((D.x - C.x) * (B.y - A.y) - (D.y - C.y) * (B.x - A.x)) < 0.3 * t.largo * q.largo; });
+  }
+
+  /** Puentes con pilares, rampas con muro y bocas de túnel hundidas en el suelo. */
+  niveles(red, altas) {
+    for (const m of [this.puentes, this.bocas, this.hondas]) if (m) { this.grupo.remove(m); m.geometry.dispose(); } this.puentes = this.bocas = this.hondas = null;
+    const s = new Piezas(), b = new Piezas(), h = new Piezas(), HORM = '#cfc4ae', LADO2 = '#b9ad95', AZUL = '#1f5fa8';
+    for (const n of red.nodos.values()) if (n.nivel > 0) { const m = Math.max(...n.tramos.map((i) => TIPOS[red.tramos.get(i).tipo].medio)), z = n.nivel * ALTO; s.tinte(HORM); disco(s, n.x, n.y, m + 0.7, z + 0.05); s.tinte(ASFALTO[1]); disco(s, n.x, n.y, m, z + 0.22); s.tinte(LADO2).barra([n.x, n.y, 0], [n.x, n.y, z - 1.3], 3.4); }
+    for (const t of altas) {
+      const A = red.nodos.get(t.a), B = red.nodos.get(t.b), L = t.largo, m = TIPOS[t.tipo].medio, ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, P = (d, l, z) => [A.x + ux * d - uy * l, A.y + uy * d + ux * l, z], H = (d) => alturaEn(t.perfil, d);
+      const cortes = new Set([0, L, ...t.perfil.map((p) => p[0]), ...t.huella.flat()]); for (let d = 0; d < L; d += 8) cortes.add(d); const l = [...cortes].sort((p, q) => p - q);
+      for (let i = 1; i < l.length; i++) {
+        const [d0, d1] = [l[i - 1], l[i]]; if (d1 - d0 < 0.05) continue; const h0 = H(d0), h1 = H(d1), M = (h0 + h1) / 2, tira = (a, c, z, color, sig = 1) => s.tinte(color).cuadro(P(d0, a, h0 + z), P(d1, a, h1 + z), P(d1, c, h1 + z), P(d0, c, h0 + z), [0, 0, sig]);
+        const pared = (k, z0, z1, color, sig = Math.sign(k)) => s.tinte(color).cuadro(P(d0, k, z0(d0)), P(d1, k, z0(d1)), P(d1, k, z1(d1)), P(d0, k, z1(d0)), [-uy * sig, ux * sig, 0]);
+        if (M < -LIBRE) { h.tinte('#ffffff').cuadro(P(d0, -m, 1.3), P(d1, -m, 1.3), P(d1, m, 1.3), P(d0, m, 1.3), [0, 0, 1]); continue; } // bajo tierra no se ve, salvo al construir
+        const hoyo = M < 0;
+        tira(-m, m, 0.24, ASFALTO[t.tipo]); for (const k of [-1, 1]) tira(k * (m - 0.75), k * (m - 0.55), 0.3, '#e9e4d4'); if (Math.round(d0 / 8) % 2 === 0) tira(-0.16, 0.16, 0.3, '#f0c75a');
+        if (t.tipo > 1) for (const k of [-1, 1]) if (Math.round(d0 / 8) % 2) tira(k * m / 2 - 0.14, k * m / 2 + 0.14, 0.3, '#e9e4d4');
+        if (hoyo) { for (const k of [-m, m]) { pared(k, H, () => 0.9, HORM, -Math.sign(k)); pared(k + Math.sign(k) * 0.5, () => 0, () => 0.9, HORM); s.tinte('#e6dcc6').cuadro(P(d0, k, 0.9), P(d1, k, 0.9), P(d1, k + Math.sign(k) * 0.5, 0.9), P(d0, k + Math.sign(k) * 0.5, 0.9), [0, 0, 1]); } b.cuadro(P(d0, -m, 0.5), P(d1, -m, 0.5), P(d1, m, 0.5), P(d0, m, 0.5), [0, 0, 1]); continue; }
+        const e = m + 0.6; for (const k of [-1, 1]) { pared(k * m, H, (d) => H(d) + 1, HORM, -k); pared(k * e, M < LIBRE - 1 ? () => 0 : (d) => H(d) - 1.3, (d) => H(d) + 1, M < LIBRE - 1 ? LADO2 : HORM); s.tinte('#e6dcc6').cuadro(P(d0, k * m, h0 + 1), P(d1, k * m, h1 + 1), P(d1, k * e, h1 + 1), P(d0, k * e, h0 + 1), [0, 0, 1]); }
+        if (M >= LIBRE - 1) { tira(-e, e, -1.3, LADO2, -1); if (i > 1 && (H(l[i - 2]) + h0) / 2 < LIBRE - 1 || (l[i + 1] && (H(l[i + 1]) + h1) / 2 < LIBRE - 1)) { const d = i > 1 && (H(l[i - 2]) + h0) / 2 < LIBRE - 1 ? d0 : d1; s.tinte(LADO2).cuadro(P(d, -e, 0), P(d, e, 0), P(d, e, H(d) - 0.2), P(d, -e, H(d) - 0.2), [ux * (d === d0 ? 1 : -1), uy * (d === d0 ? 1 : -1), 0]); } }
+      }
+      for (const [a, c] of t.huella) for (const [d, sig] of [[a, -1], [c, 1]]) if (H(d) <= -LIBRE + 0.4) { // la boca: dintel, banda azul y negro dentro
+        s.tinte('#0f1113').cuadro(P(d, -m, H(d)), P(d, m, H(d)), P(d, m, -1.1), P(d, -m, -1.1), [-ux * sig, -uy * sig, 0]); s.tinte(HORM).cuadro(P(d, -m, -1.1), P(d, m, -1.1), P(d, m, 0.9), P(d, -m, 0.9), [-ux * sig, -uy * sig, 0]); s.tinte('#e6dcc6').barra(P(d, -m - 0.5, 0.95), P(d, m + 0.5, 0.95), 0.6, 0.35); s.tinte(AZUL).cuadro(P(d - sig * 0.06, -2.2, -0.9), P(d - sig * 0.06, 2.2, -0.9), P(d - sig * 0.06, 2.2, 0.6), P(d - sig * 0.06, -2.2, 0.6), [-ux * sig, -uy * sig, 0]);
+      }
+      const ocupa = (x, y) => (red.porTramo?.get(red.lugar(x, y)) ?? []).some((q) => { if (q.alto) return q !== t && q.huella.some(([a, c]) => { const p = red.proyectar(q, x, y); return p.d < TIPOS[q.tipo].medio + 1.5 && p.s >= a && p.s <= c && alturaEn(q.perfil, p.s) < H(L / 2) - 2; }); const p = red.proyectar(q, x, y); if (p.d > TIPOS[q.tipo].medio + 1) return false; const C = red.nodos.get(q.a), D = red.nodos.get(q.b); return Math.abs(((D.x - C.x) * uy - (D.y - C.y) * ux) / q.largo) > 0.35; });
+      for (let d = 10; d < L - 6; d += 20) { const z = H(d); if (z < LIBRE) continue; for (const w of [0, 7, -7]) { const [x, y] = P(d + w, 0, 0); if (d + w < 4 || d + w > L - 4 || H(d + w) < LIBRE || ocupa(x, y)) continue; const f = red.base[red.celda(x, y)] === 5 || red.base[red.celda(x, y)] === 1 ? -6 : 0; s.tinte(LADO2).barra([x, y, f], [x, y, H(d + w) - 1.9], 1.7, 1.7); s.barra(P(d + w, -m + 0.6, H(d + w) - 1.6), P(d + w, m - 0.6, H(d + w) - 1.6), 1.6, 0.9); break; } }
+      for (let d = 14, k = 0; d < L - 10; d += 34, k++) { const z = H(d); if (z < 2) continue; const q = k % 2 ? 1 : -1; s.tinte('#3d4a4a').barra(P(d, q * (m + 0.3), z), P(d, q * (m + 0.3), z + 6), 0.2); s.barra(P(d, q * (m + 0.3), z + 6), P(d, q * (m - 1.8), z + 6.3), 0.15); s.tinte('#fff3c4').barra(P(d - 0.4, q * (m - 1.9), z + 6.2), P(d + 0.4, q * (m - 1.9), z + 6.2), 0.5, 0.25); }
+    }
+    if (s.pos.length) { this.puentes = s.malla(this.obra); this.puentes.castShadow = this.puentes.receiveShadow = true; this.grupo.add(this.puentes); }
+    if (b.pos.length) { this.bocas = b.malla(this.boca); this.bocas.renderOrder = -20; this.grupo.add(this.bocas); }
+    if (h.pos.length) { this.hondas = h.malla(this.matHondo ??= new THREE.MeshBasicMaterial({ color: '#4a78d8', transparent: true, opacity: 0.55, depthTest: false, side: THREE.DoubleSide })); this.hondas.renderOrder = 4; this.hondas.visible = !!this.verHondas; this.grupo.add(this.hondas); }
+  }
+  /** Los túneles solo se enseñan al construir o derribar. */
+  verTuneles(si) { this.verHondas = si; if (this.hondas) this.hondas.visible = si; }
 
   /** Charcos de luz bajo las farolas, que se encienden al anochecer. */
   alumbrar(faroles) {
@@ -114,7 +160,8 @@ export class Calles {
     for (const t of red.tramos.values()) {
       const tono = color(t);
       if (!tono) continue;
-      const A = red.nodos.get(t.a), B = red.nodos.get(t.b), m = TIPOS[t.tipo].medio, nx = (-(B.y - A.y) / t.largo) * m, ny = ((B.x - A.x) / t.largo) * m;
+      const A = red.nodos.get(t.a), B = red.nodos.get(t.b), m = TIPOS[t.tipo].medio * (t.nivel < 0 ? 0.6 : 1), nx = (-(B.y - A.y) / t.largo) * m, ny = ((B.x - A.x) / t.largo) * m;
+      if (t.alto) { const p = t.perfil.length > 2 ? t.perfil : [t.perfil[0], t.perfil.at(-1)], en = (d, q, h) => [A.x + ((B.x - A.x) * d) / t.largo + nx * q, A.y + ((B.y - A.y) * d) / t.largo + ny * q, Math.max(h, 0) + 1.15]; s.tinte(tono); for (let i = 1; i < p.length; i++) s.cuadro(en(p[i - 1][0], -1, p[i - 1][1]), en(p[i][0], -1, p[i][1]), en(p[i][0], 1, p[i][1]), en(p[i - 1][0], 1, p[i - 1][1]), [0, 0, 1]); continue; }
       s.tinte(tono).cuadro([A.x - nx, A.y - ny, 0.9], [B.x - nx, B.y - ny, 0.9], [B.x + nx, B.y + ny, 0.9], [A.x + nx, A.y + ny, 0.9], [0, 0, 1]);
     }
     if (!s.pos.length) return;

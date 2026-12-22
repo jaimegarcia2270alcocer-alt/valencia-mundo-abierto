@@ -4,6 +4,7 @@ import { MapControls } from 'three/addons/controls/MapControls.js';
 import { tierra } from '../simulacion/comercio.js';
 import { Terreno } from './terreno.js';
 import { Calles } from './calles.js';
+import { alturaEn } from '../simulacion/niveles.js';
 import { altura, arboleda, Edificios, sitiosChabolas } from './edificios.js';
 import { Monumentos } from './monumentos.js';
 import { Murallas } from './murallas.js';
@@ -31,7 +32,7 @@ function signo(fondo, camino) {
 export class Escena {
   constructor(lienzo, mapa, modelos) {
     this.lienzo = lienzo; this.mapa = mapa;
-    this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
+    this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, stencil: true, powerPreference: 'high-performance' });
     this.r.shadowMap.enabled = true; this.r.shadowMap.autoUpdate = false; this.sombrear = true; // las sombras solo se rehacen cuando algo cambia
     this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.12;
     this.escena = new THREE.Scene();
@@ -191,7 +192,7 @@ export class Escena {
       const x = this.mapa.casco[0] + (i - 0.5) * BLOQUE + 8, y = this.mapa.casco[1] + (j - 0.5) * BLOQUE + 8, L = BLOQUE - 16;
       s.cuadro([x, y, 1.6], [x + L, y, 1.6], [x + L, y + L, 1.6], [x, y + L, 1.6], [0, 0, 1]);
     } else if (e.partes) {
-      e.partes.forEach((t) => { if (t.largo > 1) this.tira(s, t.a, t.b, TIPOS[e.tipo].medio); });
+      e.partes.forEach((t) => { if (t.largo < 1) return; if (!t.perfil) return this.tira(s, t.a, t.b, TIPOS[e.tipo].medio); this.enAlto(s, t, TIPOS[e.tipo].medio, e.ok); });
       for (const p of e.puntos) s.tapa([Array.from({ length: 20 }, (_, i) => [p.x + 9 * Math.cos(i / 3.183), p.y + 9 * Math.sin(i / 3.183)])], 1.4);
     } else if (e.tramo) {
       const { a, b, medio } = e.tramo; this.tira(s, a, b, medio + 1);
@@ -214,6 +215,16 @@ export class Escena {
     if (!sv) return;
     const g = this.previo = this.edificios.fantasma(sv, !!mal);
     g.position.set(sitio.x, 0.4, -sitio.y); g.rotation.y = sitio.r ?? 0; g.traverse((o) => { o.renderOrder = 6; }); this.escena.add(g); // encima de la marca de color
+  }
+
+  /** Una calle que sube o baja: el puente a su altura, con pilares; el túnel, a trazos azules. */
+  enAlto(s, t, m, ok) {
+    const p = (d) => ({ x: t.a.x + ((t.b.x - t.a.x) * d) / t.largo, y: t.a.y + ((t.b.y - t.a.y) * d) / t.largo }), h = (d) => alturaEn(t.perfil, d), N = Math.ceil(t.largo / 8);
+    for (let i = 0; i < N; i++) {
+      const d0 = (i / N) * t.largo, d1 = ((i + 1) / N) * t.largo, a = p(d0), b = p(d1), z = h((d0 + d1) / 2), nx = (-(t.b.y - t.a.y) / t.largo) * m, ny = ((t.b.x - t.a.x) / t.largo) * m, H = (d) => Math.max(h(d), 0) + 1.2;
+      if (z < -5 && i % 2) continue; s.tinte(!ok ? '#e0452f' : z < -0.5 ? '#6f9bff' : z > 0.5 ? '#ffd873' : '#ffffff');
+      s.cuadro([a.x - nx, a.y - ny, H(d0)], [b.x - nx, b.y - ny, H(d1)], [b.x + nx, b.y + ny, H(d1)], [a.x + nx, a.y + ny, H(d0)], [0, 0, 1]); if (z > 5 && i % 3 === 0) s.barra([a.x, a.y, 0], [a.x, a.y, h(d0)], 1.6);
+    }
   }
 
   tira(s, a, b, m) {

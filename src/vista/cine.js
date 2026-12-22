@@ -11,7 +11,7 @@ export class Cine {
     tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     Object.assign(this, { vista, r, camara, plano: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) });
     const lienzo = (a, b) => new THREE.WebGLRenderTarget(Math.max(1, a), Math.max(1, b), { depthBuffer: false, type: THREE.HalfFloatType });
-    this.foto = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) });
+    this.foto = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, stencilBuffer: true, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) });
     this.sombra = [new THREE.WebGLRenderTarget(W >> 1, H >> 1, { depthBuffer: false }), new THREE.WebGLRenderTarget(W >> 1, H >> 1, { depthBuffer: false })];
     this.luces = [1, 2, 3, 4, 5].map((n) => lienzo(W >> n, H >> n)); this.brillos = this.luces.slice(0, 4).map((t) => lienzo(t.width, t.height));
     const prof = { value: this.foto.depthTexture }, inv = { value: camara.projectionMatrixInverse }, px = { value: new THREE.Vector2(1 / W, 1 / H) }, mat = (uniforms, fragmentShader, mas) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...mas });

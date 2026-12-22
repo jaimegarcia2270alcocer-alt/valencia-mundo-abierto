@@ -77,7 +77,7 @@ class Rincones {
     const k = r.getPixelRatio(), W = Math.round(w * k), H = Math.round(h * k), tri = new THREE.BufferGeometry();
     tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     Object.assign(this, { r, escena, camara, plano: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) });
-    this.foto = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) });
+    this.foto = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, stencilBuffer: true, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) });
     this.sombra = new THREE.WebGLRenderTarget(W >> 1, H >> 1, { depthBuffer: false });
     const vertexShader = 'varying vec2 uv2; void main() { uv2 = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', base = { vertexShader, depthTest: false, depthWrite: false };
     const FONDO = 'uniform sampler2D prof; uniform mat4 inv; vec3 punto(vec2 u) { vec4 p = inv * vec4(vec3(u, texture2D(prof, u).x) * 2. - 1., 1.); return p.xyz / p.w; }';

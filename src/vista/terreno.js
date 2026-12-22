@@ -1,6 +1,6 @@
 // Suelo, mar, cauce viejo del Turia y cauce nuevo.
 import * as THREE from 'three';
-import { conDetalle } from './detalle.js';
+import { conDetalle, conHoyos } from './detalle.js';
 import { Piezas } from './geometria.js';
 import { ondas } from './texturas.js';
 
@@ -64,7 +64,7 @@ export class Terreno {
     const g = new THREE.ShapeGeometry(suelo), uv = g.attributes.uv, pos = g.attributes.position;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) - x0) / (x1 - x0), (pos.getY(i) - y0) / (y1 - y0));
     g.rotateX(-Math.PI / 2);
-    this.poner(g, conDetalle(new THREE.MeshLambertMaterial(), 'huerta', false, pintar(mapa))).receiveShadow = true;
+    this.poner(g, conHoyos(conDetalle(new THREE.MeshLambertMaterial(), 'huerta', false, pintar(mapa)))).receiveShadow = true;
     // horizonte: tierra hacia el interior y mar al este
     const lejos = new Piezas();
     lejos.tinte('#93a359');

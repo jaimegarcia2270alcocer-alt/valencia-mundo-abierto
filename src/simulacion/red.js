@@ -1,5 +1,6 @@
 // La red de calles y las parcelas que nacen a sus lados. Coordenadas del mapa en metros: x este, y norte.
 import { ANCHO_VIA } from './vias.js';
+import { ALTO, LIBRE, PRECIO_NIVEL, alturaEn, huella, nivelEn, pegaRampa, perfil } from './niveles.js';
 export const TIPOS = [
   { nombre: 'Camino', medio: 4, capacidad: 120, velocidad: 7.5, coste: 0.6, cuidado: 0.0035 },
   { nombre: 'Calle', medio: 6, capacidad: 270, velocidad: 8.5, coste: 2, cuidado: 0.011 },
@@ -139,7 +140,7 @@ export class Red {
   }
 
   /** Lo que hay construido debajo de una calle nueva. */
-  pisadas(a, b, tipo) {
+  pisadas(a, b, tipo, zonas = null) {
     const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), ancho = TIPOS[tipo].medio + 1, l = [];
     for (const p of this.parcelas.values()) {
       if (!p.n && !p.obra) continue;
@@ -149,7 +150,7 @@ export class Red {
       let toca = false;
       for (let i = 0; i <= 5 && !toca; i++) for (let j = 0; j <= 8; j++) {
         const u = (i / 5 - 0.5) * (FRENTE - 3), v = (j / 8 - 0.5) * H, x = p.x + u * c - v * n - a.x, y = p.y + u * n + v * c - a.y, t = (x * dx + y * dy) / L;
-        if (t > -ancho && t < L + ancho && Math.abs(x * dy - y * dx) / L < ancho) { toca = true; break; }
+        if (t > -ancho && t < L + ancho && (!zonas || zonas.some(([p0, p1]) => t > p0 - 2 && t < p1 + 2)) && Math.abs(x * dy - y * dx) / L < ancho) { toca = true; break; }
       }
       if (toca) l.push(p);
     }
@@ -158,20 +159,23 @@ export class Red {
 
   // ---- puntos de enganche ----
   /** Punto donde caería una calle que empieza o acaba en (x, y). */
-  ajustar(x, y, margen = 24) {
-    let mejor = null, d = margen;
+  ajustar(x, y, margen = 24, nivel = 0) {
+    let mejor = null, d = margen; // si hay dos calles una encima de otra, gana la del nivel elegido
     for (const n of this.nodos.values()) {
-      const e = Math.hypot(n.x - x, n.y - y);
-      if (e < d) { d = e; mejor = { x: n.x, y: n.y, nodo: n.id }; }
+      const e = Math.hypot(n.x - x, n.y - y) + this.lejos(n.nivel, nivel);
+      if (e < d) { d = e; mejor = { x: n.x, y: n.y, nodo: n.id, nivel: n.nivel }; }
     }
     if (mejor) return mejor;
     d = margen * 0.8;
     for (const t of this.tramos.values()) {
       const p = this.proyectar(t, x, y);
-      if (p.d < d && p.s > 18 && p.s < t.largo - 18) { d = p.d; mejor = { x: p.x, y: p.y, tramo: t.id, s: p.s }; }
+      if (p.d >= d || p.s <= 18 || p.s >= t.largo - 18) continue;
+      const n = t.alto ? nivelEn(t.perfil, p.s) : 0; if (n === null) continue; // en una rampa no se engancha nada
+      p.d += this.lejos(n, nivel); if (p.d < d) { d = p.d; mejor = { x: p.x, y: p.y, tramo: t.id, s: p.s, nivel: n }; }
     }
     return mejor ?? { x, y };
   }
+  lejos(suyo, nivel) { suyo ??= 0; return suyo === nivel ? 0 : suyo < 0 || nivel < 0 ? 9 : 5; }
 
   /** Rumbos de las calles que tocan un punto. Si no toca ninguna, el de la calle más cercana. */
   rumbos(a) {
@@ -184,13 +188,13 @@ export class Red {
   }
 
   /** Ayuda para calles rectas: busca el ángulo limpio más cercano y alinea el final con los cruces de alrededor. «guias» son las líneas que se enseñan. */
-  guiar(a, x, y) {
-    const p = this.ajustar(x, y), G = Math.PI / 180;
+  guiar(a, x, y, nivel = 0) {
+    const p = this.ajustar(x, y, 24, nivel), G = Math.PI / 180;
     if (p.nodo) return { ...p, guias: [] };
     if (p.tramo) { // al llegar a otra calle, mejor en ángulo recto si cae cerca
       const t = this.tramos.get(p.tramo), q = this.proyectar(t, a.x, a.y);
       const A = this.nodos.get(t.a), B = this.nodos.get(t.b), u = ((a.x - A.x) * (B.x - A.x) + (a.y - A.y) * (B.y - A.y)) / t.largo;
-      return Math.hypot(q.x - p.x, q.y - p.y) < 26 && u > 18 && u < t.largo - 18 ? { x: q.x, y: q.y, tramo: t.id, s: q.s, guias: [], nota: 'en ángulo recto' } : { ...p, guias: [] };
+      return Math.hypot(q.x - p.x, q.y - p.y) < 26 && u > 18 && u < t.largo - 18 ? { x: q.x, y: q.y, tramo: t.id, s: q.s, nivel: p.nivel, guias: [], nota: 'en ángulo recto' } : { ...p, guias: [] };
     }
     const l0 = Math.hypot(x - a.x, y - a.y), r0 = Math.atan2(y - a.y, x - a.x);
     let r = r0, mejor = Infinity, giro = 0;
@@ -206,14 +210,14 @@ export class Red {
       if (s > FRENTE * 2 && lado < 400 && e < d) { d = e; l = s; de = n; }
     }
     if (!de) l = Math.max(FRENTE * 2, Math.round((bruto - 24) / FRENTE) * FRENTE + 24); // parcelas enteras: 24 m se van en los cruces
-    const q = { x: a.x + ux * l, y: a.y + uy * l }, cerca = this.ajustar(q.x, q.y, 16);
+    const q = { x: a.x + ux * l, y: a.y + uy * l }, cerca = this.ajustar(q.x, q.y, 16, nivel);
     const g = Math.min(giro, 180 - giro), nota = de ? 'a la altura de otro cruce' : g === 0 ? 'recta' : g === 90 ? 'en ángulo recto' : `a ${g}°`;
     return { ...(cerca.nodo || cerca.tramo ? cerca : q), guias: [...(de ? [[de, q]] : []), [q, { x: q.x + ux * 90, y: q.y + uy * 90 }]], nota };
   }
 
   /** Curva suave: sale siguiendo la calle (o en ángulo recto a ella) y dobla como un compás hasta el destino. */
-  arco(a, x, y) {
-    const n = a.nodo && this.nodos.get(a.nodo), G = Math.PI / 180, fin = this.ajustar(x, y), suelto = !fin.nodo && !fin.tramo;
+  arco(a, x, y, nivel = 0) {
+    const n = a.nodo && this.nodos.get(a.nodo), G = Math.PI / 180, fin = this.ajustar(x, y, 24, nivel), suelto = !fin.nodo && !fin.tramo;
     let L = Math.hypot(fin.x - a.x, fin.y - a.y), r = Math.atan2(fin.y - a.y, fin.x - a.x), sale = [];
     const dif = (p, q) => Math.atan2(Math.sin(p - q), Math.cos(p - q));
     if (n && n.tramos.length === 1) { const t = this.tramos.get(n.tramos[0]), o = this.nodos.get(t.a === n.id ? t.b : t.a), c = Math.atan2(n.y - o.y, n.x - o.x); sale = [[c, 35], [c + Math.PI / 2, 0], [c - Math.PI / 2, 0]]; }
@@ -222,7 +226,7 @@ export class Red {
     let w = dif(r, u); // el giro total es el doble del ángulo hasta el destino
     if (suelto) { const v = Math.round(w / (15 * G)) * 15 * G; if (Math.abs(v - w) < 5 * G) { w = v; r = u + w; } }
     const b = suelto ? { x: a.x + Math.cos(r) * L, y: a.y + Math.sin(r) * L } : fin;
-    const largo = Math.abs(w) < 0.03 ? L : (L * w) / Math.sin(w), N = Math.max(1, Math.min(Math.floor(largo / 36), Math.ceil(Math.max(largo / 46, Math.abs(2 * w) / (12 * G)))));
+    const largo = Math.abs(w) < 0.03 ? L : (L * w) / Math.sin(w), N = Math.max(1, Math.min(Math.floor(largo / (nivel ? 40 + 22 * Math.abs(nivel) : 36)), Math.ceil(Math.max(largo / 46, Math.abs(2 * w) / (12 * G)))));
     const puntos = [{ ...a }]; let px = a.x, py = a.y;
     const paso = Math.abs(w) < 0.03 ? L / N : (L / Math.sin(w)) * Math.sin(w / N); // cuerda de cada trozo del círculo
     for (let i = 0; i < N; i++) { const h = u + (w / N) * (2 * i + 1); px += Math.cos(h) * paso; py += Math.sin(h) * paso; puntos.push({ x: px, y: py }); }
@@ -247,9 +251,9 @@ export class Red {
     return { x: px, y: py, s: u * t.largo, d: Math.hypot(px - x, py - y) };
   }
 
-  tramoEn(x, y, margen = 14) {
+  tramoEn(x, y, margen = 14, altos = false) { // altos: también los túneles, y antes los puentes que las calles de debajo
     let mejor = null, d = margen;
-    for (const t of this.tramos.values()) { const p = this.proyectar(t, x, y).d - TIPOS[t.tipo].medio * 0.6; if (p < d) { d = p; mejor = t; } }
+    for (const t of this.tramos.values()) { const q = this.proyectar(t, x, y); if (t.alto && !altos && !t.huella.some(([a, b]) => q.s >= a && q.s <= b)) continue; const p = q.d - TIPOS[t.tipo].medio * 0.6 + (t.alto ? (altos ? -3 : 2) : 0); if (p < d) { d = p; mejor = t; } }
     return mejor;
   }
 
@@ -264,19 +268,24 @@ export class Red {
   }
 
   /** Estudia una calle sin construirla: precio, puentes y si se puede. */
-  estudiar(ax, ay, bx, by, tipo) {
-    const a = this.ajustar(ax, ay), b = this.ajustar(bx, by), largo = Math.hypot(b.x - a.x, b.y - a.y), T = TIPOS[tipo];
+  estudiar(ax, ay, bx, by, tipo, nivel = 0, na = 0, nb = 0) { // na y nb: a qué nivel empieza y acaba si no se engancha a nada
+    const a = this.ajustar(ax, ay, 24, na || nivel), b = this.ajustar(bx, by, 24, nb || nivel), largo = Math.hypot(b.x - a.x, b.y - a.y), T = TIPOS[tipo];
     const r = { a, b, largo, coste: 0, puente: 0, ok: false, motivo: '' };
     if (largo < 32) { r.motivo = 'Demasiado corta'; return r; }
     if (largo > 900) { r.motivo = 'Demasiado larga: hazla en varios trozos'; return r; }
+    a.nivel ??= na; b.nivel ??= nb; r.nivel = nivel; const alto = !!(nivel || a.nivel || b.nivel), pf = alto ? perfil(a.nivel, nivel, b.nivel, largo) : null; r.perfil = pf;
+    if (alto) { r.motivo = tipo === 0 || tipo === 4 ? 'Un camino no lleva puentes ni túneles: usa una calle' : pegaRampa(a.nivel, nivel, b.nivel, largo); if (!r.motivo && a.nodo && b.nodo && this.nodos.get(a.nodo).tramos.some((i) => { const t = this.tramos.get(i); return t.nivel === nivel && (t.a === b.nodo || t.b === b.nodo); })) r.motivo = 'Ahí ya hay una'; if (r.motivo) return r; r.huella = huella(pf, largo); }
     const n = Math.ceil(largo / 3), ux = (b.x - a.x) / largo, uy = (b.y - a.y) / largo;
-    for (const p of [a, b]) if (!p.nodo && [AGUA, CAUCE, HITO, MURO].includes(this.que(p.x, p.y))) { r.motivo = 'Una calle no puede acabar en el agua ni en un monumento'; return r; }
+    for (const p of [a, b]) if (!p.nodo && !p.nivel && [AGUA, CAUCE, HITO, MURO].includes(this.que(p.x, p.y))) { r.motivo = 'Una calle no puede acabar en el agua ni en un monumento'; return r; }
     for (let i = 0; i <= n; i++) {
-      const x = a.x + (b.x - a.x) * (i / n), y = a.y + (b.y - a.y) * (i / n), q = this.que(x, y);
+      const x = a.x + (b.x - a.x) * (i / n), y = a.y + (b.y - a.y) * (i / n), q = this.que(x, y), h = pf ? alturaEn(pf, largo * (i / n)) : 0, hondo = h <= -LIBRE;
       if (this.celda(x, y) < 0) { r.motivo = 'Fuera del mapa'; return r; }
       if (!this.abierto && !this.esMio(x, y)) { r.motivo = 'Ese terreno no es tuyo'; return r; }
+      if (hondo) continue; // por debajo no estorba nada
+      if (q === VIA && Math.abs(h) > 1 && h < LIBRE + 1) { r.motivo = 'La rampa choca con la vía del tren'; return r; }
       if (q === HITO) { r.motivo = 'Hay un monumento en medio'; return r; }
       if (q === MURO) { r.motivo = 'La muralla está en medio: entra por una puerta o derriba ese trozo'; return r; }
+      if (q === AGUA && h > LIBRE - 1) { r.puente += largo / n; continue; }
       if (q === AGUA) { r.motivo = 'No se puede construir sobre el agua'; return r; }
       if (q === CAUCE) r.puente += largo / n;
     }
@@ -285,29 +294,68 @@ export class Red {
       for (const t of this.nodos.get(p.nodo).tramos) {
         const o = this.nodos.get(this.tramos.get(t).a === p.nodo ? this.tramos.get(t).b : this.tramos.get(t).a), l = Math.hypot(o.x - p.x, o.y - p.y);
         const cos = ((o.x - p.x) * sx + (o.y - p.y) * sy) / l;
-        if (cos > 0.93 && !(o.id === a.nodo || o.id === b.nodo)) { r.motivo = 'Va casi pegada a otra calle'; return r; }
+        if (cos > 0.93 && (!(o.id === a.nodo || o.id === b.nodo) || (nivel && !this.tramos.get(t).alto)) && !(alto && this.arropa(this.tramos.get(t), tipo))) { r.motivo = alto ? 'Encima o debajo de esa calle solo cabe si es bastante más ancha' : 'Va casi pegada a otra calle'; return r; }
       }
     }
-    r.coste = T.coste * (largo - r.puente) + T.coste * 5 * r.puente;
+    if (alto || this.conAltos()) { r.cruces = this.cruces(a, b, pf, largo, tipo); if (r.cruces.motivo) { r.motivo = r.cruces.motivo; return r; } }
+    r.coste = alto ? T.coste * (largo * PRECIO_NIVEL(nivel || a.nivel || b.nivel) + r.puente) : T.coste * (largo - r.puente) + T.coste * 5 * r.puente;
     r.ok = true;
     return r;
   }
 
-  crearNodo(x, y) {
-    const n = { id: this.siguiente++, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, tramos: [] }; // con la misma precisión que al guardar
+  conAltos() { for (const t of this.tramos.values()) if (t.alto) return true; return false; }
+
+  /** Si por el centro de esa calle cabe otra elevada o hundida y aún queda un carril a cada lado. */
+  arropa(t, tipo) { return !t.alto && TIPOS[t.tipo].medio >= TIPOS[tipo].medio + 4; }
+
+  /** Con qué calles se une una nueva y cuáles pasan por encima o por debajo. */
+  cruces(A, B, pf, L, tipo, sin = []) {
+    const dx = B.x - A.x, dy = B.y - A.y, paso = [], r = { nodos: [], cortes: [], motivo: '' }, m = TIPOS[tipo].medio;
+    const mira = (s, h2) => { // une, deja pasar o choca
+      const h = alturaEn(pf, s), d = Math.abs(h - h2); if (d < 0.2 && (!pf || nivelEn(pf, s) !== null)) return true;
+      if (d < LIBRE || Math.min(...[-m, m].map((k) => Math.abs(alturaEn(pf, s + k) - h2))) < LIBRE - 1.5) { r.motivo = pf ? 'La rampa choca con otra calle: empieza más lejos o cambia de nivel' : 'Choca con la rampa de un puente o de un túnel'; return null; }
+      return false;
+    };
+    for (const n of this.nodos.values()) {
+      if (n.id === A.nodo || n.id === B.nodo || n === A || n === B) continue;
+      const s = ((n.x - A.x) * dx + (n.y - A.y) * dy) / L, d = Math.abs((n.x - A.x) * dy - (n.y - A.y) * dx) / L;
+      if (s <= 12 || s >= L - 12 || d >= 12) continue;
+      const u = mira(s, (n.nivel ?? 0) * ALTO); if (u === null) return r; if (u) { r.nodos.push([s, n.id]); } paso.push(n.id);
+    }
+    for (const t of this.tramos.values()) {
+      if (sin.includes(t.id) || [t.a, t.b].some((i) => i === (A.nodo ?? A.id) || i === (B.nodo ?? B.id) || r.nodos.some((p) => p[1] === i))) continue;
+      const P = this.nodos.get(t.a), Q = this.nodos.get(t.b), ex = Q.x - P.x, ey = Q.y - P.y, det = dx * ey - dy * ex;
+      if (Math.abs(det) < 1e-6) continue;
+      const u = ((P.x - A.x) * ey - (P.y - A.y) * ex) / det, v = ((P.x - A.x) * dy - (P.y - A.y) * dx) / det;
+      if (!(u > 0 && u < 1 && v > 0 && v < 1) || A.tramo === t.id || B.tramo === t.id) continue;
+      if (Math.abs(det) < 0.36 * L * t.largo && (pf || t.alto) && (t.alto ? TIPOS[tipo].medio >= TIPOS[t.tipo].medio + 4 : this.arropa(t, tipo))) continue; // van en la misma línea, una sobre otra
+      const w = mira(u * L, alturaEn(t.perfil, v * t.largo)); if (w === null) return r;
+      if (w) { if (t.alto && nivelEn(t.perfil, v * t.largo) === null) { r.motivo = 'Choca con una rampa'; return r; } r.cortes.push([u * L, t, A.x + dx * u, A.y + dy * u]); }
+    }
+    return r;
+  }
+
+  crearNodo(x, y, nivel = 0) {
+    const n = { id: this.siguiente++, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, tramos: [] }; if (nivel) n.nivel = nivel; // con la misma precisión que al guardar
     this.nodos.set(n.id, n);
     return n;
   }
 
-  crearTramo(a, b, tipo, nombre) {
+  crearTramo(a, b, tipo, nombre, nivel = 0) {
     if (a === b) return null;
-    const ya = this.nodos.get(a).tramos.map((i) => this.tramos.get(i)).find((t) => t.a === b || t.b === b);
+    const ya = this.nodos.get(a).tramos.map((i) => this.tramos.get(i)).find((t) => (t.a === b || t.b === b) && (t.nivel ?? 0) === nivel);
     if (ya) { if (tipo > ya.tipo) this.mejorar(ya, tipo); return ya; }
     const A = this.nodos.get(a), B = this.nodos.get(b), t = { id: this.siguiente++, a, b, tipo, nombre, largo: Math.hypot(A.x - B.x, A.y - B.y), flujo: [0, 0, 0], bus: 0, bici: 0 };
     this.tramos.set(t.id, t);
     A.tramos.push(t.id); B.tramos.push(t.id);
-    t.puente = this.pisaCauce(A, B);
+    this.asentar(t, nivel);
     return t;
+  }
+
+  /** Apunta si la calle va por el aire o por debajo, su perfil y el suelo que ocupa. */
+  asentar(t, nivel = 0) {
+    const A = this.nodos.get(t.a), B = this.nodos.get(t.b), na = A.nivel ?? 0, nb = B.nivel ?? 0;
+    if (nivel || na || nb) { t.nivel = nivel; t.alto = true; t.perfil = perfil(na, nivel, nb, t.largo); t.huella = huella(t.perfil, t.largo); t.puente = false; } else t.puente = this.pisaCauce(A, B);
   }
 
   pisaCauce(A, B) {
@@ -325,8 +373,8 @@ export class Red {
   }
 
   partir(t, x, y) {
-    const n = this.crearNodo(x, y), { a, b, tipo, nombre, flujo } = t, suyas = [...this.parcelas.values()].filter((p) => p.t === t.id);
-    const t1 = this.crearTramo(a, n.id, tipo, nombre), t2 = this.crearTramo(n.id, b, tipo, nombre);
+    const n = this.crearNodo(x, y, t.alto ? Math.round(alturaEn(t.perfil, this.proyectar(t, x, y).s) / ALTO) : 0), { a, b, tipo, nombre, flujo, nivel } = t, suyas = [...this.parcelas.values()].filter((p) => p.t === t.id);
+    const t1 = this.crearTramo(a, n.id, tipo, nombre, nivel), t2 = this.crearTramo(n.id, b, tipo, nombre, nivel);
     t1.flujo = [...flujo]; t2.flujo = [...flujo]; t1.bici = t2.bici = t.bici;
     this.quitarTramo(t);
     for (const p of suyas) p.t = this.proyectar(t1, p.x, p.y).d < this.proyectar(t2, p.x, p.y).d ? t1.id : t2.id;
@@ -334,27 +382,31 @@ export class Red {
   }
 
   /** Construye la calle, la une con lo que cruza y crea las parcelas nuevas. */
-  construir(ax, ay, bx, by, tipo, nombre = '') {
-    const e = this.estudiar(ax, ay, bx, by, tipo);
+  construir(ax, ay, bx, by, tipo, nombre = '', nivel = 0, na = 0, nb = 0) {
+    const e = this.estudiar(ax, ay, bx, by, tipo, nivel, na, nb);
     if (!e.ok) return e;
-    const fin = (p) => p.nodo ?? (p.tramo ? this.partir(this.tramos.get(p.tramo), p.x, p.y).id : this.crearNodo(p.x, p.y).id);
-    const a = fin(e.a), b = fin(this.ajustar(e.b.x, e.b.y, 3)), A = this.nodos.get(a), B = this.nodos.get(b);
+    const fin = (p) => p.nodo ?? (p.tramo ? this.partir(this.tramos.get(p.tramo), p.x, p.y).id : this.crearNodo(p.x, p.y, p.nivel).id);
+    const a = fin(e.a), b = fin({ nivel: e.b.nivel, ...this.ajustar(e.b.x, e.b.y, 3, e.b.nivel) }), A = this.nodos.get(a), B = this.nodos.get(b);
     const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy), paso = [];
-    for (const n of this.nodos.values()) {
-      if (n === A || n === B) continue;
-      const s = ((n.x - A.x) * dx + (n.y - A.y) * dy) / L, d = Math.abs((n.x - A.x) * dy - (n.y - A.y) * dx) / L;
-      if (s > 12 && s < L - 12 && d < 12) paso.push([s, n.id]);
-    }
-    for (const t of [...this.tramos.values()]) {
-      if ([t.a, t.b].some((i) => i === a || i === b || paso.some((p) => p[1] === i))) continue;
-      const P = this.nodos.get(t.a), Q = this.nodos.get(t.b), ex = Q.x - P.x, ey = Q.y - P.y, det = dx * ey - dy * ex;
-      if (Math.abs(det) < 1e-6) continue;
-      const u = ((P.x - A.x) * ey - (P.y - A.y) * ex) / det, v = ((P.x - A.x) * dy - (P.y - A.y) * dx) / det;
-      if (u > 0 && u < 1 && v > 0 && v < 1) paso.push([u * L, this.partir(t, A.x + dx * u, A.y + dy * u).id]);
+    if (e.cruces) { // hay calles a otra altura: solo se une con las de la suya
+      const c = this.cruces(A, B, e.perfil, L, tipo); paso.push(...c.nodos); for (const [d, t, x, y] of c.cortes) paso.push([d, this.partir(t, x, y).id]);
+    } else {
+      for (const n of this.nodos.values()) {
+        if (n === A || n === B) continue;
+        const s = ((n.x - A.x) * dx + (n.y - A.y) * dy) / L, d = Math.abs((n.x - A.x) * dy - (n.y - A.y) * dx) / L;
+        if (s > 12 && s < L - 12 && d < 12) paso.push([s, n.id]);
+      }
+      for (const t of [...this.tramos.values()]) {
+        if ([t.a, t.b].some((i) => i === a || i === b || paso.some((p) => p[1] === i))) continue;
+        const P = this.nodos.get(t.a), Q = this.nodos.get(t.b), ex = Q.x - P.x, ey = Q.y - P.y, det = dx * ey - dy * ex;
+        if (Math.abs(det) < 1e-6) continue;
+        const u = ((P.x - A.x) * ey - (P.y - A.y) * ex) / det, v = ((P.x - A.x) * dy - (P.y - A.y) * dx) / det;
+        if (u > 0 && u < 1 && v > 0 && v < 1) paso.push([u * L, this.partir(t, A.x + dx * u, A.y + dy * u).id]);
+      }
     }
     paso.sort((p, q) => p[0] - q[0]);
     const cadena = [a, ...paso.map((p) => p[1]), b];
-    e.tramos = cadena.slice(1).map((n, i) => this.crearTramo(cadena[i], n, tipo, nombre)).filter(Boolean);
+    e.tramos = cadena.slice(1).map((n, i) => this.crearTramo(cadena[i], n, tipo, nombre, nivel)).filter(Boolean);
     this.repasar(e.tramos);
     return e;
   }
@@ -397,6 +449,7 @@ export class Red {
     for (const n of this.nodos.values()) if (n.c === 2) this.rect(this.suelo, n.x, n.y, 0, this.radioRotonda(n) * 1.8, this.radioRotonda(n) * 1.8, (v) => (v === HITO ? v : CALLE));
     for (const t of this.tramos.values()) {
       const A = this.nodos.get(t.a), B = this.nodos.get(t.b), r = Math.atan2(B.y - A.y, B.x - A.x);
+      if (t.alto) { for (const [a, b] of t.huella) { const u = (a + b) / 2 / t.largo; this.rect(this.suelo, A.x + (B.x - A.x) * u, A.y + (B.y - A.y) * u, r, b - a, TIPOS[t.tipo].medio * 2 - 5, (v) => (v === HITO || v === AGUA ? v : CALLE)); } continue; }
       this.rect(this.suelo, (A.x + B.x) / 2, (A.y + B.y) / 2, r, t.largo + TIPOS[t.tipo].medio - 5, TIPOS[t.tipo].medio * 2 - 5, (v) => (v === HITO ? v : CALLE));
     }
     this.indexar(); const hecho = (p) => (p.n || p.obra) && p.z !== ZONA.HUERTA; // lo construido no se borra porque una calle roce su esquina: si estorba de verdad, la calle no se deja hacer
@@ -404,7 +457,7 @@ export class Red {
     this.porParcela.clear();
     for (const p of this.parcelas.values()) { this.ocupar(p); this.apuntar(p); }
     for (const t of cerca) this.lotear(t, 0);
-    if (fondos) for (const t of this.tramos.values()) if (!t.puente && [t.a, t.b].some((n) => dentro(this.nodos.get(n)))) this.lotear(t, 1); // el fondo de las manzanas, lo último: no quita sitio junto a las calles
+    if (fondos) for (const t of this.tramos.values()) if (!t.puente && !t.alto && [t.a, t.b].some((n) => dentro(this.nodos.get(n)))) this.lotear(t, 1); // el fondo de las manzanas, lo último: no quita sitio junto a las calles
     this.cambio++;
   }
 
@@ -421,7 +474,7 @@ export class Red {
     for (const t of this.porTramo.get(this.lugar(p.x, p.y)) ?? []) {
       if (t.id === p.t) continue;
       const a = this.nodos.get(t.a), b = this.nodos.get(t.b), m = TIPOS[t.tipo].medio + 0.8, dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
-      const d2 = (x, y) => { const k = limitar(((x - a.x) * dx + (y - a.y) * dy) / L2, 0, 1), q = a.x + dx * k - x, w = a.y + dy * k - y; return q * q + w * w; };
+      const d2 = (x, y) => { let k = limitar(((x - a.x) * dx + (y - a.y) * dy) / L2, 0, 1); if (t.alto) { let m = null; for (const [p, w] of t.huella) { const c = limitar(k, p / t.largo, w / t.largo); if (m === null || Math.abs(c - k) < Math.abs(m - k)) m = c; } if (m === null) return Infinity; k = m; } const q = a.x + dx * k - x, w = a.y + dy * k - y; return q * q + w * w; };
       if (d2(p.x, p.y) < (R + m) ** 2 && toca((x, y) => d2(x, y) < m * m)) return true;
     }
     for (const n of this.rotondas) { const r = this.radioRotonda(n) + 1; if (Math.hypot(n.x - p.x, n.y - p.y) < R + r && toca((x, y) => Math.hypot(n.x - x, n.y - y) < r)) return true; }
@@ -441,7 +494,7 @@ export class Red {
   }
 
   lotear(t, f) {
-    if (t.puente) return;
+    if (t.puente || t.alto) return;
     const A = this.nodos.get(t.a), B = this.nodos.get(t.b), ux = (B.x - A.x) / t.largo, uy = (B.y - A.y) / t.largo, r = Math.atan2(uy, ux);
     const borde = TIPOS[t.tipo].medio + ACERA;
     for (const lado of [1, -1]) {

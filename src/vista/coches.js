@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { Piezas } from './geometria.js';
 import { TIPOS } from '../simulacion/red.js';
+import { alturaEn } from '../simulacion/niveles.js';
 import { carga, rutaLinea } from '../simulacion/trafico.js';
 
-const COLORES = ['#e9e4d6', '#d8d2c0', '#b63a2e', '#5b87a6', '#7f8f62', '#e0b04a', '#3f4a52', '#c9b48e'], M = 230;
+const Q2 = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), COLORES = ['#e9e4d6', '#d8d2c0', '#b63a2e', '#5b87a6', '#7f8f62', '#e0b04a', '#3f4a52', '#c9b48e'], M = 230;
 
 function caja(s, a, b, h0, h1, x0, color, corte = 0) { // morro hacia +x
   const q = [[x0 - a / 2, -b / 2], [x0 + a / 2, -b / 2], [x0 + a / 2, b / 2], [x0 - a / 2, b / 2]], c = 1 - corte;
@@ -30,7 +31,7 @@ export class Coches {
     const total = Math.min(M, Math.round(P.trafico.coches / 9) + 20);
     if (this.vivos.length < total && P.rutasVista.length) {
       const r = P.rutasVista[(this.n * 37) % P.rutasVista.length];
-      this.vivos.push({ camino: r.camino, i: 0, d: 0, clase: r.clase, n: this.n++ });
+      this.vivos.push({ camino: r.camino, vias: r.vias, i: 0, d: 0, clase: r.clase, n: this.n++ });
     }
   }
 
@@ -47,21 +48,22 @@ export class Coches {
     const tam = Math.min(2.1, 1 + distancia / 1300); // desde lejos se agrandan un poco para que se vean
     const paso = (c, tipo) => {
       for (;;) {
-        const a = red.nodos.get(c.camino[c.i]), b = red.nodos.get(c.camino[c.i + 1]), t = a && b && red.tramos.get(a.tramos.find((k) => b.tramos.includes(k)));
+        const a = red.nodos.get(c.camino[c.i]), b = red.nodos.get(c.camino[c.i + 1]), w = c.vias && red.tramos.get(c.vias[c.i]), t = a && b && (w && (w.a === a.id || w.b === a.id) && (w.a === b.id || w.b === b.id) ? w : red.tramos.get(a.tramos.find((k) => b.tramos.includes(k) && !red.tramos.get(k).alto) ?? a.tramos.find((k) => b.tramos.includes(k))));
         if (!t) { if (c.vuelta && a) { c.camino = [...c.camino].reverse(); c.i = 0; c.d = 0; if (c.camino.length > 1 && red.nodos.get(c.camino[1])) continue; } return false; }
         const vel = Math.max(1.6, (TIPOS[t.tipo].velocidad * 1.35) / (1 + 2.2 * Math.max(0, carga(t) - 0.55) ** 2));
         c.d += vel * dt; dt = 0;
         if (c.d >= t.largo) { c.d -= t.largo; c.i++; continue; }
         const m = this.mallas[tipo], k = cuenta[tipo];
         if (k >= m.instanceMatrix.count) return true;
-        const ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, l = -(TIPOS[t.tipo].medio * (t.tipo > 1 && t.tipo < 4 ? (c.n % 2 ? 0.36 : 0.72) : 0.42));
+        const ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, l = -(TIPOS[t.tipo].medio * (t.tapada ? 0.8 : t.tipo > 1 && t.tipo < 4 ? (c.n % 2 ? 0.36 : 0.72) : 0.42));
         let x = a.x + ux * c.d - uy * l, y = a.y + uy * c.d + ux * l, giro = Math.atan2(uy, ux);
         for (const n of [a, b]) if (n.c === 2 && n.tramos.length > 2) { // en la rotonda se rodea el centro
           const R = red.radioRotonda(n) - 3.6, dx = x - n.x, dy = y - n.y, d = Math.hypot(dx, dy) || 1;
           if (d < R) { x = n.x + (dx / d) * R; y = n.y + (dy / d) * R; giro = Math.atan2(dx, -dy); }
         }
-        v.set(x, 0.28, -y);
-        m.setMatrixAt(k, M4.compose(v, q.setFromAxisAngle(Y, giro), e.setScalar(tam)));
+        let z = 0, cae = 0; if (t.alto) { const s = t.a === a.id ? c.d : t.largo - c.d; z = alturaEn(t.perfil, s); cae = Math.atan((alturaEn(t.perfil, s + 2) - alturaEn(t.perfil, s - 2)) / 4) * (t.a === a.id ? 1 : -1); }
+        v.set(x, z + 0.28, -y); q.setFromAxisAngle(Y, giro); if (cae) q.multiply(Q2.setFromAxisAngle(Z, cae));
+        m.setMatrixAt(k, M4.compose(v, q, e.setScalar(tam)));
         m.setColorAt(k, color.set(tipo === 'bus' ? '#c0392b' : COLORES[c.n % COLORES.length]));
         cuenta[tipo]++;
         return true;

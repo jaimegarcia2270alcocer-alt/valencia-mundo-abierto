@@ -100,6 +100,8 @@ const LUCES = `
     totalEmissiveRadiance += hueco * step(1. - .42 * noche, q) * mix(vec3(1., .42, .10), vec3(1., .60, .24), fract(q * 37.)) * .8 * noche; }`;
 
 /** Añade el detalle a un material sin cambiar cómo recibe la luz. «mas» trae las texturas de la huerta pintada o de los edificios. */
+/** El suelo no se pinta donde hay una boca de túnel: la boca lo marca antes. */
+export const conHoyos = (m) => Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: 517 }); // 517: «distinto de»
 export function conDetalle(m, forma, ligera = false, mas = null) {
   const pila = !!mas?.capas, suelo = forma === 'huerta', uv = pila || (suelo && mas);
   vivos.add(m); marca(m); m.addEventListener('dispose', () => vivos.delete(m));

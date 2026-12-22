@@ -1,5 +1,6 @@
 // Una partida: el estado completo y el paso del tiempo. No sabe nada de dibujar.
 import { Red, TIPOS, ZONA } from './red.js';
+import { PRECIO_NIVEL } from './niveles.js';
 import { calcularTrafico, carga, largoLinea, TRANSPORTE } from './trafico.js';
 import { BIENES, calcularBarrios, contar, crecer, cuentas, elegirCultivo, mercado, SERVICIOS } from './economia.js';
 import { NIVELES } from './trabajo.js';
@@ -293,17 +294,18 @@ export class Partida {
   }
 
   /** Estudia una calle recta o curva (puntos = lista de puntos): precio total, campos que hay que expropiar y pegas. */
-  estudiarCalle(puntos, tipo) { return this.estudiarPares(puntos.slice(1).map((p, i) => [puntos[i], p]), tipo); }
+  estudiarCalle(puntos, tipo, nivel = 0) { return this.estudiarPares(puntos.slice(1).map((p, i) => [puntos[i], p]), tipo, nivel); }
 
   /** Lo que costaría una lista de trozos de calle, sin construir nada. */
-  estudiarPares(pares, tipo) {
+  estudiarPares(pares, tipo, nivel = 0, seguidos = true) {
     const r = { ok: true, motivo: '', coste: 0, largo: 0, puente: 0, campos: 0, partes: [] }, pisa = new Set();
     if (!pares.length) return { ...r, ok: false, motivo: 'Ahí ya están todas las calles' };
-    for (const [p, q] of pares) {
-      const e = this.red.estudiar(p.x, p.y, q.x, q.y, tipo);
+    if (nivel && !this.abierto('niveles')) return { ...r, ok: false, motivo: 'Todavía no sabéis hacer puentes ni túneles' };
+    for (const [i, [p, q]] of pares.entries()) {
+      const e = this.red.estudiar(p.x, p.y, q.x, q.y, tipo, nivel, seguidos && i ? nivel : 0, seguidos && i < pares.length - 1 ? nivel : 0);
       if (!e.ok) return { ...r, ok: false, motivo: e.motivo, partes: pares.map(([a, b]) => ({ a, b, largo: Math.hypot(b.x - a.x, b.y - a.y) })) };
       r.partes.push(e); r.coste += e.coste; r.largo += e.largo; r.puente += e.puente;
-      for (const c of this.red.pisadas(e.a, e.b, tipo)) pisa.add(c);
+      for (const c of this.red.pisadas(e.a, e.b, tipo, e.huella)) pisa.add(c);
     }
     r.coste *= this.mod('costeCalle', 1);
     if ([...pisa].some((p) => p.z !== ZONA.HUERTA)) return { ...r, ok: false, motivo: 'Hay edificios en medio: derríbalos antes' };
@@ -318,18 +320,18 @@ export class Partida {
 
   calle(ax, ay, bx, by, tipo) { return this.calles([{ x: ax, y: ay }, { x: bx, y: by }], tipo); }
 
-  calles(puntos, tipo) {
-    const e = this.estudiarCalle(puntos, tipo);
+  calles(puntos, tipo, nivel = 0) {
+    const e = this.estudiarCalle(puntos, tipo, nivel), ultimo = puntos.length - 1;
     if (!e.ok) return e;
     let r;
-    for (let i = 1; i < puntos.length; i++) { const a = r?.b ?? puntos[i - 1]; r = this.red.construir(a.x, a.y, puntos[i].x, puntos[i].y, tipo); if (!r.ok) break; }
+    for (let i = 1; i < puntos.length; i++) { const a = r?.b ?? puntos[i - 1]; r = this.red.construir(a.x, a.y, puntos[i].x, puntos[i].y, tipo, '', nivel, i > 1 ? nivel : 0, i < ultimo ? nivel : 0); if (!r.ok) break; }
     this.dinero -= e.coste; this.expropiar(e.campos); this.limpiarLineas(); calcularBarrios(this);
     return { ...e, ok: true, b: r.b };
   }
 
   /** Construye de una vez los trozos de unas manzanas. */
   malla(pares, tipo) {
-    const e = this.estudiarPares(pares, tipo);
+    const e = this.estudiarPares(pares, tipo, 0, false);
     if (!e.ok) return e;
     for (const [a, b] of pares) this.red.construir(a.x, a.y, b.x, b.y, tipo);
     this.dinero -= e.coste; this.expropiar(e.campos); this.limpiarLineas(); calcularBarrios(this);
@@ -337,7 +339,7 @@ export class Partida {
   }
 
   /** Carril bici en una calle: se pinta o se borra. */
-  pegaBici(t) { return !t ? 'Toca una calle' : !this.abierto('bici') ? 'Todavía no toca' : !t.tipo || t.tipo === 4 ? 'Aquí no cabe' : !t.bici && this.dinero < t.largo * PRECIO_BICI ? 'Te falta dinero' : ''; }
+  pegaBici(t) { return !t ? 'Toca una calle' : !this.abierto('bici') ? 'Todavía no toca' : !t.tipo || t.tipo === 4 || t.alto ? 'Aquí no cabe' : !t.bici && this.dinero < t.largo * PRECIO_BICI ? 'Te falta dinero' : ''; }
   carril(t) { const mal = this.pegaBici(t); if (mal) return mal; if (!t.bici) this.dinero -= t.largo * PRECIO_BICI; t.bici = t.bici ? 0 : 1; this.red.cambio++; return ''; }
 
   /** Añade una parada a una línea. El metro y el tranvía se pagan por metros nuevos y por estación. */
@@ -354,16 +356,28 @@ export class Partida {
   cruce(n, c) {
     if ((n.c ?? 0) === c || n.tramos.length < 3) return n.tramos.length < 3 ? 'Hace falta un cruce de tres calles o más' : 'Ya está puesto';
     if (c && this.dinero < PRECIO_CRUCE[c]) return 'No hay dinero';
-    if (n.tramos.some((i) => this.red.tramos.get(i).puente)) return 'En un puente no cabe';
+    if (n.nivel || n.tramos.some((i) => this.red.tramos.get(i).puente)) return 'En un puente no cabe';
     if (c === 2) { const R = this.red.radioRotonda(n) + 2; for (const p of this.red.parcelas.values()) if ((p.n || p.obra) && p.z !== ZONA.HUERTA && Math.hypot(p.x - n.x, p.y - n.y) < R + 11) return 'No cabe: derriba antes los edificios de las esquinas'; }
     if (c) this.dinero -= PRECIO_CRUCE[c];
     n.c = c; this.red.repasar(n.tramos.map((i) => this.red.tramos.get(i)));
     return '';
   }
 
+  /** Paso elevado (1) o subterráneo (-1) en un cruce: la calle más ancha sigue recto sin parar y las demás se cruzan como antes. */
+  trazaPaso(n, nivel) {
+    const { red } = this, l = n.tramos.map((i) => red.tramos.get(i)).filter((t) => !t.alto && !t.puente && red.arropa(t, 1)).map((t) => { const o = red.nodos.get(t.a === n.id ? t.b : t.a); return { t, o, x: (o.x - n.x) / t.largo, y: (o.y - n.y) / t.largo }; });
+    let par = null, m = -0.985; for (const p of l) for (const q of l) { const c = p.x * q.x + p.y * q.y - TIPOS[p.t.tipo].medio / 1e4; if (p !== q && c < m) { m = c; par = [p, q]; } }
+    if (n.nivel) return { motivo: 'Ese cruce ya está en alto' }; if (n.tramos.length < 3) return { motivo: 'Hace falta un cruce de tres calles o más' }; if (!par) return { motivo: 'La calle que sigue recto tiene que ser avenida o gran vía' }; if (n.c === 2) return { motivo: 'Quita antes la rotonda' };
+    for (const t of red.tramos.values()) if (t.alto && red.proyectar(t, n.x, n.y).d < 3) return { motivo: 'En ese cruce ya hay un paso' };
+    const D = 74, puntos = par.map((p) => { const k = p.t.largo < D + 20 ? p.t.largo : D; return { x: n.x + p.x * k, y: n.y + p.y * k, k }; });
+    if (puntos.some((p) => p.k < 50)) return { motivo: 'El cruce siguiente está demasiado cerca para las rampas' };
+    return { puntos, e: this.estudiarCalle(puntos, 1, nivel) };
+  }
+  paso(n, nivel) { const { motivo, puntos, e } = this.trazaPaso(n, nivel); return motivo || (e.ok ? (this.calles(puntos, 1, nivel), '') : e.motivo); }
+
   mejorar(t, tipo) {
-    const c = Math.max(0.6, TIPOS[tipo].coste - TIPOS[t.tipo].coste) * t.largo * (t.puente ? 5 : 1) * this.mod('costeCalle', 1);
-    const A = this.red.nodos.get(t.a), B = this.red.nodos.get(t.b), campos = this.red.pisadas(A, B, tipo);
+    const c = Math.max(0.6, TIPOS[tipo].coste - TIPOS[t.tipo].coste) * t.largo * (t.puente ? 5 : t.alto ? PRECIO_NIVEL(t.nivel || 1) : 1) * this.mod('costeCalle', 1);
+    const A = this.red.nodos.get(t.a), B = this.red.nodos.get(t.b), campos = this.red.pisadas(A, B, tipo, t.huella);
     if (t.tipo === tipo || !TIPOS[tipo] || c > this.dinero || campos.some((p) => p.z !== ZONA.HUERTA) || !this.red.esMio((A.x + B.x) / 2, (A.y + B.y) / 2)) return false;
     this.expropiar(campos.length);
     this.dinero -= c; this.red.mejorar(t, tipo); calcularBarrios(this);
@@ -672,8 +686,8 @@ export class Partida {
     for (const k of ['semilla', 'semana', 'avance', 'decada', 'puntos', 'gastado', 'logros', 'quieto', 'pib', 'pibCap', 'sueldo', 'alquiler', 'chabolas', 'sinCasa', 'apoyo', 'justo', 'ultimaVotacion', 'ultimaVerbena', 'dinero', 'saldo', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'fin', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta', 'importa', 'comercio', 'empresas', 'distritos', 'cuadros', 'orden', 'futuro', 'complejidad', 'moneda', 'burbuja', 'quemado', 'lucha', 'capitulos', 'ultimoCapitulo', 'uso', 'vida', 'ventas']) s[k] = this[k];
     s.terrenos = [...red.terrenos]; s.muralla = [...red.muralla];
     return JSON.stringify({ v: VERSION, s, sig: red.siguiente,
-      n: [...red.nodos.values()].map((n) => [n.id, r1(n.x), r1(n.y), n.c ?? 0]),
-      t: [...red.tramos.values()].map((t) => [t.id, t.a, t.b, t.tipo, t.nombre ?? '', t.flujo.map(Math.round), ...(t.bici ? [1] : [])]),
+      n: [...red.nodos.values()].map((n) => [n.id, r1(n.x), r1(n.y), n.c ?? 0, ...(n.nivel ? [n.nivel] : [])]),
+      t: [...red.tramos.values()].map((t) => [t.id, t.a, t.b, t.tipo, t.nombre ?? '', t.flujo.map(Math.round), ...(t.bici || t.alto ? [t.bici ? 1 : 0] : []), ...(t.alto ? [t.nivel] : [])]),
       p: [...red.parcelas.values()].map((p) => [p.id, p.x, p.y, Math.round(p.r * 1e5) / 1e5, p.f, p.t, p.z, p.n, r1(p.o), r1(p.p), r1(p.q), p.obra ?? 0, p.c ?? 0, p.sv ?? 0, p.dano ?? 0, p.d ?? 1, p.e ?? 1, ...p.g.map(r1)]) });
   }
 
@@ -684,12 +698,12 @@ export class Partida {
     const { leyes, orden, futuro } = P;
     Object.assign(P, structuredClone(d.s)); P.leyes = { ...leyes, ...P.leyes }; P.orden = { ...orden, ...P.orden }; P.futuro = { ...futuro, ...P.futuro };
     red.terrenos = new Set(d.s.terrenos); delete P.terrenos; red.muralla = [...d.s.muralla]; delete P.muralla;
-    for (const [id, x, y, c] of d.n) red.nodos.set(id, { id, x, y, c, tramos: [] });
+    for (const [id, x, y, c, nivel] of d.n) red.nodos.set(id, { id, x, y, c, tramos: [], ...(nivel ? { nivel } : {}) });
     for (const h of P.hechos) if (SUELO[h]) red.marcarVia(...SUELO[h]);
-    for (const [id, a, b, tipo, nombre, flujo, bici] of d.t) {
+    for (const [id, a, b, tipo, nombre, flujo, bici, nivel] of d.t) {
       const A = red.nodos.get(a), B = red.nodos.get(b);
-      red.tramos.set(id, { id, a, b, tipo, nombre, flujo: [...flujo], bici: bici ? 1 : 0, largo: Math.hypot(A.x - B.x, A.y - B.y), puente: red.pisaCauce(A, B) });
-      A.tramos.push(id); B.tramos.push(id);
+      red.tramos.set(id, { id, a, b, tipo, nombre, flujo: [...flujo], bici: bici ? 1 : 0, largo: Math.hypot(A.x - B.x, A.y - B.y) });
+      A.tramos.push(id); B.tramos.push(id); red.asentar(red.tramos.get(id), nivel);
     }
     for (const [id, x, y, r, f, t, z, n, o, p, q, obra, c, sv, dano, den, e, ...g] of d.p) red.parcelas.set(id, { id, x, y, r, f, t, z, n, o, p, q, obra, c, sv: sv || undefined, dano, d: den, e, g, s: (id * 7919) % 1000, v: 0.3 });
     red.siguiente = d.sig;

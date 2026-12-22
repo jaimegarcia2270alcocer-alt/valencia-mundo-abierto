@@ -1,5 +1,6 @@
 // Dinero, mercancías y edificios. Los importes van en miles de pesetas; los precios son del juego, no históricos.
 import { TIPOS, ZONA } from './red.js';
+import { CUIDADO_NIVEL } from './niveles.js';
 import { carga, coberturaBus, nodoDe, largoLinea, TRANSPORTE } from './trafico.js';
 import { calcularRedes, faltaRed, llega } from './redes.js';
 import { cubre, faltaVivienda, mercadoLaboral, MEZCLA, mudanzas } from './trabajo.js';
@@ -242,7 +243,7 @@ export function cuentas(P) {
   if (c.pob > 2500) g['Limpieza y luces'] = (c.pob * 0.15 * (c.pob - 2500)) / (c.pob + 2000); // un pueblo se apaña; una ciudad, no
   const bienestar = Math.max(0, Math.min(1, (P.anyo() - 1977) / 12)); if (bienestar) g['Colegios y médicos'] = c.pob * 0.085 * bienestar; // con la democracia la gente pide lo que no tenía
   g.Calles = 0;
-  for (const t of P.red.tramos.values()) if (t.tipo && (t.tipo !== 4 || P.red.esMio((P.red.nodos.get(t.a).x + P.red.nodos.get(t.b).x) / 2, (P.red.nodos.get(t.a).y + P.red.nodos.get(t.b).y) / 2))) g.Calles += t.largo * TIPOS[t.tipo].cuidado * (t.puente ? 2.5 : 1);
+  for (const t of P.red.tramos.values()) if (t.tipo && (t.tipo !== 4 || P.red.esMio((P.red.nodos.get(t.a).x + P.red.nodos.get(t.b).x) / 2, (P.red.nodos.get(t.a).y + P.red.nodos.get(t.b).y) / 2))) g.Calles += t.largo * TIPOS[t.tipo].cuidado * (t.puente ? 2.5 : t.alto ? CUIDADO_NIVEL(t.nivel || 1) : 1);
   g.Servicios = 0; g['Agua y luz'] = 0;
   for (const p of P.red.parcelas.values()) if (p.z === ZONA.SERVICIO) { const S = SERVICIOS[p.sv]; if (S.grupo) g['Agua y luz'] += S.mes; else g.Servicios += S.mes * P.mod('servicios', 1); }
   g.Autobuses = P.lineas.reduce((s, l) => s + (l.paradas.length > 1 && !l.tipo ? l.buses * 38 + l.paradas.length * 4 : 0), 0);
