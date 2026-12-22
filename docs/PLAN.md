@@ -14,7 +14,7 @@
 ## Siguiente
 
 1. **Escuchar al usuario** y medir la fluidez en su Pixel 8 Pro y en su ThinkPad: solo se ha probado en un navegador automático.
-2. Equilibrio de una ciudad de más de 60.000 vecinos: la prueba grande es artificial y pierde población.
+2. Equilibrio de una ciudad de más de 60.000 vecinos: ya no se hunde como antes, pero la prueba grande (artificial) aún pierde población.
 3. El paro casi nunca sube del mínimo.
 
 ## Más adelante
@@ -26,6 +26,7 @@
 
 ## Decisiones
 
+- Una ciudad de más de 2.500 vecinos paga limpieza y luces, cada vez más por persona: antes sobraban millones hacia 1968. En partidas automáticas quedan ahora de 6 a 14 millones en el mes 144.
 - Rumbo artístico elegido por el usuario entre tres maquetas: Mediterráneo realista, con interfaz de azulejo.
 - El usuario cambió el rumbo: del juego de conducir a uno de gestión. El anterior queda en la rama `paseo-v1`.
 - Mapa parecido al real, no una copia exacta: trabajar de forma eficiente.

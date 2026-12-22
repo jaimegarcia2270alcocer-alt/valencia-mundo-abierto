@@ -66,6 +66,7 @@ export function calcularBarrios(P) {
   const deServicio = cerca(servicios, (s) => [s.x, s.y], (s) => SERVICIOS[s.sv].radio), deHumo = cerca(humos, (h) => [h[0].x, h[0].y], (h) => h[2]);
   const M = { ruido: P.mod('ruido', 1), valor: P.mod('valor', 0), calidad: P.mod('calidad', 0) }, conMercado = P.hechos.includes('mercado');
   const { hitos, casco } = P.red.mapa, comida = P.precios.hortaliza / BIENES.hortaliza.base - 1;
+  const agobio = 5.5 * Math.log(Math.max(1, P.pob / 6000)); // una ciudad grande agobia, pero cada vecino más pesa menos
   for (const p of red.parcelas.values()) {
     if (p.z === ZONA.HUERTA || p.f) { p.v = 0.15; continue; }
     const t = red.tramos.get(p.t), centro = Math.min(Math.hypot(p.x - casco[0], p.y - casco[1]), conMercado ? Math.hypot(p.x - hitos.mercado[0], p.y - hitos.mercado[1]) - 300 : Infinity);
@@ -85,7 +86,7 @@ export function calcularBarrios(P) {
     p.da = da; p.ruido = ruido;
     p.v = limitar(0.62 - centro / 4200 + da / 95 + verde * 0.07 + linea / 90 - ruido / 80 + (zonas.has(sitio(p)) ? (zonas.get(sitio(p))[0] / zonas.get(sitio(p))[1]) * 0.13 : 0) + M.valor, 0.05, 1);
     const seco = (1 - llega(P, p, 'agua')) * 26 + (1 - llega(P, p, 'luz')) * 18;
-    const q = 53 - Math.max(0, P.pob - 6000) / 1500 + da + linea - ruido - (P.impuestos.vivienda - 9) * 2.2 - Math.max(0, P.paro - 6) * 0.75 - limitar(comida, -0.4, 0.8) * 14 - Math.max(0, P.alquiler - 1.2) * 8 - seco
+    const q = 53 - agobio + da + linea - ruido - (P.impuestos.vivienda - 9) * 2.2 - Math.max(0, P.paro - 6) * 0.75 - limitar(comida, -0.4, 0.8) * 14 - Math.max(0, P.alquiler - 1.2) * 8 - seco
       - Math.max(0, P.trafico.media - 200) * 0.03 + M.calidad - (p.dano ? 18 : 0) + (p.z === ZONA.VIVIENDA ? CLASES_CASA[p.e ?? 1].calidad : 0);
     p.q += (limitar(q, 0, 100) - p.q) * 0.35;
     if (p.z === ZONA.VIVIENDA && p.n) { sq += p.q * p.o; vivos += p.o; }
@@ -223,6 +224,7 @@ export function cuentas(P) {
   e['Dinero de Madrid'] = P.asignacion() + P.mod('ayuda', 0);
   if (P.mod('turismo', 0)) e.Turismo = P.mod('turismo', 0);
   g.Ayuntamiento = (60 + c.pob * 0.068) * (1 + 0.02 * (P.anyo() - 1964)); // los sueldos suben cada año
+  if (c.pob > 2500) g['Limpieza y luces'] = (c.pob * 0.15 * (c.pob - 2500)) / (c.pob + 2000); // un pueblo se apaña; una ciudad, no
   g.Calles = 0;
   for (const t of P.red.tramos.values()) if (t.tipo && (t.tipo !== 4 || P.red.esMio((P.red.nodos.get(t.a).x + P.red.nodos.get(t.b).x) / 2, (P.red.nodos.get(t.a).y + P.red.nodos.get(t.b).y) / 2))) g.Calles += t.largo * TIPOS[t.tipo].cuidado * (t.puente ? 2.5 : 1);
   g.Servicios = 0; g['Agua y luz'] = 0;
