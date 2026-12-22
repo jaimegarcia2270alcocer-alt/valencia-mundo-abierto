@@ -3,7 +3,7 @@ import { Partida, PRECIO_MURO } from './simulacion/partida.js';
 import { TIPOS, ZONA } from './simulacion/red.js';
 import { BIENES, caben, CLASES_CASA, CULTIVOS, EMPLEO, SERVICIOS } from './simulacion/economia.js';
 import { AUTONOMIA, ETAPAS, PROYECTOS } from './simulacion/politica.js';
-import { carga } from './simulacion/trafico.js';
+import { carga, cargaPie } from './simulacion/trafico.js';
 import { llega, faltaRed } from './simulacion/redes.js';
 import { quienVive, vecinosDe } from './simulacion/trabajo.js';
 import { RAMOS } from './simulacion/industria.js';
@@ -178,7 +178,7 @@ const juego = {
       if (p.n && V) h += dl([['Vecinos', `${num(p.o)} de ${caben(p)}`], ...quienVive(p).map(([a, b]) => [`· ${a}`, num(b)]), ['Calidad de vida', num(p.q)], ['Valor del suelo', num((p.v ?? 0) * 100)]]);
       else if (p.n && de === ZONA.HUERTA) h += dl([['Trabajan', `${num(p.o)} de 3`], ['Precio', `${kilo(P.precios[CULTIVOS[p.c ?? 0]])} el kilo`], ['Esta tierra da', `${num(C.tierra(CULTIVOS[p.c ?? 0], p.x, p.y) * 100)} %`]]);
       else if (p.n) h += dl([['Trabajan', `${num(p.o)} de ${puestos}`], ...(de === ZONA.SERVICIO ? [['Cuesta', `${pts(SERVICIOS[p.sv].mes)} al mes`]] : [['Valor del suelo', num((p.v ?? 0) * 100)]])]);
-    } else if (t) { const c = carga(t); h = `<h3>${esc(t.nombre || 'Calle nueva')}</h3>${dl([['Tipo', TIPOS[t.tipo].nombre], ['Va al', `${num(c * 100)} %`], ...(t.bici ? [['Carril bici', 'Sí']] : []), ['Al trabajo', num(t.flujo[0])], ['De compras', num(t.flujo[1])], ['Camiones', num(t.flujo[2])]])}${c > 0.85 ? '<p>Va muy llena. Ensánchala o abre otra calle cerca.</p>' : ''}`; }
+    } else if (t) { const c = carga(t); h = `<h3>${esc(t.nombre || 'Calle nueva')}</h3>${dl([['Tipo', TIPOS[t.tipo].nombre], ['Va al', `${num(c * 100)} %`], ...(t.bici ? [['Carril bici', 'Sí']] : []), ...(t.peatonal ? [['Peatonal', 'Sí']] : []), ...(t.tipo && !t.alto ? [['Pasan a pie', num(t.pie ?? 0)]] : []), ['Al trabajo', num(t.flujo[0])], ['De compras', num(t.flujo[1])], ['Camiones', num(t.flujo[2])]])}${c > 0.85 ? '<p>Va muy llena. Ensánchala o abre otra calle cerca.</p>' : ''}${t.tipo && cargaPie(t) > 1 ? '<p>La gente no cabe en la acera. En Calles puedes hacerla peatonal.</p>' : ''}`; }
     f.hidden = !h; if (p?.n) this.hecho('mirar'); if (h) suena('toque');
     f.innerHTML = h && `${h}<button class="cerrar" data-a="cerrarFicha" aria-label="Cerrar">${icono('quitar')}</button>`;
   },
@@ -191,7 +191,7 @@ const juego = {
     if (que !== 'zona') this.vista.avisar(P);
     if (['agua', 'luz'].includes(this.h.activa)) this.vista.calles.verRed(P, this.h.activa);
     if ((t <= 1 && que === 'calle' && v > 0) || (t === 2 && que === 'servicio' && SERVICIOS[v].luz) || (t === 3 && que === 'zona' && v === 1) || (t === 4 && que === 'vel' && this.vel) || (t === 5 && que === 'mirar') || (t === 6 && que === 'avance')) { P.tutorial = t < 1 ? 2 : t + 1; this.guia(); this.secciones(); }
-    if (que === 'calle' || que === 'derribar' || que === 'mejorar') { this.vista.actualizar(P); this.h.zonas(); if (this.calor) this.vista.calles.verCalor(P.red, true); this.herramientas(); }
+    if (que === 'calle' || que === 'derribar' || que === 'mejorar') { this.vista.actualizar(P); this.h.zonas(); if (this.calor) this.vista.calles.verCalor(P.red, this.calor); this.herramientas(); }
     if (que === 'bus') { this.vista.calles.verLineas(P, true); this.vista.coches.buses(P); }
     this.barra();
   },
@@ -216,7 +216,7 @@ const juego = {
       if (this.panel && !['partida', 'historia'].includes(this.panel) && !document.activeElement?.matches?.('input[type=range]')) this.paneles();
       if (P.semana % 12 === 0 && !P.fin) guardar(P);
     }
-    if (this.calor && P.semana % 2 === 0) this.vista.calles.verCalor(P.red, true);
+    if (this.calor && P.semana % 2 === 0) this.vista.calles.verCalor(P.red, this.calor);
     if (this.h.activa === 'zona' && P.semana % 4 === 0) this.h.zonas();
     this.cartel();
   },
@@ -323,7 +323,8 @@ const ACCIONES = {
   salir: () => { if (!juego.P.fin) guardar(juego.P); juego.capas = []; juego.ventana(); juego.panel = null; juego.paneles(); juego.elegir('mirar'); juego.menu(); },
   nuevaMenu: () => { juego.capas.push('segura'); juego.ventana(); },
   mapita: () => { const m = $('mapita'); m.classList.toggle('plegado'); juego.mapita.P = null; ponIconoMapita(); },
-  calor: () => { juego.calor = !juego.calor; juego.vista.calles.verCalor(juego.P.red, juego.calor); juego.paneles(); },
+  andada: () => { const t = juego.P.masAndada(), a = juego.P.red.nodos.get(t.a), b = juego.P.red.nodos.get(t.b); juego.vista.irA((a.x + b.x) / 2, (a.y + b.y) / 2, 160, 0.95); if (innerWidth < 700) ACCIONES.cerrar(); },
+  calor: (v = 'coches') => { juego.calor = juego.calor === v ? false : v; juego.vista.calles.verCalor(juego.P.red, juego.calor); juego.paneles(); },
   peor: () => { const t = juego.P.peorTramo(), a = juego.P.red.nodos.get(t.a), b = juego.P.red.nodos.get(t.b); juego.vista.irA((a.x + b.x) / 2, (a.y + b.y) / 2, 480, 0.75); if (!juego.calor) ACCIONES.calor(); if (innerWidth < 700) ACCIONES.cerrar(); },
   bus: (v, d) => { const l = juego.P.lineas[+d.l]; l.buses = Math.max(1, Math.min(12, l.buses + +v)); juego.vista.coches.buses(juego.P); juego.vista.transportes.estado(juego.P); juego.paneles(); },
   borrarLinea: (v, d) => { juego.P.lineas.splice(+d.l, 1); juego.vista.coches.buses(juego.P); juego.vista.transportes.estado(juego.P); juego.vista.calles.verLineas(juego.P, true); juego.paneles(); },

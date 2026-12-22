@@ -1,5 +1,7 @@
 // Comercio exterior: comarcas que producen, mercados que compran, medios que llevan la carga y aranceles.
 // Importes en miles de pesetas y cantidades en toneladas al mes. Los mercados son reales; precios, cupos y costes son del juego.
+import { faseAeropuerto } from './vias.js';
+
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const CLASE = { hortaliza: 'campo', naranja: 'campo', chufa: 'campo', arroz: 'campo', conserva: 'campo', seda: 'fabrica', mueble: 'fabrica', azulejo: 'fabrica', maquina: 'fabrica', madera: 'materia', hilo: 'materia', acero: 'materia' };
 export const CLASES_ARANCEL = { campo: ['Comida', 'Protege a la huerta, pero encarece la compra de todos.'], fabrica: ['Productos de fábrica', 'Protege a tus talleres. Ropa y muebles suben.'], materia: ['Madera, hilo y acero', 'Da dinero fácil y castiga a tus propias fábricas.'] };
@@ -60,7 +62,7 @@ export const hayTren = (P, m) => (m === 'espana' ? P.hechos.includes('trensur') 
 export function capacidad(P, medio, m) {
   if (medio === 'camion') return (1100 + P.pob * 0.13) * (1 + 0.45 * P.comercio.playa) * (1 - 0.45 * P.trafico.atasco) * P.mod('carga', 1);
   if (medio === 'tren') return hayTren(P, m) ? 2600 * P.mod('vagones', 1) : 0;
-  if (medio === 'avion') return P.hechos.includes('aeropuerto') ? (P.hechos.includes('internacional') ? 60 : 18) : 0;
+  if (medio === 'avion') return [0, 18, 60, 120, 200][faseAeropuerto(P)];
   return ((P.comercio.lineas[m] ?? 0) * LINEA.carga + 45) * P.mod('puerto', 1) ** 0.5; // sin línea fija solo cargan los barcos de paso
 }
 

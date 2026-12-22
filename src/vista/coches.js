@@ -50,7 +50,7 @@ export class Coches {
       for (;;) {
         const a = red.nodos.get(c.camino[c.i]), b = red.nodos.get(c.camino[c.i + 1]), w = c.vias && red.tramos.get(c.vias[c.i]), t = a && b && (w && (w.a === a.id || w.b === a.id) && (w.a === b.id || w.b === b.id) ? w : red.tramos.get(a.tramos.find((k) => b.tramos.includes(k) && !red.tramos.get(k).alto) ?? a.tramos.find((k) => b.tramos.includes(k))));
         if (!t) { if (c.vuelta && a) { c.camino = [...c.camino].reverse(); c.i = 0; c.d = 0; if (c.camino.length > 1 && red.nodos.get(c.camino[1])) continue; } return false; }
-        const vel = Math.max(1.6, (TIPOS[t.tipo].velocidad * 1.35) / (1 + 2.2 * Math.max(0, carga(t) - 0.55) ** 2));
+        const vel = Math.max(1.6, (TIPOS[t.tipo].velocidad * (t.peatonal ? 0.35 : 1.35)) / (1 + 2.2 * Math.max(0, carga(t) - 0.55) ** 2));
         c.d += vel * dt; dt = 0;
         if (c.d >= t.largo) { c.d -= t.largo; c.i++; continue; }
         const m = this.mallas[tipo], k = cuenta[tipo];

@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { arboles } from './arboles.js';
+import pinturaReactor from '../modelos/transporte/reactor.png?inline';
+import pinturaAvioneta from '../modelos/transporte/avioneta.png?inline';
 import paleta from '../modelos/talleres/colormap.png?inline';
 
 const ARCHIVOS = import.meta.glob('../modelos/**/*.glb', { query: '?inline', import: 'default', eager: true });
@@ -41,8 +43,6 @@ export async function cargarModelos() {
     const n = ruta.split('/').pop().replace('.glb', '');
     m[n] = fundir(scene);
   }));
-  const textura = await new THREE.TextureLoader().loadAsync(paleta);
-  textura.colorSpace = THREE.SRGBColorSpace;
-  textura.flipY = false;
-  return { ...m, ...arboles(), paleta: textura };
+  const [textura, reactor, avioneta] = await Promise.all([paleta, pinturaReactor, pinturaAvioneta].map(async (u) => Object.assign(await new THREE.TextureLoader().loadAsync(u), { colorSpace: THREE.SRGBColorSpace, flipY: false })));
+  return { ...m, ...arboles(), paleta: textura, pinturas: { reactor, avioneta } };
 }

@@ -87,6 +87,10 @@ export const PROYECTOS = {
     efecto: 'Una pista entre campos al oeste. Turistas, correo y algún cargamento de seda.', real: 'El aeródromo de Manises se inauguró en marzo de 1933 y tuvo línea regular con Madrid desde septiembre de 1934.' },
   internacional: { rama: 'Trenes y vuelos', col: 8, fila: 3, pide: ['aeropuerto'], pob: 9000, nombre: 'Vuelos al extranjero', meses: 10, dinero: 6800, inf: 40, m: { turismo: 170, calidad: -1, ventas: 1.03 }, g: { comercio: 12, europa: 8, vecinos: -3 },
     efecto: 'Terminal nueva y aviones de media Europa. Mucho turismo, algo de ruido y el triple de carga.', real: 'El aeropuerto de Manises se abrió al tráfico internacional en 1946.' },
+  terminal: { rama: 'Trenes y vuelos', col: 7, fila: 3, desde: 1980, pide: ['internacional'], pob: 14000, nombre: 'Terminal de cristal', meses: 14, dinero: 16000, inf: 42, m: { turismo: 230, empleo: 1.03, calidad: -1 }, g: { comercio: 10, empresa: 8, vecinos: -3 },
+    efecto: 'Pasarelas hasta el avión y placas solares en el tejado. Más turistas y el doble de carga.', real: 'Manises estrenó terminal de pasajeros en 1983, con paneles solares.' },
+  regional: { rama: 'Trenes y vuelos', col: 7, fila: 4, desde: 2003, pide: ['terminal'], pob: 24000, nombre: 'Ampliar la terminal', meses: 16, dinero: 42000, inf: 48, m: { turismo: 300, empleo: 1.03, calidad: -1 }, g: { comercio: 10, empresa: 10, vecinos: -5 },
+    efecto: 'Cubierta blanca de ola, aparcamiento de cuatro plantas y puertas nuevas. Vuelos baratos a todas partes.', real: 'La terminal se amplió en 2007 y otra vez en 2012, con un edificio más y veinte mostradores nuevos.' },
 
   partido: { rama: 'Democracia', col: 3, fila: 3, desde: 1974, nombre: 'Fundar tu propio partido', meses: 8, dinero: 700, inf: 30, m: { votos: 1.16 }, g: { madrid: -8 },
     efecto: 'Llegas a las elecciones con carteles, locales y gente. Sacarás un 16 % más de votos.', real: 'Los partidos se legalizaron entre 1976 y 1977. El tuyo es inventado.' },

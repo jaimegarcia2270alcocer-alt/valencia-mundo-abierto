@@ -1,5 +1,5 @@
 // Mide el equilibrio: un jugador automático vive varios años y cuenta cómo va la economía.
-// Uso: npm run equilibrio               (tres maneras de jugar, a la vez)
+// Uso: npm run equilibrio               (todas las maneras de jugar, 1964-1984, y un resumen comparado)
 //      npm run equilibrio -- normal 57 120 [carpeta]   (una sola: manera, semilla, meses y dónde guardar partidas)
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -13,41 +13,63 @@ import { darPaso, PASOS, pegaPaso } from '../src/simulacion/futuro.js';
 import { EMPRESAS, pegaEmpresa, traerEmpresa } from '../src/simulacion/empresas.js';
 
 const [modo, semilla = 57, meses = 96, carpeta] = process.argv.slice(2), R = Math.round;
-if (!modo) { // normal: juega bien. novato: construye, pero no toca comercio ni política. rico: impuestos altos y nunca cumple lo que promete
-  for (const m of ['normal', 'novato', 'rico']) spawn(process.execPath, [import.meta.filename, m, semilla, meses], { stdio: ['ignore', 'pipe', 'inherit'] }).stdout.on('data', function (d) { (this.t ??= []).push(d); }).on('end', function () { console.log(Buffer.concat(this.t ?? []).toString()); });
+// Cada jugador puntúa las respuestas a su manera (gusta), pinta el suelo a su manera (casas, taller) y manda a su manera.
+const JUGADORES = {
+  normal: { gusta: { vecinos: 1, empresa: 1, comercio: 1, huerta: 1, madrid: 1, dinero: 0.004, corrupcion: -3 } },
+  prudente: { gusta: { dinero: 0.02, corrupcion: -3, madrid: 1.5, vecinos: 0.6 }, colchon: 4000, impuestos: 8 },
+  vecinal: { gusta: { vecinos: 3, huerta: 1.5, malestar: -2, empresa: -0.3, corrupcion: -2 }, impuestos: 10, leyes: ['salario', 'sindicatos', 'calle', 'lengua', 'reparto', 'prensa'], servicios: 3, pie: true },
+  industrial: { gusta: { empresa: 3, comercio: 2, madrid: 1, vecinos: -0.2, dinero: 0.004 }, impuestos: 6, taller: 3, leyes: ['industria'], densidad: true },
+  avaricioso: { gusta: { dinero: 0.03, corrupcion: 1, vecinos: -0.5 }, impuestos: 14, promete: false },
+  caotico: { azar: true },
+  novato: { gusta: { vecinos: 1, dinero: 0.004, promesa: -99 }, novato: true },
+};
+if (!modo) {
+  const hechos = []; let faltan = Object.keys(JUGADORES).length;
+  for (const m of Object.keys(JUGADORES)) spawn(process.execPath, [import.meta.filename, m, semilla, process.argv[4] ?? 240], { stdio: ['ignore', 'pipe', 'inherit'] }).stdout.on('data', function (d) { (this.t ??= []).push(d); }).on('end', function () {
+    const t = Buffer.concat(this.t ?? []).toString(); hechos.push([m, t]); if (process.argv.includes('todo')) console.log(t);
+    if (!--faltan) for (const [, x] of hechos) console.log(x.split('\n').filter((l) => l.startsWith('#')).join('\n'));
+  });
 } else jugar();
 
 function jugar() {
-  const mapa = JSON.parse(readFileSync(new URL('../public/datos/valencia.json', import.meta.url))), P = Partida.nueva(mapa, +semilla), [mx, my] = mapa.casco, sucesos = [], capitulos = [], filas = [], novato = modo === 'novato';
+  const mapa = JSON.parse(readFileSync(new URL('../public/datos/valencia.json', import.meta.url))), P = Partida.nueva(mapa, +semilla), [mx, my] = mapa.casco, sucesos = [], capitulos = [], filas = [], B = JUGADORES[modo], novato = !!B.novato, marcas = {}, pulso = [], sinDar = { quieto: 0, peor: 0, ricos: 0, solas: 0 }; let ultimo = 0;
   const L = () => [...P.red.parcelas.values()], cerca = (a, b) => Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my), tipo = (p) => P.red.tramos.get(p.t).tipo, mio = (p) => P.red.esMio(p.x, p.y);
   const zonas = (z, n) => { const f = z === 4 ? 1 : 0; for (const p of L().filter((q) => (!q.z || (q.z === 4 && !f)) && (z === 4 || (q.f === f && tipo(q))) && mio(q)).sort(cerca).slice(0, n)) P.zonificar(p, z, P.abierto('d3') && P.pob > 4000 ? 3 : P.abierto('d2') ? 2 : 1, z === 1 ? (P.abierto('e2') ? [0, 1, 2, 1][p.id % 4] : p.id % 3 ? 1 : 0) : 1); };
   const pon = (sv) => { const p = L().filter((q) => !P.pegaServicio(q, sv)).sort((a, b) => (a.z - b.z) || (P.pob > 1500 ? a.da - b.da : 0) || cerca(a, b))[0]; return p && P.servicio(p, sv); };
   let k = 0, rojo = 0, min = P.dinero;
   while (P.luna() < +meses && !P.fin) {
     if (P.suceso) {
-      const f = P.fichaSuceso(); let i = f.op.findIndex((o) => !o.no && -(o.e.dinero ?? 0) <= Math.max(0, P.dinero * 0.4) && !(o.e.corrupcion > 0) && !(novato && o.e.promesa)); if (modo === 'rico' && f.op.at(-1).e.malestar) i = f.op.length - 1; if (i < 0 || f.op[i].no) i = f.op.findIndex((o) => !o.no);
-      sucesos.push(`${P.luna()}:${f.id}`); P.responder(i);
+      const f = P.fichaSuceso(), puede = f.op.map((o, n) => [o, n]).filter(([o]) => !o.no), nota = ([o]) => (B.azar ? P.azar() : Object.entries(B.gusta).reduce((a, [k, v]) => a + v * (k === 'promesa' ? (o.e.promesa ? 1 : 0) : +(o.e[k] ?? 0)), 0) - ((o.e.dinero ?? 0) < -Math.max(0, P.dinero * 0.4) ? 50 : 0));
+      if (puede.length < 2) sinDar.solas++; const i = puede.sort((a, b) => nota(b) - nota(a))[0][1];
+      sucesos.push(`${P.luna()}:${f.id}`); P.responder(i); ultimo = P.luna();
     }
     if (P.novedad?.startsWith?.('cap:')) capitulos.push(`${P.luna()}:${P.novedad.slice(4)}`);
-    P.novedad = null; P.avanzar(); if (P.dinero < 0) rojo++; min = Math.min(min, P.dinero);
+    if (P.novedad) ultimo = P.luna(); P.novedad = null; P.avanzar(); if (P.dinero < 0) rojo++; min = Math.min(min, P.dinero);
     if (P.semana % 4 === 1) { turno(); if (process.env.PRISA && P.luna() > 60) for (const k in P.gastado) P.gastado[k] += DECADAS[P.decada].meta[k] / +process.env.PRISA; } // PRISA=30: cada década en 30 meses de gasto
+    if (P.semana % 4 === 0) { const q = P.luna() - ultimo; sinDar.peor = Math.max(sinDar.peor, q); if (q > 5) sinDar.quieto++; if (P.dinero > 40 * Math.max(200, P.gasto ?? 0) && P.dinero > 30000) sinDar.ricos++; for (const m of [100, 1000, 3000, 10000, 30000]) if (P.pob >= m) marcas[m] ??= P.anyo(); }
     if (P.luna() % 12 === 0 && P.semana % 4 === 0) { const V = P.vida; filas.push([P.luna(), P.anyo(), P.pob, R(P.dinero), R(P.saldo), R(P.paro), R(P.pib), R(P.exporta), R(P.importa), R(P.despensa() * 100), P.alquiler.toFixed(2), R(V.mediana * 1000), R(V.real * 1000), R(V.coste), V.gini.toFixed(2), R(V.ahogo), R(P.lucha.malestar), R(P.confianza()), R(P.madrid), R(P.trafico.atasco * 100), R(P.orden?.crimen ?? 0), R(P.futuro?.soberania ?? 0)]); if (carpeta) writeFileSync(`${carpeta}/${modo[0]}q${P.luna()}.txt`, P.guardar()); }
   }
   const cab = ['mes', 'año', 'pob', 'caja', 'saldo', 'paro', 'pib', 'vende', 'compra', 'comida%', 'alq', 'mediana', 'real', 'coste', 'gini', 'ahogo%', 'malest', 'apoyo', 'madrid', 'atasco', 'crimen', 'soberan'];
   console.log(`== ${modo}, semilla ${semilla}${P.fin ? ` · FIN: ${P.fin.titulo}` : ''} · semanas en rojo ${rojo}, caja mínima ${R(min)}`); console.log([cab, ...filas].map((f) => f.map((v) => String(v).padStart(8)).join('')).join('\n'));
   const u = (o) => Object.entries(o).filter(([, v]) => v > 0.5).map(([a, v]) => `${a} ${R(v)}`).join(', '); console.log(`entra: ${u(P.entradas)}\nsale: ${u(P.gastos)}\ncapítulos: ${capitulos.join(' ')}\nsucesos: ${sucesos.join(' ')}\nhechos: ${P.hechos.join(' ')} · empresas: ${P.empresas.join(' ')} · promesas ${P.lucha.cumplidas} cumplidas, ${P.lucha.rotas} rotas · uso ${u(P.uso)}\n`);
 
+  const V = P.vida, e = Object.entries(marcas).map(([k, v]) => `${k}→${v}`).join(' ');
+  console.log(`# ${modo.padEnd(11)} ${P.anyo()} ${P.fin ? `FIN «${P.fin.titulo}»` : 'sigue'} · pob ${P.pob} (${e}) · caja ${R(P.dinero)}, saldo ${R(P.saldo)}, rojo ${rojo} sem., mínima ${R(min)}\n#   paro ${R(P.paro)} %, real ${R(V.real * 235)} €, Gini ${V.gini.toFixed(2)}, ahogo ${R(V.ahogo)} %, malestar ${R(P.lucha.malestar)}, apoyo ${R(P.confianza())}, Madrid ${R(P.madrid)}, crimen ${R(P.orden?.crimen ?? 0)}, atasco ${R(P.trafico.atasco * 100)} %, a pie ${P.trafico.andando}\n#   sucesos ${sucesos.length}, distintos ${new Set(sucesos.map((x) => x.split(':')[1])).size}, sin elección real ${sinDar.solas}; meses sin novedad: ${sinDar.quieto} (racha ${sinDar.peor}); meses forrado sin saber en qué gastar: ${sinDar.ricos}`);
+
   function turno() {
     const libres = (z) => L().filter((p) => p.z === z && !p.n && !p.obra && mio(p)).length, D = P.demanda, S = P.suministro;
     if (P.luna() === 0 && P.semana === 1) for (let i = 0; i < 3; i++) calle();
     if (!S.luz.da) pon('caseta');
     for (const [r, l] of [['agua', ['bombeo', 'deposito', 'pozo']], ['luz', ['termica', 'subestacion', 'caseta']]]) if (S[r].pide > S[r].da * 0.8 && !L().some((p) => l.includes(p.sv) && p.obra)) for (const s of l) if (P.abierto(s) && pon(s)) break;
-    if (D.vivienda > 10 && libres(1) < 6) zonas(1, 6); if (P.abierto('zona2') && D.comercio > 20 && libres(2) < 2) zonas(2, 2); if (P.abierto('zona3') && D.taller > 10 && libres(3) < 3) zonas(3, 3); if (!novato && P.capitulos.includes('compra') && D.huerta > 10 && P.despensa() < 0.5 && libres(4) < 4) zonas(4, 4);
-    if (modo === 'rico' && P.luna() === 14) for (const i in P.impuestos) P.impuesto(i, 14);
+    if (D.vivienda > 10 && libres(1) < 6) zonas(1, 6); if (P.abierto('zona2') && D.comercio > 20 && libres(2) < 2) zonas(2, 2); if (P.abierto('zona3') && D.taller > 10 / (B.taller ?? 1) && libres(3) < 3 * (B.taller ?? 1)) zonas(3, 3 * (B.taller ?? 1)); if (!novato && P.capitulos.includes('compra') && D.huerta > 10 && P.despensa() < 0.5 && libres(4) < 4) zonas(4, 4);
+    if (B.impuestos && P.luna() === 14) for (const i in P.impuestos) P.impuesto(i, B.impuestos);
+    if (B.azar && P.luna() > 14 && P.luna() % 7 === 0) { const l = Object.keys(P.impuestos); P.impuesto(l[Math.floor(P.azar() * l.length)], Math.floor(P.azar() * 20)); const k = Object.keys(P.leyes)[Math.floor(P.azar() * Object.keys(P.leyes).length)]; if (P.abierto('politica')) P.ley(k, Math.floor(P.azar() * 3)); }
+    if (P.dinero < (B.colchon ?? 0) && P.luna() > 30) return;
+    if (B.pie && P.abierto('peatonal') && P.luna() % 6 === 0 && P.dinero > 2500) { const t = [...P.red.tramos.values()].filter((q) => q.tipo === 1 && !q.peatonal && !q.alto).sort((a, b) => b.pie - a.pie)[0]; if (t) P.peatonal(t); }
     const guarda = P.abierto('proyectos') && !P.enCurso && P.puntos.desarrollo > 30 ? 1300 : 0;
     if (P.dinero > 500 + guarda) {
       if (L().filter((p) => !p.z && !p.f && tipo(p) && mio(p)).length < 10) calle();
-      if (P.luna() % (P.pob > 2500 ? 3 : 8) === 5 % (P.pob > 2500 ? 3 : 8) && P.saldo > 40 && P.dinero > 900) { const s = ['escuela', 'parque', 'ambulatorio', 'mercado'][k++ % 4]; if (P.abierto(s)) pon(s); }
+      if (P.luna() % Math.ceil((P.pob > 2500 ? 3 : 8) / (B.servicios ?? 1)) === 0 && P.saldo > 40 && P.dinero > 900) { const s = ['escuela', 'parque', 'ambulatorio', 'mercado'][k++ % 4]; if (P.abierto(s)) pon(s); }
       const t = P.peorTramo(); if (P.trafico.peor > 0.9 && t.tipo < 3 && P.abierto('calle2')) P.mejorar(t, t.tipo + 1);
     }
     if (P.abierto('terreno') && P.dinero > 900 + guarda && L().filter((p) => !p.z && !p.f && mio(p)).length < 30) { const q = [...P.red.enVenta()].find((x) => !P.pegaTerreno(x)); if (q) P.comprar(q); }
@@ -64,7 +86,7 @@ function jugar() {
     if (P.abierto('bici') && P.luna() % 4 === 0 && P.dinero > 2500) { let n = 0; for (const t of P.red.tramos.values()) if (!t.bici && t.tipo && !P.pegaBici(t) && n++ < 6) P.carril(t); }
     if (P.abierto('futuro') && process.env.RUMBO) for (const id of process.env.RUMBO.split(',')) if (!pegaPaso(P, id)) { darPaso(P, id); sucesos.push(`${P.luna()}:paso-${id}`); break; }
     if (P.madrid < 26 && P.regimen() === 'tecnocracia') { for (const l of ['prensa', 'calle', 'sindicatos']) if (P.leyes[l] > 0 && P.influencia > 20) { P.ley(l, P.leyes[l] - 1); break; } } // si Madrid se enfada, afloja
-    else if (P.influencia > 45 && P.madrid > 35 && P.abierto('politica')) for (const l of ['industria', 'salario', 'prensa', 'sindicatos', 'calle', 'lengua']) if (P.leyes[l] < (P.anyo() < 1970 ? 1 : 2) && P.ley(l, P.leyes[l] + 1)) break;
+    else if (P.influencia > 45 && P.madrid > 35 && P.abierto('politica')) for (const l of B.leyes ?? ['industria', 'salario', 'prensa', 'sindicatos', 'calle', 'lengua']) if (P.leyes[l] < (P.anyo() < 1970 ? 1 : 2) && P.ley(l, P.leyes[l] + 1)) break;
     if (P.influencia > 60 && P.madrid > 40 && P.abierto('mundo')) P.viajar(['europa', 'eeuu'][P.luna() % 2]);
     const cap = (c) => P.capitulos.includes(c), sobra = P.dinero > 1600 + guarda;
     if (cap('comarcas') && sobra) for (const c of ['horta', 'ribera', 'turia', 'serrans']) if (P.comercio.comarcas[c] < 1 + P.pob / 5000 && !C.invertir(P, c)) break;

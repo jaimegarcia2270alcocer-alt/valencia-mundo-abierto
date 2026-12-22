@@ -14,7 +14,14 @@ export const flujo = (t) => t.flujo[0] + t.flujo[1] + t.flujo[2];
 export const carga = (t) => flujo(t) / capacidadDe(t);
 const FRENO = [1, 1.7, 3.2]; // calles normales, a 30 y solo para vecinos
 /** Segundos en recorrer un tramo: libre, y hasta cinco veces más con atasco. */
-export const tiempo = (t) => ((t.largo * FRENO[t.calma ?? 0]) / TIPOS[t.tipo].velocidad) * (1 + Math.min(4, 0.8 * carga(t) ** 4)) + (t.cruce ?? 1) * (5 + Math.min(40, 14 * Math.max(0, carga(t) - 0.7)));
+export const tiempo = (t) => ((t.largo * (t.peatonal ? 7 : FRENO[t.calma ?? 0])) / TIPOS[t.tipo].velocidad) * (1 + Math.min(4, 0.8 * carga(t) ** 4)) + (t.cruce ?? 1) * (5 + Math.min(40, 14 * Math.max(0, carga(t) - 0.7)));
+
+/** Gente a pie que cabe con holgura en las aceras de cada tipo de calle. En una peatonal cabe seis veces más. */
+const ACERAS = [90, 420, 900, 1500, 240];
+export const cabenAPie = (t) => ACERAS[t.tipo] * (t.peatonal ? 6 : 1);
+export const cargaPie = (t) => (t.pie ?? 0) / cabenAPie(t);
+/** Metros que «parece» que hay al andar: una peatonal se hace corta y una avenida llena de coches, larga. Por un viaducto no se anda. */
+export const paseo = (t) => (t.alto ? Infinity : t.largo * (t.peatonal ? 0.6 : [1, 0.9, 0.75][t.calma ?? 0] * [1.15, 1, 1.05, 1.15, 0.9][t.tipo] * (1 + 0.25 * Math.min(1, carga(t)))) * (1 + 0.4 * Math.min(2, Math.max(0, cargaPie(t) - 1))));
 
 /** Lo que cuesta pasar por los cruces de cada calle: nada si solo es una curva, menos con semáforo y aún menos con rotonda. */
 export function medirCruces(red) {
@@ -45,13 +52,13 @@ export function calcularTrafico(P) {
   if (P.sedera) { const [x, y] = red.mapa.hitos.fabrica; let m = null, d = 400; for (const n of red.nodos.values()) { const e = Math.hypot(n.x - x, n.y - y); if (e < d) { d = e; m = n.id; } } if (m) { suma(trabajo, m, P.sedera); suma(industria, m, P.sedera); } }
   medirCruces(red);
   const salidas = P.salidas(), nuevo = new Map();
-  for (const t of red.tramos.values()) nuevo.set(t.id, [0, 0, 0]);
+  const pie = new Map(); for (const t of red.tramos.values()) { nuevo.set(t.id, [0, 0, 0]); pie.set(t.id, 0); }
   const cubierto = coberturaBus(P), carriles = redBici(P), cuotaBici = 0.4 * P.mod('bici', 1); let enBici = 0;
   const U = P.uso, fuera = U.camion + U.tren + U.barco + U.avion, porCamion = fuera ? 0.35 + 0.65 * (U.camion / fuera) : 1; // lo que va en tren o en barco no llena las calles
   const motor = P.cocheUso(), rutasVista = [];
   let total = 0, segundos = 0, bus = 0, andando = 0;
 
-  const repartir = (o, r, destinos, viajes, clase, freno) => {
+  const repartir = (o, r, destinos, viajes, clase, freno, rp) => {
     const pesos = [];
     let s = 0;
     for (const [d, v] of destinos) {
@@ -61,12 +68,12 @@ export function calcularTrafico(P) {
       if (w > 0) { pesos.push([d, w]); s += w; }
     }
     if (!s) return;
-    const llega = new Map();
+    const llega = new Map(), llegaPie = new Map();
     for (const [d, w] of pesos) {
       let v = (viajes * w) / s;
       if (clase < 2) {
-        const t = r.dist.get(d), anda = t < 60 ? 0.9 : t < 130 ? 0.55 : t < 220 ? 0.2 : 0.04;
-        andando += v * anda;
+        const t = r.dist.get(d), m = rp.dist.get(d), anda = m === undefined ? 0 : 0.03 + 0.89 * Math.exp(-((m / 1050) ** 1.6));
+        andando += v * anda; if (anda) llegaPie.set(d, (llegaPie.get(d) ?? 0) + v * anda);
         v *= 1 - anda;
         const enBus = Math.min(cubierto.get(o) ?? 0, cubierto.get(d) ?? 0) * v;
         bus += enBus; v -= enBus;
@@ -78,6 +85,10 @@ export function calcularTrafico(P) {
       llega.set(d, (llega.get(d) ?? 0) + v);
       if (v > 0.5) rutasVista.push([v, o, d, clase, r]);
     }
+    if (clase < 2) for (let i = rp.orden.length - 1; i > 0; i--) {
+      const n = rp.orden[i], v = llegaPie.get(n); if (!v) continue;
+      const t = rp.desde.get(n), m = t.a === n ? t.b : t.a; pie.set(t.id, pie.get(t.id) + v * 2); llegaPie.set(m, (llegaPie.get(m) ?? 0) + v); // ida y vuelta
+    }
     for (let i = r.orden.length - 1; i > 0; i--) {
       const n = r.orden[i], v = llega.get(n);
       if (!v) continue;
@@ -87,9 +98,9 @@ export function calcularTrafico(P) {
     }
   };
   for (const [o, gente] of casas) {
-    const r = red.rutas(o, tiempo);
-    repartir(o, r, trabajo, gente * 0.38 * 0.62, 0, 260);
-    repartir(o, r, tienda, gente * 0.13, 1, 150);
+    const r = red.rutas(o, tiempo), rp = red.rutas(o, paseo, 2600);
+    repartir(o, r, trabajo, gente * 0.38 * 0.62, 0, 260, rp);
+    repartir(o, r, tienda, gente * 0.13, 1, 150, rp);
   }
   for (const [lista, viajes, destinos] of [[industria, 0.16, salidas], [huerta, 0.3, [...tienda, ...salidas]], [industria, 0.08, tienda]]) {
     for (const [o, v] of lista) repartir(o, red.rutas(o, tiempo), destinos, v * viajes * P.mod('camiones', 1) * porCamion, 2, 600);
@@ -97,7 +108,7 @@ export function calcularTrafico(P) {
   if (P.mod('paso', 0)) for (const [o] of salidas) repartir(o, red.rutas(o, tiempo), salidas.filter((s) => s[0] !== o), P.mod('paso', 0), 2, 900);
   let peor = 0, km = 0, atasco = 0;
   for (const t of red.tramos.values()) {
-    const n = nuevo.get(t.id);
+    const n = nuevo.get(t.id); t.pie = (t.pie ?? 0) + (pie.get(t.id) - (t.pie ?? 0)) * 0.4;
     for (let i = 0; i < 3; i++) t.flujo[i] += (n[i] - t.flujo[i]) * 0.4;
     const c = carga(t);
     peor = Math.max(peor, c); km += t.largo; atasco += t.largo * Math.max(0, Math.min(1, (c - 0.6) / 0.6));

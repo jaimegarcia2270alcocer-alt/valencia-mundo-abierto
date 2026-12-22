@@ -27,7 +27,7 @@ export const LOGROS = [
   { id: 'v750', pob: 750, nombre: 'Un pueblo con prisa', da: 250, abre: ['proyectos', 'trafico'], texto: 'Proyectos y mapa del tráfico.' },
   { id: 'p32', pib: 32, nombre: 'La Zona arranca', da: 300, abre: ['calle2', 'rotonda', 'deposito'], texto: 'Avenidas, rotondas y depósito de agua.' },
   { id: 'v1000', pob: 1000, nombre: 'Mil vecinos', da: 300, abre: ['fiestas', 'mercado'], texto: 'Fiestas y mercado de barrio.' },
-  { id: 'v1500', pob: 1500, nombre: 'Media villa', da: 300, abre: ['e2', 'bus'], texto: 'Vivienda cara y autobuses.' },
+  { id: 'v1500', pob: 1500, nombre: 'Media villa', da: 300, abre: ['e2', 'bus', 'peatonal'], texto: 'Vivienda cara, autobuses y calles peatonales.' },
   { id: 'p60', pib: 60, nombre: 'Sesenta millones', da: 400, abre: ['ramos', 'subestacion', 'niveles'], texto: 'Puentes, pasos elevados y túneles. Y ayudas a un ramo de la industria y subestación.' },
   { id: 'v2200', pob: 2200, nombre: 'Una villa', da: 400, abre: ['mundo', 'vella'], texto: 'Mundo: tu relación con los de fuera. Y se vende la Ciutat Vella: cómprala en Terreno.' },
   { id: 'v3000', pob: 3000, nombre: 'Una pequeña ciudad', da: 500, abre: ['d3'], texto: 'Densidad alta.' },

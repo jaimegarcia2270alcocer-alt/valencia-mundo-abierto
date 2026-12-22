@@ -31,7 +31,7 @@ const PORTADAS = {
   embolat: ['Fuego en la plaza y división en la barra', 'Toro embolado en Fortanete. Foto: Manel Zaera'], pilota: ['Va de bo! Abre el trinquet', 'Pilotaris del Levante del Grao, 1928'],
   trengrau: ['Naranjas en vagón, camino del mar', 'Fotomontaje de esta redacción: así se vería'], viajeros: ['¡Viajeros al tren!', 'Fotomontaje de esta redacción: así se vería'],
   trensur: ['A Madrid sin coger el coche', 'Fotomontaje de esta redacción: así se vería'], trencosta: ['La naranja ya sabe francés', 'Fotomontaje de esta redacción: así se vería'],
-  aeropuerto: ['Se busca viento para aeródromo nuevo', 'Fotomontaje de esta redacción: así se vería'], internacional: ['Aterrizan los primeros calcetines con sandalias', 'Fotomontaje de esta redacción: así se vería'],
+  aeropuerto: ['Se busca viento para aeródromo nuevo', 'Fotomontaje de esta redacción: así se vería'], terminal: ['Ya se sube al avión sin mojarse', 'Fotomontaje de esta redacción: así se vería'], regional: ['A Londres por lo que cuesta una paella', 'Fotomontaje de esta redacción: así se vería'], internacional: ['Aterrizan los primeros calcetines con sandalias', 'Fotomontaje de esta redacción: así se vería'],
   julio: ['Julio ya tiene fiesta', 'Certamen musical en la plaza de toros de Valencia, 1960'], mundo: ['Medio mundo viene a ver el fuego', 'Una falla premiada de Valencia, 1912'],
 };
 export const vacante = () => `<svg class="retrato" viewBox="0 0 64 76" aria-hidden="true"><path fill="#3b3e36" d="M0 0h64v76H0z"/><path fill="#24261f" d="M4 78c0-17 8-22 20-24h16c12 2 20 7 20 24zM18 27C18 12 46 12 46 27c.5 8 0 13-3 18-3 5-7 7.500-11 7.500S24 50 21 45c-3-5-3.500-10-3-18z"/></svg>`;

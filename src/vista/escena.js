@@ -48,7 +48,7 @@ export class Escena {
     this.terreno = new Terreno(mapa); this.calles = new Calles(); this.edificios = new Edificios(modelos); this.coches = new Coches(); this.vida = new Vida(); this.murallas = new Murallas(); this.monumentos = new Monumentos(mapa, modelos);
     this.escena.add(this.terreno.grupo, this.calles.grupo, this.edificios.grupo, this.coches.grupo, this.vida.grupo, this.murallas.grupo, this.monumentos.grupo);
     this.huerta = new Huerta(modelos['naranjo-lejos'], this.edificios.matArbol, mapa); this.humo = new Humo(); this.hierba = new Hierba(); this.escena.add(this.hierba.malla, this.huerta.grupo, this.humo.malla);
-    this.transportes = new Transportes(); this.marcha = new Marcha(); this.marcha.humo.malla.material.uniforms.alto = this.humo.malla.material.uniforms.alto; this.escena.add(this.transportes.grupo, this.marcha.grupo);
+    this.transportes = new Transportes(modelos); this.marcha = new Marcha(); this.marcha.humo.malla.material.uniforms.alto = this.humo.malla.material.uniforms.alto; this.escena.add(this.transportes.grupo, this.marcha.grupo);
     this.ambiente = new Ambiente(this.escena, this.sol, relleno);
     this.signos = { agua: signo('#1f7fc4', 'M48 18C40 34 30 44 30 56a18 18 0 0036 0C66 44 56 34 48 18z'), luz: signo('#d98a00', 'M54 14L28 52h16l-6 30 28-40H50z') };
     this.guia = null; this.version = -1; this.hechos = '';

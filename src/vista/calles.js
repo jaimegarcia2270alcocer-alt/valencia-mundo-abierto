@@ -4,7 +4,7 @@ import { conDetalle, conHoyos, noche as NOCHE } from './detalle.js';
 import { ALTO, LIBRE, alturaEn } from '../simulacion/niveles.js';
 import { Piezas } from './geometria.js';
 import { TIPOS } from '../simulacion/red.js';
-import { carga, rutaLinea } from '../simulacion/trafico.js';
+import { carga, cargaPie, rutaLinea } from '../simulacion/trafico.js';
 
 const LADO = 520;
 const ASFALTO = ['#a58b63', '#5f5d5b', '#525153', '#4a4a4e', '#8f8371'];
@@ -45,6 +45,14 @@ export class Calles {
       s.tinte(t.tipo ? '#cbbfa6' : '#b9a273'); franja(0, L, -T.medio - 2.4, T.medio + 2.4, 0.12);
       s.tinte(ASFALTO[t.tipo]); franja(0, L, -T.medio, T.medio, 0.24);
       const ra = medio(A) + 1, rb = medio(B) + 1;
+      if (t.peatonal) { // losa clara con cenefa de barro, naranjos, bancos y farolas
+        s.tinte('#d8c8a6'); franja(0, L, -T.medio - 0.2, T.medio + 0.2, 0.27); s.tinte('#b9694a'); for (const l of [-1, 1]) franja(0, L, l * (T.medio - 0.9) - 0.25, l * (T.medio - 0.9) + 0.25, 0.3);
+        s.tinte('#c4ad84'); for (let d = ra; d < L - rb; d += 7) franja(d, d + 0.45, -T.medio + 1.2, T.medio - 1.2, 0.3); s.tinte('#3f6f9a'); for (let d = ra + 10; d < L - rb - 6; d += 28) for (const l of t.tipo === 2 ? [-1, 1] : [0]) franja(d, d + 2, l * 4 - 1, l * 4 + 1, 0.32);
+        for (let d = ra + 6, k = 0; d < L - rb - 5; d += 13, k++) { const l = (k % 2 ? 1 : -1) * (T.medio - (t.tipo === 4 ? 0.4 : 1.9)); if (k % 3 < 2 && t.tipo !== 4) this.arboles.push({ x: P(d, l)[0], y: P(d, l)[1], h: 0.25, e: t.tipo === 2 ? 5.6 : 4, k: t.tipo === 2 && k % 3 ? 'arbol' : 'naranjo', g: d });
+          else { f.tinte('#3d4a4a').barra(P(d, l, 0.1), P(d, l, 4.4), 0.18); f.tinte('#fff3c4').barra(P(d, l, 4.4), P(d, l, 4.9), 0.5); faroles.push(P(d, l, 0.5)); }
+          if (t.tipo !== 4) f.tinte('#8a5a34').barra(P(d + 4, l, 0.55), P(d + 6.2, l, 0.55), 0.6, 0.12); }
+        continue;
+      }
       if (t.bici) { const w = t.tipo === 1 ? 1.5 : 2.2, k = T.medio - w - 0.2; s.tinte('#a8432f'); franja(0, L, k, k + w, 0.31); s.tinte('#f4f1e6'); franja(0, L, k - 0.22, k, 0.33); for (let d = ra + 5; d < L - rb - 4; d += 24) franja(d, d + 2.4, k + w / 2 - 0.35, k + w / 2 + 0.35, 0.34); }
       s.tinte('#e9e4d4');
       if (t.tipo === 1 || t.tipo === 2) for (let d = ra + 4; d < L - rb - 6; d += 13) if (!tapa(t, d)) franja(d, d + 5, -0.22, 0.22, 0.3);
@@ -153,7 +161,7 @@ export class Calles {
     this.verCalor(P.red, true, (t) => { const r = P.redes[t.red]?.[k]; return !t.tipo ? null : !r?.da || r.pide > r.da ? '#d63a2a' : r.pide > r.da * 0.85 ? '#f08a24' : color; });
   }
 
-  verCalor(red, ver, color = (t) => colorCarga(carga(t))) {
+  verCalor(red, ver, color = ver === 'pie' ? (t) => (t.tipo && !t.alto ? colorCarga(cargaPie(t)) : null) : (t) => colorCarga(carga(t))) {
     this.quitar(this.calor); this.calor = null;
     if (!ver) return;
     const s = new Piezas();

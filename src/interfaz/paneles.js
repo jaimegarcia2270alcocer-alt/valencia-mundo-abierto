@@ -7,7 +7,7 @@ import { VERBENA } from '../simulacion/politica.js';
 import { DECADAS, LOGROS, pideLogro, PUNTOS } from '../simulacion/avance.js';
 import { APOYO, nota as notaRamo, RAMOS, razones } from '../simulacion/industria.js';
 import { NIVELES } from '../simulacion/trabajo.js';
-import { carga, largoLinea } from '../simulacion/trafico.js';
+import { carga, cargaPie, largoLinea } from '../simulacion/trafico.js';
 import { acuerdos, comarcas, comercio, empresas, rutas, vida } from './comercio.js';
 import { distritos, futuro, orden } from './ciudad.js';
 import { ESTADOS, independiente } from '../simulacion/futuro.js';
@@ -125,7 +125,7 @@ const detalle = (s, coste, boton, accion, v, no, anyo) => `<article class="proye
 function proyectos(P, sel) {
   const s = PROYECTOS[sel];
   return `<p class="nota">Uno cada vez. Los que se unen con una línea naranja se excluyen: eliges un futuro y pierdes el otro.</p>
-  ${arbol(PROYECTOS, { hechos: P.hechos, pega: (id) => P.pega(id), sel, accion: 'ver', alto: 4, pie: (p) => (p.desde && P.anyo() < p.desde ? `Desde ${p.desde}` : p.cap && !P.abierto(p.cap) ? 'Más adelante' : `${p.meses} meses`), avance: (p) => barra((P.enCurso.lleva / p.meses) * 100, 'bien'), ramas: [['El río', 0, 2], ['Trabajo', 2, 3], ['La ciudad', 5, 2], ['Democracia', 3, 1, 3], ['Trenes y vuelos', 7, 2]] })}
+  ${arbol(PROYECTOS, { hechos: P.hechos, pega: (id) => P.pega(id), sel, accion: 'ver', alto: 5, pie: (p) => (p.desde && P.anyo() < p.desde ? `Desde ${p.desde}` : p.cap && !P.abierto(p.cap) ? 'Más adelante' : `${p.meses} meses`), avance: (p) => barra((P.enCurso.lleva / p.meses) * 100, 'bien'), ramas: [['El río', 0, 2], ['Trabajo', 2, 3], ['La ciudad', 5, 2], ['Democracia', 3, 1, 3], ['Trenes y vuelos', 7, 2]] })}
   ${s ? detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de desarrollo${P.pactar(s.g) ? `, más ${P.pactar(s.g)} de política para pactar` : ''}. Tarda ${s.meses} meses.`, 'Empezar este proyecto', 'empezar', sel, P.pega(sel), P.anyo()) : ''}`;
 }
 
@@ -150,19 +150,20 @@ export function mundo(P) {
 }
 
 export function trafico(P, ver) {
-  const T = P.trafico, peor = P.peorTramo(), fl = ['Al trabajo', 'De compras', 'Camiones'], tot = [0, 0, 0];
+  const T = P.trafico, andada = P.masAndada(), peor = P.peorTramo(), fl = ['Al trabajo', 'De compras', 'Camiones'], tot = [0, 0, 0];
   for (const t of P.red.tramos.values()) t.flujo.forEach((v, i) => { tot[i] += v * t.largo; });
   const s = tot.reduce((a, b) => a + b, 0) || 1;
   return `${cabeza('Tráfico')}<div class="cuerpo">
   <p class="titular">${T.atasco < 0.04 ? 'La ciudad se mueve bien' : T.atasco < 0.14 ? 'Hay calles cargadas' : 'La ciudad está atascada'}</p>
-  <button data-a="calor" aria-pressed="${ver}" class="fuerte">${ver ? 'Ocultar el mapa de tráfico' : 'Ver el mapa de tráfico'}</button>
-  <p class="escala"><i></i><span>Libre</span><span>Llena</span><span>Atascada</span></p>
+  <div class="fila"><button data-a="calor" data-v="coches" aria-pressed="${ver === 'coches'}" class="fuerte">Ver los coches</button><button data-a="calor" data-v="pie" aria-pressed="${ver === 'pie'}" class="fuerte">Ver la gente a pie</button></div>
+  <p class="escala"><i></i>${ver === 'pie' ? '<span>Vacía</span><span>Animada</span><span>No se cabe</span>' : '<span>Libre</span><span>Llena</span><span>Atascada</span>'}</p>
   <dl><dt>Viajes en coche</dt><dd>${num(T.coches)}</dd><dt>A pie</dt><dd>${num(T.andando)}</dd><dt>En transporte público</dt><dd>${num(T.bus)}</dd>${T.bici ? `<dt>En bici</dt><dd>${num(T.bici)}</dd>` : ''}<dt>Tiempo medio</dt><dd>${num(T.media / 60, 1)} min</dd></dl>
   <h3>Quién llena las calles</h3><ul class="cuentas">${fl.map((n, i) => `<li><span>${n}</span>${barra((tot[i] / s) * 100)}<b>${num((tot[i] / s) * 100)} %</b></li>`).join('')}</ul>
   ${peor ? `<h3>La calle más cargada</h3><p><b>${esc(peor.nombre || 'Calle nueva')}</b>: va al ${num(carga(peor) * 100)} % de lo que puede llevar.</p><button data-a="peor">Ir a verla</button>` : ''}
+  ${andada?.pie > 5 ? `<h3>La calle con más gente a pie</h3><p><b>${esc(andada.nombre || 'Calle nueva')}</b>: pasan ${num(andada.pie)} personas al día${cargaPie(andada) > 1 ? ' y no se cabe en la acera. Hazla peatonal' : andada.peatonal ? ' y es toda suya' : ''}.</p><button data-a="andada">Ir a verla</button>` : ''}
   <h3>Transporte público</h3><p class="nota">Con la herramienta Transporte, toca los cruces por donde pasa la línea. El autobús sirve a menos de ${TRANSPORTE.bus.radio} m de cada parada${P.abierto('tranvia') ? `, el tranvía a ${TRANSPORTE.tranvia.radio}` : ''}${P.abierto('metro') ? ` y el metro a ${TRANSPORTE.metro.radio}` : ''}.</p>
   ${P.lineas.map((l, i) => `<div class="linea"><i style="background:${COLOR_LINEA[i % COLOR_LINEA.length]}"></i><span><b>${TRANSPORTE[l.tipo ?? 'bus'].nombre} ${i + 1}</b> ${l.paradas.length} paradas, ${num(largoLinea(P, l) / 1000, 1)} km</span><button data-a="bus" data-l="${i}" data-v="-1" aria-label="Quitar un vehículo a la línea ${i + 1}">−</button><b>${l.buses}</b><button data-a="bus" data-l="${i}" data-v="1" aria-label="Poner un vehículo más en la línea ${i + 1}">+</button><button data-a="borrarLinea" data-l="${i}">Borrar</button></div>`).join('') || '<p>Todavía no hay ninguna línea.</p>'}
-  <h3>Qué puedes hacer</h3><p>Abre otra calle para repartir los coches, convierte una calle en avenida, pon autobuses o acerca el trabajo a las casas. En Política puedes pasar el reparto a la noche.</p></div>`;
+  <h3>Qué puedes hacer</h3><p>Abre otra calle para repartir los coches, convierte una calle en avenida, pon autobuses o acerca el trabajo a las casas. Quien vive a menos de medio kilómetro va casi siempre andando, y donde pasa gente las tiendas venden más. En Política puedes pasar el reparto a la noche.</p></div>`;
 }
 
 export function historia(P) {

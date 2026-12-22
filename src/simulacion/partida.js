@@ -23,6 +23,7 @@ const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const PRECIO_ZONA = { 1: 3, 2: 4, 3: 5, 4: 1 };
 export const PRECIO_CAMPO = { justo: 45, poco: 14 }; // lo que se paga por expropiar un campo
 export const PRECIO_CRUCE = { 1: 120, 2: 350 }; // semáforo y rotonda
+export const PRECIO_PEATONAL = 2.4; // quitar el asfalto y poner losa, árboles y bancos
 export const PRECIO_BICI = 0.7; // miles de pesetas por metro
 export const PRECIO_MURO = { derribar: 160, rehabilitar: 1500 }, PRECIO_VELLA = { dinero: 3800, puntos: 18 };
 const CALMA = 16; // meses sin sucesos al azar al empezar
@@ -338,8 +339,16 @@ export class Partida {
     return e;
   }
 
+  /** Quita los coches de una calle, o los devuelve. Los vecinos y el reparto pueden entrar despacio. */
+  pegaPeatonal(t) { return !t ? 'Toca una calle' : !this.abierto('peatonal') ? 'Todavía no toca' : !t.tipo || t.tipo === 3 || t.alto ? 'Solo en calles, avenidas y calles viejas' : !t.peatonal && this.dinero < t.largo * PRECIO_PEATONAL ? 'Te falta dinero' : ''; }
+  peatonal(t) {
+    const mal = this.pegaPeatonal(t); if (mal) return mal;
+    if (!t.peatonal) { this.dinero -= t.largo * PRECIO_PEATONAL; t.bici = 0; if (this.semana - (this.quejaPeatonal ?? -99) > 24) { this.quejaPeatonal = this.semana; this.efecto({ comercio: -2, vecinos: 2 }); } } // los tenderos protestan antes y lo agradecen después
+    t.peatonal = t.peatonal ? 0 : 1; this.red.cambio++; return '';
+  }
+
   /** Carril bici en una calle: se pinta o se borra. */
-  pegaBici(t) { return !t ? 'Toca una calle' : !this.abierto('bici') ? 'Todavía no toca' : !t.tipo || t.tipo === 4 || t.alto ? 'Aquí no cabe' : !t.bici && this.dinero < t.largo * PRECIO_BICI ? 'Te falta dinero' : ''; }
+  pegaBici(t) { return !t ? 'Toca una calle' : !this.abierto('bici') ? 'Todavía no toca' : !t.tipo || t.tipo === 4 || t.alto || t.peatonal ? 'Aquí no cabe' : !t.bici && this.dinero < t.largo * PRECIO_BICI ? 'Te falta dinero' : ''; }
   carril(t) { const mal = this.pegaBici(t); if (mal) return mal; if (!t.bici) this.dinero -= t.largo * PRECIO_BICI; t.bici = t.bici ? 0 : 1; this.red.cambio++; return ''; }
 
   /** Añade una parada a una línea. El metro y el tranvía se pagan por metros nuevos y por estación. */
@@ -678,6 +687,7 @@ export class Partida {
     return a;
   }
 
+  masAndada() { let m = null; for (const t of this.red.tramos.values()) if (!m || (t.pie ?? 0) > m.pie) m = t; return m; }
   peorTramo() { let m = null; for (const t of this.red.tramos.values()) if (!m || carga(t) > carga(m)) m = t; return m; }
 
   // ---- guardar y cargar ----
@@ -687,7 +697,7 @@ export class Partida {
     s.terrenos = [...red.terrenos]; s.muralla = [...red.muralla];
     return JSON.stringify({ v: VERSION, s, sig: red.siguiente,
       n: [...red.nodos.values()].map((n) => [n.id, r1(n.x), r1(n.y), n.c ?? 0, ...(n.nivel ? [n.nivel] : [])]),
-      t: [...red.tramos.values()].map((t) => [t.id, t.a, t.b, t.tipo, t.nombre ?? '', t.flujo.map(Math.round), ...(t.bici || t.alto ? [t.bici ? 1 : 0] : []), ...(t.alto ? [t.nivel] : [])]),
+      t: [...red.tramos.values()].map((t) => [t.id, t.a, t.b, t.tipo, t.nombre ?? '', t.flujo.map(Math.round), ...(t.bici || t.peatonal || t.alto ? [(t.bici ? 1 : 0) + (t.peatonal ? 2 : 0)] : []), ...(t.alto ? [t.nivel] : [])]),
       p: [...red.parcelas.values()].map((p) => [p.id, p.x, p.y, Math.round(p.r * 1e5) / 1e5, p.f, p.t, p.z, p.n, r1(p.o), r1(p.p), r1(p.q), p.obra ?? 0, p.c ?? 0, p.sv ?? 0, p.dano ?? 0, p.d ?? 1, p.e ?? 1, ...p.g.map(r1)]) });
   }
 
@@ -702,7 +712,7 @@ export class Partida {
     for (const h of P.hechos) if (SUELO[h]) red.marcarVia(...SUELO[h]);
     for (const [id, a, b, tipo, nombre, flujo, bici, nivel] of d.t) {
       const A = red.nodos.get(a), B = red.nodos.get(b);
-      red.tramos.set(id, { id, a, b, tipo, nombre, flujo: [...flujo], bici: bici ? 1 : 0, largo: Math.hypot(A.x - B.x, A.y - B.y) });
+      red.tramos.set(id, { id, a, b, tipo, nombre, flujo: [...flujo], pie: 0, bici: bici & 1, peatonal: bici & 2 ? 1 : 0, largo: Math.hypot(A.x - B.x, A.y - B.y) });
       A.tramos.push(id); B.tramos.push(id); red.asentar(red.tramos.get(id), nivel);
     }
     for (const [id, x, y, r, f, t, z, n, o, p, q, obra, c, sv, dano, den, e, ...g] of d.p) red.parcelas.set(id, { id, x, y, r, f, t, z, n, o, p, q, obra, c, sv: sv || undefined, dano, d: den, e, g, s: (id * 7919) % 1000, v: 0.3 });

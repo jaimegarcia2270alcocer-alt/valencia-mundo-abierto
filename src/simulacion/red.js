@@ -345,7 +345,7 @@ export class Red {
     if (a === b) return null;
     const ya = this.nodos.get(a).tramos.map((i) => this.tramos.get(i)).find((t) => (t.a === b || t.b === b) && (t.nivel ?? 0) === nivel);
     if (ya) { if (tipo > ya.tipo) this.mejorar(ya, tipo); return ya; }
-    const A = this.nodos.get(a), B = this.nodos.get(b), t = { id: this.siguiente++, a, b, tipo, nombre, largo: Math.hypot(A.x - B.x, A.y - B.y), flujo: [0, 0, 0], bus: 0, bici: 0 };
+    const A = this.nodos.get(a), B = this.nodos.get(b), t = { id: this.siguiente++, a, b, tipo, nombre, largo: Math.hypot(A.x - B.x, A.y - B.y), flujo: [0, 0, 0], pie: 0, bus: 0, bici: 0, peatonal: 0 };
     this.tramos.set(t.id, t);
     A.tramos.push(t.id); B.tramos.push(t.id);
     this.asentar(t, nivel);
@@ -375,7 +375,7 @@ export class Red {
   partir(t, x, y) {
     const n = this.crearNodo(x, y, t.alto ? Math.round(alturaEn(t.perfil, this.proyectar(t, x, y).s) / ALTO) : 0), { a, b, tipo, nombre, flujo, nivel } = t, suyas = [...this.parcelas.values()].filter((p) => p.t === t.id);
     const t1 = this.crearTramo(a, n.id, tipo, nombre, nivel), t2 = this.crearTramo(n.id, b, tipo, nombre, nivel);
-    t1.flujo = [...flujo]; t2.flujo = [...flujo]; t1.bici = t2.bici = t.bici;
+    t1.flujo = [...flujo]; t2.flujo = [...flujo]; t1.bici = t2.bici = t.bici; t1.peatonal = t2.peatonal = t.peatonal; t1.pie = t2.pie = t.pie;
     this.quitarTramo(t);
     for (const p of suyas) p.t = this.proyectar(t1, p.x, p.y).d < this.proyectar(t2, p.x, p.y).d ? t1.id : t2.id;
     return n;
@@ -515,7 +515,7 @@ export class Red {
 
   // ---- caminos ----
   /** Tiempos desde un nodo con el tráfico actual. Devuelve distancias, por dónde se llega y el orden de visita. */
-  rutas(origen, tiempo) {
+  rutas(origen, tiempo, tope = Infinity) {
     const dist = new Map([[origen, 0]]), desde = new Map(), orden = [], hecho = new Set(), monton = [[0, origen]];
     while (monton.length) {
       const [d, n] = monton[0], fin = monton.pop();
@@ -531,6 +531,7 @@ export class Red {
         monton[i] = fin;
       }
       if (hecho.has(n)) continue;
+      if (d > tope) break;
       hecho.add(n); orden.push(n);
       for (const k of this.nodos.get(n).tramos) {
         const t = this.tramos.get(k), o = t.a === n ? t.b : t.a, e = d + tiempo(t);

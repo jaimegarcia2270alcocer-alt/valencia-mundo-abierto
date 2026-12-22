@@ -2,6 +2,7 @@
 // distancia) y aquí (los cultivos con volumen que crecen alrededor de donde se mira).
 import * as THREE from 'three';
 import { reloj } from './detalle.js';
+import { enMuelle } from '../simulacion/vias.js';
 
 const M = 420; // lado de cada partida de campos, en metros
 const mezcla = (a, b) => { let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
@@ -79,7 +80,7 @@ export class Huerta {
     this.sitio = { red, x, y, c: red.cambio, r: this.radio };
     const R = this.radio, [u, v] = alabeo(x, y), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), e = new THREE.Vector3(), c = new THREE.Color();
     let a = 0, b = 0; const [x0, y0, x1, y1] = this.mapa.limite, [cx, cy, cr] = this.mapa.casco, dentro = (P) => P[0] > x0 + 5 && P[0] < x1 - 5 && P[1] > y0 + 5 && P[1] < y1 - 5 && Math.hypot(P[0] - cx, P[1] - cy) > Math.min(cr, 125);
-    const libre = (P) => dentro(P) && !red.que(P[0], P[1]) && !intramuros(P[0], P[1]);
+    const libre = (P) => dentro(P) && !enMuelle(this.mapa, P[0], P[1]) && !red.que(P[0], P[1]) && !intramuros(P[0], P[1]);
     const intramuros = (X, Z) => { let si = false; for (let i = 0, W = this.muro, j = W.length - 1; i < W.length; j = i++) if (W[i][1] > Z !== W[j][1] > Z && X < ((W[j][0] - W[i][0]) * (Z - W[i][1])) / (W[j][1] - W[i][1]) + W[i][0]) si = !si; return si; };
     const cerca = [];
     for (let i = Math.floor((u - R) / M); i <= Math.floor((u + R) / M); i++) for (let j = Math.floor((v - R) / M); j <= Math.floor((v + R) / M); j++) for (const f of parcelas(i, j)) {

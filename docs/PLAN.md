@@ -14,8 +14,13 @@
 - [x] Comercio por mercancías y rutas, comarcas, aranceles, empresas, sindicatos, nivel de vida y euros de 2026
 - [x] Mapa ampliado, trenes, aeropuerto, metro, tranvía, carril bici y distritos
 - [x] Orden público, historia real hasta 2026, futuro inventado y tres niveles de complejidad
+- [x] Calles a distinto nivel: puentes, pasos elevados y túneles
+- [x] Puerto y aeropuerto a la vista, que crecen con lo que haces; gente a pie por calles y calles peatonales
+- [x] Siete jugadores automáticos con maneras distintas de jugar (`npm run equilibrio`)
 
 ## Siguiente
+
+**Rumbo (usuario): sin final, como Cities: Skylines. La clave es que la ciudad tenga vida propia.** Ampliar solo cuando esté pulido.
 
 1. **Escuchar al usuario** y medir la fluidez en su Pixel 8 Pro, su ThinkPad y su portátil con gráfica: solo se ha probado en un navegador automático.
 2. Que las décadas de 1980 en adelante se vean distintas: edificios, coches y ropa de cada época.
