@@ -1,6 +1,7 @@
 // La huerta: un mosaico de campos calculado con la misma cuenta en la tarjeta gráfica (el color del suelo, nítido a cualquier
 // distancia) y aquí (los cultivos con volumen que crecen alrededor de donde se mira).
 import * as THREE from 'three';
+import { reloj } from './detalle.js';
 
 const M = 420; // lado de cada partida de campos, en metros
 const mezcla = (a, b) => { let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
@@ -102,5 +103,28 @@ export class Huerta {
     this.surcos.count = a; this.naranjos.count = b;
     for (const m of [this.surcos, this.naranjos]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
     return true;
+  }
+}
+
+/** Matas de hierba alrededor de donde se mira, solo de cerca y en el modo realista. */
+export class Hierba {
+  constructor() {
+    const g = new THREE.BufferGeometry(), pos = [], alt = [];
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.1 + 0.32 * ((i * 0.618) % 1), x = Math.cos(a) * r, z = Math.sin(a) * r, b = a + 1.1, h = 0.55 + 0.45 * ((i * 0.37) % 1), c = Math.cos(a * 1.7) * 0.22, d = Math.sin(a * 1.7) * 0.22; pos.push(x - Math.cos(b) * 0.05, 0, z - Math.sin(b) * 0.05, x + Math.cos(b) * 0.05, 0, z + Math.sin(b) * 0.05, x + c, h, z + d); alt.push(0, 0, h); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('alt', new THREE.Float32BufferAttribute(alt, 1)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+    m.onBeforeCompile = (s) => { s.uniforms.reloj = reloj; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float alt; uniform float reloj; varying float vAl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAl = alt; vec3 st = instanceMatrix[3].xyz; transformed.x += sin(reloj * 1.7 + st.x * .13 + st.z * .09) * alt * alt * .16;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAl;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .55 + vAl * .85;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
+    this.malla = new THREE.InstancedMesh(g, m, 16000); this.malla.count = 0; this.malla.frustumCulled = false; this.malla.receiveShadow = true; this.malla.setColorAt(0, new THREE.Color('#fff'));
+  }
+
+  mover(red, x, y, d, si) {
+    this.malla.visible = si && d < 480; if (!this.malla.visible) return;
+    const s = this.sitio; if (s && s.red === red && s.c === red.cambio && Math.hypot(s.x - x, s.y - y) < 26) return; this.sitio = { red, x, y, c: red.cambio };
+    const R = 150, P = 2, M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), e = new THREE.Vector3(), c = new THREE.Color(), a = new THREE.Color('#7f8a4a'), b = new THREE.Color('#a89a5c'); let n = 0;
+    for (let i = Math.floor((x - R) / P); i <= (x + R) / P; i++) for (let j = Math.floor((y - R) / P); j <= (y + R) / P && n < 16000; j++) {
+      const k = mezcla(i, j), u = i * P + (k % 97) / 48, v = j * P + ((k >>> 9) % 97) / 48, corro = Math.sin(u * 0.11 + Math.sin(v * 0.07) * 2) + Math.sin(v * 0.13 + 1.7); if ((k >>> 17) % 100 > 38 + corro * 26 || red.que(u, v)) continue;
+      const t = 0.45 + ((k >>> 5) % 60) / 70; this.malla.setMatrixAt(n, M4.compose(p.set(u, 0, -v), q.setFromAxisAngle(Y, k % 7), e.set(t * 1.5, t, t * 1.5))); this.malla.setColorAt(n++, c.copy(a).lerp(b, ((k >>> 13) % 100) / 100));
+    }
+    this.malla.count = n; this.malla.instanceMatrix.needsUpdate = true; this.malla.instanceColor.needsUpdate = true;
   }
 }

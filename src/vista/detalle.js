@@ -3,12 +3,60 @@ import { CAMPOS } from './huerta.js';
 
 /** Datos comunes a todos los materiales: el reloj, cuánto es de noche y cuánto tapan las nubes. */
 export const reloj = { value: 0 }, noche = { value: 0 }, nubes = { value: 1 };
+/** Modo realista: relieve, reflejos del cielo y suelo con grano. «vivos» son los materiales que hay que rehacer al cambiar. */
+export const realista = { si: false }, cielo = { alto: { value: null }, bajo: { value: null }, luz: { value: null }, de: { value: null } };
+const vivos = new Set();
+export function ponRealista(si) { if (realista.si === si) return; realista.si = si; for (const m of vivos) { marca(m); m.needsUpdate = true; } }
+const marca = (m) => { m.defines ??= {}; if (realista.si) m.defines.REALISTA = 1; else delete m.defines.REALISTA; };
 
 const RUIDO = `
-varying vec3 vMundo; uniform float reloj, noche, nubes;
+varying vec3 vMundo; varying vec3 vNormalM; uniform float reloj, noche, nubes; uniform vec3 cAlto, cBajo, cLuz, cDe; float cristal = 0., relieve = 0., brillo = 0.;
 float azar2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(azar2(i), azar2(i + vec2(1., 0.)), f.x), mix(azar2(i + vec2(0., 1.)), azar2(i + 1.), f.x), f.y); }
 `;
+// solo en el modo realista: grano, tejas, manchas y altura del relieve, en metros
+const REAL = `
+#ifdef REALISTA
+  float fino1 = 1. - smoothstep(70., 420., lejos), fino2 = 1. - smoothstep(25., 160., lejos); vec3 nM = normalize(vNormalM); relieve = 0.; brillo = 0.;
+  { float lum = dot(diffuseColor.rgb, vec3(.3, .55, .15)); vec2 pl = abs(nM.y) > .5 ? vMundo.xz : vec2(dot(vMundo.xz, vec2(-nM.z, nM.x)), vMundo.y);
+    vec2 pr = mat2(.8, .6, -.6, .8) * pl, ps = mat2(.34, .94, -.94, .34) * pl; float g1 = ruido(pr * 3.1), g2 = ruido(ps * 9.7 + 5.), g3 = ruido(pr * 31.);
+    if (abs(nM.y) > .93 && vMundo.y < 1.2) { // suelo: hierba, terrones y piedrecillas
+      float hierba = smoothstep(.0, .05, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) * .93); float mata = ruido(ps * 1.3) * .45 + g1 * .3 + ruido(pr * 5.3 + 7.) * .25;
+      vec3 seca = vec3(dot(diffuseColor.rgb, vec3(.45, .45, .1))) * vec3(1.12, 1., .62);
+      diffuseColor.rgb = mix(diffuseColor.rgb, seca, hierba * (.25 + .55 * smoothstep(.35, .75, ruido(pr * .09) * .6 + ruido(ps * .41) * .4)));
+      diffuseColor.rgb *= 1. + fino1 * ((mata - .5) * .8 + (g2 - .5) * .4) + fino2 * (g3 - .5) * .5;
+      relieve = fino1 * (mata * .10 + g2 * .035) * (.35 + hierba) + fino2 * g3 * .012;
+    } else if (nM.y > .25 && nM.y < .985 && diffuseColor.r > diffuseColor.b * 1.7) { // tejado de teja árabe
+      vec2 baja = normalize(nM.xz + 1e-4); float x = dot(vMundo.xz, vec2(-baja.y, baja.x)) / .23, y = dot(vMundo.xz, baja) / .38; vec2 id = vec2(floor(x), floor(y)); float az2 = azar2(id);
+      float lomo = abs(sin(x * 3.1416)), junta = fract(y);
+      float n = ruido(vMundo.xz * .35); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.42, .5, .08))) * vec3(1.18, .93, .72), .42 + .25 * n);
+      diffuseColor.rgb *= mix(1., (.72 + az2 * .5) * mix(.5, 1.12, lomo) * mix(.72, 1., smoothstep(0., .16, junta)), fino1); diffuseColor.rgb *= .78 + n * .42;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .17, .10), smoothstep(.62, .85, ruido(vMundo.xz * 1.1) * .6 + n * .4) * .45); // liquen
+      relieve = fino1 * (lomo * .055 + (1. - junta) * .025);
+    } else { // paredes: revoco, desconchones y churretes
+      float ch = ruido(vec2(pl.x * 1.7, pl.y * .16)), manch = ruido(pl * .42 + 3.);
+      diffuseColor.rgb *= .84 + .3 * manch; diffuseColor.rgb *= 1. - .30 * smoothstep(.52, .82, ch); diffuseColor.rgb *= 1. + fino1 * (g2 - .5) * .16 + fino2 * (g3 - .5) * .14;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.34, .52, .14))) * vec3(1.05, 1., .9), .20);
+      relieve = fino1 * (lum * .05 + g1 * .012) + fino2 * g3 * .005;
+      brillo = smoothstep(.02, .10, diffuseColor.b - diffuseColor.r) * step(diffuseColor.r, .12); // cristales y azulejo azul
+    } }
+#endif
+`;
+// inclina la luz según la altura del relieve
+const BULTO = `
+#ifdef REALISTA
+  { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1);
+    vec3 gr = sign(det) * (dFdx(relieve) * R1 + dFdy(relieve) * R2); normal = normalize(abs(det) * normal - gr * 1.15); }
+#endif`;
+const REFLEJO = `
+#ifdef REALISTA
+  { vec3 V = normalize(cameraPosition - vMundo), N = normalize(vNormalM); if (dot(N, V) < 0.) N = -N; vec3 R = reflect(-V, N); float roce = pow(1. - max(dot(N, V), 0.), 4.);
+    float luzDa = clamp(dot(reflectedLight.directDiffuse, vec3(1.)) / (dot(diffuseColor.rgb, vec3(1.)) + .02) * .7, 0., 1.);
+    vec3 cl = mix(cBajo, cAlto, pow(max(R.y, 0.), .5)); if (R.y < 0.) cl = mix(cBajo * .55, vec3(.10, .10, .07) * (1. - noche * .8), min(1., -R.y * 5.));
+    float vid = max(brillo, cristal); reflectedLight.indirectDiffuse *= 1. - vid * .5; reflectedLight.directDiffuse *= 1. - vid * .6;
+    totalEmissiveRadiance += vid * (cl * (.16 + .75 * roce) + cLuz * pow(max(dot(R, normalize(cDe)), 0.), 180.) * 9. * luzDa);
+    totalEmissiveRadiance += (1. - vid) * cl * roce * .07; }
+#endif`;
 const FORMAS = {
   // campo: matas y terrones de cerca, y menos verde fosforito
   campo: `
@@ -44,7 +92,7 @@ const SUELO = `
 const PILA = `
   vec4 tx = texture(capas, vUvc); float hueco = smoothstep(1.22, 1.36, tx.b / max(tx.r, .004)) * (1. - smoothstep(2.6, 3.4, tx.b / max(tx.r, .004))) * step(tx.g, tx.b) * step(.5, vUvc.z);
   diffuseColor.rgb *= tx.rgb;
-  vec3 haciaOjo = normalize(cameraPosition - vMundo); float roce = pow(1. - abs(dot(haciaOjo, normalize(vNormalM))), 3.);
+  vec3 haciaOjo = normalize(cameraPosition - vMundo); float roce = pow(1. - abs(dot(haciaOjo, normalize(vNormalM))), 3.); cristal = hueco;
   vec3 cielo = mix(vec3(.30, .42, .55), vec3(.75, .80, .82), clamp(reflect(-haciaOjo, normalize(vNormalM)).y * .5 + .5, 0., 1.));
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(tx.rgb * 1.1, cielo * (1. - noche * .95), .16 + roce * .6), hueco);`;
 const LUCES = `
@@ -54,20 +102,21 @@ const LUCES = `
 /** Añade el detalle a un material sin cambiar cómo recibe la luz. «mas» trae las texturas de la huerta pintada o de los edificios. */
 export function conDetalle(m, forma, ligera = false, mas = null) {
   const pila = !!mas?.capas, suelo = forma === 'huerta', uv = pila || (suelo && mas);
+  vivos.add(m); marca(m); m.addEventListener('dispose', () => vivos.delete(m));
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { reloj, noche, nubes }); for (const [k, t] of Object.entries(mas ?? {})) s.uniforms[k] = { value: t };
-    const nm = pila ? 'varying vec3 vNormalM;' : '';
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vMundo; varying float vPared; ${uv ? 'varying vec3 vUvc;' : ''}${nm}`)
+    Object.assign(s.uniforms, { reloj, noche, nubes, cAlto: cielo.alto, cBajo: cielo.bajo, cLuz: cielo.luz, cDe: cielo.de }); for (const [k, t] of Object.entries(mas ?? {})) s.uniforms[k] = { value: t };
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vMundo; varying float vPared; varying vec3 vNormalM; ${uv ? 'varying vec3 vUvc;' : ''}`)
       .replace('#include <color_vertex>', ligera ? 'vColor = vec4(color.rgb * color.rgb, 1.);' : '#include <color_vertex>')
-      .replace('#include <project_vertex>', `#include <project_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.)).xyz; vPared = 1. - abs(normal.y); ${pila ? 'vUvc = vec3(uv, floor(color.a * 255. + .5)); vNormalM = normal;' : uv ? 'vUvc = vec3(uv, 0.);' : ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vPared;${RUIDO}${uv ? 'varying vec3 vUvc;' : ''}${nm}${pila ? 'uniform mediump sampler2DArray capas;' : ''}${suelo ? `${mas ? '\n#define PINTADO\nuniform sampler2D pintura, recorte;' : ''}${CAMPOS}` : ''}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.)).xyz; vPared = 1. - abs(normal.y); vNormalM = mat3(modelMatrix) * normal; ${pila ? 'vUvc = vec3(uv, floor(color.a * 255. + .5));' : uv ? 'vUvc = vec3(uv, 0.);' : ''}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vPared;${RUIDO}${uv ? 'varying vec3 vUvc;' : ''}${pila ? 'uniform mediump sampler2DArray capas;' : ''}${suelo ? `${mas ? '\n#define PINTADO\nuniform sampler2D pintura, recorte;' : ''}${CAMPOS}` : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat lejos = distance(vMundo, cameraPosition), cerca = 1. - smoothstep(200., 1300., lejos), pared = vPared; ${pila ? PILA : ''}${suelo ? SUELO : ''}
- { ${FORMAS[suelo ? 'campo' : forma]} }`)
+ { ${FORMAS[suelo ? 'campo' : forma]} }${REAL}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${BULTO}`)
       .replace('#include <emissivemap_fragment>', pila ? LUCES : '')
       // las nubes pasan despacio y dejan manchas de sombra
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        { vec2 q = vMundo.xz * .0011 + vec2(reloj * .0052, reloj * .0021); float t = smoothstep(.56, .78, ruido(q) * .62 + ruido(q * 2.3 + 9.) * .3 + ruido(q * 6.) * .1); reflectedLight.directDiffuse *= 1. - .48 * t * nubes; }`);
+        { vec2 q = vMundo.xz * .0011 + vec2(reloj * .0052, reloj * .0021); float t = smoothstep(.56, .78, ruido(q) * .62 + ruido(q * 2.3 + 9.) * .3 + ruido(q * 6.) * .1); reflectedLight.directDiffuse *= 1. - .48 * t * nubes; }${REFLEJO}`);
   };
-  m.customProgramCacheKey = () => `detalle-${forma}-${ligera}-${pila}-${!!mas}`;
+  m.customProgramCacheKey = () => `detalle-${forma}-${ligera}-${pila}-${!!mas}-${realista.si}`;
   return m;
 }

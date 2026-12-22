@@ -74,6 +74,58 @@ export function arboles() {
   return m;
 }
 
+/** Racimos de hojas pintados: cuatro cuadros (hoja ancha, aguja, naranjo y ciprés) en una sola lámina. */
+function lamina() {
+  const T = 512, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = T * 2;
+  for (let q = 0; q < 4; q++) {
+    g.save(); g.translate((q % 2) * T, (q >> 1) * T); g.beginPath(); g.rect(4, 4, T - 8, T - 8); g.clip();
+    const N = [230, 620, 210, 520][q];
+    for (let i = 0; i < N; i++) {
+      const a = azar(i + q * 900) * 6.283, r = Math.sqrt(azar(i * 3.3 + q * 70)) * T * 0.43, x = T / 2 + Math.cos(a) * r, y = T / 2 + Math.sin(a) * r, k = (i / N) * 0.55 + 0.45 * azar(i * 7.7), v = Math.round(105 + k * 150);
+      g.save(); g.translate(x, y); g.rotate(azar(i * 5.1 + q) * 6.283); g.fillStyle = `rgb(${v},${v},${Math.round(v * 0.86)})`;
+      if (q === 1) g.fillRect(-26, -1.6, 52, 3.2); else if (q === 3) { g.beginPath(); g.ellipse(0, 0, 13, 4.5, 0, 0, 7); g.fill(); } else { const L = q ? 21 : 25, A = q ? 9.5 : 13; g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(0, -A * 1.7, L, 0); g.quadraticCurveTo(0, A * 1.7, -L, 0); g.fill(); g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-L, 0); g.lineTo(L, 0); g.stroke(); }
+      g.restore();
+    }
+    g.restore();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+/** Copa hecha de racimos: planchas de hojas repartidas por la forma de la copa, con la luz de una copa redonda. */
+function fronda(bolas, tam, n, cuadro, verde, C) {
+  const pos = [], nor = [], uv = [], col = [], base = new THREE.Color(verde), K = new THREE.Color(), q = new THREE.Quaternion(), cu = [(cuadro % 2) * 0.5, 0.5 - (cuadro >> 1) * 0.5];
+  let i = 0; for (const [x, y, z, r, chata = 1] of bolas) for (let j = 0; j < n; j++, i++) {
+    const u = azar(i * 1.7) * 2 - 1, a = azar(i * 2.9 + 1) * 6.283, s = Math.sqrt(1 - u * u), d = V(Math.cos(a) * s, u, Math.sin(a) * s), e = r * (0.62 + 0.42 * azar(i * 4.3)), p = V(x + d.x * e, y + d.y * e * chata, z + d.z * e), t = tam * (0.75 + 0.5 * azar(i * 6.1));
+    q.setFromUnitVectors(V(0, 0, 1), d.clone().add(V(azar(i * 8.3) - 0.5, azar(i * 9.1) - 0.5, azar(i * 3.7) - 0.5).multiplyScalar(1.5)).normalize());
+    const L = p.clone().sub(V(...C)).normalize().multiplyScalar(0.7).add(d.clone().multiplyScalar(0.5)).add(V(0, 0.18, 0)).normalize(), h = THREE.MathUtils.clamp((p.y - y) / (r * chata) * 0.5 + 0.5, 0, 1); K.copy(base).multiplyScalar((0.45 + 0.75 * h) * (0.8 + 0.4 * azar(i * 5.9)));
+    for (const [v, w] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const m = V(v * t, w * t, 0).applyQuaternion(q).add(p); pos.push(m.x, m.y, m.z); nor.push(L.x, L.y, L.z); uv.push(cu[0] + (v * 0.5 + 0.5) * 0.5, cu[1] + (w * 0.5 + 0.5) * 0.5); col.push(K.r, K.g, K.b, 1); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
+}
+const conUv = (g) => { if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; };
+
+/** Los mismos árboles para el modo realista. Las versiones lejanas llevan menos racimos y más grandes. */
+export function frondosos() {
+  const m = {}, junta = (...l) => mergeGeometries(l.map(conUv)), R = '#7a5f44', P = '#76543b';
+  for (const f of [0, 1]) {
+    const s = f ? '-lejos' : '', n = f ? 0.4 : 1, t = f ? 1.45 : 1, N = (x) => Math.round(x * n);
+    m[`arbol${s}`] = junta(palo(V(0, 0, 0), V(0.01, 0.42, 0), 0.036, 0.024, R), palo(V(0.01, 0.34, 0), V(0.16, 0.62, 0.05), 0.018, 0.008, R), palo(V(0.01, 0.34, 0), V(-0.14, 0.6, -0.06), 0.018, 0.008, R), palo(V(0.01, 0.36, 0), V(0.02, 0.62, 0.15), 0.014, 0.006, R), fronda([[0.02, 0.75, 0, 0.24], [0.17, 0.6, 0.07, 0.18], [-0.17, 0.61, -0.08, 0.19], [-0.02, 0.58, 0.18, 0.17], [0.06, 0.6, -0.19, 0.17]], 0.085 * t, N(34), 0, '#7f9a4c', [0, 0.6, 0]));
+    m[`pino${s}`] = junta(palo(V(0, 0, 0), V(0.03, 0.66, 0), 0.032, 0.02, P), palo(V(0.02, 0.45, 0), V(0.22, 0.72, 0.05), 0.015, 0.007, P), palo(V(0.02, 0.5, 0), V(-0.2, 0.74, -0.06), 0.015, 0.007, P), fronda([[0.02, 0.86, 0, 0.24, 0.5], [0.22, 0.78, 0.06, 0.18, 0.45], [-0.22, 0.79, -0.06, 0.19, 0.45], [0, 0.77, 0.22, 0.17, 0.45], [0.03, 0.77, -0.23, 0.18, 0.45]], 0.075 * t, N(38), 1, '#66814a', [0, 0.62, 0]));
+    m[`naranjo${s}`] = junta(palo(V(0, 0, 0), V(0, 0.32, 0), 0.045, 0.035, R, 5), fronda([[0, 0.58, 0, 0.36], [0.1, 0.45, 0.06, 0.3]], 0.13 * t, N(46), 2, '#5b7a38', [0, 0.35, 0]));
+    m[`cipres${s}`] = junta(palo(V(0, 0, 0), V(0, 0.2, 0), 0.02, 0.018, P, 5), fronda([[0, 0.22, 0, 0.075, 1.6], [0, 0.42, 0, 0.085, 1.6], [0, 0.62, 0, 0.07, 1.7], [0, 0.8, 0, 0.045, 2.2]], 0.05 * t, N(40), 3, '#4d6a40', [0, 0.45, 0]));
+  }
+  return m;
+}
+export function matFronda() {
+  const m = matHojas(); const antes = m.onBeforeCompile; m.map = lamina(); m.alphaTest = 0.42;
+  m.onBeforeCompile = (s) => {
+    antes(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '\n#ifdef USE_MAP\n if (vHoja > .9) { vec4 tx = texture2D(map, vMapUv); diffuseColor.a *= tx.a * (1. + min(1.2, vLejos * .0022)); diffuseColor.rgb *= tx.rgb * 2.5; }\n#endif\n').replace('if (vHoja > .2) {', 'if (vHoja > .2 && vHoja < .9) {')
+      // la luz que atraviesa las hojas
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (vHoja > .9) reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.42, .46, .12) * .22;');
+  };
+  m.customProgramCacheKey = () => 'fronda'; return m;
+}
+
 /** Material de las hojas: borde roto, motas de luz y vaivén del viento. Con «frutas» salen naranjas. */
 export function matHojas() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });

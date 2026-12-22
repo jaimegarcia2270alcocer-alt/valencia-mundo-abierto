@@ -1,5 +1,6 @@
 // Edificios singulares. El Mercado Central viene de Blender; el resto se arma aquí con formas sencillas.
 import * as THREE from 'three';
+import { conDetalle } from './detalle.js';
 import { Piezas } from './geometria.js';
 
 const PIEDRA = '#d9c49a', OSCURA = '#b9a274', TEJA = '#bf7248', AZUL = '#33588a';
@@ -33,9 +34,10 @@ class Bloque extends Piezas {
 
   cupula(x, y, r, h, color, n = 14) {
     this.tinte(color);
-    for (let j = 0; j < 5; j++) for (let i = 0; i < n; i++) {
-      const p = (a, e) => [x + r * Math.cos(e) * Math.cos(a), y + r * Math.cos(e) * Math.sin(a), h + r * 1.1 * Math.sin(e)], [a, b] = [i, i + 1].map((k) => (k / n) * 6.2832), [e, f] = [j, j + 1].map((k) => (k / 5) * 1.5708), m = (e + f) / 2;
-      this.cuadro(p(a, e), p(b, e), p(b, f), p(a, f), [Math.cos(m) * Math.cos((a + b) / 2), Math.cos(m) * Math.sin((a + b) / 2), Math.sin(m)]);
+    for (let j = 0; j < 8; j++) for (let i = 0; i < n; i++) {
+      const p = (a, e) => [x + r * Math.cos(e) * Math.cos(a), y + r * Math.cos(e) * Math.sin(a), h + r * 1.1 * Math.sin(e)], [a, b] = [i, i + 1].map((k) => (k / n) * 6.2832), [e, f] = [j, j + 1].map((k) => (k / 8) * 1.5708);
+      const N = ([u, v, w]) => { const q = [u - x, v - y, (w - h) / 1.21], l = Math.hypot(...q); return q.map((c) => c / l); }, A = p(a, e), B = p(b, e), C = p(b, f), D = p(a, f);
+      for (const q of [A, B, C, A, C, D]) this.vertice(...q, N(q));
     }
   }
 }
@@ -63,9 +65,9 @@ const FORMAS = {
     const [x, y] = [-11.5, 10.6]; // campanario en cuatro cuerpos
     s.caja(x, y, 6.4, 6.4, 0, 1.4, S); s.caja(x, y, 5.8, 5.8, 1.4, 15, B); s.caja(x, y, 6.7, 6.7, 14.6, 15.3, S); s.caja(x, y, 5.4, 5.4, 15.3, 21, R); s.caja(x, y, 6.5, 6.5, 20.8, 21.5, S);
     for (const [a, b, c, d] of [[2.72, 0, 0.1, 2], [-2.72, 0, 0.1, 2], [0, 2.72, 2, 0.1], [0, -2.72, 2, 0.1]]) { s.caja(x + a, y + b, c, d, 16.2, 19.6, '#4b3c2c'); s.caja(x + a * 0.96, y + b * 0.96, 1, 1, 17, 18.4, '#9c7a32'); }
-    for (const a of [-2.8, 2.8]) for (const b of [-2.8, 2.8]) s.cono(x + a, y + b, 0.45, 21.5, 23.2, S, 6); s.torre(x, y, 2.3, 8, 21.5, 24, B); s.cupula(x, y, 2.5, 24, AZUL, 10); s.caja(x, y, 0.16, 0.16, 26.6, 29, '#44494c'); s.caja(x, y, 0.16, 1, 28, 28.2, '#44494c');
+    for (const a of [-2.8, 2.8]) for (const b of [-2.8, 2.8]) s.cono(x + a, y + b, 0.45, 21.5, 23.2, S, 6); s.torre(x, y, 2.3, 8, 21.5, 24, B); s.cupula(x, y, 2.5, 24, AZUL, 22); s.caja(x, y, 0.16, 0.16, 26.6, 29, '#44494c'); s.caja(x, y, 0.16, 1, 28, 28.2, '#44494c');
     s.torre(8.5, 0, 5.4, 8, 11.5, 16, B); s.torre(8.5, 0, 5.9, 8, 15.7, 16.2, S); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * 0.7854; s.caja(8.5 + Math.cos(a) * 5.02, Math.sin(a) * 5.02, 0.9, 0.9, 13, 15, '#3d4a55'); }
-    s.cupula(8.5, 0, 5.4, 16.2, AZUL, 16); s.torre(8.5, 0, 1, 8, 21.8, 23.6, B); s.cono(8.5, 0, 1.3, 23.6, 25.2, AZUL, 8);
+    s.cupula(8.5, 0, 5.4, 16.2, AZUL, 32); s.torre(8.5, 0, 1, 8, 21.8, 23.6, B); s.cono(8.5, 0, 1.3, 23.6, 25.2, AZUL, 8);
   },
 };
 
@@ -91,7 +93,7 @@ function falla() {
 export class Monumentos {
   constructor(mapa, modelos) {
     this.grupo = new THREE.Group();
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const mat = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'fino');
     this.falla = falla().malla(mat); this.falla.position.set(mapa.casco[0] - 18, 0, -(mapa.casco[1] - 28)); this.falla.castShadow = true; this.grupo.add(this.falla);
     for (const [k, [x, y, a, b, grados]] of Object.entries(mapa.hitos)) {
       const poner = (m, giro) => { m.position.set(x, 0, -y); m.rotation.y = ((grados + giro) * Math.PI) / 180; m.castShadow = m.receiveShadow = true; this.grupo.add(m); return m; };

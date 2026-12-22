@@ -1,103 +1,34 @@
-// Dibujos en color de la interfaz: iconos pintados, el escudo de la Zona y los retratos de los ministros. Todo propio.
-const T = '#17170f'; // tinta del contorno
-const p = (f, d, w = 1.1) => `<path fill="${f}" stroke="${T}" stroke-width="${w}" d="${d}"/>`, s = (d, o = 0.25) => `<path fill="#000" fill-opacity="${o}" stroke="none" d="${d}"/>`, l = (d, o = 0.4) => `<path fill="#fff" fill-opacity="${o}" stroke="none" d="${d}"/>`;
-const c = (f, x, y, r, w = 1.1) => `<circle fill="${f}" stroke="${T}" stroke-width="${w}" cx="${x}" cy="${y}" r="${r}"/>`, r = (f, d, w = 1.4) => `<path fill="none" stroke="${f}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`;
-
-const I = {
-  mirar: p('#454a52', 'M4 25V14l3-8h6l2 8v11z') + p('#454a52', 'M28 25V14l-3-8h-6l-2 8v11z') + p('#c79a3e', 'M13.5 11h5v6h-5z') + l('M7.500 7h2L7.500 15v6H6v-7z') + c('#7cc0e6', 9.5, 24, 5) + c('#7cc0e6', 22.5, 24, 5) + l('M6.500 23a3.200 3.200 0 013-2.600v1.500a2 2 0 00-1.800 1.500zM19.500 23a3.200 3.200 0 013-2.600v1.500a2 2 0 00-1.800 1.500z', 0.8),
-  calle: p('#8fc4e4', 'M2 4h28v10H2z') + p('#7f9a48', 'M2 13h28v15H2z') + p('#b9673a', 'M3 13V9l3-2 3 2v4zM23 13V8h6v5z') + p('#4b4d52', 'M13 13h6l9 15H4z') + p('#fff6d8', 'M15.600 15h.8l.3 2.500h-1.400zM15.100 19.500h1.800l.4 3h-2.600zM14.500 24.500h3l.4 3.500h-3.800z', 0) + s('M4 28l9-15h1.500L8 28z'),
-  casas: p('#f2e3c0', 'M5 14h22v14H5z') + s('M20 14h7v14h-7z', 0.16) + p('#cb5229', 'M2 15.500L9 7h14l7 8.500z') + r('#8f3315', 'M9 9l-3.500 5M14 8.500l-1.500 6M18.500 8.500l1.500 6M23 9l3.500 5', 1) + p('#2f6ea8', 'M13 20h6v8h-6z') + p('#79b7dc', 'M7 18h4v4H7zM21 18h4v4h-4z') + p('#2e7d4a', 'M6 24h6v2H6zM20 24h6v2h-6z', 0.8),
-  agua: r('#6d5a3f', 'M9 16L6 29M23 16l3 13M12 17v12M8 23h16', 1.8) + p('#d8cfb4', 'M6 7h20v9l-4 2H10l-4-2z') + p('#c4532c', 'M5 7.500L16 2l11 5.500z') + p('#2c86cf', 'M6 11h20v2.500H6z', 0.7) + p('#3aa2ea', 'M23 14c-3.600 5-5.600 7-5.600 10a5.600 5.600 0 0011.200 0c0-3-2-5-5.600-10z') + l('M20 23.500c0-1.800 1.200-3.300 2.300-4.800-.3 1.800-1 3-1 4.800z', 0.7),
-  luz: c('#2b4260', 16, 16, 13.5) + r('#7e97b5', 'M7 27l4-18 4 18M8 15h6M8.500 20h5M7.500 11h7', 1.2) + p('#ffc928', 'M20 2L10.500 17H16l-2 13L25 13h-6z') + s('M20 2l-1 11h6L14 30l2-13 3.500-3z', 0.14),
-  servicio: p('#e6c98e', 'M3 15h26v13H3z') + p('#f3deae', 'M10.500 10h11v18h-11z') + p('#a13c22', 'M9 11l7-5 7 5z') + r(T, 'M16 6V1.500', 1.1) + p('#ee7d18', 'M16 1.500h6l-1.500 1.700L22 5h-6z', 0.8) + c('#fff', 16, 13.6, 2, 0.9) + p('#5a3a20', 'M13.500 21h5v7h-5z') + p('#74b3d8', 'M5 18h3.500v4H5zM23.500 18H27v4h-3.500z', 0.9) + s('M21.500 15H29v13h-7.500z', 0.14),
-  terreno: p('#6f9a3e', 'M2 20l10-7 9 5-10 8z') + p('#d9b24c', 'M12 13l8-6 10 5-9 6z') + p('#9c6a35', 'M2 20v3l9 6 19-14v-3L11 26z') + r('#4c6f26', 'M5 20.500l9-6M8 22.500l9-6.500', 1.1) + r(T, 'M20 14V2.500', 1.3) + p('#ee6f12', 'M20 2.500h9l-2.500 3L29 9h-9z'),
-  bus: p('#c5301d', 'M3 10q0-4 4-4h18q4 0 4 4v14H3z') + p('#f4ead0', 'M3 11q0-5 4-5h18q4 0 4 5z') + p('#8cc5e2', 'M5 12h6v5H5zM12.500 12h6v5h-6zM20 12h7v5h-7z', 0.9) + p('#f4c83a', 'M3 19.500h26v1.600H3z', 0) + c('#26262a', 9, 24.5, 3.4) + c('#26262a', 23, 24.500, 3.4) + c('#c9c6bb', 9, 24.5, 1.2, 0) + c('#c9c6bb', 23, 24.5, 1.2, 0),
-  derribar: r('#e9ac17', 'M9 20L20 4l6 3', 3) + r(T, 'M26 7v8', 1) + c('#55595f', 26, 18, 4) + l('M23.500 17a3 3 0 012-1.800v1.200a1.600 1.600 0 00-1 1z', 0.6) + p('#e9ac17', 'M3 16h9l2 5v4H3z') + p('#8cc5e2', 'M5 17.500h5l1 3H5z', 0.8) + p('#3a3b3d', 'M2 25h14q2 0 2 2t-2 2H4q-2 0-2-2z') + p('#b9673a', 'M20 29l2-4 3 2 3-2 2 4z'),
-  avance: p('#c5301d', 'M9 2h6v12H9z') + p('#f3c62e', 'M17 2h6v12h-6z') + p('#c5301d', 'M13 2h6v11h-6z') + c('#e8a917', 16, 21, 9) + c('#f9d65a', 16, 21, 6.8, 0.7) + p('#c67a0a', 'M16 15.600l1.700 3.500 3.800.5-2.800 2.600.7 3.800-3.400-1.900-3.400 1.900.7-3.800-2.800-2.600 3.800-.5z', 0.7),
-  economia: p('#c9901a', 'M3 22v4c0 2 13 2 13 0v-4zM3 17v4c0 2 13 2 13 0v-4z') + p('#f4cb4a', 'M3 17c0-2 13-2 13 0s-13 2-13 0z') + p('#3f8a4a', 'M12 5h18v11H12z') + c('#d8ecc6', 21, 10.5, 3.2, 0.8) + p('#e0a01f', 'M16 19v7c0 2.500 13 2.500 13 0v-7z') + p('#ffdc62', 'M16 19c0-2.500 13-2.500 13 0s-13 2.500-13 0z') + r('#9a6a0a', 'M18 23v3M21 24v3M24 24v3M27 23v3', 0.9),
-  politica: p('#efe4c8', 'M4 14h24v13H4z') + s('M4 14h24v3H4z', 0.18) + p('#fdf6e2', 'M6 15h3v11H6zM12 15h3v11h-3zM17 15h3v11h-3zM23 15h3v11h-3z', 0.9) + p('#d9c79c', 'M2 14.500L16 7l14 7.500zM2 26h28v3H2z') + r(T, 'M16 7V1.500', 1.1) + p('#2561b0', 'M16 1.500h8v4.500h-8z', 0.8) + p('#f3c62e', 'M16 3.200h8v1.200h-8z', 0),
-  mundo: r('#b8862b', 'M24 5a13 13 0 01-15 20', 2.4) + c('#3b8fd0', 15, 14, 10.500) + p('#5fa63c', 'M9 7c3-2 6-2 6 0s-2 2-2 4-4 1-5 3-2-4 1-7zM17 13c2-1 6-1 7 1s-2 7-4 7-1-3-2-4-2-3-1-4z', 0.7) + l('M8 9a9 9 0 014-3.500L10.500 9z') + p('#7a4d22', 'M9 27h12l2 3H7z'),
-  trafico: p('#2f3236', 'M9 2h14v24H9z') + p('#50545a', 'M14 26h4v5h-4z') + c('#e8392a', 16, 7, 3.2) + c('#f7bd22', 16, 14, 3.2) + c('#46b84a', 16, 21, 3.200) + l('M14 6a2 2 0 011.500-1.300l.2 1zM14 13a2 2 0 011.500-1.300l.2 1zM14 20a2 2 0 011.500-1.300l.2 1z', 0.8) + p('#f7bd22', 'M23 4h4l-4 5zM9 4H5l4 5zM23 12h4l-4 5zM9 12H5l4 5z', 0.8),
-  historia: p('#9c2f22', 'M2 7h13l1 2 1-2h13v20H17l-1 2-1-2H2z') + p('#f8eccb', 'M4 5c5-1.500 9 0 12 3v18c-3-2.500-7-3.500-12-2z') + p('#ecdcb0', 'M28 5c-5-1.500-9 0-12 3v18c3-2.500 7-3.500 12-2z') + r('#9a8558', 'M6.500 9c3-.6 5 .2 7 1.500M6.500 13c3-.6 5 .2 7 1.500M6.500 17c3-.6 5 .2 7 1.500M25.500 9c-3-.6-5 .2-7 1.500M25.500 13c-3-.6-5 .2-7 1.500', 1),
-  partida: p('#b98a3e', 'M2 7h10l2 3h16v18H2z') + p('#fbf3da', 'M6 5h20v14H6z') + r('#8d8a7c', 'M9 9h14M9 12h14M9 15h8', 1) + p('#e2b25a', 'M2 14h28v14H2z') + c('#c5301d', 16, 21, 4) + p('#fbf3da', 'M16 18.300l.8 1.700 1.900.2-1.400 1.300.4 1.900-1.700-1-1.700 1 .4-1.900-1.400-1.300 1.900-.2z', 0),
-  gente: p('#3e6fae', 'M1 29c0-7 3-10 7-10s6 3 6 10z') + c('#d99c6d', 8, 14, 4) + p('#3a2417', 'M4 13c0-5 8-5 8 0-3-1-5-1-8 0z', 0.7) + p('#d9b14a', 'M18 29c0-7 3-10 7-10s6 3 6 10z') + c('#eab98d', 24.500, 14, 4) + p('#7a3a17', 'M20.500 17c-1-8 9-8 8 0-1-3-1-4-4-4s-3 1-4 4z', 0.7) + p('#c0392b', 'M8 30c0-9 3-12 8-12s8 3 8 12z') + c('#f0c49a', 16, 11.500, 5) + p('#22201d', 'M10.800 11c0-7 10.400-7 10.400 0-2-2.500-7-3-10.400 0z', 0.8),
-  dinero: c('#c98d12', 16, 17, 13) + c('#f3c437', 16, 15.500, 12.5) + c('#fbdc72', 16, 15.500, 9.5, 0.7) + p('#8a5a05', 'M12.500 9h5c5 0 5 7 0 7h-2.300v6h-2.700zm2.700 2.300v2.500h2c1.700 0 1.700-2.500 0-2.500z', 0) + r('#8a5a05', 'M10.500 13h9', 1.3),
-  pib: p('#8d9297', 'M6 12V3h4v9zM13 12V5h4v7z') + p('#b9502c', 'M2 28V14l8 5v-5l8 5v-5l8 5v9z') + p('#ffd769', 'M5 22h3v3H5zM11 22h3v3h-3zM17 22h3v3h-3z', 0.8) + p('#4fae3d', 'M20 13l5-7 5 7h-3v7h-4v-7z') + l('M6.500 3.500h1.200V12H6.500z'),
-  maletin: r('#4a2c14', 'M12 10V6h8v4', 2.2) + p('#8b5326', 'M3 10h26v17H3z') + p('#a86a34', 'M3 10h26v7q-13 5-26 0z') + p('#f3c62e', 'M14 16.500h4v4.500h-4z') + l('M4.500 11.500h23v1.200h-23z', 0.3),
-  corazon: p('#d2281c', 'M16 28C6 20 3 15.500 3 11a6.700 6.700 0 0113-2.500A6.700 6.700 0 0129 11c0 4.500-3 9-13 17z') + l('M6 11c0-2.500 1.500-4 3.500-4.200C8 8.500 7.500 10 7.700 13z', 0.7) + s('M16 28c10-8 13-12.500 13-17 0-2-1-4-2.500-5C27 14 23 20 16 25z', 0.2),
-  madrid: p('#b3201a', 'M8 15h16l5 13H3z') + p('#d3342b', 'M2 8c0-5 28-5 28 0l-.5 5h-7L21 9.500H11L9.500 13h-7z') + c('#f7efdc', 16, 21, 5) + c('#b3201a', 16, 21, 1.8, 0.8) + `<g fill="${T}">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<circle cx="${(16 + 3.5 * Math.cos(i * 0.785)).toFixed(1)}" cy="${(21 + 3.5 * Math.sin(i * 0.785)).toFixed(1)}" r=".7"/>`).join('')}</g>` + l('M5 7c2-2 7-2.500 11-2.500v1.200c-4 0-8 .5-10 2z'),
-  engrane: p('#f08a1d', 'M13.500 2h5l.7 4 2.400 1 3.300-2.300 3.500 3.500L26 11.500l1 2.400 4 .7v5l-4 .7-1 2.400 2.400 3.300-3.500 3.500-3.300-2.400-2.400 1-.7 4h-5l-.7-4-2.400-1-3.300 2.400-3.500-3.500L6 22.700l-1-2.400-4-.7v-5l4-.7 1-2.400-2.400-3.300 3.500-3.500L10.400 7l2.400-1z') + c('#5b3410', 16, 17, 5),
-  sello: p('#2f6cc0', 'M4 3h24v13c0 7-6 11-12 14C10 27 4 23 4 16z') + l('M4 3h12v27C10 27 4 23 4 16z', 0.16) + p('#f7efdc', 'M16 7l2.300 5 5.400.6-4 3.700 1.100 5.400L16 19l-4.800 2.700 1.100-5.400-4-3.700 5.400-.6z', 0.7),
-  abanico: p('#46a34a', 'M16 28L2 14C6 3 26 3 30 14z') + p('#8fd07a', 'M16 28L8 8c4-3 12-3 16 0z', 0.8) + r('#f7efdc', 'M16 28L4.500 11.500M16 28L11 6.500M16 28l5-21.500M16 28l11.500-16.500', 1) + c('#e8a917', 16, 27.500, 2.300),
-  rio: p('#7f9a48', 'M2 3h28v26H2z') + p('#3b97d8', 'M9 3h8c1 9-8 11-3 17 3 3.500 9 4 10 9h-9c-1-4-9-5-10-12S9 9 9 3z') + r('#bfe3f7', 'M12.500 6c0 7-6 8-3 14M17 24c2 1.500 3 3 3.500 5', 1.1) + p('#cb5229', 'M21 9l4-3 4 3v5h-8z'),
-  arbol: p('#6b4524', 'M14 18h4v11h-4z') + c('#3f8a35', 10, 15, 6.500) + c('#3f8a35', 22, 15, 6.500) + c('#57a544', 16, 10, 8) + c('#ee7d18', 12, 12, 1.700, 0.7) + c('#ee7d18', 20, 9, 1.700, 0.7) + c('#ee7d18', 21, 17, 1.700, 0.7) + c('#ee7d18', 9, 18, 1.700, 0.7),
-  silla: p('#a8672c', 'M8 3h13v14H8z') + p('#d18f49', 'M10 5h9v3h-9zM10 10h9v3h-9z', 0.8) + p('#8b5326', 'M8 17h15l3 4H8z') + p('#6b3d18', 'M8 21h3v9H8zM22 21h3v9h-3z'),
-  barco: p('#2b6ea5', 'M1 24q4-3 7.500 0t7.500 0 7.500 0 7.500 0v6H1z') + p('#9c2f22', 'M3 18h26l-4 7H7z') + p('#f7efdc', 'M9 12h9v6H9z') + p('#e8a917', 'M12 5h4v7h-4z') + p('#4d5258', 'M21 13h6v5h-6z') + c('#79b7dc', 12, 15, 1.200, 0.7),
-  naranja: c('#ef7f14', 16, 18, 11.500) + s('M27 14a11.500 11.500 0 01-18 13c10 1 16-5 18-13z', 0.18) + l('M8 15c1-4 4-6 7-6-3 2-5 4-5 8z', 0.5) + p('#4a9a37', 'M16 7c2-5 8-6 12-5-1 4-6 7-12 5z') + r('#5b3a1a', 'M16 8V4', 1.6),
-  grua: r('#e9ac17', 'M8 29V5h20M8 5l-4 5M14 5l-6 6', 2.6) + r(T, 'M24 6v8', 1) + p('#c98a4a', 'M20 14h8v6h-8z') + p('#cb5229', 'M16 23h13v6H16z') + r(T, 'M16 26h13M20 23v3M25 23v3', 0.8),
-  birrete: p('#26304a', 'M16 5L1 12l15 7 15-7z') + p('#34416a', 'M8 16v7q8 5 16 0v-7l-8 4z') + r('#f3c62e', 'M16 12l11 3v8', 1.600) + p('#f3c62e', 'M25.500 23h3l.6 5h-4.200z', 0.8),
-  mercado: p('#e6c98e', 'M3 18h26v11H3z') + p('#3b8a86', 'M8 18c0-12 16-12 16 0z') + r('#c4e2dc', 'M12 17c0-5 2-8 4-9M20 17c0-5-2-8-4-9', 1) + r(T, 'M16 9V3', 1.200) + p('#ee7d18', 'M13 21h6v8h-6z') + p('#74b3d8', 'M5 21h5v4H5zM22 21h5v4h-5z', 0.8),
-  bloque: p('#d98350', 'M7 4h18v25H7z') + s('M19 4h6v25h-6z', 0.18) + p('#fbe9b8', 'M9.500 7h4v3h-4zM17 7h4v3h-4zM9.500 13h4v3h-4zM9.500 19h4v3h-4zM17 19h4v3h-4z', 0.8) + p('#74b3d8', 'M17 13h4v3h-4z', 0.8) + p('#f7efdc', 'M5 3h22v2.500H5z') + p('#5a3a20', 'M14 24.500h4V29h-4z', 0.8),
-  playa: p('#e9cf8a', 'M2 22h28v7H2z') + p('#3b97d8', 'M2 16h28v7q-5 2-9.300 0t-9.400 0T2 23z') + r('#7a4d22', 'M20 27c0-7-1-12-4-16', 2.4) + p('#4a9a37', 'M16 11c-3-6-9-6-12-2 5-1 8 0 12 2zM16 11C15 5 20 2 25 3c-4 2-7 4-9 8zM16 11c5-3 11-1 12 4-4-3-8-4-12-4zM16 11c-5 0-9 3-9 7 3-4 6-5 9-7z', 0.8),
-  urna: p('#f7efdc', 'M11 2h11v12H11z') + r('#c5301d', 'M13.500 8l2.500 2.500 4-5', 1.800) + p('#2f6cc0', 'M4 13h24v16H4z') + s('M4 13h24v3H4z', 0.25) + p('#111', 'M9 13h14v2H9z', 0) + p('#f3c62e', 'M13 20h6v5h-6z'),
-  falla: p('#e33a12', 'M16 2c2 6 9 9 9 17a9 9 0 01-18 0c0-4 2-6 4-9 1 2 2 3 3 3 1-4 0-7 2-11z') + p('#ffb52b', 'M16 13c1 3 5 5 5 9.500a5 5 0 01-10 0c0-2 1-3 2-4.500 1 1 1 1 2 1.500 0-3 0-4 1-6.500z', 0.8) + p('#7a4d22', 'M7 28h18v2.500H7z'),
-  petardo: c('#7d7a86', 10, 9, 5, 0) + c('#97939f', 21, 8, 6, 0) + c('#b1adb8', 15, 12, 6, 0) + p('#d2281c', 'M7 17h5v12H7zM14 17h5v12h-5zM21 17h5v12h-5z') + p('#f3c62e', 'M7 21h5v3H7zM14 21h5v3h-5zM21 21h5v3h-5z', 0.7),
-  ninot: p('#f0c49a', 'M8 10c0-8 16-8 16 0v8c0 12-16 12-16 0z') + p('#2f6cc0', 'M5 10C6 0 26 0 27 10z') + c('#e8392a', 16, 17, 3) + c('#fff', 12, 13.500, 2, 0.8) + c('#fff', 20, 13.500, 2, 0.8) + c(T, 12.500, 13.500, 0.700, 0) + c(T, 19.500, 13.500, 0.700, 0) + r('#a3201a', 'M11.500 21c3 3 6 3 9 0', 1.600),
-  toro: p('#efe4c8', 'M3 4c-1 7 3 9 7 9l1-3C7 10 6 8 6 4zM29 4c1 7-3 9-7 9l-1-3c4 0 5-2 5-6z') + p('#2c2421', 'M9 9h14l1 7-4 11q-4 4-8 0L8 16z') + p('#6b5148', 'M12 22h8v5q-4 3-8 0z') + c('#fff', 12, 15.500, 1.300, 0.6) + c('#fff', 20, 15.500, 1.300, 0.6),
-  tele: r('#33363b', 'M12 7L8 1M18 7l5-6', 1.400) + p('#8b5326', 'M2 7h28v18H2z') + p('#a9d3cf', 'M5 10h16v12H5z') + l('M6.500 11.500h6l-4 9h-2z', 0.5) + c('#f3c62e', 25.500, 12.500, 2) + c('#f3c62e', 25.500, 18.500, 2) + p('#4a2c14', 'M6 25h3v4H6zM23 25h3v4h-3z'),
-  cine: c('#4d5258', 9, 9, 6) + c('#4d5258', 20, 8, 5) + c('#c9c6bb', 9, 9, 2, 0.8) + c('#c9c6bb', 20, 8, 1.700, 0.8) + p('#33363b', 'M4 14h19v12H4z') + p('#7cc0e6', 'M23 17l7-4v14l-7-4z') + p('#c5301d', 'M7 18h6v3H7z', 0.8),
-  libro: p('#2f6cc0', 'M4 4h6v24H4z') + p('#c5301d', 'M11 7h5v21h-5z') + p('#46a34a', 'M17 5h5v23h-5z') + p('#e8a917', 'M23 8l5-1 2 20-5 1z') + r('#f7efdc', 'M5.500 8h3M12.500 11h2M18.500 9h2', 1.200),
-  telegrama: p('#f7efdc', 'M2 7h28v19H2z') + r('#8d8a7c', 'M2 7l14 11L30 7', 1.300) + c('#c5301d', 24, 22, 4.500),
-};
-I.zona = I.casas; I.madrid2 = I.madrid;
-const DE = { plansur: 'rio', cesion: 'historia', jardin: 'arbol', via: 'calle', feria: 'silla', puerto: 'barco', proteger: 'naranja', recalificar: 'grua', politecnico: 'birrete', mercado: 'mercado', buses: 'bus', viviendas: 'bloque', salerpoble: 'playa', salerurba: 'bloque', partido: 'urna', teleclub: 'tele', cine: 'cine', casal: 'libro', fallas: 'falla', mascleta: 'petardo', ninot: 'ninot', bous: 'toro' };
-export const pintado = (k) => `<svg class="pinta" viewBox="0 0 32 32" aria-hidden="true">${I[DE[k] ?? k] ?? I.avance}</svg>`;
+// Imágenes de la interfaz: iconos de metal, el escudo de la Zona, retratos y recortes de periódico.
+const DE = { zona: 'casas', madrid2: 'madrid', plansur: 'rio', cesion: 'historia', jardin: 'arbol', via: 'calle', feria: 'silla', puerto: 'barco', proteger: 'naranja', recalificar: 'grua', politecnico: 'birrete', mercado: 'mercado', buses: 'bus', viviendas: 'bloque', salerpoble: 'playa', salerurba: 'bloque', partido: 'urna', teleclub: 'tele', cine: 'cine', casal: 'libro', fallas: 'falla', mascleta: 'petardo', ninot: 'ninot', bous: 'toro' };
+const ICONOS = Object.fromEntries(Object.entries(import.meta.glob('./iconos/*.webp', { query: '?url', import: 'default', eager: true })).map(([k, u]) => [k.slice(9, -5), u]));
+export const pintado = (k) => `<img class="pinta" src="${ICONOS[DE[k] ?? k] ?? ICONOS.avance}" alt="" draggable="false" width="112" height="112">`;
+export const escudo = () => `<img class="pinta" src="${ICONOS.escudo}" alt="" draggable="false" width="168" height="194">`;
 export const DIBUJO_PUNTOS = { desarrollo: 'engrane', politica: 'sello', sociedad: 'abanico' };
 
-export const escudo = () => `<svg class="pinta" viewBox="0 0 64 74" aria-hidden="true"><path fill="#c9982f" stroke="${T}" stroke-width="2" d="M4 5h56v34c0 17-14 25-28 32C18 64 4 56 4 39z"/><path fill="#1f5aa8" d="M8 9h48v18H8z"/><path fill="#f3dfa6" d="M8 27h48v12c0 5-1.500 9-4 12.500H12C9.500 48 8 44 8 39z"/><path fill="#2f8ed0" d="M12 51.500h40C47 58.500 40 62.500 32 66.500 24 62.500 17 58.500 12 51.500z"/><path fill="none" stroke="#d9f0fb" stroke-width="2" d="M14 55q4.500-3 9 0t9 0 9 0 9 0M20 60q4-2.500 8 0t8 0 8 0"/><circle cx="32" cy="38" r="11" fill="#ef7f14" stroke="${T}" stroke-width="1.500"/><path fill="#fff" fill-opacity=".45" d="M24 35c1-4 4-6 7-6-3 2-5 4-5 8z"/><path fill="#3f9434" stroke="${T}" d="M32 28c2-6 9-7 14-6-1 5-7 8-14 6z"/><path fill="#f3c62e" d="M16 13l1.300 2.800 3 .3-2.200 2.100.6 3-2.700-1.500-2.700 1.500.6-3-2.200-2.100 3-.3zM32 13l1.300 2.800 3 .3-2.200 2.100.6 3-2.700-1.500-2.700 1.500.6-3-2.200-2.100 3-.3zM48 13l1.300 2.800 3 .3-2.200 2.100.6 3-2.700-1.500-2.700 1.500.6-3-2.200-2.100 3-.3z"/></svg>`;
 
-// Retratos: cada personaje es una receta. Todos son inventados.
-const CARAS = {
-  primo: { fondo: '#c98a2c', piel: '#e8b48a', pelo: '#2a1d14', corte: 'gorra', gorro: '#d8432e', ropa: '#f3c62e', bigote: '#2a1d14', risa: 1 },
-  economista: { fondo: '#38607e', piel: '#edc09a', pelo: '#3a2116', corte: 'melena', ropa: '#24406e', gafas: 1, labios: '#b3402f', solapa: 1 },
-  banquero: { fondo: '#5a4a35', piel: '#e2ab86', pelo: '#c9c4b8', corte: 'calvo', ropa: '#2a2d35', corbata: '#a3271c', bigote: '#c9c4b8', gafas: 1 },
-  sobrino: { fondo: '#6b8a45', piel: '#f0c49a', pelo: '#8a4f22', corte: 'revuelto', ropa: '#3b7a4a', orejas: 1, risa: 1 },
-  ingeniero: { fondo: '#8a7a55', piel: '#e2ab86', pelo: '#4a2f1c', corte: 'casco', gorro: '#f4efe0', ropa: '#5b6a78', corbata: '#1f3a5a' },
-  constructor: { fondo: '#a3562c', piel: '#d8966c', pelo: '#77706a', corte: 'atras', ropa: '#c79a5a', gafas: 2, solapa: 1, puro: 1, gordo: 1 },
-  coronel: { fondo: '#54603c', piel: '#d9a07a', pelo: '#3a3a36', corte: 'plato', gorro: '#5a6338', ropa: '#5a6338', bigote: '#2c2a26', medallas: 1, ceja: 1 },
-  periodista: { fondo: '#7a3f3a', piel: '#f0c49a', pelo: '#9a3f1c', corte: 'larga', ropa: '#c7ab7c', labios: '#c0392b', solapa: 1 },
-  vecino: { fondo: '#4f6f86', piel: '#dba57d', pelo: '#5a4a3c', corte: 'boina', gorro: '#25262b', ropa: '#efe8d6', barba: 1, risa: 1 },
-  llaurador: { fondo: '#7f9a48', piel: '#c47f52', pelo: '#d9d4c6', corte: 'paja', gorro: '#e6c469', ropa: '#23242a', panuelo: '#c5301d', ceja: 1 },
-  perita: { fondo: '#5a8a6a', piel: '#e8b48a', pelo: '#1f1712', corte: 'mono', ropa: '#f1eee4', labios: '#b3402f', solapa: 1 },
-  suegra: { fondo: '#6a5a78', piel: '#eabf9f', pelo: '#a9a5a0', corte: 'mono', ropa: '#1f1f26', labios: '#8f2a22', perlas: 1, ceja: 1, gordo: 1 },
-};
-export function retrato(id) {
-  const k = CARAS[id], g = k.gordo ? 2.500 : 0, P = (f, d, w = 1.200) => p(f, d, w), H = k.pelo, o = [];
-  o.push(`<path fill="${k.fondo}" d="M0 0h64v76H0z"/><path fill="#fff" fill-opacity=".14" d="M0 0h64L18 76H0z"/><path fill="#000" fill-opacity=".2" d="M0 58h64v18H0z"/>`);
-  if (k.corte === 'larga') o.push(P(H, 'M14 26C14 4 50 4 50 26c1 12 3 20 1 30H13c-2-10 0-18 1-30z'));
-  if (k.corte === 'melena') o.push(P(H, 'M15 26C15 6 49 6 49 26v18H15z'));
-  if (k.corte === 'mono') o.push(c(H, 32, 9, 7));
-  o.push(P(k.ropa, `M${4 - g} 78c0-17 8-22 20-24h16c12 2 20 7 ${20 + g} 24z`), s('M44 55c10 3 16 8 16 23H46z', 0.2));
-  o.push(P(k.piel, 'M26 44h12v11c-3 4-9 4-12 0z'), s('M26 46h12v5q-6 4-12 0z', 0.22));
-  if (k.solapa) o.push(P('#f7f2e4', 'M25 54l7 10 7-10 3 3-10 18-10-18z', 0.900), P(k.ropa, 'M22 55l10 20-13 1-3-15zM42 55L32 75l13 1 3-15z'));
-  if (k.corbata) o.push(P('#f7f2e4', 'M25 54l7 6 7-6 3 5-10 14-10-14z', 0.900), P(k.corbata, 'M30 60h4l2 15-4 3-4-3z', 0.900), P(k.ropa, 'M22 55l9 21H17l-3-14zM42 55l-9 21h14l3-14z'));
-  if (k.panuelo) o.push(P(k.panuelo, 'M23 53q9 8 18 0l1 5-7 4-3 6-3-6-7-4z'));
-  if (k.medallas) o.push(P('#c5301d', 'M42 62h9v3h-9z', 0.700), c('#f3c62e', 44, 68, 1.900, 0.700), c('#d9d6cc', 49, 68, 1.900, 0.700), P('#f3c62e', 'M9 60l9-3 1 3-9 3zM55 60l-9-3-1 3 9 3z', 0.700));
-  o.push(c(k.piel, 17.500 - g - (k.orejas ? 1.500 : 0), 33, k.orejas ? 4.500 : 3.200), c(k.piel, 46.500 + g + (k.orejas ? 1.500 : 0), 33, k.orejas ? 4.500 : 3.200));
-  o.push(P(k.piel, `M${18 - g} 27C18 12 46 12 ${46 + g} 27c.5 8 0 13-3 18-3 5-7 7.500-11 7.500S24 50 21 45c-3-5-3.500-10-3-18z`), s(`M${46 + g} 27c.5 8 0 13-3 18-3 5-7 7.500-11 7.500 7-4 9-12 9-27z`, 0.150));
-  if (k.barba) o.push(s('M20 39c1 11 23 11 24 0 1 16-7 14-12 14s-13 2-12-14z', 0.200));
-  const E = { melena: 'M16 30C14 8 50 8 48 30c-1-7-5-9-9-10-5 3-14 4-20 3-2 2-3 4-3 7z', larga: 'M17 30C15 10 49 10 47 30c-1-6-6-9-15-11-9 2-14 5-15 11z', mono: 'M16.500 29C15 11 49 11 47.500 29c-2-7-7-10-15.500-10s-13.500 3-15.500 10z', revuelto: 'M15 27c-1-9 4-12 6-15 2 1 4 0 6-2 2 2 5 1 8 0 1 3 5 1 8 4 4 4 6 7 5 13-2-4-5-5-7-7-3 2-6 0-9 0-4 2-7 0-9 1-4 1-6 2-8 6z', atras: 'M16 28C14 10 50 10 48 28c-2-5-3-8-6-10-6-2-14-2-20 0-3 2-4 5-6 10z', calvo: 'M15.500 34c-2-6-1-11 2-14 0 5 0 8 1 13zM48.500 34c2-6 1-11-2-14 0 5 0 8-1 13z' }[k.corte];
-  if (E) o.push(P(H, E)); else o.push(P(H, 'M17 31c-1-5-1-7 0-10h3l-1 9zM47 31c1-5 1-7 0-10h-3l1 9z', 0.900));
-  const G = { gorra: P(k.gorro, 'M15 24C14 6 50 6 49 24q-17-6-34 0z') + P('#f7f2e4', 'M29 9h6l1 11h-8z', 0.700) + P(k.gorro, 'M20 23c8-4 16-4 24 0 3 3-27 3-24 0z'), casco: P(k.gorro, 'M14 23C14 4 50 4 50 23z') + P(k.gorro, 'M11 22h42v3.500H11z') + s('M36 8c8 2 12 7 13 14h-8z', 0.140), plato: P(k.gorro, 'M10 13C16 4 48 4 54 13l-7 7H17z') + P('#8f2a22', 'M17 17h30v5H17z') + P('#191a1c', 'M17 22h30c1 4-31 4-30 0z') + c('#f3c62e', 32, 13, 3), boina: P(k.gorro, 'M12 20C12 7 48 5 53 17c1 5-8 4-20 3-9 0-19 5-21 0z') + r(k.gorro, 'M33 9V5', 2), paja: P(k.gorro, 'M20 21C20 6 44 6 44 21z') + P('#8b3a1c', 'M20 17h24v4H20z', 0.900) + P(k.gorro, 'M4 23c8-5 48-5 56 0 2 4-58 4-56 0z') + r('#b8923a', 'M23 12h18M22 15h20', 0.800) }[k.corte];
-  if (G) o.push(G);
-  const y = 32; o.push(`<g fill="#fff" stroke="${T}" stroke-width=".900"><ellipse cx="25.500" cy="${y}" rx="3" ry="2.200"/><ellipse cx="38.500" cy="${y}" rx="3" ry="2.200"/></g>`, c('#2b1a10', 26, y, 1.400, 0), c('#2b1a10', 38.500, y, 1.400, 0));
-  o.push(r(k.corte === 'calvo' ? H : k.pelo === '#d9d4c6' ? '#b8b2a2' : H, k.ceja ? 'M21.500 28l7 1.800M42.500 28l-7 1.800' : 'M22 28.500q3.500-2 7-.3M42 28.500q-3.500-2-7-.3', k.ceja ? 2.400 : 1.700), r('#8a4f30', 'M31.500 32l-2 7.500q2.500 1.800 5 .2', 1.300));
-  if (k.gafas === 1) o.push(`<g fill="#cfe8f5" fill-opacity=".350" stroke="#1d1a16" stroke-width="1.600"><rect x="20" y="28.500" width="10.500" height="8" rx="2.500"/><rect x="33.500" y="28.500" width="10.500" height="8" rx="2.500"/><path d="M30.500 32h3M20 31l-3-1M44 31l3-1"/></g>`);
-  if (k.gafas === 2) o.push(P('#1c1f22', 'M19 28.500h12l-1 7q-5 3-9.500 0zM33 28.500h12l-1.500 7q-4.500 3-9.500 0z'), r('#1c1f22', 'M30 29.500h4', 1.600), l('M21 30h4l-3 4z', 0.300));
-  o.push(k.risa ? P('#fff', 'M26 43.500q6 5 12 0-1.500 5-6 5t-6-5z', 1) : r(k.labios ?? '#8f3f2c', k.ceja ? 'M27.500 46q4.500-2 9 0' : 'M27.500 45q4.500 2 9 0', k.labios ? 2.600 : 1.700));
-  if (k.bigote) o.push(P(k.bigote, 'M25 42.500c2-2.500 5-3 7-1.500 2-1.500 5-1 7 1.500-3 1.500-5 1-7 .3-2 .7-4 1.200-7-.3z', 0.800));
-  if (k.puro) o.push(P('#6b3d18', 'M37 45l11 2-.4 2.600-11-2z', 0.800), c('#ff7a2a', 48.500, 48.400, 1.600, 0));
-  if (k.perlas) o.push([...Array(9)].map((_, i) => c('#f7f2e4', 22 + i * 2.500, 57 + 5 * Math.sin((i / 8) * Math.PI), 1.500, 0.600)).join(''), c('#f7f2e4', 15, 38, 1.600, 0.700), c('#f7f2e4', 49, 38, 1.600, 0.700));
-  return `<svg class="pinta retrato" viewBox="0 0 64 76" aria-hidden="true">${o.join('')}</svg>`;
+// Fotos de archivo en blanco y negro (autores y licencias en docs/FOTOS.md; se preparan con tools/recortes.py).
+const FOTOS = Object.fromEntries(Object.entries(import.meta.glob('./fotos/*.jpg', { query: '?url', import: 'default', eager: true })).map(([k, u]) => [k.slice(8, -4), u]));
+export const retrato = (id) => `<img class="retrato" src="${FOTOS[id]}" alt="" width="200" height="240">`;
+export const recorte = (id) => `<img class="recorte" src="${FOTOS[id]}" alt="" width="330" height="220">`;
+/** Portada inventada de «La Voz de la Zona» para un proyecto o una fiesta. El pie dice qué es de verdad la foto. */
+export function portada(id, cuerpo, real, anyo) {
+  const [titular, pie] = PORTADAS[id];
+  return `<div class="portadilla"><div class="cabecera"><b>La Voz de la Zona</b><span>Patraix, ${anyo} · Diario de la mañana · 2 ptas.</span></div><h4>${titular}</h4><div class="columnas"><figure>${recorte(id)}<figcaption>${pie}</figcaption></figure><div><p>${cuerpo}</p><p class="aparte"><b>En la historia real.</b> ${real}</p></div></div></div>`;
 }
-export const vacante = () => `<svg class="pinta retrato" viewBox="0 0 64 76" aria-hidden="true"><path fill="#3b3e36" d="M0 0h64v76H0z"/><path fill="#24261f" d="M4 78c0-17 8-22 20-24h16c12 2 20 7 20 24zM18 27C18 12 46 12 46 27c.5 8 0 13-3 18-3 5-7 7.500-11 7.500S24 50 21 45c-3-5-3.500-10-3-18z"/></svg>`;
+// titular inventado y pie con lo que se ve de verdad
+const PORTADAS = {
+  plansur: ['El Turia hace las maletas', 'El Turia desde el puente de Serranos, 1950. Foto: Leo Wehrli'], cesion: ['¿De quién es un río sin agua?', 'El cauce del Turia, 1950. Foto: Leo Wehrli'],
+  jardin: ['El río será verde', 'El Jardín del Turia, muchos años después. Foto: Joanbanjo'], via: ['Coches donde hubo patos', 'Obras de una carretera en Sentmenat, 1962. Foto: Josep Serra'],
+  feria: ['Aquí se hacen sillas para media España', 'Un taller de madera, 1959. Archivo JOKA, Finlandia'], puerto: ['El puerto abre la puerta', 'El puerto de Valencia, 1909'],
+  proteger: ['La huerta no se toca', 'Una barraca de la huerta. Foto: Juan Emilio Prades'], recalificar: ['Donde había coles habrá pisos', 'Obras del depósito de agua de Valencia, 1932'],
+  politecnico: ['¡Tenemos politécnica!', 'La Universitat Politècnica, ya en marcha. Foto: Felivet'], mercado: ['Un palacio para los tomates', 'El Mercado Central. Foto: Javier Gzz Zapatero'],
+  buses: ['El autobús pasa, y a su hora', 'Una parada de autobús, años 40. Foto: Marjory Collins'], viviendas: ['Pisos para quien los necesita', 'Fotomontaje de esta redacción: así se verían'],
+  salerpoble: ['La playa es de todos', 'La playa de El Saler. Foto: Ron Oliver'], salerurba: ['Torres con vistas al mar', 'Fotomontaje de esta redacción: así se vería'],
+  partido: ['Nace un partido y ya hay codazos', 'Día de elecciones en Valencia, 1905. Revista Nuevo Mundo'], teleclub: ['Una tele para todo el barrio', 'Dos niñas ante la tele, 1957. Foto: Museo de Helsinki'],
+  cine: ['Esta noche, película y pipas', 'Público en un cine, 1943. Foto: Marjory Collins'], casal: ['Libros, teatro y mala cara en Madrid', 'La Biblioteca Pública de Ciudad Real en obras, años 60'],
+  fallas: ['Patraix planta su primera falla', 'Falla de la plaza de Mariano Benlliure, Valencia, 1910'], mascleta: ['Hoy, a las dos, mucho ruido', 'Una traca ante la Catedral de Valencia, 1911'],
+  ninot: ['El ninot que se parece a alguien', '«Tertúlia de vells», ninot de 1960. Foto: Ferbr1'], bous: ['Bous al carrer: cierren las puertas', 'Fiesta de toros en Castronuño. Fundación Joaquín Díaz'],
+  embolat: ['Fuego en la plaza y división en la barra', 'Toro embolado en Fortanete. Foto: Manel Zaera'], pilota: ['Va de bo! Abre el trinquet', 'Pilotaris del Levante del Grao, 1928'],
+  julio: ['Julio ya tiene fiesta', 'Certamen musical en la plaza de toros de Valencia, 1960'], mundo: ['Medio mundo viene a ver el fuego', 'Una falla premiada de Valencia, 1912'],
+};
+export const vacante = () => `<svg class="retrato" viewBox="0 0 64 76" aria-hidden="true"><path fill="#3b3e36" d="M0 0h64v76H0z"/><path fill="#24261f" d="M4 78c0-17 8-22 20-24h16c12 2 20 7 20 24zM18 27C18 12 46 12 46 27c.5 8 0 13-3 18-3 5-7 7.500-11 7.500S24 50 21 45c-3-5-3.500-10-3-18z"/></svg>`;

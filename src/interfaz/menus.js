@@ -1,14 +1,16 @@
 // Menú principal, menú de pausa y ventana de opciones. Cada función devuelve HTML.
 import { escudo, pintado } from './arte.js';
+import { FOTOS_CREDITO } from './creditos.js';
 import { esc, icono, num } from './formato.js';
 
-const NIVEL = { auto: 'Automático', baja: 'Bajos', media: 'Medios', alta: 'Altos', ultra: 'Ultra' };
+const NIVEL = { auto: 'Automático', baja: 'Bajos', media: 'Medios', alta: 'Altos', ultra: 'Ultra', realista: 'Realista' };
 const AJUSTES = [
   ['pixel', 'Nitidez', ['Muy baja', 'Baja', 'Normal', 'Alta', 'Máxima'], 'Lo que más pesa. Bájala primero si va a tirones.'],
-  ['sombras', 'Sombras', ['Sin sombras', 'Bajas', 'Medias', 'Altas', 'Ultra'], 'Lo definidas que salen.'],
+  ['sombras', 'Sombras', ['Sin sombras', 'Bajas', 'Medias', 'Altas', 'Muy altas', 'Máximas'], 'Lo definidas que salen.'],
+  ['cine', 'Imagen realista', ['No', 'Sí'], 'Relieve, reflejos, bruma, árboles de hojas y color de película. Pide una buena tarjeta gráfica.'],
   ['rincones', 'Luz de los rincones', ['No', 'Sí'], 'Oscurece patios y balcones. Pesa bastante.'],
   ['plantas', 'Huerta con volumen', ['No', 'Cerca', 'Media', 'Lejos'], 'Naranjos y surcos alrededor de donde miras.'],
-  ['alcance', 'Detalle a lo lejos', ['Bajo', 'Medio', 'Alto', 'Ultra'], 'Hasta dónde se ven balcones, antenas y farolas.'],
+  ['alcance', 'Detalle a lo lejos', ['Bajo', 'Medio', 'Alto', 'Muy alto', 'Máximo'], 'Hasta dónde se ven balcones, antenas y farolas.'],
   ['gente', 'Gente y coches aparcados', ['No', 'Pocos', 'Bastantes', 'Muchos'], ''],
 ];
 
@@ -32,7 +34,7 @@ export function opciones(c, escalones, pestana, volumen) {
   const i = (k) => { let m = 0; escalones[k].forEach((v, j) => { if (Math.abs(+v - +c.a[k]) < Math.abs(+escalones[k][m] - +c.a[k])) m = j; }); return m; }, P = { graficos: 'Gráficos', sonido: 'Sonido', controles: 'Controles' };
   const cuerpo = pestana === 'graficos' ? `
     <div class="niveles5">${Object.entries(NIVEL).map(([k, n]) => `<button data-a="graficos" data-v="${k}" aria-pressed="${c.elegida === k}">${n}</button>`).join('')}</div>
-    <p class="nota">${c.elegida === 'auto' ? `Se adapta a tu equipo: ahora van en ${NIVEL[c.nivel]?.toLowerCase() ?? 'propios'}, a ${Math.round(c.pixel() / Math.min(devicePixelRatio, c.a.pixel) * 100)} % de nitidez.` : c.elegida === 'propia' ? 'Ajustes a tu medida.' : 'Puedes retocar cualquier ajuste suelto.'} <span id="ritmo"></span></p>
+    <p class="nota">${c.elegida === 'auto' ? `Se adapta a tu equipo: ahora van en ${NIVEL[c.nivel]?.toLowerCase() ?? 'propios'}, a ${Math.round(c.pixel() / Math.min(devicePixelRatio, c.a.pixel) * 100)} % de nitidez.` : c.elegida === 'propia' ? 'Ajustes a tu medida.' : c.elegida === 'realista' ? 'Para ordenadores con tarjeta gráfica dedicada. En un portátil sin ella irá a tirones.' : 'Puedes retocar cualquier ajuste suelto.'} <span id="ritmo"></span></p>
     ${AJUSTES.map(([k, n, l, a]) => paso(k, n, l, i(k), a)).join('')}
     ${elige('luz', 'Hora del día', [['ciclo', 'Va pasando'], ['dia', 'Día'], ['tarde', 'Tarde'], ['noche', 'Noche']], c.luz)}
     ${elige('fps', 'Imágenes por segundo', [[60, 'Fluido'], [30, 'Ahorro']], c.fps, 'En ahorro calienta menos y dura más la batería.')}
@@ -53,6 +55,6 @@ export const ayuda = () => marco('Cómo se juega', `<div class="cuerpo ayuda"><o
   <li><b>Gasta puntos en Avance.</b> La historia solo corre cuando tú la mueves.</li>
   <li><b>Vigila a Madrid.</b> Si se harta de ti, te quita la Zona.</li></ol>${CONTROLES}</div>`);
 
-export const creditos = () => marco('Créditos', `<div class="cuerpo"><p>Mapa: © OpenStreetMap contributors, a través de Overture Maps.</p><p>Naves industriales: Kenney, de dominio público. Programa de dibujo en 3D: Three.js.</p><p>Letras: Alegreya Sans, de Juan Pablo del Peral, y Barlow, de Jeremy Tribby.</p><p>El resto está hecho para este juego: edificios, árboles, monumentos, iconos, retratos, sonidos y textos. Los ministros son inventados.</p><p class="nota">Esto es una realidad alternativa. Dentro del juego, cada suceso dice si pasó de verdad, si está basado en la historia o si es inventado.</p></div>`);
+export const creditos = () => marco('Créditos', `<div class="cuerpo"><p>Mapa: © OpenStreetMap contributors, a través de Overture Maps.</p><p>Naves industriales: Kenney, de dominio público. Programa de dibujo en 3D: Three.js.</p><p>Letras: Alegreya Sans, de Juan Pablo del Peral, y Barlow, de Jeremy Tribby.</p><p>El resto está hecho para este juego: edificios, árboles, monumentos, iconos, sonidos y textos.</p><p><b>Los ministros son inventados.</b> Sus caras son fotos de archivo de personas que no tienen nada que ver con ellos. Los políticos de Madrid sí son los de verdad.</p><details><summary>Autores y licencias de las fotos</summary>${FOTOS_CREDITO}</details><p class="nota">Esto es una realidad alternativa. Dentro del juego, cada suceso dice si pasó de verdad, si está basado en la historia o si es inventado.</p></div>`);
 
 export const segura = () => marco('Nueva partida', `<div class="cuerpo lista"><p>Ya tienes una ciudad guardada. Se borrará cuando la nueva se guarde por primera vez.</p><button data-a="jugar" data-v="nueva" class="fuerte">Empezar de cero</button><button data-a="ventana" data-v="atras">Volver</button></div>`, 'estrecha');

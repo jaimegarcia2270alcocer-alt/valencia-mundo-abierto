@@ -1,5 +1,7 @@
 // Ajustes de gráficos: niveles hechos, ajustes sueltos y un automático que se adapta al equipo.
 import * as THREE from 'three';
+import { Cine } from './cine.js';
+import { ponRealista } from './detalle.js';
 
 const CLAVE = 'elya-graficos-2';
 /** Cada ajuste tiene escalones de menos a más. «pixel» es la nitidez, «alcance» hasta dónde se ven los detalles. */
@@ -8,9 +10,10 @@ export const NIVELES = {
   media: { pixel: 1, sombras: 2, plantas: 1, alcance: 0.8, gente: 0.8, rincones: false },
   alta: { pixel: 1.35, sombras: 3, plantas: 2, alcance: 1.2, gente: 1, rincones: true },
   ultra: { pixel: 2, sombras: 4, plantas: 3, alcance: 2, gente: 1, rincones: true },
+  realista: { pixel: 2, sombras: 5, plantas: 3, alcance: 3, gente: 1, rincones: true, cine: true },
 };
-export const ESCALONES = { pixel: [0.6, 0.8, 1, 1.35, 2], sombras: [0, 1, 2, 3, 4], plantas: [0, 1, 2, 3], alcance: [0.35, 0.8, 1.2, 2], gente: [0, 0.4, 0.8, 1], rincones: [false, true] };
-const ORDEN = ['baja', 'media', 'alta'], SOMBRA = [0, 1024, 2048, 3072, 4096], SIEMBRA = [0, 300, 480, 640];
+export const ESCALONES = { pixel: [0.6, 0.8, 1, 1.35, 2], sombras: [0, 1, 2, 3, 4, 5], plantas: [0, 1, 2, 3], alcance: [0.35, 0.8, 1.2, 2, 3], gente: [0, 0.4, 0.8, 1], rincones: [false, true], cine: [false, true] };
+const ORDEN = ['baja', 'media', 'alta'], SOMBRA = [0, 1024, 2048, 3072, 4096, 8192], SIEMBRA = [0, 300, 480, 640];
 const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) ?? {}; } catch { return {}; } };
 
 export class Calidad {
@@ -42,7 +45,8 @@ export class Calidad {
     const { r, sol, edificios, huerta, vida } = this.v, antes = this.a;
     this.nivel = k; this.a = { ...a }; this.cuadros = 0; this.suma = 0; this.espera = 2;
     r.setPixelRatio(this.pixel());
-    if (antes?.sombras !== a.sombras) { sol.castShadow = a.sombras > 0; const n = SOMBRA[a.sombras] || 512; sol.shadow.mapSize.set(n, n); sol.shadow.map?.dispose(); sol.shadow.map = null; this.v.sombrear = true; }
+    if (antes?.sombras !== a.sombras) { sol.castShadow = a.sombras > 0; const n = Math.min(r.capabilities.maxTextureSize, SOMBRA[a.sombras] || 512); sol.shadow.mapSize.set(n, n); sol.shadow.map?.dispose(); sol.shadow.map = null; this.v.sombrear = true; }
+    this.a.cine = !!a.cine; r.toneMapping = a.cine ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = a.cine ? 1.95 : 1.12; ponRealista(this.a.cine); this.v.frondoso(this.a.cine);
     edificios.alcance = a.alcance; huerta.radio = SIEMBRA[a.plantas]; vida.cuanta = a.gente; this.v.ambiente.modo = this.luz;
     this.mezcla?.dispose(); this.mezcla = null;
   }
@@ -51,7 +55,7 @@ export class Calidad {
 
   talla(w = this.w, h = this.h) { this.w = w; this.h = h; this.mezcla?.dispose(); this.mezcla = null; }
 
-  dibujar() { if (this.a.rincones) { this.mezcla ??= new Rincones(this.v, this.w, this.h); this.mezcla.pintar(); } else this.v.r.render(this.v.escena, this.v.camara); }
+  dibujar() { if (this.a.cine) { this.mezcla ??= new Cine(this.v, this.w, this.h); this.mezcla.pintar(); } else if (this.a.rincones) { this.mezcla ??= new Rincones(this.v, this.w, this.h); this.mezcla.pintar(); } else this.v.r.render(this.v.escena, this.v.camara); }
 
   pintar(dt) {
     this.dibujar();

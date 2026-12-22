@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { conDetalle } from './detalle.js';
 import { fundirCapas, NADA, Piezas } from './geometria.js';
-import { matHojas } from './arboles.js';
+import { frondosos, matFronda, matHojas } from './arboles.js';
 import { pila } from './texturas.js';
 import { FONDO, FONDO_HUERTA, FRENTE } from '../simulacion/red.js';
 import { RAMOS } from '../simulacion/industria.js';
@@ -265,6 +265,11 @@ function enObras(o, p) {
 }
 
 export class Edificios {
+  /** Cambia los árboles entre los sencillos y los de hojas sueltas del modo realista. */
+  frondoso(si) { this.fronda = si; if (si) { this.hojas ??= frondosos(); this.matFronda ??= matFronda(); } this.grupo.traverse((o) => { if (o.userData.clase) this.vestir(o); }); }
+
+  vestir(m) { const c = m.userData.clase, F = this.fronda ? this.hojas[c] : null; m.userData.arbol = F ? [F, this.hojas[`${c}-lejos`]] : [this.modelos[c], this.modelos[`${c}-lejos`]]; m.geometry = m.userData.arbol[1]; m.material = F ? this.matFronda : this.matArbol; }
+
   constructor(modelos) {
     this.modelos = modelos; this.grupo = new THREE.Group(); this.cuadros = new Map(); this.sucios = new Set();
     const { textura, capa } = pila(matchMedia('(pointer: coarse)').matches ? 512 : 1024); this.capa = capa; this.textura = textura;
@@ -383,7 +388,7 @@ export class Edificios {
     };
     for (const [c, l] of Object.entries(inst)) {
       const nave = c.startsWith('nave'), m = siembra(this.modelos[c], nave ? this.matNave : this.matArbol, l);
-      if (!nave) { m.setColorAt(0, new THREE.Color('#fff')); l.forEach((s, i) => m.setColorAt(i, new THREE.Color().setScalar(0.84 + azar(s[0] * 0.13 + s[1] * 0.7) * 0.32))); m.userData.arbol = [this.modelos[c], this.modelos[`${c}-lejos`]]; }
+      if (!nave) { m.setColorAt(0, new THREE.Color('#fff')); l.forEach((s, i) => m.setColorAt(i, new THREE.Color().setScalar(0.84 + azar(s[0] * 0.13 + s[1] * 0.7) * 0.32))); m.userData.arbol = [this.modelos[c], this.modelos[`${c}-lejos`]]; m.userData.clase = c; this.vestir(m); }
       const frutales = l.filter((s) => s[5]);
       if (frutales.length) { const m = siembra(this.frutas, this.matFruta, frutales); m.castShadow = false; m.userData.detalle = 900; }
     }
@@ -398,7 +403,7 @@ export class Edificios {
       const [i, j] = k.split(',').map(Number), d = Math.hypot((i + 0.5) * LADO - camara.x, (j + 0.5) * LADO + camara.z, camara.y) - LADO * 0.7, A = this.alcance ?? 1;
       for (const m of c.g.children) {
         if (m.userData.detalle) m.visible = d < m.userData.detalle * A;
-        if (m.userData.arbol) m.geometry = m.userData.arbol[d < 330 * A ? 0 : 1]; // de lejos, árboles de pocas piezas
+        if (m.userData.arbol) m.geometry = m.userData.arbol[d < (this.fronda ? 620 : 330 * A) ? 0 : 1]; // de lejos, árboles de pocas piezas
       }
       if (d < 420 * A) { if (!c.fino && d < cerca) { cerca = d; mejor = [k, c]; } } else if (c.fino && d > 620 * A) { const m = c.g.getObjectByName('fino'); if (m) { c.g.remove(m); m.geometry.dispose(); } c.fino = false; }
     }

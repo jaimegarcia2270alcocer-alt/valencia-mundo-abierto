@@ -1,6 +1,6 @@
 // Los paneles de Economía, Política, Tráfico, Historia y Partida. Cada función devuelve HTML a partir de la partida.
 import { barra, conPrecio, esc, grafica, icono, num, pts } from './formato.js';
-import { DIBUJO_PUNTOS, pintado, retrato, vacante } from './arte.js';
+import { DIBUJO_PUNTOS, pintado, portada, recorte, retrato, vacante } from './arte.js';
 import { BIENES } from '../simulacion/economia.js';
 import { AUTONOMIA, enMadrid, ESCANOS, ETAPAS, EXTERIOR, FIESTAS, GRUPOS, LEYES, MADRID, MAS_ADELANTE, MINISTERIOS, MISION, ORDENANZAS, PARTIDOS, PROYECTOS } from '../simulacion/politica.js';
 import { VERBENA } from '../simulacion/politica.js';
@@ -90,17 +90,18 @@ function comercio(P) {
 
 /** Un árbol de casillas unidas con líneas. Sirve para los proyectos y para las fiestas. */
 function arbol(lista, { hechos, pega, sel, accion, pie, avance, ramas = [], alto }) {
-  const A = 158, B = 104, X = (p) => p.col * A + 4, Y = (p) => p.fila * B + (ramas.length ? 30 : 6), W = (Math.max(...Object.values(lista).map((p) => p.col)) + 1) * A, H = alto * B + 4 + (ramas.length ? 22 : 0), lineas = [];
+  const A = 178, B = 104, X = (p) => p.col * A + 4, Y = (p) => p.fila * B + (ramas.length ? 30 : 6), W = (Math.max(...Object.values(lista).map((p) => p.col)) + 1) * A, H = alto * B + 4 + (ramas.length ? 22 : 0), lineas = [];
   for (const [id, p] of Object.entries(lista)) {
-    for (const q of [...(p.pide ?? []), ...(p.pideUno ?? [])]) { const o = lista[q], x1 = X(o) + 73, y1 = Y(o) + 72, x2 = X(p) + 73, y2 = Y(p); lineas.push(`<path class="${hechos.includes(q) ? 'hecho' : ''}" d="M${x1} ${y1}V${y2 - 12}H${x2}V${y2}"/>`); }
-    for (const q of p.contra ?? []) if (q > id) { const o = lista[q], [i, d] = o.col < p.col ? [o, p] : [p, o]; if (d.col - i.col === 1) lineas.push(`<path class="contra" d="M${X(i) + 146} ${Y(i) + 36}H${X(d)}"/>`); }
+    for (const q of [...(p.pide ?? []), ...(p.pideUno ?? [])]) { const o = lista[q], x1 = X(o) + 83, y1 = Y(o) + 72, x2 = X(p) + 83, y2 = Y(p); lineas.push(`<path class="${hechos.includes(q) ? 'hecho' : ''}" d="M${x1} ${y1}V${y2 - 12}H${x2}V${y2}"/>`); }
+    for (const q of p.contra ?? []) if (q > id) { const o = lista[q], [i, d] = o.col < p.col ? [o, p] : [p, o]; if (d.col - i.col === 1) lineas.push(`<path class="contra" d="M${X(i) + 166} ${Y(i) + 36}H${X(d)}"/>`); }
   }
   return `<div class="scroll"><div class="arbol" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}">${lineas.join('')}</svg>
   ${ramas.map(([n, c, l, f = 0]) => `<span class="rama" style="left:${c * A + 4}px;top:${f * B}px;width:${l * A - 12}px">${n}</span>`).join('')}
-  ${Object.entries(lista).map(([id, p]) => { const g = pega(id), e = hechos.includes(id) ? 'hecho' : g === 'En marcha' ? 'marcha' : g === 'Elegiste el otro camino' ? 'perdido' : g ? 'cerrado' : 'listo'; return `<button id="no-${id}" data-a="${accion}" data-v="${id}" class="nodo ${e}" aria-pressed="${sel === id}" style="left:${X(p)}px;top:${Y(p)}px">${pintado(id)}<span>${p.nombre}</span>${e === 'marcha' ? avance(p) : `<small>${e === 'hecho' ? 'Hecho' : e === 'perdido' ? 'Descartado' : pie(p, g)}</small>`}</button>`; }).join('')}</div></div>`;
+  ${Object.entries(lista).map(([id, p]) => { const g = pega(id), e = hechos.includes(id) ? 'hecho' : g === 'En marcha' ? 'marcha' : g === 'Elegiste el otro camino' ? 'perdido' : g ? 'cerrado' : 'listo'; return `<button id="no-${id}" data-a="${accion}" data-v="${id}" class="nodo ${e}" aria-pressed="${sel === id}" style="left:${X(p)}px;top:${Y(p)}px">${recorte(id)}<span>${p.nombre}</span>${e === 'marcha' ? avance(p) : `<small>${e === 'hecho' ? 'Hecho' : e === 'perdido' ? 'Descartado' : pie(p, g)}</small>`}</button>`; }).join('')}</div></div>`;
 }
 
 const escanos = (e) => `<div class="escanos" role="img" aria-label="Reparto de los ${ESCANOS} escaños">${Object.entries(PARTIDOS).map(([k, p]) => `<i style="flex:${e[k]};background:${p.color}"></i>`).join('')}</div><ul class="partidos">${Object.entries(PARTIDOS).map(([k, p]) => `<li><i style="background:${p.color}"></i>${p.nombre} <small>(${p.texto})</small> <b>${e[k]}</b></li>`).join('')}</ul>`;
+const FOTO_MADRID = { 'Laureano López Rodó': 'lopez', 'Luis Carrero Blanco': 'carrero', 'Carlos Arias Navarro': 'arias', 'Adolfo Suárez': 'suarez' };
 const PESTANAS = { gobierno: 'Gobierno', normas: 'Normas', proyectos: 'Proyectos', fiestas: 'Fiestas' };
 
 export function politica(P, { pestana, sel, selFiesta }) {
@@ -115,7 +116,7 @@ function gobierno(P) {
   ${et === 'tecnocracia' ? '' : `<h3>${et === 'democracia' ? 'Parlamento de la Zona' : 'Si se votara hoy'} <em>${ESCANOS} escaños</em></h3>${escanos((et === 'democracia' ? P.parlamento : P.encuesta()).escanos)}<p class="nota">${et === 'democracia' ? 'Hacen falta 50 votos. Lo que no apoya nadie más se pacta con puntos de política, y sale más caro. Hay elecciones cada cuatro años.' : 'Las elecciones son en junio de 1977. Si otro partido saca más que tú, se acaba la partida.'}</p>`}
   <h3>Tus ministros <em>${pts(P.sueldos())} al mes</em></h3><p class="nota">Dan ventajas y opinan en cada decisión. La última palabra es tuya. Nombrar a uno cuesta 6 puntos de política.</p>
   <div class="ministerios">${Object.entries(MINISTERIOS).map(([k, M]) => `<section><h4>${M.nombre}</h4><div class="sillon">${P.gabinete[k] ? `${retrato(P.gabinete[k])}<div><b>${M.gente[P.gabinete[k]].nombre}</b><p class="dice">«${P.informe(k)}»</p></div>` : `${vacante()}<p class="nota">Puesto libre. Elige a alguien.</p>`}</div>${Object.entries(M.gente).map(([id, g]) => `<button id="mi-${id}" data-a="nombrar" data-k="${k}" data-v="${id}" aria-pressed="${P.gabinete[k] === id}">${retrato(id)}<b>${g.nombre}, ${g.quien}</b><span>${g.texto}</span><small>Sabe ${'●'.repeat(g.saber)}${'○'.repeat(5 - g.saber)} · ${g.sueldo ? `${pts(g.sueldo)} al mes` : 'no cobra'}</small></button>`).join('')}</section>`).join('')}</div>
-  <h3>Quién manda en Madrid <em>relación: ${num(P.madrid)}</em></h3>${barra(P.madrid, P.madrid < 25 ? 'mal' : '')}<p><b>${m.nombre}</b>, ${m.cargo}. ${m.hecho}</p><p class="nota">Efecto en el juego (inventado): ${m.ventaja}</p>`;
+  <h3>Quién manda en Madrid <em>relación: ${num(P.madrid)}</em></h3>${barra(P.madrid, P.madrid < 25 ? 'mal' : '')}<div class="sillon madrid">${retrato(FOTO_MADRID[m.nombre])}<div><b>${m.nombre}</b><p>${m.cargo[0].toUpperCase()}${m.cargo.slice(1)}. ${m.hecho}</p></div></div><p class="nota">Efecto en el juego (inventado): ${m.ventaja}</p>`;
 }
 
 function normas(P) {
@@ -126,20 +127,20 @@ function normas(P) {
   <p class="nota">Qué se construye en cada parcela (altura y vivienda barata, normal o cara) se elige con la herramienta Zonas. Los impuestos están en Economía.</p>`;
 }
 
-const detalle = (s, coste, boton, accion, v, no) => `<article class="proyecto">${pintado(v)}<h4>${s.nombre}</h4><p>${s.efecto}</p><p class="real"><b>En la historia real.</b> ${s.real}</p><p class="nota">${coste}</p><button data-a="${accion}" data-v="${v}" class="fuerte" ${no ? 'disabled' : ''}>${no || boton}</button></article>`;
+const detalle = (s, coste, boton, accion, v, no, anyo) => `<article class="proyecto">${portada(v, s.efecto, s.real, anyo)}<h3>${s.nombre}</h3><p class="nota">${coste}</p><button data-a="${accion}" data-v="${v}" class="fuerte" ${no ? 'disabled' : ''}>${no || boton}</button></article>`;
 
 function proyectos(P, sel) {
   const s = PROYECTOS[sel];
   return `<p class="nota">Uno cada vez. Los que se unen con una línea naranja se excluyen: eliges un futuro y pierdes el otro.</p>
   ${arbol(PROYECTOS, { hechos: P.hechos, pega: (id) => P.pega(id), sel, accion: 'ver', alto: 4, pie: (p) => (p.desde && P.anyo() < p.desde ? `Desde ${p.desde}` : `${p.meses} meses`), avance: (p) => barra((P.enCurso.lleva / p.meses) * 100, 'bien'), ramas: [['El río', 0, 2], ['Trabajo', 2, 3], ['La ciudad', 5, 2], ['Democracia', 3, 1, 3]] })}
-  ${s ? detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de desarrollo${P.pactar(s.g) ? `, más ${P.pactar(s.g)} de política para pactar` : ''}. Tarda ${s.meses} meses.`, 'Empezar este proyecto', 'empezar', sel, P.pega(sel)) : ''}`;
+  ${s ? detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de desarrollo${P.pactar(s.g) ? `, más ${P.pactar(s.g)} de política para pactar` : ''}. Tarda ${s.meses} meses.`, 'Empezar este proyecto', 'empezar', sel, P.pega(sel), P.anyo()) : ''}`;
 }
 
 function fiestas(P, sel) {
   const s = FIESTAS[sel];
   return `<p class="nota">Se desbloquean al momento y no ocupan tu proyecto. Hace falta gente, algo de dinero y ganas.</p>
   ${arbol(FIESTAS, { hechos: P.fiestas, pega: (id) => P.pegaFiesta(id), sel, accion: 'verFiesta', alto: 3, pie: (p) => `${num(p.pob)} vecinos` })}
-  ${detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de sociedad.`, 'Desbloquear', 'fiesta', sel, P.pegaFiesta(sel))}`;
+  ${detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de sociedad.`, 'Desbloquear', 'fiesta', sel, P.pegaFiesta(sel), P.anyo())}`;
 }
 
 export function mundo(P) {

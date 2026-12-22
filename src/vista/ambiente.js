@@ -1,6 +1,6 @@
 // La luz del día y de la noche, el cielo con nubes, las montañas del fondo y el humo de las chimeneas.
 import * as THREE from 'three';
-import { noche, nubes, reloj } from './detalle.js';
+import { cielo as CIELO, noche, nubes, realista, reloj } from './detalle.js';
 
 // cuatro momentos: sol, relleno, cielo alto, horizonte, niebla y desde dónde llega la luz
 const MOMENTOS = {
@@ -18,6 +18,7 @@ export class Ambiente {
   constructor(escena, sol, relleno) {
     Object.assign(this, { escena, sol, relleno }); this.modo = 'ciclo'; this.hora = 0.05; this.de = new THREE.Vector3(...MOMENTOS.dia.de);
     this.u = { alto: { value: new THREE.Color() }, bajo: { value: new THREE.Color() }, luz: { value: new THREE.Color() }, de: { value: new THREE.Vector3() }, reloj, noche };
+    for (const k of ['alto', 'bajo', 'luz', 'de']) CIELO[k].value = this.u[k].value; // los cristales reflejan este mismo cielo
     this.cielo = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 d; void main() { d = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
@@ -40,10 +41,11 @@ export class Ambiente {
   poner(a, b, k) {
     const c = (q, x) => x.copy(a[q]).lerp(b[q], k), n = (q) => a[q] + (b[q] - a[q]) * k;
     c('sol', this.sol.color); this.sol.intensity = n('fuerza'); c('arriba', this.relleno.color); c('abajo', this.relleno.groundColor); this.relleno.intensity = n('relleno');
+    if (realista.si) { const no = n('noche'); this.sol.intensity *= 1.42 - 0.3 * no; this.relleno.intensity *= 0.74 + 0.2 * no; }
     c('alto', this.u.alto.value); c('bajo', this.u.bajo.value); c('sol', this.u.luz.value).multiplyScalar(1 - 0.8 * n('noche')); c('niebla', this.escena.fog.color);
     noche.value = n('noche'); nubes.value = 1 - noche.value * 0.8;
     // al anochecer el sol baja; la luna entra cuando ya no queda sol, para que las sombras no den un salto
-    const lunaA = a === MOMENTOS.noche, lunaB = b === MOMENTOS.noche, d = new THREE.Vector3(...a.de), e = new THREE.Vector3(...b.de);
+    const lunaA = a === MOMENTOS.noche, lunaB = b === MOMENTOS.noche, d = new THREE.Vector3(...a.de), e = new THREE.Vector3(...b.de); if (realista.si) { d.y *= 0.66; e.y *= 0.66; } // sol más bajo: sombras más largas
     if (lunaA !== lunaB) { const f = lunaA ? 1 - k : k; if (f < 0.5) d.copy(lunaA ? e : d); else d.copy(lunaA ? d : e); this.sol.intensity *= Math.min(1, Math.abs(f - 0.5) * 2 + 0.05); } else d.lerp(e, k);
     if (d.angleTo(this.de) > 0.006) { this.de.copy(d); this.cambio = true; } this.u.de.value.copy(this.de);
   }
