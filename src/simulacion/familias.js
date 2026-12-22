@@ -75,6 +75,8 @@ export function comenta(P, texto, sitio, de = '') {
 }
 function cuenta(P, f, texto) { f.vida.unshift([P.mes(), texto]); f.vida.length = Math.min(18, f.vida.length); P.gente.ultima = P.luna(); comenta(P, texto, casaDe(P, f), f.id); }
 
+const MISMO = ['que hace lo mismo que se ha hecho siempre en esa casa, pero más deprisa', 'que ha cambiado las cortinas, la radio y las normas, en ese orden', 'que juró no parecerse nunca a sus padres y ya dice sus mismas frases', 'que ha heredado las llaves, las recetas y las rodillas', 'que lleva diez años diciendo que se va y ha pintado el pasillo', 'que ha puesto en la puerta un timbre nuevo y la misma mala leche', 'que cocina peor y escucha mejor'];
+
 /** Los hijos cogen el relevo: lo que consigan depende de la escuela, la politécnica y lo que se ahorró en casa. */
 function relevo(P, f) {
   const antes = N(f), escuela = casaDe(P, f)?.esc || f.marcas.escuela, uni = P.hechos.includes('politecnico') || f.marcas.beca, de = f.nivel; f.gen++;
@@ -82,7 +84,7 @@ function relevo(P, f) {
   if (f.curro !== 'tienda' && f.curro !== 'tierra') f.curro = ['obra', 'fabrica', 'oficina'][f.nivel]; else if (f.nivel === 2) f.curro = 'oficina';
   f.hechos = []; f.animo = limitar(f.animo * 0.5 + 27, 0, 100); if (f.casa !== 'fuera' && f.casa !== 'barraca') { buscaCasa(P, f); if (f.casa === 'propia') f.casa = 'alquiler'; }
   const rencor = f.marcas.tirada ? ` En casa todavía se cuenta el día que tiraron la suya, en ${f.marcas.tirada}.` : f.marcas.beca ? ' Lleva en la cartera, doblada, la carta de la beca.' : f.marcas.barro ? ` En la escalera sigue la marca del agua de ${f.marcas.barro}.` : '';
-  cuenta(P, f, `${antes} ya solo mira obras. Ahora la casa la lleva ${N(f)}, ${f.nivel > de ? (f.nivel === 2 ? `que es ${O(f) === 'a' ? 'la primera' : 'el primero'} de la familia con un título en la pared` : 'que ha aprendido un oficio en la escuela del barrio') : f.nivel < de ? 'que tenía que estudiar y está cargando cajas' : 'que hace lo mismo que se ha hecho siempre en esa casa, pero con auriculares'.replace(P.anyo() < 1985 ? 'auriculares' : '¬', 'transistor')}.${rencor}`);
+  cuenta(P, f, `${[`${antes} ya solo mira obras`, `${antes} ha dejado la casa en otras manos y se ha quedado con la silla buena`, `${antes} se jubila y ha avisado de que piensa opinar`][(f.gen + f.id.length) % 3]}. Ahora la casa la lleva ${N(f)}, ${f.nivel > de ? (f.nivel === 2 ? `que es ${O(f) === 'a' ? 'la primera' : 'el primero'} de la familia con un título en la pared` : 'que ha aprendido un oficio en la escuela del barrio') : f.nivel < de ? 'que tenía que estudiar y está cargando cajas' : MISMO[(f.gen * 5 + f.id.length * 3 + antes.length) % MISMO.length]}.${rencor}`);
 }
 
 /** Cada mes. Como mucho una noticia de familia cada dos meses. */
