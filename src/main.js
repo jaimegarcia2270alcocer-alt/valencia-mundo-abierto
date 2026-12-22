@@ -31,7 +31,7 @@ const DONDE = { zona2: 'zona', zona3: 'zona', d2: 'zona', d3: 'zona', e2: 'zona'
 const DIBUJOS = {'recta': 'M4 26L36 6', 'curva': 'M4 28C4 14 14 6 36 6', 'manzanas': 'M5 5h30v22H5zM20 5v22M5 16h30', 'mano': 'M4 26l9-13 8 7 15-14'}; // iconos de las formas de calle
 
 const juego = {
-  P: null, plegado: false, vel: 0, nuevas: new Set(), panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', pestanaEco: 'cuentas', intro: null, calor: false, pendientes: [], aviso: null, codigoAviso: '',
+  P: null, fallos: new Set(), plegado: false, vel: 0, nuevas: new Set(), panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', pestanaEco: 'cuentas', intro: null, calor: false, pendientes: [], aviso: null, codigoAviso: '',
 
   // ---- pintar la interfaz ----
   barra() {
@@ -80,7 +80,8 @@ const juego = {
     const l = (this.P.recientes ?? []).splice(0);
     if (l.length) { this.pendientes.push(...l); for (const id of l) for (const k of LOGROS.find((x) => x.id === id).abre) this.nuevas.add(DONDE[k] ?? k); this.herramientas(); this.secciones(); }
     if (this.ensenando || !this.pendientes.length) return;
-    const L = LOGROS.find((x) => x.id === this.pendientes.shift()), e = $('logro');
+    const id = this.pendientes.shift(), L = LOGROS.find((x) => x.id === id), e = $('logro');
+    if (!L) return;
     this.ensenando = true; suena(L.id === 'e_falla' ? 'petardos' : 'logro');
     e.innerHTML = `<i>${icono('avance')}</i><div><small>Logro conseguido · +${pts(L.da)}</small><b>${L.nombre}</b><span>${L.texto}</span></div>`; e.hidden = false;
     setTimeout(() => { e.hidden = true; this.ensenando = false; this.presentar(); }, 7000);
@@ -288,7 +289,16 @@ function moverCamara(dt) {
 }
 
 let antes = 0, acumulado = 0;
+/** Si algo falla en un fotograma, se avisa una vez y el juego sigue: nunca se queda congelado. */
 function bucle(ahora) {
+  if (!juego.prueba) requestAnimationFrame(bucle);
+  try { fotograma(ahora); } catch (e) {
+    console.error(e);
+    if (!juego.fallos.has(e.message)) { juego.fallos.add(e.message); juego.avisa(`Algo ha fallado, pero la partida sigue. Mándale una captura a Claude: ${e.message}`); }
+  }
+}
+
+function fotograma(ahora) {
   const dt = Math.min(0.25, (ahora - antes) / 1000); antes = ahora;
   const { P, vista } = juego;
   if (juego.vel) juego.antes = juego.vel;
@@ -299,7 +309,6 @@ function bucle(ahora) {
   moverCamara(dt);
   ambiente(dt, P, juego.vel > 0);
   vista.pintar(P, dt, ahora / 1000, juego.vel > 0);
-  if (!juego.prueba) requestAnimationFrame(bucle);
 }
 
 async function arrancar(guardado) {
