@@ -12,8 +12,11 @@ export const USOS = [[1, 'Casas'], [2, 'Comercios'], [3, 'Industria'], [4, 'Huer
 const ALTURAS = { 1: ['casas bajas', 'fincas de pisos', 'bloques altos'], 2: ['tiendas', 'tiendas con pisos', 'oficinas'], 3: ['talleres', 'naves', 'fábricas'] };
 
 const pide = (P, k) => (P.abierto(k) ? '' : `Con ${pideLogro(quienAbre(k))}`); // por qué está cerrado algo
-const plantas = (P, f) => Object.entries(SERVICIOS).filter(([, s]) => f(s)).map(([v, s]) => ({ v, t: s.nombre, s: `${pts(s.coste)} y ${pts(s.mes)} al mes`, no: pide(P, v) || (s.pide && !P.hechos.includes(s.pide) ? 'Necesita un proyecto' : '') }));
+const plantas = (P, f) => Object.entries(SERVICIOS).filter(([, s]) => f(s)).map(([v, s]) => ({ v, foto: foto(v), t: s.nombre, s: `${pts(s.coste)} y ${pts(s.mes)} al mes`, no: pide(P, v) || (s.pide && !P.hechos.includes(s.pide) ? 'Necesita un proyecto' : '') }));
 const pago = (P) => [{ v: 'justo', t: 'Expropiar', s: P.justo ? `a precio justo: ${pts(PRECIO_CAMPO.justo)}` : `barato: ${pts(PRECIO_CAMPO.poco)}, y se enfadan`, si: P.justo }];
+
+// Miniaturas de los edificios: las hace tools/miniaturas.cjs con los modelos del propio juego.
+const FOTOS = import.meta.glob('./miniaturas/*.webp', { eager: true, query: '?inline', import: 'default' }), foto = (k) => FOTOS[`./miniaturas/${k}.webp`];
 
 export const CATALOGO = {
   mirar: { nombre: 'Mirar', icono: 'mirar', color: '#5b6480' },
@@ -21,9 +24,9 @@ export const CATALOGO = {
     { v: 'curva', t: h.curva ? 'Curva' : 'Recta', s: h.curva ? 'tres toques' : 'toca para hacer curvas', si: h.curva }, ...(h.curva ? [] : [{ v: 'cuadricula', t: 'Cuadrícula', s: h.libre ? 'desactivada' : 'activada', si: !h.libre }]),
     { v: 'semaforo', t: 'Semáforo', s: pts(PRECIO_CRUCE[1]), no: pide(P, 'semaforo') }, { v: 'rotonda', t: 'Rotonda', s: pts(PRECIO_CRUCE[2]), no: pide(P, 'rotonda') }, ...pago(P)] },
   zona: { nombre: 'Zonas', icono: 'casas', color: '#3f9a3a', op: (P, h) => {
-    const { z, d, e } = h.norma, filas = [USOS.map(([v, t]) => ({ v: `z${v}`, t, c: v ? COLOR_ZONA[v][1] : '#fff', s: v ? `${pts(PRECIO_ZONA[v])} la parcela` : 'solo suelo sin obras', si: v === z, no: pide(P, `zona${v}`) }))];
-    if (z > 0 && z < 4) filas.push([...DENSIDAD.map((t, i) => ({ v: `d${i + 1}`, t: `Densidad ${t.toLowerCase()}`, c: COLOR_ZONA[z][i], s: ALTURAS[z][i], si: d === i + 1, no: pide(P, `d${i + 1}`) })), ...pago(P)]);
-    if (z === 1) filas.push(CLASES_CASA.map((c, i) => ({ v: `e${i}`, t: `Vivienda ${c.nombre.toLowerCase()}`, s: `viven ${vecinosDe(i)}`, si: e === i, no: pide(P, `e${i}`) })));
+    const { z, d, e } = h.norma, filas = [USOS.map(([v, t]) => ({ v: `z${v}`, foto: v && foto(v === 4 ? 'z4' : `z${v}-1${v === 1 ? '-1' : ''}`), t, c: v ? COLOR_ZONA[v][1] : '#fff', s: v ? `${pts(PRECIO_ZONA[v])} la parcela` : 'solo suelo sin obras', si: v === z, no: pide(P, `zona${v}`) }))];
+    if (z > 0 && z < 4) filas.push([...DENSIDAD.map((t, i) => ({ v: `d${i + 1}`, foto: foto(`z${z}-${i + 1}${z === 1 ? `-${e}` : ''}`), t: `Densidad ${t.toLowerCase()}`, c: COLOR_ZONA[z][i], s: ALTURAS[z][i], si: d === i + 1, no: pide(P, `d${i + 1}`) })), ...pago(P)]);
+    if (z === 1) filas.push(CLASES_CASA.map((c, i) => ({ v: `e${i}`, foto: foto(`z1-${d}-${i}`), t: `Vivienda ${c.nombre.toLowerCase()}`, s: `viven ${vecinosDe(i)}`, si: e === i, no: pide(P, `e${i}`) })));
     return filas.flatMap((f, i) => (i ? [null, ...f] : f)); // null separa las filas
   } },
   agua: { nombre: 'Agua', icono: 'agua', color: '#1f86c9', op: (P) => plantas(P, (s) => s.agua) },
@@ -88,6 +91,7 @@ export class Herramientas {
     if (!m) return;
     if (this.traza && !this.inicio) { this.inicio = this.j.P.red.ajustar(m.x, m.y); this.recien = true; }
     if (this.activa === 'zona') { this.pintando = true; this.ultimo = m; this.pinta(m); }
+    if (v.pointerType !== 'mouse' && PLANTA.includes(this.activa)) this.mueve(v);
   }
 
   mueve(v) {
@@ -107,7 +111,7 @@ export class Herramientas {
     if (CRUCES[this.opcion] && this.activa === 'calle') { const n = this.cruce(m, 45), ok = n?.tramos.length > 2; this.e.verGuia(n ? { ok, a: { ...n, nodo: n.id }, tipo: 0 } : null); return nota(!n ? 'Busca un cruce' : !ok ? 'Hace falta un cruce de tres calles o más' : (n.c ?? 0) === CRUCES[this.opcion] ? 'Quitar' : pts(PRECIO_CRUCE[CRUCES[this.opcion]]), !ok); }
     if (this.activa === 'terreno') { const b = red.bloque(m.x, m.y), k = b.join(), mal = red.terrenos.has(k) ? 'Este ya es tuyo' : P.pegaTerreno(k); this.e.verGuia({ bloque: b, bloques: red.vella.includes(k) && red.vella.map((q) => q.split(',').map(Number)), color: mal ? '#c0341d' : '#5fd06a' }); const c = P.precioTerreno(k); return nota(mal || `${red.vella.includes(k) ? 'Comprar la Ciutat Vella entera' : 'Comprar este terreno'}: ${pts(c.dinero)} y ${c.puntos} de desarrollo`, !!mal); }
     if (this.activa === 'zona') return this.pintando ? this.arrastra(m) : this.marca(red.parcelaEn(m.x, m.y));
-    if (PLANTA.includes(this.activa)) { const p = red.parcelaEn(m.x, m.y), mal = P.pegaServicio(p, this.opcion); this.marca(p, mal ? '#c0341d' : '#2e8540'); return nota(mal || `${SERVICIOS[this.opcion].nombre}: ${pts(SERVICIOS[this.opcion].coste)}`, !!mal); }
+    if (PLANTA.includes(this.activa)) { const p = red.parcelaEn(m.x, m.y), mal = P.pegaServicio(p, this.opcion); this.previa(p, m, mal); return nota(mal || `${SERVICIOS[this.opcion].nombre}: ${pts(SERVICIOS[this.opcion].coste)}`, !!mal); }
     if (this.activa === 'derribar' || this.opcion === 'mejorar') {
       const w = this.activa === 'derribar' && red.muroEn(m.x, m.y); if (w) { const mal = P.pegaMuro(w.i, 'derribar'); this.e.verGuia({ muro: w, color: '#c0341d' }); return nota(mal || `Derribar este trozo de muralla: ${pts(PRECIO_MURO.derribar)}`, true); }
       const p = this.activa === 'derribar' && red.parcelaEn(m.x, m.y), t = !(p && p.z) && red.tramoEn(m.x, m.y);
@@ -116,6 +120,12 @@ export class Herramientas {
       this.e.verGuia(null); return this.j.etiqueta(null);
     }
     if (this.activa === 'bus') { const n = this.cruce(m); this.e.verGuia(n ? { ok: true, a: { ...n, nodo: n.id }, tipo: 0 } : null); return nota(n ? 'Poner parada' : 'Busca un cruce', !n); }
+  }
+
+  /** El edificio elegido, ya en su sitio. Si no hay parcela, va con el ratón y mira como la última. */
+  previa(p, m, mal) {
+    const s = p && !p.f ? p : { x: m.x, y: m.y, r: this.giro ?? 0 }; this.giro = s.r;
+    this.e.verGuia({ parcela: s === p ? p : null, color: mal ? '#c0341d' : '#2e8540', edificio: this.opcion, sitio: s, mal: !!mal });
   }
 
   marca(p, color = '#ffffff') { this.e.verGuia(p ? { parcela: p, color } : null); }
@@ -159,8 +169,9 @@ export class Herramientas {
       if (r.ok) { this.inicio = seguir ? red.ajustar(r.b.x, r.b.y, 5) : null; if (!seguir) { this.e.verGuia(null); this.j.etiqueta(null); } suena('calle'); this.j.hecho('calle', this.opcion); } else { this.j.avisa(r.motivo); if (!toque) { this.inicio = null; this.e.verGuia(null); } }
       return;
     }
-    if (!toque) return;
-    if (PLANTA.includes(this.activa)) { const p = red.parcelaEn(m.x, m.y), mal = P.pegaServicio(p, this.opcion); if (mal) return this.j.avisa(mal); P.servicio(p, this.opcion); this.zonas(); suena('obra'); return this.j.hecho('servicio', this.opcion); }
+    const dedo = v.pointerType !== 'mouse';
+    if (!toque && !(dedo && PLANTA.includes(this.activa))) return; // con el dedo se arrastra el edificio y se suelta donde va
+    if (PLANTA.includes(this.activa)) { const p = red.parcelaEn(m.x, m.y), mal = P.pegaServicio(p, this.opcion); if (dedo) { this.e.verGuia(null); this.j.etiqueta(null); } if (mal) return this.j.avisa(mal); P.servicio(p, this.opcion); this.e.verGuia(null); this.zonas(); suena('obra'); return this.j.hecho('servicio', this.opcion); }
     if (this.activa === 'terreno') { const k = red.bloque(m.x, m.y).join(), mal = red.terrenos.has(k) ? 'Este ya es tuyo' : P.pegaTerreno(k); if (mal) return this.j.avisa(mal); P.comprar(k); this.zonas(); suena('campana'); return this.j.hecho('terreno'); }
     if (this.activa === 'calle' && CRUCES[this.opcion]) { const n = this.cruce(m, 45), c = CRUCES[this.opcion], mal = n ? P.cruce(n, n.c === c ? 0 : c) : 'Busca un cruce'; if (mal) return this.j.avisa(mal); suena('obra'); return this.j.hecho('mejorar'); }
     if (this.activa === 'derribar') { const w = red.muroEn(m.x, m.y); if (w) { const mal = P.muro(w.i, 'derribar'); if (mal) return this.j.avisa(mal); this.e.verGuia(null); suena('derribar'); return this.j.hecho('derribar'); } const p = red.parcelaEn(m.x, m.y), t = red.tramoEn(m.x, m.y); if (p && p.z !== ZONA.LIBRE) P.demolerParcela(p); else if (t) { P.demolerCalle(t); this.e.verGuia(null); } suena('derribar'); this.j.hecho('derribar'); }

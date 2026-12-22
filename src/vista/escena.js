@@ -129,8 +129,9 @@ export class Escena {
 
   /** Dibuja la calle que se está trazando o la parcela señalada. */
   verGuia(e) {
+    this.verFantasma(e?.edificio, e?.sitio, e?.mal);
     if (this.guia) { this.escena.remove(this.guia); this.guia.geometry.dispose(); this.guia.material.dispose(); this.guia = null; }
-    if (!e) return;
+    if (!e || (e.edificio && !e.parcela)) return;
     const s = new Piezas();
     s.tinte(e.color ?? (e.ok ? '#ffffff' : '#e0452f'));
     if (e.parcela) {
@@ -153,6 +154,14 @@ export class Escena {
     this.guia = s.malla(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthTest: false }));
     this.guia.renderOrder = 5;
     this.escena.add(this.guia);
+  }
+
+  /** Enseña el edificio que se va a poner, en la parcela o suelto bajo el ratón. Sin nada, lo quita. */
+  verFantasma(sv, sitio, mal) {
+    if (this.previo) { this.escena.remove(this.previo); this.previo = null; }
+    if (!sv) return;
+    const g = this.previo = this.edificios.fantasma(sv, !!mal);
+    g.position.set(sitio.x, 0.4, -sitio.y); g.rotation.y = sitio.r ?? 0; g.traverse((o) => { o.renderOrder = 6; }); this.escena.add(g); // encima de la marca de color
   }
 
   tira(s, a, b, m) {

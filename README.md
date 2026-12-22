@@ -31,7 +31,7 @@ Pruebas: `npm test`.
 | `src/modelos/` | Modelos 3D y sus licencias |
 | `src/main.js` | Une las tres partes |
 | `public/datos/` | El mapa, generado por `tools/` |
-| `tools/` | Descarga y prepara el mapa; modelo del Mercado Central en Blender |
+| `tools/` | Descarga y prepara el mapa; modelo del Mercado Central en Blender; miniaturas del menú |
 | `pruebas/` | Pruebas automáticas de las reglas |
 | `docs/` | [Plan](docs/PLAN.md), [diseño e historia](docs/JUEGO.md) y [fuentes y licencias](docs/DATOS.md) |
 

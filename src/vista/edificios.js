@@ -317,15 +317,41 @@ export class Edificios {
       if (p.obra && p.z !== 4) enObras(o, p);
       else if (p.obra) o.suelo(-FRENTE / 2 + 1, -10, FRENTE / 2 - 1, 10, 0.15, '#8a6a45');
       else if (p.n) {
-        if (p.z === 1) this.red.tramos.get(p.t)?.tipo === 4 && p.e ? fincaVieja(o, p, p.n) : p.n === 1 ? casas(o, p, sitios) : finca(o, p, p.n);
-        if (p.z === 2) comercio(o, p);
-        if (p.z === 3) taller(o, p, sitios);
-        if (p.z === 4) huerta(o, p, sitios);
-        if (p.z === 5) SERVICIO[p.sv](o, p, sitios);
+        this.alzar(o, p, sitios);
       }
       if (p.dano) o.suelo(-FRENTE / 2 - 2, -FONDO / 2 - 8, FRENTE / 2 + 2, FONDO / 2, 1.3, '#8c6b42');
       for (const s of sitios) { const [x, y] = o.en(s.u, s.v); (inst[s.k] ??= []).push([x, y, 0.1, s.e, p.r + (s.k.startsWith('nave') ? 0 : s.u * 3), s.naranjas]); }
     }
+  }
+
+  /** El edificio terminado de una parcela. */
+  alzar(o, p, sitios) {
+    if (p.z === 1) this.red.tramos.get(p.t)?.tipo === 4 && p.e ? fincaVieja(o, p, p.n) : p.n === 1 ? casas(o, p, sitios) : finca(o, p, p.n);
+    if (p.z === 2) comercio(o, p);
+    if (p.z === 3) taller(o, p, sitios);
+    if (p.z === 4) huerta(o, p, sitios);
+    if (p.z === 5) SERVICIO[p.sv](o, p, sitios);
+  }
+
+  /** Un edificio suelto en el origen: para la vista previa del ratón y para las miniaturas del menú. «mat» cambia los materiales. */
+  maqueta(como, mat = (m) => m) {
+    const p = { x: 0, y: 0, r: 0, id: 1, s: 1, n: 1, e: 1, v: 0.5, ...como }, g = new THREE.Group(), capas = {}, sitios = [];
+    this.alzar(new Obra(p, (c) => (capas[c] ??= new Piezas())), p, sitios);
+    for (const [c, s] of Object.entries(capas)) if (s.pos.length) g.add(s.mallaLigera(mat(this.mat[c], c)));
+    for (const s of sitios) {
+      const nave = s.k.startsWith('nave'), m = new THREE.Mesh(this.modelos[s.k], mat(nave ? this.matNave : this.matArbol, nave ? 'nave' : 'arbol'));
+      m.position.set(s.u, 0.1, -s.v); m.rotation.y = nave ? 0 : s.u * 3; m.scale.setScalar(s.e); g.add(m);
+    }
+    return g;
+  }
+
+  /** El edificio medio transparente que acompaña al ratón, verdoso si cabe y rojo si no. */
+  fantasma(sv, mal) {
+    const k = `${sv}${mal ? '-mal' : ''}`; this.fantasmas ??= {}; this.matFantasma ??= {};
+    return this.fantasmas[k] ??= this.maqueta({ z: 5, sv }, (m, c) => (this.matFantasma[`${c}${mal}`] ??= (() => {
+      const f = new THREE.MeshLambertMaterial({ vertexColors: m.vertexColors, map: m.map, side: THREE.DoubleSide, transparent: true, opacity: 0.9, color: mal ? '#ff7d6c' : '#ffffff', emissive: mal ? '#5a0d05' : '#0a200c' });
+      return c === 'nave' || c === 'arbol' ? f : conDetalle(f, 'fino', true);
+    })()));
   }
 
   /** Balcones, barandillas y azoteas de un cuadro: solo existen mientras la cámara está cerca. */

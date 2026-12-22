@@ -26,6 +26,7 @@
 
 ## Decisiones
 
+- Al colocar un edificio se ve transparente bajo el ratón (rojo si no cabe) y el menú lleva miniaturas. Si cambia un modelo, repetir `tools/miniaturas.cjs`.
 - El menú de cada herramienta se recoge al elegir o al tocar el mapa; queda una etiqueta con lo elegido y «Cambiar» (lo pidió el usuario).
 
 - Una ciudad de más de 2.500 vecinos paga limpieza y luces, cada vez más por persona: antes sobraban millones hacia 1968. En partidas automáticas quedan ahora de 6 a 14 millones en el mes 144.

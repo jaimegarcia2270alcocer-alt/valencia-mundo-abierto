@@ -5,7 +5,7 @@
 | Calles, río, costa y edificios de referencia | [OpenStreetMap](https://www.openstreetmap.org/copyright), a través de [Overture Maps](https://overturemaps.org) 2026-12-16.0 | ODbL 1.0: el juego muestra «© OpenStreetMap contributors» |
 | Árboles, naves y fábricas | [Kenney](https://www.kenney.nl): Nature Kit 2.1 y City Kit Industrial | CC0. Detalle en `src/modelos/LICENCIAS.md` |
 | Mercado Central | Modelado propio en Blender (`tools/mercado.py`) | Propia |
-| Resto de edificios, coches, texturas e iconos | Hechos por código en `src/vista/` | Propia |
+| Resto de edificios, coches, texturas, iconos y miniaturas | Hechos por código en `src/vista/` y `tools/miniaturas.cjs` (alguna nave y árbol de las miniaturas son de Kenney, CC0) | Propia |
 | Letra Alegreya Sans | Google Fonts | SIL Open Font License |
 
 `public/datos/valencia.json` deriva de OpenStreetMap, así que se comparte bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
