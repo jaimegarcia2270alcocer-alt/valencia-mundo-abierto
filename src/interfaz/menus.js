@@ -1,4 +1,5 @@
 // Menú principal, menú de pausa y ventana de opciones. Cada función devuelve HTML.
+import { escudo, pintado } from './arte.js';
 import { esc, icono, num } from './formato.js';
 
 const NIVEL = { auto: 'Automático', baja: 'Bajos', media: 'Medios', alta: 'Altos', ultra: 'Ultra' };
@@ -13,11 +14,11 @@ const AJUSTES = [
 
 export function principal(guardada) {
   const b = (a, v, t, s, c = '') => `<button data-a="${a}" data-v="${v}" class="${c}"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</button>`;
-  return `<p class="sobre">La Zona Económica de Valencia</p><h1>Esto lo<br>arreglo yo</h1><p class="lema">Patraix, 1964. No hay casas, no hay ministros y te han puesto al mando a ti.</p>
+  return `${escudo().replace('pinta', 'pinta marca')}<p class="sobre">La Zona Económica de Valencia</p><h1>Esto lo<br>arreglo yo</h1><p class="lema">Patraix, 1964. No hay casas, no hay ministros y te han puesto al mando a ti.</p>
   <nav>${guardada ? b('jugar', 'seguir', 'Continuar', `${guardada.fecha}, ${num(guardada.pob)} vecinos`, 'fuerte') : ''}${b(guardada ? 'nuevaMenu' : 'jugar', 'nueva', 'Nueva partida', guardada ? '' : 'Empieza de cero', guardada ? '' : 'fuerte')}${b('ventana', 'opciones', 'Opciones')}${b('ventana', 'ayuda', 'Cómo se juega')}${b('ventana', 'creditos', 'Créditos')}</nav>`;
 }
 
-const marco = (t, cuerpo, clase = '') => `<article class="ventana ${clase}" role="dialog" aria-modal="true" aria-label="${t}"><header><h2>${t}</h2><button data-a="ventana" data-v="atras" class="cerrar" aria-label="Cerrar">${icono('quitar')}</button></header>${cuerpo}</article>`;
+const marco = (t, cuerpo, clase = '') => `<article class="ventana ${clase}" role="dialog" aria-modal="true" aria-label="${t}"><header>${pintado({ Opciones: 'engrane', 'Cómo se juega': 'libro', Créditos: 'historia' }[t] ?? 'telegrama')}<h2>${t}</h2><button data-a="ventana" data-v="atras" class="cerrar" aria-label="Cerrar">${icono('quitar')}</button></header>${cuerpo}</article>`;
 
 export function pausa(P, aviso) {
   return marco('Pausa', `<div class="cuerpo lista"><p class="nota">${esc(P.nombre)} · ${P.fecha()} · ${num(P.pob)} vecinos</p>
@@ -52,6 +53,6 @@ export const ayuda = () => marco('Cómo se juega', `<div class="cuerpo ayuda"><o
   <li><b>Gasta puntos en Avance.</b> La historia solo corre cuando tú la mueves.</li>
   <li><b>Vigila a Madrid.</b> Si se harta de ti, te quita la Zona.</li></ol>${CONTROLES}</div>`);
 
-export const creditos = () => marco('Créditos', `<div class="cuerpo"><p>Mapa: © OpenStreetMap contributors, a través de Overture Maps.</p><p>Naves industriales: Kenney, de dominio público. Programa de dibujo en 3D: Three.js.</p><p>Letra: Alegreya Sans, de Juan Pablo del Peral.</p><p>El resto está hecho para este juego: edificios, árboles, monumentos, sonidos y textos.</p><p class="nota">Esto es una realidad alternativa. Dentro del juego, cada suceso dice si pasó de verdad, si está basado en la historia o si es inventado.</p></div>`);
+export const creditos = () => marco('Créditos', `<div class="cuerpo"><p>Mapa: © OpenStreetMap contributors, a través de Overture Maps.</p><p>Naves industriales: Kenney, de dominio público. Programa de dibujo en 3D: Three.js.</p><p>Letras: Alegreya Sans, de Juan Pablo del Peral, y Barlow, de Jeremy Tribby.</p><p>El resto está hecho para este juego: edificios, árboles, monumentos, iconos, retratos, sonidos y textos. Los ministros son inventados.</p><p class="nota">Esto es una realidad alternativa. Dentro del juego, cada suceso dice si pasó de verdad, si está basado en la historia o si es inventado.</p></div>`);
 
 export const segura = () => marco('Nueva partida', `<div class="cuerpo lista"><p>Ya tienes una ciudad guardada. Se borrará cuando la nueva se guarde por primera vez.</p><button data-a="jugar" data-v="nueva" class="fuerte">Empezar de cero</button><button data-a="ventana" data-v="atras">Volver</button></div>`, 'estrecha');

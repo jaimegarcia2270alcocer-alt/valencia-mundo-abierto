@@ -65,6 +65,14 @@ export class Escena {
 
   distancia() { return this.camara.position.distanceTo(this.control.target); }
 
+  /** Una foto en sepia de lo que se ve ahora, para los sucesos. */
+  foto() {
+    this.calidad.dibujar(); const c = document.createElement('canvas'), g = c.getContext('2d'), L = this.lienzo, W = c.width = 720, H = c.height = 240, k = Math.max(W / L.width, H / L.height) * 1.25;
+    g.filter = 'sepia(.85) contrast(1.15) brightness(1.02)'; g.drawImage(L, (W - L.width * k) / 2, (H - L.height * k) / 2, L.width * k, L.height * k); g.filter = 'none';
+    for (let i = 0; i < 2600; i++) { g.fillStyle = i % 2 ? '#ffffff16' : '#00000022'; g.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); }
+    return c.toDataURL('image/jpeg', 0.8);
+  }
+
   /** Punto del mapa bajo el ratón o el dedo. */
   punto(cx, cy) {
     const b = this.lienzo.getBoundingClientRect(), p = new THREE.Vector3();

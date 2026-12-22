@@ -1,7 +1,7 @@
 // El mapa pequeño de la esquina: tu ciudad vista desde arriba, el trozo que miras y un toque para ir a cualquier sitio.
 import { COLOR_ZONA } from '../vista/edificios.js';
 
-const W = 208, H = 148;
+const W = 210, H = 148;
 export class Mapita {
   constructor(lienzo, vista) {
     this.c = lienzo; this.v = vista; const d = Math.min(2, devicePixelRatio); lienzo.width = W * d; lienzo.height = H * d; this.g = lienzo.getContext('2d'); this.d = d;

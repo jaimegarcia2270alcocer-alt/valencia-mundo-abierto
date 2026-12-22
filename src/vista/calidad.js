@@ -51,8 +51,10 @@ export class Calidad {
 
   talla(w = this.w, h = this.h) { this.w = w; this.h = h; this.mezcla?.dispose(); this.mezcla = null; }
 
+  dibujar() { if (this.a.rincones) { this.mezcla ??= new Rincones(this.v, this.w, this.h); this.mezcla.pintar(); } else this.v.r.render(this.v.escena, this.v.camara); }
+
   pintar(dt) {
-    if (this.a.rincones) { this.mezcla ??= new Rincones(this.v, this.w, this.h); this.mezcla.pintar(); } else this.v.r.render(this.v.escena, this.v.camara);
+    this.dibujar();
     if (dt > 0.4 || document.hidden) return;
     this.media += (dt * 1000 - this.media) * 0.05;
     if (this.elegida !== 'auto') return;
