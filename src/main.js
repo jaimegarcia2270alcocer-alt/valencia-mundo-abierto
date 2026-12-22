@@ -14,7 +14,7 @@ import { borrarDistrito, nuevoDistrito, repartirNormas } from './simulacion/dist
 import { darPaso, ESTADOS, PASOS as PASOS_FUTURO } from './simulacion/futuro.js';
 import { FAMILIAS, losDe } from './simulacion/familias.js';
 import { ahora as aguaAhora, caudal, correr, DURA } from './simulacion/agua.js';
-import { apuntarEnsayo, ensayo, PRECIO_ESTUDIO } from './simulacion/riadas.js';
+import { apuntarEnsayo, ensayo, pasada, PRECIO_ESTUDIO } from './simulacion/riadas.js';
 import { exige } from './simulacion/barrios.js';
 import { rotulo } from './simulacion/callejero.js';
 import { portadaDecada } from './interfaz/vecinos.js';
@@ -83,7 +83,7 @@ const juego = {
     $('guia').classList.toggle('corta', this.h.activa !== 'mirar');
     const h = this.h, c = CATALOGO[h.activa], op = c.op?.(this.P, h), filas = [[]];
     // lo que está cerrado no se enseña: solo una línea con lo próximo que se abre
-    let luego = null; for (const o of op ?? []) if (!o) filas.push([]); else if (!o.no) filas.at(-1).push(o); else if (/^(Con|Desde) /.test(o.no)) luego ??= o; else filas.at(-1).push(o);
+    let luego = null; for (const o of op ?? []) if (!o) filas.push([]); else if (!o.no) filas.at(-1).push(o); else if (/^(Con|Desde) /.test(o.no)) luego ??= o; else if (o.no === 'Más adelante') continue; else filas.at(-1).push(o);
     const visibles = filas.filter((f) => f.length > 1 || (f.length && filas.length === 1));
     const S = this.P.suministro[h.activa], falta = h.activa === 'rio' ? this.rio() : S && `<p class="suministro"><span>${h.activa === 'agua' ? 'Agua' : 'Luz'}: se gastan <b>${num(S.pide)}</b> de <b>${num(S.da)}</b> ${h.activa === 'agua' ? 'm³ al día' : 'kW'}</span>${barra(S.da ? (S.pide / S.da) * 100 : 0, S.pide > S.da * 0.9 ? 'mal' : 'bien')}</p>`;
     const pon = op?.filter((o) => o && !o.no && o.v !== 'justo' && (o.si ?? String(h.opcion) === String(o.v))) ?? [];
@@ -102,12 +102,13 @@ const juego = {
 
   /** Un estudio es una riada de mentira que se calcula a trozos para no parar el juego. */
   estudiar() {
-    const { P } = this; if (this.ensayo) return; if (P.dinero < PRECIO_ESTUDIO) return this.avisa('No hay dinero'); P.dinero -= PRECIO_ESTUDIO; suena('toque'); this.ensayo = ensayo(P); this.barra();
+    const { P } = this; if (this.ensayo || P.crecida) return; if (P.dinero < PRECIO_ESTUDIO) return this.avisa('No hay dinero'); P.dinero -= PRECIO_ESTUDIO; suena('toque'); this.ensayo = ensayo(P); this.barra();
   },
 
   /** El agua avanza con el reloj de la pantalla, con un tope por fotograma para que no se atasque. */
   agua(dt) {
     const { P } = this, fin = performance.now() + 9;
+    if (this.ensayo && P.crecida) { this.ensayo = null; this.nota = null; this.avisos(); }
     if (this.ensayo) { const c = this.ensayo; let ya = false; while (!ya && performance.now() < fin + 6) ya = correr(c, 12); this.nota = ya ? null : `Calculando por dónde entraría el agua: ${Math.round((c.paso / DURA) * 100)} %`; if (ya) { this.ensayo = null; const r = apuntarEnsayo(P, c); P.mapaRio = c.max; if (this.h.activa === 'rio') this.h.zonas(); this.herramientas(); this.nota = r.casas + r.negocios ? `Entraría en ${num(r.casas)} fincas y ${num(r.negocios)} negocios. En rojo, donde más cubre.` : 'La ciudad aguantaría sin mojarse.'; clearTimeout(this.relojNota); this.relojNota = setTimeout(() => { this.nota = null; this.avisos(); }, 9000); } this.avisos(); }
     const c = P.crecida, e = $('crecida'); if (!c) { if (!e.hidden) e.hidden = true; return; }
     this.debe = Math.min(60, (this.debe ?? 0) + dt * (this.deprisa ? 260 : 70)); let ya = false; while (!ya && this.debe >= 2 && performance.now() < fin) { ya = correr(c, 2); this.debe -= 2; }
@@ -502,7 +503,7 @@ async function arrancar(guardado) {
     juego.P.suceso = juego.P.novedad = null; juego.vel = 1; juego.todo(); juego.vista.irA(mapa.casco[0] + (innerWidth < 700 ? 0 : -110), mapa.casco[1] - 20, innerWidth < 700 ? 620 : 470, 1.12);
     $('carga').firstElementChild.style.width = '100%'; juego.menu();
     window.claude?.hot?.snapshot?.(() => (juego.corre ? { partida: juego.P.guardar() } : {}));
-    if (juego.prueba) window.juego = { juego, ACCIONES, bucle, Partida, barra, todos: { logros: LOGROS.map((l) => l.id), capitulos: CAPITULOS.map((c) => c.id), decadas: DECADAS.map((d) => d.hasta) } };
+    if (juego.prueba) window.juego = { juego, ACCIONES, bucle, Partida, barra, tierra: { pasada }, todos: { logros: LOGROS.map((l) => l.id), capitulos: CAPITULOS.map((c) => c.id), decadas: DECADAS.map((d) => d.hasta) } };
     if (guardado?.partida && sigue) ACCIONES.jugar('seguir');
     requestAnimationFrame((t) => { antes = t; bucle(t); });
   } catch (e) { console.error(e); $('estado').textContent = 'No se ha podido abrir el juego. Recarga la página; si sigue igual, prueba con otro navegador.'; }

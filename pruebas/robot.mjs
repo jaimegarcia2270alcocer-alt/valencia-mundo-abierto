@@ -25,6 +25,7 @@ async function jugar({ semilla, segundos, dedo }) {
   const puntero = (tipo, [x, y], boton = 0) => (tipo === 'pointerup' ? window : lienzo).dispatchEvent(new PointerEvent(tipo, { clientX: x, clientY: y, button: boton, pointerId: 1, pointerType: dedo ? 'touch' : 'mouse', bubbles: true, isPrimary: true }));
   lienzo.setPointerCapture = lienzo.releasePointerCapture = () => {};
 
+  const libre2 = () => { const n = [...J.P.red.nodos.values()], m = n[Math.floor(azar() * n.length)] ?? { x: -2100, y: -300 }; return { x: m.x + (azar() - 0.5) * 900, y: m.y + (azar() - 0.5) * 900 }; };
   const ACTOS = {
     boton() {
       const l = $('button[data-a]').filter((b) => !b.disabled && visible(b) && !['nueva', 'nuevaSi', 'pegar', 'copiar', 'cargar', 'sonido'].includes(b.dataset.a) && (!J.capas.length || b.closest('#ventana')) && !(b.dataset.a === 'elige' && b.dataset.k === 'luz'));
@@ -49,6 +50,10 @@ async function jugar({ semilla, segundos, dedo }) {
       if (P.abierto('niveles') && azar() < 0.5) { const l = [...R.nodos.values()].filter((m) => !m.nivel && R.esMio(m.x, m.y)), n = uno(l), h = azar() * 6.3, v = uno([1, 1, 2, -1]), D = 130 + azar() * 260; if (azar() < 0.4) P.paso(uno(l), uno([1, -1])); else P.calles(azar() < 0.4 ? R.arco(R.ajustar(n.x, n.y), n.x + Math.cos(h) * D, n.y + Math.sin(h) * D, v).puntos : [{ x: n.x, y: n.y }, { x: n.x + Math.cos(h) * D, y: n.y + Math.sin(h) * D }], uno([1, 1, 2]), v); const t = uno([...R.tramos.values()].filter((q) => q.alto)); if (t && azar() < 0.2) P.demolerCalle(t); }
       if (P.abierto('terreno')) { const k = [...R.enVenta()].find((q) => !P.pegaTerreno(q)); if (k) P.comprar(k); }
       J.vista.actualizar(P); J.todo();
+    },
+    riada() { // mueve tierra y, de vez en cuando, suelta el río
+      const P = J.P; pasos.push('riada'); if (!P.capitulos.includes('rio')) { P.capitulos.push('rio'); P.rio.mes = P.luna() + 20; } J.todo(); const R = uno(['dique2', 'dique4', 'dique6', 'canal', 'balsa', 'allanar']), a = libre2(), l = juego.tierra.pasada(P, [a, { x: a.x + 300 * (azar() - 0.5), y: a.y + 300 * (azar() - 0.5) }]);
+      P.moverTierra(l, R); J.vista.actualizar(P); if (azar() < 0.4 && !P.crecida && !P.suceso) P.efecto({ suelta: uno([{}, { aviso: 1, sacos: 1 }]) }); if (azar() < 0.5) J.estudiar(); J.todo();
     },
     guardar() {
       pasos.push('guardar y cargar'); const t = J.P.guardar(), Q = juego.Partida.cargar(J.mapa, t);
@@ -75,13 +80,14 @@ async function jugar({ semilla, segundos, dedo }) {
   }
   const fin = performance.now() + segundos * 1000, cuenta = {}, tiempos = []; let vueltas = 0, max = 0, total = 0;
   while (performance.now() < fin) {
-    const k = uno(['boton', 'boton', 'boton', 'mapa', 'mapa', 'mapa', 'tecla', 'crecer', ...(vueltas % 20 === 0 ? ['guardar'] : [])]); cuenta[k] = (cuenta[k] ?? 0) + 1;
+    const k = uno(['boton', 'boton', 'boton', 'mapa', 'mapa', 'mapa', 'tecla', 'crecer', ...(vueltas % 12 === 5 ? ['riada'] : []), ...(vueltas % 20 === 0 ? ['guardar'] : [])]); cuenta[k] = (cuenta[k] ?? 0) + 1;
     try { ACTOS[k](); cuadro(2); } catch (e) { mal(e.stack); }
     if (vueltas++ % 3 === 0) try { // que corra el tiempo como en una partida normal
       for (let i = 0; i < 4 && J.P.suceso; i++) { A.responder(uno($('[data-a=responder]').filter((b) => !b.disabled))?.dataset.v ?? 0); cuadro(); }
       if (J.P.novedad) A.seguir(); if (J.panel) A.cerrar(); while (J.capas.length) A.ventana('atras'); if (!J.corre) A.jugar('seguir'); J.vel = 3; document.getElementById('portada').hidden = true; J.cartel();
-      const antes = J.P.semana, t = performance.now(); cuadro(18); tiempos.push((performance.now() - t) / 18); total += J.P.semana - antes;
-      if (J.P.semana === antes && !J.P.suceso && !J.P.novedad && !document.querySelector('#cartel').innerHTML) mal('El tiempo no avanza aunque nada lo pare');
+      const antes = J.P.semana, agua = J.P.crecida, paso = agua?.paso, t = performance.now(); cuadro(18); tiempos.push((performance.now() - t) / 18); total += J.P.semana - antes;
+      if (agua) { if (J.P.crecida === agua && agua.paso === paso) mal('La riada se queda parada'); if (azar() < 0.7) for (let i = 0; i < 400 && J.P.crecida; i++) { J.debe = 60; J.agua(0.016); } }
+      else if (J.P.semana === antes && !J.P.crecida && !J.P.suceso && !J.P.novedad && !document.querySelector('#cartel').innerHTML) mal('El tiempo no avanza aunque nada lo pare');
     } catch (e) { mal(e.stack); }
     if (vueltas % 5 === 0) { try { revisar(); } catch (e) { mal(e.stack); } await new Promise((s) => setTimeout(s, 40)); }
     max = Math.max(max, J.P.pob);

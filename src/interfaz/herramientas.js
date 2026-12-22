@@ -17,7 +17,7 @@ import { COLOR_ZONA } from '../vista/edificios.js';
 export const USOS = [[1, 'Casas'], [2, 'Comercios'], [3, 'Industria'], [4, 'Huerta'], [0, 'Quitar']], DENSIDAD = ['Baja', 'Media', 'Alta'];
 const ALTURAS = { 1: ['casas bajas', 'fincas de pisos', 'bloques altos'], 2: ['tiendas', 'tiendas con pisos', 'oficinas'], 3: ['talleres', 'naves', 'fábricas'] };
 
-const pide = (P, k) => (P.abierto(k) ? '' : `Con ${pideLogro(quienAbre(k))}`); // por qué está cerrado algo
+const pide = (P, k) => { if (P.abierto(k)) return ''; const l = quienAbre(k); return l ? `Con ${pideLogro(l)}` : 'Más adelante'; }; // por qué está cerrado algo
 const plantas = (P, f) => Object.entries(SERVICIOS).filter(([, s]) => f(s)).map(([v, s]) => ({ v, foto: foto(v), t: s.nombre, s: `${pts(s.coste)} y ${pts(s.mes)} al mes`, no: pide(P, v) || (s.desde && P.anyo() < s.desde && !P.libre ? `Desde ${s.desde}` : '') || (s.pide && !P.hechos.includes(s.pide) ? 'Necesita un proyecto' : '') }));
 const pago = (P) => !P.abierto('expropiar') ? [] : [{ v: 'justo', t: 'Expropiar', s: P.justo ? `a precio justo: ${pts(PRECIO_CAMPO.justo)}` : `barato: ${pts(PRECIO_CAMPO.poco)}, y se enfadan`, si: P.justo }];
 
