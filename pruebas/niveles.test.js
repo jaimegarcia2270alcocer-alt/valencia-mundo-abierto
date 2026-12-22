@@ -9,7 +9,7 @@ import { calcularTrafico, flujo } from '../src/simulacion/trafico.js';
 const mapa = JSON.parse(readFileSync(new URL('../public/datos/valencia.json', import.meta.url)));
 /** Campo abierto al sur, sin nada: una avenida cortada por otra. */
 function cruce(tipo = 2) {
-  const P = Partida.nueva(mapa, 57); P.tutorial = 99; P.dinero = 1e6; P.red.abierto = true;
+  const P = Partida.nueva(mapa, 57); P.libre = true; P.dinero = 1e6; P.red.abierto = true;
   const x = -4600, y = -2600, ok = (r) => assert.ok(r.ok, r.motivo);
   ok(P.calle(x - 300, y, x + 300, y, tipo)); ok(P.calle(x, y - 300, x, y + 300, 1));
   return { P, x, y, n: P.red.nodos.get(P.red.ajustar(x, y).nodo) };
@@ -35,7 +35,7 @@ test('Las rampas que no caben o chocan se rechazan con un motivo', () => {
   assert.match(P.estudiarCalle([{ x: x + 120, y: y + 60 }, { x: x + 120, y: y + 100 }], 1, 1).motivo, /hacen falta/);
   assert.match(P.estudiarCalle([{ x: x + 120, y: y - 30 }, { x: x + 120, y: y + 200 }], 1, 1).motivo, /rampa/);
   assert.match(P.estudiarCalle([{ x: x + 120, y: y - 100 }, { x: x + 120, y: y + 100 }], 0, 1).motivo, /camino/i);
-  P.tutorial = 0; P.logros = []; assert.match(P.estudiarCalle([{ x: x + 120, y: y - 100 }, { x: x + 120, y: y + 100 }], 1, 1).motivo, /Todavía/);
+  P.libre = false; P.logros = []; assert.match(P.estudiarCalle([{ x: x + 120, y: y - 100 }, { x: x + 120, y: y + 100 }], 1, 1).motivo, /Todavía/);
 });
 
 test('Paso elevado y subterráneo en un cruce: descargan el cruce y se guardan bien', () => {

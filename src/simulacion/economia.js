@@ -46,14 +46,27 @@ const CONSUMO = { hortaliza: 0.028, naranja: 0.006, chufa: 0.004, arroz: 0.011, 
 export const SERVICIOS = {
   pozo: { nombre: 'Pozo', grupo: 'agua', coste: 260, mes: 4, empleo: 2, agua: 120, texto: 'Da agua a unos 800 vecinos.' },
   deposito: { nombre: 'Depósito elevado', grupo: 'agua', coste: 1300, mes: 16, empleo: 5, agua: 650, texto: 'Agua para más de 4.000 vecinos.' },
-  bombeo: { nombre: 'Estación de bombeo', grupo: 'agua', coste: 4600, mes: 52, empleo: 14, agua: 2800, texto: 'Agua del río para una ciudad entera.' },
+  bombeo: { nombre: 'Estación de bombeo', grupo: 'agua', coste: 4600, mes: 52, empleo: 14, agua: 2800, varia: 'rio', texto: 'Agua del río para una ciudad entera. Si hay sequía, da menos.' },
+  acequia: { nombre: 'Toma de acequia', grupo: 'agua', coste: 420, mes: 5, empleo: 2, agua: 240, varia: 'rio', huerta: 1, texto: 'Agua barata que se le quita al riego. Los llauradors lo notan, y en sequía da menos.' },
+  potabilizadora: { nombre: 'Potabilizadora', grupo: 'agua', coste: 9800, mes: 105, empleo: 34, agua: 7200, varia: 'rio', desde: 1970, rio: 420, texto: 'Limpia el agua del Turia para media provincia. Tiene que estar a menos de 420 m del río.' },
+  depuradora: { nombre: 'Agua reutilizada', grupo: 'agua', coste: 5200, mes: 70, empleo: 16, agua: 2300, humo: 1.6, desde: 1985, texto: 'Limpia el agua usada y la devuelve para regar y baldear. No le afecta la sequía, pero huele: lejos de las casas.' },
+  desaladora: { nombre: 'Desaladora', grupo: 'agua', coste: 13500, mes: 260, empleo: 30, agua: 8600, gasta: 1500, desde: 1998, texto: 'Agua de mar sin sal. Le da igual la sequía, pero es cara y se bebe 1.500 kW de luz.' },
   caseta: { nombre: 'Caseta de luz', grupo: 'luz', coste: 300, mes: 7, empleo: 2, luz: 130, texto: 'Trae luz de la línea general. Alcanza para un pueblo pequeño.' },
   subestacion: { nombre: 'Subestación', grupo: 'luz', coste: 1700, mes: 32, empleo: 8, luz: 800, texto: 'Para barrios con talleres.' },
   termica: { nombre: 'Central térmica', grupo: 'luz', coste: 6500, mes: 120, empleo: 45, luz: 4200, humo: 4, texto: 'Muchísima luz y muchísimo humo. Ponla lejos.' },
+  salto: { nombre: 'Salto de agua', grupo: 'luz', coste: 3600, mes: 30, empleo: 12, luz: 1700, varia: 'rio', rio: 320, texto: 'Luz limpia con la fuerza del río. Solo a menos de 320 m del Turia, y en sequía da menos.' },
+  incineradora: { nombre: 'Quemar la basura', grupo: 'luz', coste: 5400, mes: 74, empleo: 28, luz: 2300, humo: 3, desde: 1978, basura: 1, texto: 'Hace luz con la basura y abarata la limpieza de las calles. Echa humo, y nadie la quiere al lado.' },
+  molino: { nombre: 'Aerogenerador', grupo: 'luz', coste: 3000, mes: 14, empleo: 2, luz: 1500, varia: 'viento', desde: 1996, texto: 'Sin humo y sin combustible. Los meses flojos de viento da poco más de la mitad.' },
+  gas: { nombre: 'Central de gas', grupo: 'luz', coste: 14500, mes: 310, empleo: 36, luz: 11500, humo: 1.2, desde: 2002, texto: 'Mucha luz con poco humo. El gas se compra fuera, y se paga todos los meses.' },
+  solar: { nombre: 'Placas solares', grupo: 'luz', coste: 2400, mes: 6, empleo: 2, luz: 1100, varia: 'sol', desde: 2006, texto: 'Casi gratis una vez puestas. En invierno dan bastante menos.' },
   escuela: { nombre: 'Escuela', coste: 900, mes: 40, empleo: 16, radio: 480, da: 11, texto: 'Mejora los barrios a menos de 480 m. Los hijos de jornaleros aprenden un oficio.' },
   ambulatorio: { nombre: 'Ambulatorio', coste: 1300, mes: 56, empleo: 20, radio: 620, da: 9, texto: 'Mejora los barrios a menos de 620 m.' },
   parque: { nombre: 'Jardín de barrio', coste: 250, mes: 8, empleo: 2, radio: 230, da: 7, texto: 'Sube el valor del suelo a su alrededor.' },
   mercado: { nombre: 'Mercado de barrio', coste: 1000, mes: 22, empleo: 26, radio: 420, da: 6, texto: 'Da salida a la huerta y abarata la compra.' },
+  biblioteca: { nombre: 'Biblioteca', coste: 1400, mes: 34, empleo: 12, radio: 560, da: 7, desde: 1966, texto: 'Libros, silencio y calefacción gratis a menos de 560 m.' },
+  deporte: { nombre: 'Polideportivo', coste: 1900, mes: 44, empleo: 14, radio: 640, da: 8, desde: 1970, texto: 'Pistas y piscina para los barrios a menos de 640 m.' },
+  hospital: { nombre: 'Hospital', coste: 9500, mes: 330, empleo: 180, radio: 1700, da: 11, desde: 1969, texto: 'Atiende a media ciudad: 1.700 m a la redonda. Da mucho trabajo a titulados.' },
+  bomberos: { nombre: 'Parque de bomberos', coste: 1500, mes: 48, empleo: 18, radio: 1300, da: 2, auxilio: 1, texto: 'A menos de 1.300 m, el barro y los incendios se limpian en la mitad de tiempo.' },
   politecnica: { nombre: 'Escuela Politécnica', coste: 7000, mes: 180, empleo: 150, radio: 900, da: 8, unica: true, pide: 'politecnico', texto: 'De los talleres salen ingenieros. Atrae la maquinaria.' },
 };
 
@@ -108,13 +121,13 @@ export function calcularBarrios(P) {
 
 /** Cuentas de la población, de los puestos de trabajo y de lo que pide la ciudad. */
 export function contar(P) {
-  const c = { caja: 0, pob: 0, cabe: 0, enCasa: 0, comercio: 0, taller: 0, huerta: 0, servicio: 0, obra: 0, otros: 0, casas: 0, renta: 0, campos: 0, gente: [...P.chabolas, 0], ramos: [0, 0, 0, 0, 0], puestosNivel: [0, 0, 0] };
+  const c = { caja: 0, pob: 0, cabe: 0, enCasa: 0, comercio: 0, taller: 0, huerta: 0, servicio: 0, obra: 0, otros: 0, casas: 0, renta: 0, campos: 0, gente: [...P.chabolas, 0], ramos: [0, 0, 0, 0, 0], tomas: 0, puestosNivel: [0, 0, 0] };
   const pon = (n, mezcla) => mezcla.forEach((m, l) => { c.puestosNivel[l] += n * m; });
   for (const p of P.red.parcelas.values()) {
     if (p.obra) c.obra += 5;
     if (!p.n) continue;
     if (p.z === ZONA.VIVIENDA) { c.enCasa += p.o; c.cabe += caben(p); c.casas++; c.renta += p.o * CLASES_CASA[p.e ?? 1].renta * (0.75 + p.v * 0.5) * (p.dn ? [1, 0.7, 1.3][p.dn.impuesto] * (p.dn.alquiler ? 0.92 : 1) : 1); for (let l = 0; l < 3; l++) c.gente[l] += p.g[l]; }
-    else if (p.z === ZONA.SERVICIO) { c.servicio += SERVICIOS[p.sv].empleo; pon(SERVICIOS[p.sv].empleo, MEZCLA.servicio); }
+    else if (p.z === ZONA.SERVICIO) { c.servicio += SERVICIOS[p.sv].empleo; if (SERVICIOS[p.sv].huerta) c.tomas++; pon(SERVICIOS[p.sv].empleo, MEZCLA.servicio); }
     else if (p.z === ZONA.HUERTA) { if (P.red.esMio(p.x, p.y)) { c.huerta += 3; c.campos++; pon(3, MEZCLA.huerta); } }
     else if (p.z === ZONA.COMERCIO) { c.comercio += EMPLEO[2][p.n]; c.caja += EMPLEO[2][p.n] * (p.dn ? [1, 1.25, 0.9][p.dn.ocio] * [1, 0.85, 1.15][p.dn.impuesto] : 1); pon(EMPLEO[2][p.n], MEZCLA.comercio); }
     else { const n = EMPLEO[3][p.n]; c.taller += n; c.ramos[p.c ?? 0] += n; pon(n, RAMOS[p.c ?? 0].mezcla); }
@@ -140,7 +153,7 @@ const primera = (p) => (p.z === ZONA.HUERTA ? 1 : Math.min(topeAltura(p), p.d >=
 const ritmo = (p) => (p.z === ZONA.HUERTA ? 0.2 : (0.11 / (0.7 + 0.3 * p.obra)) * (p.z === ZONA.VIVIENDA ? CLASES_CASA[p.e ?? 1].ritmo : 1));
 
 export function crecer(P) {
-  const { red, demanda: D } = P, orden = [...red.parcelas.values()], plazo = P.mod('obras', 1), permiso = P.mod('alturas', 0) ? 1 : 0, tam = Math.min(1, 0.3 + P.pob / 2500) * (1 - 0.62 * limitar((P.pob - 800) / 4500, 0, 1)); // una aldea crece como siempre; una ciudad, con más calma
+  const { red, demanda: D } = P, orden = [...red.parcelas.values()], auxilio = orden.filter((p) => p.sv && p.n && SERVICIOS[p.sv].auxilio), plazo = P.mod('obras', 1), permiso = P.mod('alturas', 0) ? 1 : 0, tam = Math.min(1, 0.3 + P.pob / 2500) * (1 - 0.62 * limitar((P.pob - 800) / 4500, 0, 1)); // una aldea crece como siempre; una ciudad, con más calma
   const cupo = { 1: (Math.max(0, D.vivienda) / 12) * tam, 2: (Math.max(0, D.comercio) / 16) * tam, 3: (Math.max(0, D.taller) / 18) * tam, 4: (Math.max(0, D.huerta) / 9) * tam };
   for (const k in cupo) cupo[k] = Math.floor(cupo[k]) + (P.azar() < cupo[k] % 1 ? 1 : 0);
   const inicio = Math.floor(P.azar() * orden.length), cubreRamo = RAMOS.map((r) => cubre(P, r.mezcla)), cubreTienda = cubre(P, MEZCLA.comercio);
@@ -152,7 +165,7 @@ export function crecer(P) {
       continue;
     }
     if (!p.z) continue;
-    if (p.dano) { p.dano--; if (!p.dano) P.cambiadas.add(p.id); continue; }
+    if (p.dano) { p.dano = Math.max(0, p.dano - (auxilio.some((b) => Math.hypot(b.x - p.x, b.y - p.y) < 1300) ? 2 : 1)); if (!p.dano) P.cambiadas.add(p.id); continue; }
     if (p.z !== ZONA.SERVICIO && cupo[p.z] > 0 && !(p.z === ZONA.TALLER && p.dn?.humos === 2) && !(p.z === ZONA.VIVIENDA && p.dn?.alquiler && P.azar() < 0.35) && !faltaRed(P, p)) {
       if (!p.n) {
         if (p.z === ZONA.VIVIENDA && p.e === 3 && pegaLujo(p).length) continue; // el dinero no va a cualquier sitio
@@ -255,7 +268,7 @@ export function cuentas(P) {
   g.Calles = 0;
   for (const t of P.red.tramos.values()) if (t.tipo && (t.tipo !== 4 || P.red.esMio((P.red.nodos.get(t.a).x + P.red.nodos.get(t.b).x) / 2, (P.red.nodos.get(t.a).y + P.red.nodos.get(t.b).y) / 2))) g.Calles += t.largo * TIPOS[t.tipo].cuidado * (t.puente ? 2.5 : t.alto ? CUIDADO_NIVEL(t.nivel || 1) : 1);
   g.Servicios = 0; g['Agua y luz'] = 0;
-  for (const p of P.red.parcelas.values()) if (p.z === ZONA.SERVICIO) { const S = SERVICIOS[p.sv]; if (S.grupo) g['Agua y luz'] += S.mes; else g.Servicios += S.mes * P.mod('servicios', 1); }
+  for (const p of P.red.parcelas.values()) if (p.z === ZONA.SERVICIO) { const S = SERVICIOS[p.sv]; if (S.basura && g['Limpieza y luces']) g['Limpieza y luces'] *= 0.88; if (S.grupo) g['Agua y luz'] += S.mes; else g.Servicios += S.mes * P.mod('servicios', 1); }
   g.Autobuses = P.lineas.reduce((s, l) => s + (l.paradas.length > 1 && !l.tipo ? l.buses * 38 + l.paradas.length * 4 : 0), 0);
   const railes = P.lineas.reduce((s, l) => s + (l.paradas.length > 1 && l.tipo ? l.buses * TRANSPORTE[l.tipo].unidad + (largoLinea(P, l) / 1000) * TRANSPORTE[l.tipo].mes : 0), 0); if (railes) g['Metro y tranvía'] = railes;
   if (P.capitulos.includes('orden') && costeOrden(P)) g['Policía y barrios'] = costeOrden(P);

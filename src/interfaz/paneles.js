@@ -192,6 +192,7 @@ export function partida(P, hay, aviso) {
   <p>La partida se guarda sola en este navegador cada tres meses de juego.</p>
   <div class="fila"><button data-a="guardar" class="fuerte">Guardar ahora</button><button data-a="cargar" ${hay ? '' : 'disabled'}>Volver a lo guardado</button></div>
   <p class="nota" id="aviso-partida" role="status">${aviso ?? ''}</p>
+  <h3>Qué se puede usar</h3><p class="nota">${P.libre ? 'Todo abierto desde ya, sin esperar.' : 'Las cosas se van abriendo al crecer y con los años.'}</p><div class="fila"><button data-a="libre" ${P.libre ? '' : 'disabled'}>Poco a poco</button><button data-a="libre" ${P.libre ? 'disabled' : ''}>Todo abierto</button></div>
   <h3>Complejidad de la economía</h3><p class="nota">${COMPLEJIDAD[P.complejidad][1]}</p><div class="fila">${COMPLEJIDAD.map(([n], i) => `<button id="cx-${i}" data-a="complejidad" data-v="${i}" aria-pressed="${P.complejidad === i}">${n}</button>`).join('')}</div>
   <h3>Ajustes</h3><button data-a="ventana" data-v="opciones">Gráficos, sonido y controles</button>
   <h3>Llevarla a otro ordenador</h3><p class="nota">Copia el código y pégalo en el otro sitio.</p>

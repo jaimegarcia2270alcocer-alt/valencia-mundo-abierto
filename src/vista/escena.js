@@ -17,6 +17,7 @@ import { noche as NOCHE, reloj as RELOJ } from './detalle.js';
 import { Hierba, Huerta } from './huerta.js';
 import { Coches } from './coches.js';
 import { Transportes } from './vias.js';
+import { Dedos } from './dedos.js';
 import { Marcha } from './marcha.js';
 import { CUADRO } from '../simulacion/distritos.js';
 import { Piezas } from './geometria.js';
@@ -42,7 +43,7 @@ export class Escena {
     this.camara = new THREE.PerspectiveCamera(42, 1, 8, 14000);
     this.control = new MapControls(this.camara, lienzo);
     Object.assign(this.control, { minDistance: 90, maxDistance: 5200, maxPolarAngle: 1.32, dampingFactor: 0.12, enableDamping: true, zoomToCursor: true, screenSpacePanning: false });
-    this.irA(...mapa.casco.slice(0, 2), 900, 0.85);
+    this.dedos = new Dedos(this); this.irA(...mapa.casco.slice(0, 2), 900, 0.85);
     const relleno = new THREE.HemisphereLight('#c9def5', '#a08a63', 1.35); this.escena.add(relleno);
     this.sol = new THREE.DirectionalLight('#ffe9c4', 3.3);
     this.sol.castShadow = true; this.sol.shadow.normalBias = 1.2; this.sol.shadow.bias = -0.0004;
@@ -108,7 +109,7 @@ export class Escena {
     P.cambiadas.clear(); this.sombrear = true;
     this.transportes.estado(P); this.marcha.estado(P);
     const c = Math.cos, s = Math.sin; // de dónde sale humo: talleres con chimenea y centrales
-    this.humo.poner([...P.red.parcelas.values()].filter((p) => p.n && !p.dano && (p.z === 3 || p.sv === 'termica')).map((p) => (p.sv ? [p.x + 9.4 * c(p.r) + 6 * s(p.r), p.y + 9.4 * s(p.r) - 6 * c(p.r), 34] : this.edificios.boca(p))).filter(Boolean));
+    this.humo.poner([...P.red.parcelas.values()].filter((p) => p.n && !p.dano && (p.z === 3 || ['termica', 'incineradora'].includes(p.sv))).map((p) => (p.sv === 'incineradora' ? [p.x + 8 * c(p.r) - 8 * s(p.r), p.y + 8 * s(p.r) + 8 * c(p.r), 32] : p.sv ? [p.x + 9.4 * c(p.r) + 6 * s(p.r), p.y + 9.4 * s(p.r) - 6 * c(p.r), 34] : this.edificios.boca(p))).filter(Boolean));
   }
 
   quitarCapa(k) { const m = this[k]; if (m) { this.escena.remove(m); m.geometry.dispose(); m.material.dispose(); this[k] = null; } }
@@ -236,6 +237,7 @@ export class Escena {
   }
 
   pintar(P, dt, reloj, corre) {
+    if (this.dedos.d.size || this.dedos.zoom || this.dedos.va.x || this.dedos.va.z) this.dedos.paso(Math.max(0.004, dt));
     this.control.update();
     const t = this.control.target, [x0, y0, x1, y1] = this.mapa.limite, x = THREE.MathUtils.clamp(t.x, x0 + 200, x1 - 100), z = THREE.MathUtils.clamp(t.z, -y1 + 100, -y0 - 100);
     if (x !== t.x || z !== t.z || t.y) { this.camara.position.x += x - t.x; this.camara.position.z += z - t.z; this.camara.position.y -= t.y; t.set(x, 0, z); }

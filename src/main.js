@@ -48,7 +48,7 @@ const PASOS = [
   ['La historia la mueves tú', 'Abre Avance. Aquí el año no corre solo: avanza cuando gastas puntos de desarrollo, política y sociedad.'],
 ];
 /** Qué botón se ilumina con cada cosa que se desbloquea. */
-const DONDE = { zona2: 'zona', zona3: 'zona', d2: 'zona', d3: 'zona', e2: 'zona', escuela: 'servicio', parque: 'servicio', ambulatorio: 'servicio', mercado: 'servicio', semaforo: 'calle', rotonda: 'calle', calle2: 'calle', calle3: 'calle', deposito: 'agua', bombeo: 'agua', subestacion: 'luz', termica: 'luz', ramos: 'economia' };
+const DONDE = { salto: 'luz', bomberos: 'servicio', biblioteca: 'servicio', deporte: 'servicio', hospital: 'servicio', potabilizadora: 'agua', depuradora: 'agua', desaladora: 'agua', incineradora: 'luz', molino: 'luz', gas: 'luz', solar: 'luz', zona2: 'zona', zona3: 'zona', d2: 'zona', d3: 'zona', e2: 'zona', escuela: 'servicio', parque: 'servicio', ambulatorio: 'servicio', mercado: 'servicio', semaforo: 'calle', rotonda: 'calle', calle2: 'calle', calle3: 'calle', deposito: 'agua', bombeo: 'agua', subestacion: 'luz', termica: 'luz', ramos: 'economia' };
 
 const DIBUJOS = { n0: 'M3 22H37M3 28H37', n1: 'M2 27C10 27 10 12 18 12H22C30 12 30 27 38 27M20 13V28', n2: 'M2 28C10 28 9 6 17 6H23C31 6 30 28 38 28M20 7V28M8 17H32', 'n-1': 'M2 8C10 8 10 23 18 23H22C30 23 30 8 38 8M12 8H28','recta': 'M4 26L36 6', 'curva': 'M4 28C4 14 14 6 36 6', 'manzanas': 'M5 5h30v22H5zM20 5v22M5 16h30', 'mano': 'M4 26l9-13 8 7 15-14'}; // iconos de las formas de calle
 
@@ -80,10 +80,12 @@ const juego = {
   herramientas() {
     $('guia').classList.toggle('corta', this.h.activa !== 'mirar');
     const h = this.h, c = CATALOGO[h.activa], op = c.op?.(this.P, h), filas = [[]];
-    for (const o of op ?? []) if (o) filas.at(-1).push(o); else filas.push([]);
+    // lo que está cerrado no se enseña: solo una línea con lo próximo que se abre
+    let luego = null; for (const o of op ?? []) if (!o) filas.push([]); else if (!o.no) filas.at(-1).push(o); else if (/^(Con|Desde) /.test(o.no)) luego ??= o; else filas.at(-1).push(o);
+    const visibles = filas.filter((f) => f.length > 1 || (f.length && filas.length === 1));
     const S = this.P.suministro[h.activa], falta = S && `<p class="suministro"><span>${h.activa === 'agua' ? 'Agua' : 'Luz'}: se gastan <b>${num(S.pide)}</b> de <b>${num(S.da)}</b> ${h.activa === 'agua' ? 'm³ al día' : 'kW'}</span>${barra(S.da ? (S.pide / S.da) * 100 : 0, S.pide > S.da * 0.9 ? 'mal' : 'bien')}</p>`;
     const pon = op?.filter((o) => o && !o.no && o.v !== 'justo' && (o.si ?? String(h.opcion) === String(o.v))) ?? [];
-    $('herramientas').innerHTML = `<div class="tapas">${op && this.plegado ? `<button class="elegido" data-a="desplegar">${pon.at(-1)?.foto ? `<img src="${pon.at(-1).foto}" alt="" draggable="false">` : ''}${pon[0]?.c ? `<i class="muestra" style="background:${pon[0].c}"></i>` : ''}<span>${pon.map((o) => o.t).join(' · ')}</span><b>Cambiar</b></button>` : falta || ''}${op && !this.plegado ? filas.map((f) => `<div class="opciones">${f.map((o) => `<button data-a="opcion" data-v="${o.v}" aria-pressed="${o.si ?? String(h.opcion) === String(o.v)}" ${o.no ? 'disabled' : ''}>${o.dibujo ? `<svg class="forma" viewBox="0 0 40 32"><path d="${DIBUJOS[o.dibujo]}"/></svg>` : ''}${o.foto ? `<img src="${o.foto}" alt="" draggable="false">` : ''}${o.c ? `<i class="muestra" style="background:${o.c}"></i>` : ''}<span>${o.t}<small>${o.no || o.s}</small></span></button>`).join('')}</div>`).join('') : ''}</div>
+    $('herramientas').innerHTML = `<div class="tapas">${op && this.plegado ? `<button class="elegido" data-a="desplegar">${pon.at(-1)?.foto ? `<img src="${pon.at(-1).foto}" alt="" draggable="false">` : ''}${pon[0]?.c ? `<i class="muestra" style="background:${pon[0].c}"></i>` : ''}<span>${pon.map((o) => o.t).join(' · ')}</span><b>Cambiar</b></button>` : falta || ''}${op && !this.plegado && luego ? `<p class="luego">Próximo: <b>${luego.t}</b>, ${luego.no.replace(/^Con/, 'con').replace(/^Desde/, 'desde')}</p>` : ''}${op && !this.plegado ? visibles.map((f) => `<div class="opciones">${f.map((o) => `<button data-a="opcion" data-v="${o.v}" aria-pressed="${o.si ?? String(h.opcion) === String(o.v)}" ${o.no ? 'disabled' : ''}>${o.dibujo ? `<svg class="forma" viewBox="0 0 40 32"><path d="${DIBUJOS[o.dibujo]}"/></svg>` : ''}${o.foto ? `<img src="${o.foto}" alt="" draggable="false">` : ''}${o.c ? `<i class="muestra" style="background:${o.c}"></i>` : ''}<span>${o.t}<small>${o.no || o.s}</small></span></button>`).join('')}</div>`).join('') : ''}</div>
     <div class="principal">${Object.entries(CATALOGO).filter(([k]) => this.P.abierto(k === 'distrito' ? 'distritos' : k)).map(([k, v]) => `<button id="h-${k}" class="${this.nuevas.has(k) ? 'nueva' : ''}" data-a="herramienta" data-v="${k}" aria-pressed="${h.activa === k}">${pintado(k)}<span>${v.nombre}</span></button>`).join('')}</div>`;
   },
 
@@ -137,7 +139,7 @@ const juego = {
     for (let k = P.tutorial; k < hechos.length; k++) if (hechos[k]) P.tutorial = k + 1;
     const i = this.P.tutorial, ver = i < PASOS.length;
     $('guia').hidden = !ver; document.body.classList.toggle('guiando', ver);
-    if (ver) $('guia').innerHTML = `<h3>${PASOS[i][0]}</h3><p>${PASOS[i][1]}</p><div class="fila"><small>Paso ${i + 1} de ${PASOS.length}</small><span class="fila"><button data-a="saltar">Lo quiero todo ya</button><button data-a="paso">Siguiente</button></span></div>`;
+    if (ver) $('guia').innerHTML = `<h3>${PASOS[i][0]}</h3><p>${PASOS[i][1]}</p><div class="fila"><small>Paso ${i + 1} de ${PASOS.length}</small><span class="fila"><button data-a="saltar">Saltar la guía</button><button data-a="paso">Siguiente</button></span></div>`;
   },
 
   paneles() {
@@ -303,6 +305,7 @@ const ACCIONES = {
     juego.panel = null; juego.paneles(); juego.secciones(); juego.plegado = false;
     if (que === 'bici') { juego.elegir('calle', 'bici'); juego.plegar(); } else if (que === 'transporte') juego.elegir('bus', a);
   },
+  libre: () => { juego.P.libre = !juego.P.libre; juego.nuevas.clear(); juego.todo(); juego.herramientas(); juego.ventana(); },
   complejidad: (v) => { juego.P.ponComplejidad(+v); juego.nuevas.clear(); juego.todo(); juego.herramientas(); juego.ventana(); },
   orden: (v, d) => orden(cambiarOrden(juego.P, d.k, +v), 'campana'),
   paso2027: (v) => orden(darPaso(juego.P, v), 'campana'),
@@ -335,7 +338,7 @@ const ACCIONES = {
   panel: (v) => juego.abrir(v),
   cerrar: () => { juego.panel = null; juego.paneles(); juego.secciones(); },
   cerrarFicha: () => { $('ficha').hidden = true; },
-  paso: () => { juego.P.tutorial++; juego.guia(); juego.barra(); juego.secciones(); juego.avisos(); }, saltar: () => { juego.P.tutorial = 99; juego.guia(); juego.herramientas(); juego.todo(); },
+  paso: () => { juego.P.tutorial++; juego.guia(); juego.barra(); juego.secciones(); juego.avisos(); }, saltar: () => { juego.P.tutorial = PASOS.length; juego.guia(); juego.herramientas(); juego.todo(); },
   prestamo: (v) => { juego.P.prestamo(+v); juego.todo(); },
   ver: (v) => { juego.sel = v; juego.paneles(); if (innerWidth < 700) $('panel').querySelector('.proyecto')?.scrollIntoView({ block: 'nearest' }); },
   pestana: (v) => { juego.pestana = v; juego.paneles(); $('panel').querySelector('.cuerpo').scrollTop = 0; },

@@ -162,7 +162,7 @@ test('las partes del juego se abren con logros', () => {
 });
 
 test('la muralla se atraviesa por las puertas, y se derriba o se rehabilita', () => {
-  const P = Partida.nueva(mapa, 57), R = P.red; P.dinero = 60000; P.puntos.desarrollo = 200; P.tutorial = 99;
+  const P = Partida.nueva(mapa, 57), R = P.red; P.dinero = 60000; P.puntos.desarrollo = 200; P.libre = true;
   const dentro = [...R.parcelas.values()].filter((p) => R.intramuros(p.x, p.y));
   assert.ok(dentro.length > 400); assert.ok(dentro.every((p) => !p.z && !p.n), 'dentro no hay nada construido');
   assert.match(P.muro(5, 'derribar'), /no es tuya/);

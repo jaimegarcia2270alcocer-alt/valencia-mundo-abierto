@@ -16,8 +16,8 @@ export const USOS = [[1, 'Casas'], [2, 'Comercios'], [3, 'Industria'], [4, 'Huer
 const ALTURAS = { 1: ['casas bajas', 'fincas de pisos', 'bloques altos'], 2: ['tiendas', 'tiendas con pisos', 'oficinas'], 3: ['talleres', 'naves', 'fábricas'] };
 
 const pide = (P, k) => (P.abierto(k) ? '' : `Con ${pideLogro(quienAbre(k))}`); // por qué está cerrado algo
-const plantas = (P, f) => Object.entries(SERVICIOS).filter(([, s]) => f(s)).map(([v, s]) => ({ v, foto: foto(v), t: s.nombre, s: `${pts(s.coste)} y ${pts(s.mes)} al mes`, no: pide(P, v) || (s.pide && !P.hechos.includes(s.pide) ? 'Necesita un proyecto' : '') }));
-const pago = (P) => [{ v: 'justo', t: 'Expropiar', s: P.justo ? `a precio justo: ${pts(PRECIO_CAMPO.justo)}` : `barato: ${pts(PRECIO_CAMPO.poco)}, y se enfadan`, si: P.justo }];
+const plantas = (P, f) => Object.entries(SERVICIOS).filter(([, s]) => f(s)).map(([v, s]) => ({ v, foto: foto(v), t: s.nombre, s: `${pts(s.coste)} y ${pts(s.mes)} al mes`, no: pide(P, v) || (s.desde && P.anyo() < s.desde && !P.libre ? `Desde ${s.desde}` : '') || (s.pide && !P.hechos.includes(s.pide) ? 'Necesita un proyecto' : '') }));
+const pago = (P) => !P.abierto('expropiar') ? [] : [{ v: 'justo', t: 'Expropiar', s: P.justo ? `a precio justo: ${pts(PRECIO_CAMPO.justo)}` : `barato: ${pts(PRECIO_CAMPO.poco)}, y se enfadan`, si: P.justo }];
 
 // Miniaturas de los edificios: las hace tools/miniaturas.cjs con los modelos del propio juego.
 const FOTOS = import.meta.glob('./miniaturas/*.webp', { eager: true, query: '?inline', import: 'default' }), foto = (k) => FOTOS[`./miniaturas/${k}.webp`];
@@ -32,9 +32,9 @@ export const CATALOGO = {
     ...NIVELES.map(([v, t, n]) => ({ v: `n${v}`, t, s: n, dibujo: `n${v}`, si: h.nivel === v && typeof h.opcion === 'number', no: v ? pide(P, 'niveles') : '' })), { v: 'paso1', t: 'Paso elevado', s: 'toca un cruce con avenida', dibujo: 'n1', no: pide(P, 'niveles') }, { v: 'paso-1', t: 'Paso subterráneo', s: 'toca un cruce con avenida', dibujo: 'n-1', no: pide(P, 'niveles') }, null,
     { v: 'semaforo', t: 'Semáforo', s: pts(PRECIO_CRUCE[1]), no: pide(P, 'semaforo') }, { v: 'rotonda', t: 'Rotonda', s: pts(PRECIO_CRUCE[2]), no: pide(P, 'rotonda') }, { v: 'peatonal', t: 'Peatonal', s: `${pts(PRECIO_PEATONAL * 100)} cada 100 m`, no: pide(P, 'peatonal') }, P.abierto('bici') && { v: 'bici', t: 'Carril bici', s: `${pts(PRECIO_BICI * 100)} cada 100 m` }, ...pago(P)].filter((o) => o !== false) },
   zona: { nombre: 'Zonas', icono: 'casas', color: '#3f9a3a', op: (P, h) => {
-    const { z, d, e } = h.norma, filas = [USOS.map(([v, t]) => ({ v: `z${v}`, foto: v && foto(v === 4 ? 'z4' : `z${v}-1${v === 1 ? '-1' : ''}`), t, c: v ? COLOR_ZONA[v][1] : '#fff', s: v ? `${pts(PRECIO_ZONA[v])} la parcela` : 'solo suelo sin obras', si: v === z, no: pide(P, `zona${v}`) }))];
+    const N = h.norma; if (!P.abierto(`zona${N.z}`)) N.z = 1; while (N.d > 1 && !P.abierto(`d${N.d}`)) N.d--; if (!P.abierto('clases') || !P.abierto(`e${N.e}`)) N.e = 1; const { z, d, e } = N, filas = [USOS.map(([v, t]) => ({ v: `z${v}`, foto: v && foto(v === 4 ? 'z4' : `z${v}-1${v === 1 ? '-1' : ''}`), t, c: v ? COLOR_ZONA[v][1] : '#fff', s: v ? `${pts(PRECIO_ZONA[v])} la parcela` : 'solo suelo sin obras', si: v === z, no: pide(P, `zona${v}`) }))];
     if (z > 0 && z < 4) filas.push([...DENSIDAD.map((t, i) => ({ v: `d${i + 1}`, foto: foto(`z${z}-${i + 1}${z === 1 ? `-${e}` : ''}`), t: `Densidad ${t.toLowerCase()}`, c: COLOR_ZONA[z][i], s: ALTURAS[z][i], si: d === i + 1, no: pide(P, `d${i + 1}`) })), ...pago(P)]);
-    if (z === 1) filas.push(CLASES_CASA.map((c, i) => ({ v: `e${i}`, foto: foto(`z1-${d}-${i}`), t: `Vivienda ${c.nombre.toLowerCase()}`, s: i === 3 ? 'pide jardín, servicios y silencio' : `viven ${vecinosDe(i)}`, si: e === i, no: pide(P, `e${i}`) })));
+    if (z === 1 && P.abierto('clases')) filas.push(CLASES_CASA.map((c, i) => ({ v: `e${i}`, foto: foto(`z1-${d}-${i}`), t: `Vivienda ${c.nombre.toLowerCase()}`, s: i === 3 ? 'pide jardín, servicios y silencio' : `viven ${vecinosDe(i)}`, si: e === i, no: pide(P, `e${i}`) })));
     return filas.flatMap((f, i) => (i ? [null, ...f] : f)); // null separa las filas
   } },
   agua: { nombre: 'Agua', icono: 'agua', color: '#1f86c9', op: (P) => plantas(P, (s) => s.agua) },
@@ -47,7 +47,7 @@ export const CATALOGO = {
 };
 const sube = (t) => (t.tipo === 4 ? 1 : t.tipo + 1); // una calle vieja ensanchada pasa a calle normal
 const PASOS = { paso1: 1, 'paso-1': -1 };
-const PLANTA = ['agua', 'luz', 'servicio'], CRUCES = { semaforo: 1, rotonda: 2 };
+const PINTA = ['zona', 'distrito'], PLANTA = ['agua', 'luz', 'servicio'], CRUCES = { semaforo: 1, rotonda: 2 };
 
 export class Herramientas {
   constructor(escena, juego) {
@@ -67,7 +67,7 @@ export class Herramientas {
     this.activa = k; this.opcion = op ?? ({ servicio: 'escuela', agua: 'pozo', luz: 'caseta', terreno: 'comprar', bus: 'bus', distrito: `n${this.j.P?.distritos.at(-1)?.id ?? 0}` }[k] ?? 1); this.inicio = null; this.pintando = false;
     const suelto = k === 'mirar', c = this.e.control; // botones de three: 0 girar, 1 acercar, 2 mover
     c.mouseButtons = { LEFT: suelto ? 2 : -1, MIDDLE: 2, RIGHT: 0 };
-    c.touches = { ONE: suelto ? 1 : -1, TWO: 3 };
+    this.e.dedos.libre = suelto;
     this.e.lienzo.classList.toggle('dibuja', !suelto);
     this.e.verGuia(null); this.j.etiqueta(null);
     this.zonas();
@@ -98,25 +98,31 @@ export class Herramientas {
   baja(v) {
     this.dedos.set(v.pointerId, v);
     this.desde = [v.clientX, v.clientY]; this.boton = v.button; this.movido = false;
-    if (this.dedos.size > 1) { this.pintando = false; this.inicio = null; this.e.verGuia(null); this.multi = true; return; }
-    this.multi = false;
+    if (this.dedos.size > 1) { this.pintando = false; this.espera = null; this.j.etiqueta(null); this.inicio = null; this.e.verGuia(null); this.multi = true; return; }
+    this.multi = false; this.espera = null;
     if (v.button !== 0 || this.activa === 'mirar') return;
     this.j.plegar();
     const m = this.e.punto(v.clientX, v.clientY);
     if (!m) return;
     if (this.traza && !this.inicio) { this.inicio = this.j.P.red.ajustar(m.x, m.y, 24, this.nivel); this.recien = true; }
-    if (this.activa === 'zona') { this.pintando = true; this.ultimo = m; this.pinta(m); }
-    if (this.activa === 'distrito') { this.pintando = true; this.ultimo = m; this.pinta(m); }
+    if (PINTA.includes(this.activa)) { this.ultimo = m; if (v.pointerType === 'mouse') { this.pintando = true; this.pinta(m); } else this.espera = m; } // con el dedo se espera, por si llega otro para mover el mapa
     if (v.pointerType !== 'mouse' && PLANTA.includes(this.activa)) this.mueve(v);
+  }
+
+  /** Con el dedo, al arrastrar se apunta un poco por encima, para que la yema no tape lo que se construye. Un toque va justo donde se toca. */
+  apunta(v) {
+    if (v.pointerType === 'mouse' || !this.desde || !(this.traza || PLANTA.includes(this.activa))) return [v.clientX, v.clientY];
+    return [v.clientX, v.clientY - Math.min(58, Math.max(0, Math.hypot(v.clientX - this.desde[0], v.clientY - this.desde[1]) - 7) * 0.8)];
   }
 
   mueve(v) {
     if (this.desde && Math.hypot(v.clientX - this.desde[0], v.clientY - this.desde[1]) > 7) this.movido = true;
     if (this.multi && this.dedos.size) return;
     if (this.activa === 'mirar' && v.pointerType !== 'mouse') return;
-    const m = this.e.punto(v.clientX, v.clientY), { P } = this.j, red = P.red;
+    const [ax, ay] = this.apunta(v), m = this.e.punto(ax, ay), { P } = this.j, red = P.red;
     if (!m) return;
-    const nota = (t, mal) => this.j.etiqueta(t, v.clientX, v.clientY, mal);
+    if (this.espera && this.movido) { this.pintando = true; this.pinta(this.espera); this.espera = null; }
+    const nota = (t, mal) => this.j.etiqueta(t, ax, ay, mal);
     if (this.traza) {
       if (!this.inicio) { this.e.verGuia({ ok: true, a: red.ajustar(m.x, m.y, 24, this.nivel), tipo: this.opcion }); return nota('Toca para empezar la calle'); }
       const T = this.trazo(m), alto = T.puntos ? this.nivel : 0, s = P.estudiarPares(T.pares, this.opcion, alto, !!T.puntos);
@@ -177,8 +183,9 @@ export class Herramientas {
     const toque = !this.movido;
     if (this.boton === 2) { if (toque) this.cancelar(); return; }
     if (this.boton !== 0) return;
-    const m = this.e.punto(v.clientX, v.clientY), { P } = this.j, red = P.red;
+    const [ax, ay] = this.apunta(v), m = this.e.punto(ax, ay), { P } = this.j, red = P.red;
     if (!m) return;
+    if (this.espera && toque) this.pinta(this.espera); this.espera = null;
     if (this.activa === 'mirar') { if (toque) this.j.mirar(red.parcelaEn(m.x, m.y), red.tramoEn(m.x, m.y, 6), m); return; }
     if (this.traza) {
       if (!this.inicio) return;

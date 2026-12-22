@@ -5,7 +5,7 @@ import { Partida } from '../src/simulacion/partida.js';
 import { calcularTrafico, paseo, tiempo } from '../src/simulacion/trafico.js';
 import { mapa, pasar, pueblo } from './ayuda.js';
 
-const ciudad = () => { const P = Partida.nueva(mapa, 57); P.tutorial = 99; pueblo(P); for (let i = 0; i < 60; i++) { P.dinero = 50000; pasar(P, 1); } return P; };
+const ciudad = () => { const P = Partida.nueva(mapa, 57); P.libre = true; pueblo(P); for (let i = 0; i < 60; i++) { P.dinero = 50000; pasar(P, 1); } return P; };
 
 test('La gente anda por las calles con casas y no por las vacías', () => {
   const P = ciudad(), t = P.masAndada(); assert.ok(P.trafico.andando > 0); assert.ok(t.pie > 1, `${t.pie}`);

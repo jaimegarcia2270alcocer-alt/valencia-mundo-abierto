@@ -5,6 +5,12 @@ import { SERVICIOS } from './economia.js';
 export const GASTO = { agua: { casa: 0.15, 2: 0.12, 3: 0.35, 5: 0.2 }, luz: { casa: 0.12, 2: 0.35, 3: 1.1, 5: 0.5 } }; // por persona o puesto: m³ al día y kW
 const PUESTOS = { 2: [0, 10, 22, 44], 3: [0, 18, 36, 70] };
 
+/** De 0 a 1: lo que rinde este mes una central que depende del sol, del viento o del río. */
+export function clima(P, de) {
+  const m = P.luna() % 12, n = P.luna();
+  return de === 'sol' ? 0.76 + 0.24 * Math.cos(((m - 5.5) / 12) * 6.2832) : de === 'viento' ? 0.78 + 0.22 * Math.sin(n * 2.4 + Math.sin(n * 0.7)) : de === 'rio' ? P.mod('aguaRio', 1) : 1;
+}
+
 /** Agrupa las calles unidas entre sí y suma lo que da y lo que gasta cada grupo. */
 export function calcularRedes(P) {
   const { red } = P, grupo = new Map(), redes = [];
@@ -18,7 +24,7 @@ export function calcularRedes(P) {
   for (const p of red.parcelas.values()) {
     const r = redes[red.tramos.get(p.t)?.red];
     if (!r || !p.z || p.z === ZONA.HUERTA || !p.n) continue;
-    if (p.sv) { const S = SERVICIOS[p.sv]; if (S.agua) r.agua.da += S.agua; if (S.luz) r.luz.da += S.luz * P.mod('electricidad', 1); }
+    if (p.sv) { const S = SERVICIOS[p.sv]; if (S.agua) r.agua.da += S.agua * clima(P, S.varia); if (S.luz) r.luz.da += S.luz * clima(P, S.varia) * P.mod('electricidad', 1); if (S.gasta) r.luz.pide += S.gasta; }
     for (const k of ['agua', 'luz']) r[k].pide += p.z === ZONA.VIVIENDA ? p.o * GASTO[k].casa : (p.sv ? SERVICIOS[p.sv].empleo : PUESTOS[p.z][p.n]) * GASTO[k][p.z];
   }
   P.redes = redes;

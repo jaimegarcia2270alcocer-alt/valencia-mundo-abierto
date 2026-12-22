@@ -87,7 +87,7 @@ test('las ayudas cuestan dinero y, antes de votar, dan votos y mala fama', () =>
 });
 
 test('la gente con dinero no construye hasta tener lo que pide', () => {
-  const P = Partida.nueva(mapa, 57); pueblo(P); pasar(P, 40); const l = lista(P).filter((p) => !p.z && !p.f && tipo(P, p)).slice(0, 12); assert.ok(l.length); P.dinero = 9e4; P.tutorial = 99;
+  const P = Partida.nueva(mapa, 57); pueblo(P); pasar(P, 40); const l = lista(P).filter((p) => !p.z && !p.f && tipo(P, p)).slice(0, 12); assert.ok(l.length); P.dinero = 9e4; P.libre = true;
   for (const p of l) P.zonificar(p, 1, 1, 3); pasar(P, 60);
   for (const p of l) if (p.n) assert.ok(exige(p).every(([, si]) => si), 'construyó sin lo que pide');
 });

@@ -17,13 +17,13 @@ function poste(o, u, v, h) { // poste de la luz con sus aisladores
   s.tinte('#e9f0f0'); for (const d of [-1.4, 0, 1.4]) s.barra([...o.en(u + d, v), h - 0.7], [...o.en(u + d, v), h - 0.1], 0.3);
 }
 
-function torreta(o, u, v, h) { // torre de alta tensión
+export function torreta(o, u, v, h) { // torre de alta tensión
   const s = o.por('liso').tinte('#8b9499');
   for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) s.barra([...o.en(u + a * 1.8, v + b * 1.8), 0], [...o.en(u + a * 0.3, v + b * 0.3), h], 0.3);
   for (const k of [0.72, 0.86, 0.98]) s.barra([...o.en(u - 4 * k, v), h * k], [...o.en(u + 4 * k, v), h * k], 0.3);
 }
 
-const valla = (o, h = 2) => { for (const [a, b, c, d] of [[-12.6, -12.6, 12.6, -12.4], [-12.6, 12.4, 12.6, 12.6], [-12.6, -12.4, -12.4, 12.4], [12.4, -12.4, 12.6, 12.4]]) o.caja(a, b, c, d, 0, h, '#d9d4c4', 'liso', '#d9d4c4'); };
+export const valla = (o, h = 2) => { for (const [a, b, c, d] of [[-12.6, -12.6, 12.6, -12.4], [-12.6, 12.4, 12.6, 12.6], [-12.6, -12.4, -12.4, 12.4], [12.4, -12.4, 12.6, 12.4]]) o.caja(a, b, c, d, 0, h, '#d9d4c4', 'liso', '#d9d4c4'); };
 
 export const PLANTAS = {
   pozo(o, p, sitios) {

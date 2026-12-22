@@ -68,9 +68,9 @@ async function jugar({ semilla, segundos, dedo }) {
     const cartel = document.querySelector('#cartel'); if (cartel.innerHTML && !J.capas.length && visible(cartel) && !$('#cartel button').some((b) => !b.disabled && !tapado(b))) mal(`Cartel sin salida: «${cartel.innerText.slice(0, 80)}»`);
   };
 
-  document.getElementById('portada').hidden = true; A.jugar('nueva'); A.intro('saltar'); if (semilla % 3 === 0) J.P.tutorial = 99;
+  document.getElementById('portada').hidden = true; A.jugar('nueva'); A.intro('saltar'); if (semilla % 3 === 0) J.P.libre = true;
   if (semilla % 2 === 0) { // ciudad adelantada: todo abierto y el calendario en otra época, para probar lo que tarda horas en salir
-    const P = J.P; J.P.tutorial = 99; P.dinero = 90000; P.puntos = { desarrollo: 240, politica: 240, sociedad: 240 }; P.avance = uno([14, 26, 41, 58, 64]) * 12; P.logros = [...juego.todos.logros]; P.capitulos = [...juego.todos.capitulos];
+    const P = J.P; J.P.libre = true; P.dinero = 90000; P.puntos = { desarrollo: 240, politica: 240, sociedad: 240 }; P.avance = uno([14, 26, 41, 58, 64]) * 12; P.logros = [...juego.todos.logros]; P.capitulos = [...juego.todos.capitulos];
     while (P.decada < 7 && P.mes() >= juego.todos.decadas[P.decada]) P.decada++; for (const h of ['trengrau', 'viajeros', 'trencosta', 'aeropuerto', 'internacional']) if (azar() < 0.8) P.terminar(h); J.vista.actualizar(P); J.todo(); pasos.push(`año ${P.anyo()}`);
   }
   const fin = performance.now() + segundos * 1000, cuenta = {}, tiempos = []; let vueltas = 0, max = 0, total = 0;

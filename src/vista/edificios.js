@@ -8,6 +8,7 @@ import { FONDO, FONDO_HUERTA, FRENTE } from '../simulacion/red.js';
 import { RAMOS } from '../simulacion/industria.js';
 import { LADRILLOS, REVOCOS, TEJAS } from './colores.js';
 import { PLANTAS, tubo } from './plantas.js';
+import './plantas2.js';
 
 const LADO = 520, PLANTA = 3.3;
 export const COLOR_ZONA = { 1: ['#9ad07a', '#5fae4b', '#2c7a34'], 2: ['#7fbbe4', '#2d86c4', '#15578a'], 3: ['#f0c75a', '#e0a11b', '#b87208'], 4: ['#a4692f', '#a4692f', '#a4692f'], 5: ['#9b59a8', '#9b59a8', '#9b59a8'] };

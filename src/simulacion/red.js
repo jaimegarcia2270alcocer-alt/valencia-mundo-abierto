@@ -54,6 +54,13 @@ export class Red {
     this.terrenos = new Set(['0,0']); this.abierto = false; // «abierto» permite construir fuera de lo tuyo al preparar la partida
   }
 
+  /** Metros hasta el agua del Turia: por el cauce viejo o, si ya se ha desviado, por el nuevo. */
+  alRio(x, y, desviado = false) {
+    const a = desviado ? this.mapa.nuevo[0][0] : this.mapa.eje.flat(); let m = Infinity;
+    for (let i = 0; i + 3 < a.length; i += 2) { const dx = a[i + 2] - a[i], dy = a[i + 3] - a[i + 1], u = limitar(((x - a[i]) * dx + (y - a[i + 1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); m = Math.min(m, Math.hypot(a[i] + dx * u - x, a[i + 1] + dy * u - y)); }
+    return m;
+  }
+
   /** La muralla ocupa suelo mientras siga en pie, menos en las puertas. */
   levantarMuros() { for (const l of this.lienzos) if (this.muralla[l.i] < 2) for (const t of l.trozos) this.rect(this.suelo, t.x, t.y, t.r, t.largo, 9, () => MURO); }
 
