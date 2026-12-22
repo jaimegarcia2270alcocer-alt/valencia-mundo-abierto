@@ -7,25 +7,55 @@ import { carga, largoLinea } from '../simulacion/trafico.js';
 import { COLOR_LINEA } from '../vista/calles.js';
 
 export const TIPO_SUCESO = { real: 'Pasó de verdad', basado: 'Basado en la historia', inventado: 'Inventado', proyecto: 'Proyecto' };
-const cabeza = (t, extra = '') => `<header><h2>${t}</h2>${extra}<button data-a="cerrar" class="cerrar" aria-label="Cerrar">${icono('quitar')}</button></header>`;
+const cabeza = (t, extra = '') => `<header><h2>${t}</h2>${extra}<small>Tiempo parado</small><button data-a="cerrar" class="cerrar" aria-label="Cerrar">${icono('quitar')}</button></header>`;
 
-export function economia(P) {
-  const lista = (o, clase) => { const m = Math.max(1, ...Object.values(P.entradas), ...Object.values(P.gastos)); return Object.entries(o).filter(([, v]) => v >= 0.5).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<li><span>${k}</span>${barra((v / m) * 100, clase)}<b>${pts(v)}</b></li>`).join(''); };
-  const suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
-  const I = { vivienda: 'Viviendas', comercio: 'Comercios', taller: 'Industria', huerta: 'Huerta' };
-  return `${cabeza('Economía')}<div class="cuerpo">
-  <p class="titular">${P.saldo >= 0 ? 'Cada mes sobran' : 'Cada mes faltan'} <b class="${P.saldo >= 0 ? 'bien' : 'mal'}">${pts(Math.abs(P.saldo))}</b></p>
-  <h3>Entra <em>${pts(suma(P.entradas))}</em></h3><ul class="cuentas">${lista(P.entradas, 'bien')}</ul>
-  <h3>Sale <em>${pts(suma(P.gastos))}</em></h3><ul class="cuentas">${lista(P.gastos, 'mal')}</ul>
-  <h3>Impuestos</h3><p class="nota">Si los subes entra más dinero, pero crece menos la ciudad y baja el apoyo.${P.regimen() === 'democracia' ? ' El Parlamento no deja pasar del 12 %.' : ' De momento, el tope lo pones tú.'}</p>
-  ${Object.entries(I).map(([k, n]) => `<label class="impuesto"><span>${n}</span><input type="range" id="imp-${k}" data-imp="${k}" min="2" max="${P.regimen() === 'democracia' ? 12 : 18}" step="1" value="${P.impuestos[k]}"><output>${P.impuestos[k]} %</output></label>`).join('')}
-  <h3>Mercancías</h3><p class="nota">Lo que falta se compra fuera y lo que sobra se vende por el puerto. Con atascos se vende peor.</p>
-  <table><thead><tr><th>Producto</th><th>Precio</th><th>Se produce</th><th>Se gasta</th></tr></thead><tbody>${Object.entries(BIENES).map(([k, b]) => { const c = P.comercioExterior[k] ?? { hace: 0, pide: 0 }, q = P.precios[k] / b.base; return `<tr><td>${b.nombre}</td><td class="${q > 1.08 ? 'sube' : q < 0.85 ? 'baja' : ''}">${num(P.precios[k] * 10)} pts/kg</td><td>${k === 'madera' ? 'de fuera' : num(c.hace)}</td><td>${num(c.pide)}</td></tr>`; }).join('')}</tbody></table>
-  <h3>Trabajo</h3><p>Hay ${num(P.cuenta.puestos)} puestos para ${num(P.cuenta.activos)} personas. Paro: <b>${num(P.paro, 1)} %</b>.</p>
+const pestanas = (lista, activa, accion) => `<div class="pestanas" role="tablist">${Object.entries(lista).map(([k, n]) => `<button id="pe-${k}" role="tab" data-a="${accion}" data-v="${k}" aria-selected="${k === activa}">${n}</button>`).join('')}</div>`;
+const lineas = (l, clase, valor = pts) => { const m = Math.max(1, ...l.map(([, v]) => v)); return `<ul class="cuentas">${l.map(([k, v]) => `<li><span>${k}</span>${barra((v / m) * 100, clase)}<b>${valor(v)}</b></li>`).join('')}</ul>`; };
+const evolucion = (P, i, titulo) => grafica(P.historia.map((h) => h[i]).filter((v) => v !== undefined), titulo);
+const suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+const ECONOMIA = { cuentas: 'Cuentas', impuestos: 'Impuestos', trabajo: 'Trabajo', comercio: 'Comercio' };
+
+export function economia(P, pestana) {
+  return `${cabeza('Economía')}${pestanas(ECONOMIA, pestana, 'pestanaEco')}<div class="cuerpo">${{ cuentas, impuestos, trabajo, comercio }[pestana](P)}</div>`;
+}
+
+function cuentas(P) {
+  const orden = (o) => Object.entries(o).filter(([, v]) => v >= 0.5).sort((a, b) => b[1] - a[1]);
+  return `<p class="titular">${P.saldo >= 0 ? 'Cada mes sobran' : 'Cada mes faltan'} <b class="${P.saldo >= 0 ? 'bien' : 'mal'}">${pts(Math.abs(P.saldo))}</b></p>
+  <h3>Entra <em>${pts(suma(P.entradas))}</em></h3>${lineas(orden(P.entradas), 'bien')}
+  <h3>Sale <em>${pts(suma(P.gastos))}</em></h3>${lineas(orden(P.gastos), 'mal')}
+  ${evolucion(P, 2, 'Dinero en caja, en miles de pesetas')}${evolucion(P, 1, 'Vecinos')}
   <h3>Préstamos</h3><p class="nota">Se devuelven en 60 meses con un 28 % de más. Puedes tener tres.</p>
   ${P.prestamos.map((p) => `<p>${pts(p.cantidad)}: quedan ${p.meses} meses a ${pts(p.cuota)}.</p>`).join('')}
-  <div class="fila">${[1000, 2500, 5000].map((v) => `<button data-a="prestamo" data-v="${v}" ${P.prestamos.length >= 3 ? 'disabled' : ''}>Pedir ${pts(v)}</button>`).join('')}</div>
-  ${grafica(P.historia.map((h) => h[1]), 'Vecinos')}${grafica(P.historia.map((h) => h[2]), 'Dinero en caja')}</div>`;
+  <div class="fila">${[1000, 2500, 5000].map((v) => `<button data-a="prestamo" data-v="${v}" ${P.prestamos.length >= 3 ? 'disabled' : ''}>Pedir ${pts(v)}</button>`).join('')}</div>`;
+}
+
+function impuestos(P) {
+  const dem = P.regimen() === 'democracia', I = { vivienda: ['Viviendas', 'Viviendas'], comercio: ['Comercios', 'Comercios'], taller: ['Industria', 'Talleres'], huerta: ['Huerta', 'Huerta'] };
+  return `<p class="nota">Si los subes entra más dinero, pero crece menos la ciudad y baja el apoyo.${dem ? ' El Parlamento no deja pasar del 12 %.' : ' De momento, el tope lo pones tú.'}</p>
+  ${Object.entries(I).map(([k, [n, e]]) => `<label class="impuesto"><span>${n}</span><input type="range" id="imp-${k}" data-imp="${k}" min="2" max="${dem ? 12 : 18}" step="1" value="${P.impuestos[k]}"><output>${P.impuestos[k]} %</output></label><p class="nota">El último mes: ${pts(P.entradas[e] ?? 0)}.</p>`).join('')}`;
+}
+
+function trabajo(P) {
+  const c = P.cuenta, libres = Math.max(0, c.puestos - c.activos), otros = c.puestos - c.comercio - c.taller - c.huerta - c.servicio;
+  const consejo = P.paro > 9 ? 'Falta trabajo. Pinta industria, comercios o huerta.' : libres > c.activos * 0.1 ? 'Sobran puestos: faltan vecinos. Pinta casas.' : 'Hay trabajo para casi todos.';
+  return `<p class="titular">Paro: <b class="${P.paro > 9 ? 'mal' : 'bien'}">${num(P.paro, 1)} %</b></p><p>${consejo}</p>
+  <dl><dt>Pueden trabajar</dt><dd>${num(c.activos)}</dd><dt>Sin trabajo</dt><dd>${num((c.activos * P.paro) / 100)}</dd><dt>Puestos en total</dt><dd>${num(c.puestos)}</dd><dt>Puestos que nadie cubre</dt><dd>${num(libres)}</dd></dl>
+  <h3>Dónde hay puestos</h3>${lineas([['Huerta', c.huerta], ['Industria', c.taller], ['Comercios', c.comercio], ['Servicios', c.servicio], ['Obras y puerto', otros]].sort((a, b) => b[1] - a[1]), '', num)}
+  ${evolucion(P, 5, 'Paro, en %')}<p class="nota">Siempre queda algo de paro: gente que cambia de trabajo.</p>`;
+}
+
+function comercio(P) {
+  const B = Object.entries(BIENES).map(([k, b]) => ({ k, b, c: P.comercioExterior[k] })).filter((x) => x.c), t = (v) => (v < 0.5 ? '–' : num(v / 10, v < 100 ? 1 : 0)), dif = P.exporta - P.importa, d = P.demanda.comercio;
+  const parte = (campo) => B.map(({ b, c }) => [b.nombre, c[campo]]).filter(([, v]) => v >= 0.5).sort((x, y) => y[1] - x[1]);
+  return `<p class="titular">${dif >= 0 ? 'Vendes fuera más de lo que compras' : 'Compras fuera más de lo que vendes'}: <b class="${dif >= 0 ? 'bien' : 'mal'}">${pts(Math.abs(dif))}</b></p>
+  <h3>Se exporta <em>${pts(P.exporta)}</em></h3>${lineas(parte('cobrado'), 'bien')}
+  <h3>Llega de fuera <em>${pts(P.importa)}</em></h3>${lineas(parte('pagado'), 'mal')}
+  <p class="nota">Es dinero de empresas y llauradors, no tuyo. A ti te llega por los impuestos y el puerto.</p>
+  <h3>Producto a producto <em>toneladas al mes</em></h3>
+  <div class="tabla"><table><thead><tr><th>Producto</th><th>Hecho aquí</th><th>Gastado</th><th>Llega</th><th>Sale</th><th>Pts/kg</th></tr></thead><tbody>${B.map(({ k, b, c }) => { const q = P.precios[k] / b.base; return `<tr><td>${b.nombre}</td><td>${t(c.hace)}</td><td>${t(c.pide)}</td><td>${t(c.llega)}</td><td>${t(c.sale)}</td><td class="${q > 1.08 ? 'sube' : q < 0.85 ? 'baja' : ''}">${num(P.precios[k] * 10)}</td></tr>`; }).join('')}</tbody></table></div>
+  ${evolucion(P, 6, 'Ventas fuera, en miles de pesetas')}${evolucion(P, 7, 'Compras fuera, en miles de pesetas')}
+  <h3>Tiendas de la Zona</h3><p>${num(P.cuenta.comercio)} puestos en comercios. ${d > 25 ? 'Faltan tiendas: la gente compra lejos.' : d < -25 ? 'Hay demasiadas tiendas y venden poco.' : 'Hay las tiendas que hacen falta.'}</p>`;
 }
 
 /** Un árbol de casillas unidas con líneas. Sirve para los proyectos y para las fiestas. */
@@ -44,7 +74,7 @@ const escanos = (e) => `<div class="escanos" role="img" aria-label="Reparto de l
 const PESTANAS = { gobierno: 'Gobierno', normas: 'Normas', proyectos: 'Proyectos', fiestas: 'Fiestas' };
 
 export function politica(P, { pestana, sel, selFiesta }) {
-  return `${cabeza('Política')}<div class="pestanas" role="tablist">${Object.entries(PESTANAS).map(([k, n]) => `<button id="pe-${k}" role="tab" data-a="pestana" data-v="${k}" aria-selected="${k === pestana}">${n}</button>`).join('')}</div><div class="cuerpo ancho">${{ gobierno, normas, proyectos: (p) => proyectos(p, sel), fiestas: (p) => fiestas(p, selFiesta) }[pestana](P)}</div>`;
+  return `${cabeza('Política')}${pestanas(Object.fromEntries(Object.entries(PESTANAS).filter(([k]) => P.abierto(k))), pestana, 'pestana')}<div class="cuerpo ancho">${{ gobierno, normas, proyectos: (p) => proyectos(p, sel), fiestas: (p) => fiestas(p, selFiesta) }[pestana](P)}</div>`;
 }
 
 function gobierno(P) {

@@ -14,11 +14,14 @@ Hecho:
 - [x] Árbol de proyectos y árbol de fiestas
 - [x] Sucesos con fecha y al azar; relaciones con Madrid, Europa, Estados Unidos, Cataluña y País Vasco
 - [x] Paso a la democracia: elecciones desde junio de 1977, Parlamento y negociación de la autonomía en 1979
+- [x] Ritmo más lento tras la primera opinión: un mes dura 20 segundos, la partida empieza parada, el tiempo se detiene con un panel abierto, el primer año no hay sucesos al azar y las secciones se abren de una en una
+- [x] Economía en cuatro pestañas: cuentas, impuestos, trabajo (paro) y comercio (lo que llega y lo que se exporta)
 - [x] Guardar, cargar y copiar la partida; guía de seis pasos
 
 ## Siguiente
 
-1. **Escuchar la opinión del usuario**: si engancha, qué aburre y qué no se entiende.
+1. **Volver a escuchar al usuario**: su primera opinión fue que pasaban demasiadas cosas muy rápido.
+1. El paro casi nunca sube del mínimo porque sobran puestos: revisar el equilibrio si al usuario le resulta soso.
 2. Medir la fluidez en un ordenador y un móvil de verdad (solo se ha probado en un navegador automático).
 3. Ajustar la dificultad con personas. Las partidas automáticas que construyen llegan a 1981 con 17.000 a 23.000 vecinos; las que no construyen pierden en 1977.
 

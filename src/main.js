@@ -1,5 +1,5 @@
 // Arranque y bucle del juego: une la simulación, la vista y la interfaz.
-import { Partida } from './simulacion/partida.js';
+import { APERTURA, Partida } from './simulacion/partida.js';
 import { TIPOS, ZONA } from './simulacion/red.js';
 import { BIENES, caben, CLASES_CASA, CULTIVOS, EMPLEO, SERVICIOS } from './simulacion/economia.js';
 import { AUTONOMIA, ETAPAS, PROYECTOS } from './simulacion/politica.js';
@@ -10,18 +10,29 @@ import { CATALOGO, DENSIDAD, Herramientas } from './interfaz/herramientas.js';
 import * as paneles from './interfaz/paneles.js';
 import { barra, esc, icono, num, pts } from './interfaz/formato.js';
 
-const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo', RITMO = [0, 1.9, 0.75, 0.28]; // segundos por semana de juego
+const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo', RITMO = [0, 5, 2, 0.6]; // segundos por semana de juego
 const PASOS = [
   ['Esto es Patraix', 'Arrastra para moverte y usa la rueda para acercarte. Con el botón derecho giras. En el móvil, dos dedos.'],
   ['Abre una calle', 'Pulsa Calles. Toca una calle que ya exista y después toca donde quieras llegar. Va por cuadrícula: encaja sola.'],
   ['Pon casas', 'Pulsa Zonas y arrastra sobre las celdas. Elige la densidad y si la vivienda es barata, normal o cara.'],
   ['Da trabajo', 'Pinta también Industria, Comercios o Huerta. La columna de la derecha te dice qué hace falta.'],
   ['Rodéate de gente', 'En Política, nombra ministros: economistas o tu primo. En Normas decides qué se puede hacer y decir.'],
-  ['Pon el tiempo en marcha', 'Usa los botones de arriba a la derecha. Vigila el dinero, los atascos y a Madrid.'],
+  ['Pon el tiempo en marcha', 'Hasta ahora estaba parado. Pulsa el primer triángulo, arriba a la derecha. Lo demás irá apareciendo poco a poco.'],
 ];
 
+const NOVEDADES = {
+  servicio: 'Nuevo: Servicios. Una escuela o un ambulatorio cerca mejoran la vida del barrio.',
+  historia: 'Nuevo: Historia. Ahí queda apuntado lo que pasa en la Zona.',
+  politica: 'Nuevo: Política. Nombra ministros y cambia las normas.',
+  proyectos: 'Nuevo: Proyectos, dentro de Política. Se hace uno cada vez.',
+  trafico: 'Nuevo: Tráfico. Mira qué calles van más llenas.',
+  fiestas: 'Nuevo: Fiestas, dentro de Política. Mira qué hace falta para plantar la primera falla.',
+  bus: 'Nuevo: Autobús. Crea una línea tocando los cruces.',
+  mundo: 'Nuevo: Mundo. Tu relación con Madrid y con los de fuera.',
+};
+
 const juego = {
-  P: null, vel: 1, panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', intro: null, calor: false, aviso: null, codigoAviso: '',
+  P: null, vel: 0, nuevas: new Set(), panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', pestanaEco: 'cuentas', intro: null, calor: false, aviso: null, codigoAviso: '',
 
   // ---- pintar la interfaz ----
   barra() {
@@ -29,9 +40,10 @@ const juego = {
     $('barra').innerHTML = `<div class="dato fecha"><b>${P.fecha()}</b><small>${ETAPAS[et].nombre}</small></div>
     <div class="dato"><b>${num(P.pob)}</b><small>vecinos</small></div>
     <button class="dato" id="b-dinero" data-a="panel" data-v="economia"><b class="${P.dinero < 0 ? 'mal' : ''}">${pts(P.dinero)}</b><small class="${P.saldo < 0 ? 'mal' : 'bien'}">${pts(P.saldo, true)} al mes</small></button>
-    <button class="dato" id="b-influencia" data-a="panel" data-v="politica"><b>${num(P.influencia)}</b><small>influencia</small></button>
-    <button class="dato" id="b-confianza" data-a="panel" data-v="politica"><b class="${f < 32 ? 'mal' : ''}">${num(f)} %</b><small>apoyo</small></button>
-    ${et === 'tecnocracia' ? `<button class="dato" id="b-madrid" data-a="panel" data-v="mundo"><b class="${P.madrid < 28 ? 'mal' : ''}">${num(P.madrid)} %</b><small>Madrid</small></button>` : `<button class="dato" id="b-madrid" data-a="panel" data-v="politica"><b>${esc99} de 99</b><small>${et === 'democracia' ? 'escaños' : 'si se votara'}</small></button>`}
+    <button class="dato" id="b-paro" data-a="paro"><b class="${P.paro > 9 ? 'mal' : ''}">${num(P.paro, 1)} %</b><small>paro</small></button>
+    ${P.abierto('politica') ? `<button class="dato" id="b-influencia" data-a="panel" data-v="politica"><b>${num(P.influencia)}</b><small>influencia</small></button>` : ''}
+    <button class="dato" id="b-confianza" data-a="panel" data-v="${P.abierto('politica') ? 'politica' : 'economia'}"><b class="${f < 32 ? 'mal' : ''}">${num(f)} %</b><small>apoyo</small></button>
+    ${!P.abierto('mundo') ? '' : et === 'tecnocracia' ? `<button class="dato" id="b-madrid" data-a="panel" data-v="mundo"><b class="${P.madrid < 28 ? 'mal' : ''}">${num(P.madrid)} %</b><small>Madrid</small></button>` : `<button class="dato" id="b-madrid" data-a="panel" data-v="politica"><b>${esc99} de 99</b><small>${et === 'democracia' ? 'escaños' : 'si se votara'}</small></button>`}
     <div class="tiempo">${['M6 4h4v16H6zM14 4h4v16h-4z', 'M7 4l12 8-12 8z', 'M3 5l9 7-9 7zM12 5l9 7-9 7z', 'M1 6l7 6-7 6zM8 6l7 6-7 6zM15 6l7 6-7 6z'].map((d, i) => `<button id="v-${i}" data-a="vel" data-v="${i}" aria-pressed="${this.vel === i}" aria-label="${['Parar el tiempo', 'Velocidad normal', 'Deprisa', 'Muy deprisa'][i]}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`).join('')}</div>`;
   },
 
@@ -39,28 +51,36 @@ const juego = {
     const h = this.h, c = CATALOGO[h.activa], op = c.op?.(this.P, h), filas = [[]];
     for (const o of op ?? []) if (o) filas.at(-1).push(o); else filas.push([]);
     $('herramientas').innerHTML = `${op ? filas.map((f) => `<div class="opciones">${f.map((o) => `<button data-a="opcion" data-v="${o.v}" aria-pressed="${o.si ?? String(h.opcion) === String(o.v)}" ${o.no ? 'disabled' : ''}>${o.c ? `<i class="muestra" style="background:${o.c}"></i>` : ''}<span>${o.t}<small>${o.no ? 'Necesita un proyecto' : o.s}</small></span></button>`).join('')}</div>`).join('') : ''}
-    <div class="principal">${Object.entries(CATALOGO).map(([k, v]) => `<button id="h-${k}" data-a="herramienta" data-v="${k}" aria-pressed="${h.activa === k}">${icono(v.icono)}${v.nombre}</button>`).join('')}</div>`;
+    <div class="principal">${Object.entries(CATALOGO).filter(([k]) => this.P.abierto(k)).map(([k, v]) => `<button id="h-${k}" class="${this.nuevas.has(k) ? 'nueva' : ''}" data-a="herramienta" data-v="${k}" aria-pressed="${h.activa === k}">${icono(v.icono)}${v.nombre}</button>`).join('')}</div>`;
   },
 
   secciones() {
     const D = this.P.demanda, n = { vivienda: 'Casas', comercio: 'Comercios', taller: 'Industria', huerta: 'Huerta' }, C = { vivienda: '#4c9a39', comercio: '#2d86c4', taller: '#d3930e', huerta: '#a4692f' };
-    $('secciones').innerHTML = [['economia', 'Economía'], ['politica', 'Política'], ['mundo', 'Mundo'], ['trafico', 'Tráfico'], ['historia', 'Historia'], ['partida', 'Partida']].map(([k, t]) => `<button id="s-${k}" data-a="panel" data-v="${k}" aria-pressed="${this.panel === k}">${icono(k)}${t}</button>`).join('')
+    $('secciones').innerHTML = [['economia', 'Economía'], ['politica', 'Política'], ['mundo', 'Mundo'], ['trafico', 'Tráfico'], ['historia', 'Historia'], ['partida', 'Partida']].filter(([k]) => this.P.abierto(k)).map(([k, t]) => `<button id="s-${k}" class="${this.nuevas.has(k) || (k === 'politica' && ['proyectos', 'fiestas'].some((n) => this.nuevas.has(n))) ? 'nueva' : ''}" data-a="panel" data-v="${k}" aria-pressed="${this.panel === k}">${icono(k)}${t}</button>`).join('')
       + `<div class="demanda" title="Lo que pide la ciudad">Hace falta${Object.keys(n).map((k) => `<span>${n[k]}<span class="medidor"><i style="width:${Math.max(3, D[k])}%;background:${C[k]}"></i></span></span>`).join('')}</div>`;
   },
 
   avisos() {
     const l = this.P.avisos();
+    if (this.nota) l.unshift(['nuevo', this.nota]);
     if (this.aviso) l.unshift(['mal', this.aviso]);
-    const html = l.slice(0, this.P.tutorial < PASOS.length ? 1 : 3).map(([c, t]) => `<p class="${c}">${esc(t)}</p>`).join('');
+    const html = l.slice(0, this.P.tutorial < PASOS.length && !this.aviso ? 0 : 1).map(([c, t]) => `<p class="${c}">${esc(t)}</p>`).join('');
     if (html !== this.ultimoAviso) $('avisos').innerHTML = this.ultimoAviso = html;
   },
 
-  avisa(t) { this.aviso = t; this.avisos(); clearTimeout(this.relojAviso); this.relojAviso = setTimeout(() => { this.aviso = null; this.avisos(); }, 3500); },
+  avisa(t, dura = 3500) { this.aviso = t; this.avisos(); clearTimeout(this.relojAviso); this.relojAviso = setTimeout(() => { this.aviso = null; this.avisos(); }, dura); },
+
+  /** Presenta lo que se acaba de abrir, sin parar la partida. */
+  presentar() {
+    const n = this.P.tutorial === 99 ? null : Object.keys(APERTURA).find((k) => this.P.mes() - 1964 * 12 === APERTURA[k]);
+    if (!n || (n === 'politica' && this.P.tutorial > 4)) return;
+    this.nuevas.add(n); this.herramientas(); this.secciones(); this.nota = NOVEDADES[n]; clearTimeout(this.relojNota); this.relojNota = setTimeout(() => { this.nota = null; this.avisos(); }, 20000);
+  },
 
   guia() {
     const i = this.P.tutorial, ver = i < PASOS.length;
     $('guia').hidden = !ver; document.body.classList.toggle('guiando', ver);
-    if (ver) $('guia').innerHTML = `<h3>${PASOS[i][0]}</h3><p>${PASOS[i][1]}</p><div class="fila"><small>Paso ${i + 1} de ${PASOS.length}</small><span class="fila"><button data-a="saltar">Quitar guía</button><button data-a="paso">Siguiente</button></span></div>`;
+    if (ver) $('guia').innerHTML = `<h3>${PASOS[i][0]}</h3><p>${PASOS[i][1]}</p><div class="fila"><small>Paso ${i + 1} de ${PASOS.length}</small><span class="fila"><button data-a="saltar">Lo quiero todo ya</button><button data-a="paso">Siguiente</button></span></div>`;
   },
 
   paneles() {
@@ -68,7 +88,7 @@ const juego = {
     e.hidden = !panel; e.className = panel ?? '';
     if (!panel) return;
     const foco = document.activeElement?.id, c = e.querySelector('.cuerpo')?.scrollTop ?? 0, s = e.querySelector('.scroll')?.scrollLeft ?? 0;
-    e.innerHTML = panel === 'politica' ? paneles.politica(P, this) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, !!leer(), this.codigoAviso) : paneles[panel](P);
+    e.innerHTML = panel === 'politica' ? paneles.politica(P, this) : panel === 'economia' ? paneles.economia(P, this.pestanaEco) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, !!leer(), this.codigoAviso) : paneles[panel](P);
     e.querySelector('.cuerpo').scrollTop = c; const t = e.querySelector('.scroll'); if (t) t.scrollLeft = s;
     if (foco && e.querySelector(`#${CSS.escape(foco)}`)) $(foco).focus({ preventScroll: true });
   },
@@ -111,20 +131,20 @@ const juego = {
   },
 
   // ---- órdenes ----
-  elegir(k, op) { this.h.elegir(k, op); if (k !== 'mirar') $('ficha').hidden = true; this.herramientas(); this.vista.calles.verLineas(this.P, k === 'bus' || (this.panel === 'trafico')); },
+  elegir(k, op) { this.nuevas.delete(k); this.h.elegir(k, op); if (k !== 'mirar') $('ficha').hidden = true; this.herramientas(); this.vista.calles.verLineas(this.P, k === 'bus' || (this.panel === 'trafico')); },
 
   hecho(que, v) {
     const { P } = this, t = P.tutorial;
-    if ((t <= 1 && que === 'calle') || (t === 2 && que === 'zona' && v === 1) || (t === 3 && que === 'zona' && v > 1) || (t === 4 && ['proyecto', 'ministro'].includes(que)) || (t === 5 && que === 'vel')) { P.tutorial = t < 1 ? 2 : t + 1; this.guia(); }
+    if ((t <= 1 && que === 'calle') || (t === 2 && que === 'zona' && v === 1) || (t === 3 && que === 'zona' && v > 1) || (t === 4 && ['proyecto', 'ministro'].includes(que)) || (t === 5 && que === 'vel')) { P.tutorial = t < 1 ? 2 : t + 1; this.guia(); this.secciones(); }
     if (que === 'calle' || que === 'derribar' || que === 'mejorar') { this.vista.actualizar(P); this.h.zonas(); if (this.calor) this.vista.calles.verCalor(P.red, true); }
     if (que === 'bus') { this.vista.calles.verLineas(P, true); this.vista.coches.buses(P); }
     this.barra();
   },
 
-  abrir(k) { this.panel = this.panel === k ? null : k; if (k === 'politica' && !this.sel) this.sel = Object.keys(PROYECTOS).find((i) => !this.P.pega(i)) ?? 'plansur'; if (this.panel && innerWidth < 900) $('ficha').hidden = true; this.paneles(); this.secciones(); this.vista.calles.verLineas(this.P, this.panel === 'trafico' || this.h.activa === 'bus'); },
+  abrir(k) { if (!this.P.abierto(k)) return; this.panel = this.panel === k ? null : k; this.nuevas.delete(k); if (!this.P.abierto(this.pestana)) this.pestana = 'gobierno'; if (k === 'politica') for (const n of ['proyectos', 'fiestas']) if (this.nuevas.delete(n)) this.pestana = n; if (k === 'politica' && !this.sel) this.sel = Object.keys(PROYECTOS).find((i) => !this.P.pega(i)) ?? 'plansur'; if (this.panel && innerWidth < 900) $('ficha').hidden = true; this.paneles(); this.secciones(); this.vista.calles.verLineas(this.P, this.panel === 'trafico' || this.h.activa === 'bus'); },
 
   poner(P) {
-    this.P = P; this.panel = null; this.ultimoCartel = this.ultimoAviso = null; this.calor = false; this.vista.calles.verCalor(P.red, false);
+    this.P = P; this.panel = null; this.nuevas.clear(); this.nota = null; this.pestana = 'gobierno'; this.ultimoCartel = this.ultimoAviso = null; this.calor = false; this.vista.calles.verCalor(P.red, false);
     this.vista.coches.vivos = [];
     this.vista.actualizar(P, true); this.elegir('mirar'); this.todo();
   },
@@ -134,6 +154,7 @@ const juego = {
   semana() {
     if (!this.P.avanzar()) return;
     const { P } = this;
+    if (P.semana % 4 === 0) this.presentar();
     this.barra(); this.avisos();
     if (P.semana % 4 === 0) {
       this.secciones();
@@ -167,10 +188,12 @@ const ACCIONES = {
   panel: (v) => juego.abrir(v),
   cerrar: () => { juego.panel = null; juego.paneles(); juego.secciones(); },
   cerrarFicha: () => { $('ficha').hidden = true; },
-  paso: () => { juego.P.tutorial++; juego.guia(); juego.avisos(); }, saltar: () => { juego.P.tutorial = 99; juego.guia(); juego.avisos(); },
+  paso: () => { juego.P.tutorial++; juego.guia(); juego.barra(); juego.secciones(); juego.avisos(); }, saltar: () => { juego.P.tutorial = 99; juego.guia(); juego.herramientas(); juego.todo(); },
   prestamo: (v) => { juego.P.prestamo(+v); juego.todo(); },
   ver: (v) => { juego.sel = v; juego.paneles(); if (innerWidth < 700) $('panel').querySelector('.proyecto')?.scrollIntoView({ block: 'nearest' }); },
   pestana: (v) => { juego.pestana = v; juego.paneles(); $('panel').querySelector('.cuerpo').scrollTop = 0; },
+  pestanaEco: (v) => { juego.pestanaEco = v; juego.paneles(); $('panel').querySelector('.cuerpo').scrollTop = 0; },
+  paro: () => { juego.pestanaEco = 'trabajo'; if (juego.panel === 'economia') juego.paneles(); else juego.abrir('economia'); },
   verFiesta: (v) => { juego.selFiesta = v; juego.paneles(); if (innerWidth < 700) $('panel').querySelector('.proyecto')?.scrollIntoView({ block: 'nearest' }); },
   fiesta: (v) => { if (juego.P.fiesta(v)) juego.vista.monumentos.estado(juego.P); juego.barra(); juego.avisos(); juego.paneles(); },
   nombrar: (v, d) => { const { P } = juego; if (!P.nombrar(d.k, P.gabinete[d.k] === v ? null : v)) juego.avisa('Te falta influencia'); else juego.hecho('ministro'); juego.barra(); juego.avisos(); juego.paneles(); },
@@ -190,9 +213,9 @@ const ACCIONES = {
   copiar: async () => { const t = juego.P.guardar(); try { await navigator.clipboard.writeText(t); juego.codigoAviso = 'Código copiado.'; } catch { juego.codigoAviso = 'No se ha podido copiar solo: selecciona el código de abajo y cópialo.'; } juego.paneles(); if (!juego.codigoAviso.startsWith('Código')) { $('codigo').value = t; $('codigo').select(); } },
   pegar: () => abrirCodigo($('codigo').value.trim()),
   nueva: () => { const c = $('cartel'); juego.ultimoCartel = c.innerHTML = '<article class="suceso"><h2>¿Empezar de cero?</h2><p>La partida guardada se borrará cuando la nueva se guarde por primera vez.</p><div><button data-a="nuevaSi">Sí, nueva partida</button><button data-a="nuevaNo">No, seguir con esta</button></div></article>'; },
-  nuevaSi: () => { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, Math.floor(Math.random() * 1e9))); ACCIONES.vel(1); },
+  nuevaSi: () => { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, Math.floor(Math.random() * 1e9))); ACCIONES.vel(0); },
   nuevaNo: () => { juego.ultimoCartel = null; juego.cartel(); },
-  jugar: (v) => { if (v === 'nueva') { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, 57)); } $('portada').style.opacity = 0; setTimeout(() => { $('portada').hidden = true; }, 500); juego.corre = true; juego.vista.irA(...juego.mapa.casco.slice(0, 2), innerWidth < 600 ? 900 : 780, 0.8); $('mapa').focus({ preventScroll: true }); },
+  jugar: (v) => { if (v === 'nueva') { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, 57)); ACCIONES.vel(0); } $('portada').style.opacity = 0; setTimeout(() => { $('portada').hidden = true; }, 500); juego.corre = true; juego.vista.irA(...juego.mapa.casco.slice(0, 2), innerWidth < 600 ? 900 : 780, 0.8); $('mapa').focus({ preventScroll: true }); },
 };
 
 function abrirCodigo(texto) {
@@ -231,7 +254,7 @@ function bucle(ahora) {
   const dt = Math.min(0.25, (ahora - antes) / 1000); antes = ahora;
   const { P, vista } = juego;
   if (juego.vel) juego.antes = juego.vel;
-  if (juego.corre && juego.vel && !P.suceso && !P.fin && !P.novedad && !$('cartel').innerHTML) {
+  if (juego.corre && juego.vel && !P.suceso && !P.fin && !P.novedad && !juego.panel && !$('cartel').innerHTML) {
     acumulado += dt;
     if (acumulado >= RITMO[juego.vel]) { acumulado = 0; juego.semana(); if (P.cambiadas.size || vista.hechos !== P.hechos.join()) vista.actualizar(P); }
   }

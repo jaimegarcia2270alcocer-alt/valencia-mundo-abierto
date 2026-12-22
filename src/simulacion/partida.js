@@ -8,6 +8,9 @@ import { AZAR, FECHAS, fallas, riada } from './sucesos.js';
 export const VERSION = 3, SEMANAS = 4, INICIO = 1964 * 12, MUERTE = 1975 * 12 + 11, VOTACION = 1977 * 12 + 5;
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const PRECIO_ZONA = { 1: 3, 2: 4, 3: 5, 4: 1 };
+/** Cuándo aparece cada parte del juego, en meses desde el inicio: una cosa nueva cada vez. */
+export const APERTURA = { servicio: 3, historia: 5, politica: 7, proyectos: 11, trafico: 15, fiestas: 18, bus: 21, mundo: 25 };
+const CALMA = 12, RESPIRO = 5; // meses sin sucesos al azar al empezar, y entre un suceso y otro
 export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 export class Partida {
@@ -17,7 +20,7 @@ export class Partida {
       semilla, semana: 0, dinero: 3000, saldo: 0, influencia: 30, corrupcion: 0, madrid: 62, nombre: 'Amadeo Cuñat', epoca: 1, tutorial: 0, fin: null,
       impuestos: { vivienda: 9, comercio: 9, taller: 9, huerta: 6 }, prestamos: [], lineas: [], hechos: [], enCurso: null, ordenanzas: [], leyes: { prensa: 0, calle: 0, sindicatos: 0, industria: 1, lengua: 0 }, gabinete: {}, parlamento: null, exterior: { europa: 32, eeuu: 55, catalunya: 50, euskadi: 48 }, viajes: {}, fiestas: [], autonomia: null, tension: 20, mods: [], suceso: null, vistos: {}, malos: 0,
       grupos: { vecinos: 55, comercio: 52, huerta: 50, empresa: 52 }, precios: {}, mundo: {}, historia: [], diario: [],
-      trafico: { coches: 0, media: 90, peor: 0, atasco: 0, bus: 0, andando: 0 }, pob: 0, paro: 5, calidad: 50, exporta: 0, rutasVista: [], comercioExterior: {}, valorHuerta: 0, valorTaller: 0,
+      trafico: { coches: 0, media: 90, peor: 0, atasco: 0, bus: 0, andando: 0 }, pob: 0, paro: 5, calidad: 50, exporta: 0, importa: 0, rutasVista: [], comercioExterior: {}, valorHuerta: 0, valorTaller: 0,
     });
     for (const [b, B] of Object.entries(BIENES)) { this.precios[b] = B.base; this.mundo[b] = 1; }
     this.cambiadas = new Set();
@@ -68,6 +71,8 @@ export class Partida {
   mes() { return INICIO + Math.floor(this.semana / SEMANAS); }
   anyo() { return Math.floor(this.mes() / 12); }
   fecha() { return `${MESES[this.mes() % 12]} de ${this.anyo()}`; }
+  /** Si esa parte del juego ya está disponible. Quien quita la guía las tiene todas. */
+  abierto(k) { return this.tutorial === 99 || !(k in APERTURA) || this.mes() - INICIO >= APERTURA[k] || (k === 'politica' && this.tutorial >= 4); }
   regimen() { const m = this.mes(); return m < MUERTE ? 'tecnocracia' : m < VOTACION || !this.parlamento ? 'transicion' : 'democracia'; }
   /** Dinero que manda Madrid para arrancar la Zona: baja cada mes hasta desaparecer. */
   asignacion() { return Math.max(0, 230 - (this.mes() - INICIO) * 2.6); }
@@ -327,7 +332,7 @@ export class Partida {
     if (n === 2 && this.fiestas.includes('fallas')) return this.lanzar(fallas(this.leyes.prensa > 0));
     if (n === 9 && this.vistos.riada === undefined && this.anyo() >= 1966) return this.lanzar({ ...riada(!this.hechos.includes('plansur')), fuerte: !this.hechos.includes('plansur') });
     if (n === 9 && m - (this.vistos.riada ?? INICIO + 999) > 40 && this.azar() < 0.55) return this.lanzar({ ...riada(!this.hechos.includes('plansur')), fuerte: !this.hechos.includes('plansur') });
-    if (this.azar() > 0.27) return;
+    if (m - INICIO < CALMA || m - Math.max(-999, ...Object.values(this.vistos)) < RESPIRO || this.azar() > 0.3) return;
     const peso = (x) => (typeof x.peso === 'function' ? x.peso(this) : x.peso), c = AZAR.filter((s) => (!s.invierno || n < 2 || n === 11) && m - (this.vistos[s.id] ?? -999) > 28 && s.cuando(this));
     let k = this.azar() * c.reduce((s, x) => s + peso(x), 0);
     const s = c.find((x) => (k -= peso(x)) <= 0);
@@ -350,7 +355,7 @@ export class Partida {
     mercado(this); cuentas(this); this.politica();
     for (const m of this.mods) m.meses--;
     this.mods = this.mods.filter((m) => m.meses > 0);
-    this.historia.push([this.mes(), this.pob, Math.round(this.dinero), Math.round(this.saldo), Math.round(this.confianza())]);
+    this.historia.push([this.mes(), this.pob, Math.round(this.dinero), Math.round(this.saldo), Math.round(this.confianza()), Math.round(this.paro * 10) / 10, Math.round(this.exporta), Math.round(this.importa)]);
     if (this.historia.length > 400) this.historia.shift();
     if (this.mes() >= VOTACION && (this.mes() - VOTACION) % 48 === 0) this.votar();
     else this.buscarSuceso();
@@ -413,13 +418,13 @@ export class Partida {
     else if (this.saldo < -40 && this.dinero < -this.saldo * 14) a.push(['mal', 'Gastas más de lo que entra. Mira Economía.']);
     if (this.retraso() > 0.3) a.push(['ojo', 'La Zona crece poco y la gente se cansa. Abre calles y pinta casas.']);
     if (this.malos > 2) a.push(['mal', `Madrid ha perdido la paciencia: ${10 - this.malos} meses para que te quiten la Zona.`]);
-    if (this.trafico.atasco > 0.1) a.push(['ojo', 'Hay atascos. Mira el mapa del tráfico.']);
+    if (this.trafico.atasco > 0.1) a.push(['ojo', 'Hay atascos. Abre otra calle para repartir los coches.']);
     if (this.demanda.vivienda > 45 && ![...this.red.parcelas.values()].some((p) => p.z === 1 && !p.n)) a.push(['ojo', 'Falta suelo para casas. Pinta más zonas de vivienda.']);
     if (this.paro > 13) a.push(['ojo', 'Mucha gente sin trabajo. Faltan talleres, comercios o huerta.']);
     if (this.regimen() === 'transicion') { const e = this.encuesta().escanos; a.push([e.tuyo > Math.max(e.vecinos, e.comercio, e.huerta) ? 'bien' : 'mal', `Si se votara hoy sacarías ${e.tuyo} de 99 escaños. Se vota en junio de 1977.`]); }
-    if (!Object.keys(this.gabinete).length && this.semana > 6) a.push(['bien', 'No tienes ministros. Nombra a alguien en Política, aunque sea tu primo.']);
-    if (!this.pegaFiesta('fallas')) a.push(['bien', 'Los vecinos quieren plantar una falla. Mira Fiestas, en Política.']);
-    if (!this.enCurso && this.influencia > 40) a.push(['bien', 'Tienes influencia de sobra. Elige un proyecto en Política.']);
+    if (this.abierto('politica') && !Object.keys(this.gabinete).length) a.push(['bien', 'No tienes ministros. Nombra a alguien en Política, aunque sea tu primo.']);
+    if (this.abierto('fiestas') && !this.pegaFiesta('fallas')) a.push(['bien', 'Los vecinos quieren plantar una falla. Mira Fiestas, en Política.']);
+    if (this.abierto('proyectos') && !this.enCurso && this.influencia > 40) a.push(['bien', 'Tienes influencia de sobra. Elige un proyecto en Política.']);
     return a;
   }
 
@@ -428,7 +433,7 @@ export class Partida {
   // ---- guardar y cargar ----
   guardar() {
     const r1 = (v) => Math.round(v * 100) / 100, { red } = this, s = {};
-    for (const k of ['semilla', 'semana', 'dinero', 'saldo', 'influencia', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'fin', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta']) s[k] = this[k];
+    for (const k of ['semilla', 'semana', 'dinero', 'saldo', 'influencia', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'fin', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta', 'importa']) s[k] = this[k];
     return JSON.stringify({ v: VERSION, s, sig: red.siguiente,
       n: [...red.nodos.values()].map((n) => [n.id, r1(n.x), r1(n.y)]),
       t: [...red.tramos.values()].map((t) => [t.id, t.a, t.b, t.tipo, t.nombre ?? '', t.flujo.map(Math.round)]),
@@ -452,7 +457,7 @@ export class Partida {
     P.asentar();
     P.saldo = d.s.saldo; P.precios = d.s.precios; P.semilla = d.s.semilla; P.mundo = d.s.mundo;
     calcularTrafico(P);
-    Object.assign(P, { trafico: d.s.trafico, exporta: d.s.exporta, paro: d.s.paro, calidad: d.s.calidad });
+    Object.assign(P, { trafico: d.s.trafico, exporta: d.s.exporta, importa: d.s.importa ?? P.importa, paro: d.s.paro, calidad: d.s.calidad });
     [...red.tramos.values()].forEach((t, i) => { t.flujo = [...d.t[i][5]]; });
     [...red.parcelas.values()].forEach((p, i) => { p.q = d.p[i][10]; if (d.p[i][6] === ZONA.HUERTA) p.c = d.p[i][12]; });
     P.cambiadas.clear();

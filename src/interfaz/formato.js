@@ -32,6 +32,6 @@ export const icono = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${D[k]}
 export function grafica(valores, titulo) {
   if (valores.length < 2) return '<p class="nota">La gráfica aparecerá cuando pasen un par de meses.</p>';
   const min = Math.min(...valores), max = Math.max(...valores), r = max - min || 1, p = valores.map((v, i) => `${((i / (valores.length - 1)) * 300).toFixed(1)},${(66 - ((v - min) / r) * 58).toFixed(1)}`);
-  return `<figure class="grafica"><figcaption>${titulo}</figcaption><svg viewBox="0 0 300 72" preserveAspectRatio="none" role="img" aria-label="${titulo}: de ${num(valores[0])} a ${num(valores.at(-1))}"><polygon points="0,72 ${p.join(' ')} 300,72"/><polyline points="${p.join(' ')}"/></svg></figure>`;
+  return `<figure class="grafica"><figcaption>${titulo}: entre ${num(min)} y ${num(max)}</figcaption><svg viewBox="0 0 300 72" preserveAspectRatio="none" role="img" aria-label="${titulo}: de ${num(valores[0])} a ${num(valores.at(-1))}"><polygon points="0,72 ${p.join(' ')} 300,72"/><polyline points="${p.join(' ')}"/></svg></figure>`;
 }
 export const barra = (v, clase = '') => `<span class="medidor ${clase}"><i style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;

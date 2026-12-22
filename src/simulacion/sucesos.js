@@ -4,7 +4,7 @@
 const mes = (a, m) => a * 12 + m - 1;
 
 export const FECHAS = [
-  { mes: mes(1964, 3), id: 'comida1', de: 'familia', tipo: 'inventado', titulo: 'Comida familiar', texto: 'Tu cuñado levanta la copa: «¿No decías que esto lo arreglabas en cuatro días? Pues llevas dos meses». Todos te miran.', op: [
+  { mes: mes(1964, 9), id: 'comida1', de: 'familia', tipo: 'inventado', titulo: 'Comida familiar', texto: 'Tu cuñado levanta la copa: «¿No decías que esto lo arreglabas en cuatro días? Pues llevas ocho meses». Todos te miran.', op: [
     { t: '«Dadme tiempo y un poco de dinero»', e: { madrid: 4, influencia: 4 } }, { t: '«En cuatro días, no: en tres»', e: { influencia: 12, madrid: -5 } }] },
   { mes: mes(1966, 3), id: 'prensa', de: 'orden', tipo: 'real', titulo: 'Una nueva Ley de Prensa', texto: 'Marzo de 1966: España aprueba una ley que acaba con la censura previa, aunque con muchos límites. ¿Y en la Zona?', op: [
     { t: 'Aplicarla aquí', e: { ley: ['prensa', 1], vecinos: 6, influencia: 5 } }, { t: 'Aquí no se publica nada sin mi permiso', e: { ley: ['prensa', 0], vecinos: -6, madrid: 3 } }] },

@@ -149,20 +149,22 @@ export function mercado(P) {
   hace.madera = llegaMadera;
   hace.mueble = obreros * 0.2 * Math.min(1, llegaMadera / Math.max(1, pide.madera)) * fluidez * P.mod('mueble', 1);
   P.comercioExterior = {};
-  let ventaFuera = 0;
+  let ventaFuera = 0, compraFuera = 0;
   for (const [b, B] of Object.entries(BIENES)) {
     const fuera = B.base * mundo[b], compra = b === 'madera' ? fuera : fuera * 1.4, venta = b === 'madera' || b === 'hortaliza' ? fuera * 0.55 : fuera * 0.92 * fluidez;
     const precio = B.base * limitar(((pide[b] + 6) / (hace[b] + 6)) ** 0.55, 0.45, 1.9);
     const meta = limitar(precio, venta, compra);
     P.precios[b] += (meta - P.precios[b]) * 0.3;
     const balance = hace[b] - pide[b];
-    P.comercioExterior[b] = { hace: hace[b], pide: pide[b], fuera: balance };
-    if (balance > 0) ventaFuera += balance * venta;
+    // la madera viene toda de fuera; de lo demás se compra lo que falta y se vende lo que sobra
+    const llega = b === 'madera' ? llegaMadera : Math.max(0, -balance), sale = b === 'madera' ? 0 : Math.max(0, balance);
+    P.comercioExterior[b] = { hace: b === 'madera' ? 0 : hace[b], pide: pide[b], llega, sale, pagado: llega * compra, cobrado: sale * venta };
+    ventaFuera += sale * venta; compraFuera += llega * compra;
     mundo[b] = limitar(mundo[b] + (P.azar() - 0.5) * 0.06 + (P.mod('mundo_' + b, 1) - mundo[b]) * 0.07, 0.55, 1.9);
   }
   P.valorHuerta = CULTIVOS.reduce((s, b) => s + hace[b] * P.precios[b], 0);
   P.valorTaller = hace.mueble * P.precios.mueble - llegaMadera * P.precios.madera;
-  P.exporta = ventaFuera;
+  P.exporta = ventaFuera; P.importa = compraFuera;
 }
 
 export function cuentas(P) {

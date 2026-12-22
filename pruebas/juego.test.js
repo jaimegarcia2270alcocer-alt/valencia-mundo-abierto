@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Partida } from '../src/simulacion/partida.js';
+import { APERTURA, Partida } from '../src/simulacion/partida.js';
 import { caben } from '../src/simulacion/economia.js';
 import { FIESTAS, LEYES, MINISTERIOS, PROYECTOS, repartirEscanos, ESCANOS } from '../src/simulacion/politica.js';
 import { AZAR, FECHAS } from '../src/simulacion/sucesos.js';
@@ -99,4 +99,21 @@ test('los textos y enlaces entre proyectos, fiestas, leyes y sucesos existen', (
     assert.ok(f.titulo && f.texto && f.op.length, s.id);
     for (const o of f.op) for (const l of [o.e.ley, o.e.ley2]) if (l) assert.ok(LEYES[l[0]], s.id);
   }
+});
+
+test('el primer año es tranquilo y después los sucesos dejan respirar', () => {
+  for (const semilla of [57, 9, 3]) {
+    const P = Partida.nueva(mapa, semilla), azar = new Set(AZAR.map((s) => s.id)), meses = [];
+    for (let i = 0; i < 480; i++) { if (P.suceso) { meses.push([P.mes() - 1964 * 12, P.suceso.id]); P.responder(0); } P.avanzar(); }
+    assert.ok(meses.filter(([m]) => m < 12).length <= 1);
+    for (let i = 1; i < meses.length; i++) if (azar.has(meses[i][1])) assert.ok(meses[i][0] - meses[i - 1][0] >= 5);
+  }
+});
+
+test('las partes del juego se abren de una en una', () => {
+  const P = Partida.nueva(mapa, 57);
+  assert.ok(P.abierto('calle') && P.abierto('zona') && P.abierto('economia'));
+  assert.ok(!P.abierto('politica') && !P.abierto('mundo'));
+  P.semana = 28; assert.ok(P.abierto('politica') && !P.abierto('proyectos'));
+  assert.equal(new Set(Object.values(APERTURA)).size, Object.keys(APERTURA).length);
 });

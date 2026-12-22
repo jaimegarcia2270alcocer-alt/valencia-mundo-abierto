@@ -48,6 +48,10 @@ small { font-size: 13px; }
 #avisos p { background: var(--loza); padding: 8px 12px; border-radius: 6px; box-shadow: 0 2px 8px #1a244026; line-height: 1.25; }
 #avisos .mal { background: var(--rojo); color: #fff; } #avisos .ojo { background: #ffd9a8; color: #4a2500; } #avisos .bien { color: var(--tinta); }
 
+#avisos .nuevo { background: var(--cobalto); color: #fff; }
+button.nueva:not([aria-pressed=true]) { border: 2px solid var(--naranja); }
+#panel header small { margin-right: 8px; }
+
 #guia { position: fixed; left: 12px; top: 84px; width: min(350px, calc(100vw - 130px)); background: var(--cobalto); color: #fff; padding: 14px 16px; border-radius: 8px; box-shadow: 0 4px 16px #1a244044; }
 #guia h3 { font-size: 20px; line-height: 1.15; margin-bottom: 4px; }
 #guia .fila { margin-top: 10px; justify-content: space-between; align-items: center; }
@@ -57,7 +61,7 @@ body.guiando #avisos { top: 290px; }
 
 #ficha { max-height: 46vh; overflow-y: auto; position: fixed; left: 12px; bottom: 170px; width: min(320px, calc(100vw - 24px)); background: var(--loza); border-radius: 8px; padding: 12px 14px; box-shadow: 0 4px 16px #1a244044; }
 #ficha h3 { font-size: 20px; padding-right: 40px; } #ficha .cerrar { position: absolute; right: 4px; top: 4px; border: 0; background: none; padding: 8px; }
-#ficha dl, #panel dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 8px 0; } dd { margin: 0; font-weight: 700; }
+#ficha dl, #panel dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 8px 0; } dd { margin: 0; font-weight: 700; text-align: right; }
 .fila { display: flex; gap: 8px; flex-wrap: wrap; }
 
 #panel { position: fixed; right: 0; top: 62px; bottom: 0; width: min(430px, 100vw); background: var(--loza); display: flex; flex-direction: column; box-shadow: -4px 0 20px #1a244040; z-index: 3; }
@@ -75,6 +79,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .impuesto { display: grid; grid-template-columns: 90px 1fr 46px; gap: 10px; align-items: center; min-height: 44px; } .impuesto output { text-align: right; font-weight: 700; }
 input[type=range] { accent-color: var(--cobalto); width: 100%; height: 32px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 15px; } th { text-align: left; font-size: 14px; color: var(--suave); font-weight: 500; } td, th { padding: 5px 4px; border-bottom: 1px solid var(--raya); } td:nth-child(n+2), th:nth-child(n+2) { text-align: right; } .sube { color: var(--verde); font-weight: 700; } .baja { color: var(--rojo); font-weight: 700; }
+.tabla { overflow-x: auto; } .tabla table { font-size: 14px; } .tabla th { font-size: 13px; line-height: 1.1; vertical-align: bottom; }
 .grafica { margin: 8px 0 0; } .grafica svg { width: 100%; height: 72px; stroke: none; } .grafica polyline { fill: none; stroke: var(--cobalto); stroke-width: 2; vector-effect: non-scaling-stroke; } .grafica polygon { fill: var(--agua); } figcaption { font-size: 14px; color: var(--suave); }
 textarea { width: 100%; border: 1px solid var(--raya); border-radius: 6px; padding: 8px; font-size: 16px; }
 
