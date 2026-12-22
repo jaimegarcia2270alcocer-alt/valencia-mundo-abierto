@@ -12,6 +12,8 @@ const RADIO = 420, COCHES = 520, GENTE = 420, PERROS = 90; // GENTE: de cada fig
 /** El color de cada figura solo pinta lo que era blanco: ropa, lona o chapa. La piel y las ruedas se quedan como son. */
 export const TINTE = ['#include <color_vertex>', '#include <color_vertex>\nif (min(color.r, min(color.g, color.b)) < .98) vColor.rgb = color.rgb;'];
 
+import { marea } from './horas.js';
+
 export class Vida {
   constructor() {
     this.grupo = new THREE.Group(); this.sitio = null; this.paseantes = []; this.cuanta = 1;
@@ -49,7 +51,7 @@ export class Vida {
     this.coches.count = n; this.coches.instanceMatrix.needsUpdate = this.coches.instanceColor.needsUpdate = true;
   }
 
-  mover(P, x, y, dt, distancia, camara) {
+  mover(P, x, y, dt, distancia, camara, hora = null) {
     this.grupo.visible = distancia < 900; if (!this.grupo.visible) return;
     const s = this.sitio, clave = `${P.red.cambio}|${P.semana >> 3}|${Math.min(8, P.pob >> 6)}|${this.cuanta}`;
     if (!s || s.P !== P || s.clave !== clave || Math.hypot(s.x - x, s.y - y) > 110) { this.sitio = { P, x, y, clave }; this.repartir(P, x, y); }
@@ -58,7 +60,9 @@ export class Vida {
     const M = this.M ??= new THREE.Matrix4(), q = this.q ??= new THREE.Quaternion(), Y = this.Y ??= new THREE.Vector3(0, 1, 0), v = this.v ??= new THREE.Vector3(), e = this.e ??= new THREE.Vector3(), lejos = 1 + Math.max(0, distancia - 200) / 900;
     const ojo = camara?.position, vista = this.vista ??= new THREE.Frustum(), bola = this.bola ??= new THREE.Sphere(undefined, 3); if (camara) vista.setFromProjectionMatrix((this.pv ??= new THREE.Matrix4()).multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse));
     const n = this.n ??= new Map(), F = this.fino * this.fino, pon = (m, g) => { const j = n.get(m) ?? 0; if (j >= m.instanceMatrix.count) return; n.set(m, j + 1); M.toArray(m.instanceMatrix.array, j * 16); m.instanceColor.array.set(g.rgb, j * 3); m.geometry.attributes.serie.array[j] = g.id; }; n.clear();
+    const calle = marea(hora).calle;
     for (const g of this.paseantes) {
+      if (g.id / 997 > calle) continue; // de madrugada casi todos están en casa
       g.d += g.v * dt; if (g.d < 0 || g.d > g.l) { g.v = -g.v; g.d = Math.max(0, Math.min(g.l, g.d)); }
       const d = g.ini + g.d, giro = Math.atan2(g.uy, g.ux) + (g.v < 0 ? Math.PI : 0), X = g.a.x + g.ux * d - g.uy * g.w, Z = -(g.a.y + g.uy * d + g.ux * g.w); if (ojo && !vista.intersectsSphere((bola.center.set(X, 1, Z), bola))) continue; M.compose(v.set(X, 0.16, Z), q.setFromAxisAngle(Y, giro), e.setScalar(g.e * lejos));
       // de cerca, la figura con manos, zapatos y nariz; de lejos, la sencilla

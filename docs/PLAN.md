@@ -22,6 +22,7 @@
 - [x] Cinco ayudas públicas en Política → Ayudas; subirlas justo antes de votar da votos y corrupción
 - [x] Periódico de cada mes, «La Voz de la Zona» (`prensa.js` y `periodico.js`)
 - [x] Siete tipos de persona y seis animales de modelado propio (`figuras.js`), finos de cerca y sencillos de lejos; ajuste «Multitud» en Opciones. Solo se dibuja a quien cae en pantalla
+- [x] Reloj de la ciudad (`src/vista/horas.js`): un día son 24 minutos y se elige en Opciones. Horas punta con sentido (ida por la mañana, vuelta por la tarde), colas y semáforos; los coches se crean donde se mira. Viajeros y aforo por línea, y reparto de cómo se mueve la gente. Quitada la carta de 2020
 
 ## Siguiente
 

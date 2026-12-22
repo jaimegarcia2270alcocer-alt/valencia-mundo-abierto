@@ -49,7 +49,7 @@ export class Partida {
       semilla, semana: 0, avance: 0, compas: 0, inercia: 0, empuje: 0, planes: {}, decada: 0, puntos: { desarrollo: 4, politica: 10, sociedad: 6 }, gastado: { desarrollo: 0, politica: 0, sociedad: 0 }, logros: [], quieto: 0, dinero: 3000, saldo: 0, corrupcion: 0, madrid: 62, nombre: 'Amadeo Cuñat', epoca: 1, tutorial: 0, oposicion: null, intervenida: 0, rescates: 0, tropiezos: [], golpe: null, gente: nuevaGente(), pulso: nuevoPulso(), memoria: {}, portadas: [], marca: null, cola: [],
       impuestos: { vivienda: 9, comercio: 9, taller: 9, huerta: 6 }, prestamos: [], lineas: [], hechos: [], enCurso: null, ordenanzas: [], magnates: {}, ultimoMagnate: -99, carta: null, prensa: [], regalo: null, leyes: { cuidado: 0, pensiones: 0, joven: 0, campo: 0, tienda: 0, empresas: 0, prensa: 0, calle: 0, sindicatos: 0, industria: 1, salario: 0, alquiler: 0, reparto: 0, lengua: 0 }, gabinete: {}, parlamento: null, exterior: { europa: 32, eeuu: 55, catalunya: 50, euskadi: 48 }, viajes: {}, fiestas: [], autonomia: null, tension: 20, mods: [], suceso: null, vistos: {}, malos: 0,
       grupos: { vecinos: 55, comercio: 52, huerta: 50, empresa: 52 }, precios: {}, mundo: {}, historia: [], diario: [],
-      trafico: { coches: 0, media: 90, peor: 0, atasco: 0, bus: 0, andando: 0 }, pob: 0, paro: 5, calidad: 50, exporta: 0, importa: 0, rutasVista: [], comercioExterior: {}, valorHuerta: 0, valorTaller: 0, pib: 0, pibCap: 0, sectores: {}, redes: [],
+      trafico: { coches: 0, media: 90, peor: 0, atasco: 0, bus: 0, andando: 0 }, pob: 0, paro: 5, calidad: 50, exporta: 0, importa: 0, comercioExterior: {}, valorHuerta: 0, valorTaller: 0, pib: 0, pibCap: 0, sectores: {}, redes: [],
       sueldo: NIVELES.map((n) => n.base), alquiler: 0.9, cubierto: [0, 0, 0], paroNivel: [0, 0, 0], quieren: [0, 0, 0], apetece: [1, 1, 1], chabolas: [0, 0], sinCasa: 0, sedera: 0, apoyo: null, justo: true, ultimaVotacion: null, ultimaVerbena: -99,
       comercio: nuevoComercio(), empresas: [], distritos: [], cuadros: {}, orden: nuevoOrden(), futuro: nuevoFuturo(), complejidad: 1, moneda: 'peseta', burbuja: 0, quemado: -99, lucha: nuevaLucha(), capitulos: [], ultimoCapitulo: -99, vida: { mediana: 0, media: 0, gini: 0, coste: 100, real: 0, ahogo: 0, gasto: [1, 1, 1], entra: [1, 1, 1], alquiler: [0, 0, 0] }, ventas: [], uso: { camion: 0, tren: 0, barco: 0, avion: 0, barcos: {} },
     });
@@ -499,7 +499,6 @@ export class Partida {
       else if (k === 'moneda' || k === 'burbuja') this[k] = v;
       else if (k === 'aranceles') for (const c in this.comercio.aranceles) this.comercio.aranceles[c] = v;
       else if (k === 'quema') this.quemar(v);
-      else if (k === 'pandemia') { for (const p of this.red.parcelas.values()) if (p.z === ZONA.VIVIENDA && p.n) p.g = p.g.map((n) => n * (1 - v)); }
       else if (k === 'magnate') responderMagnate(this, v);
       else if (k === 'juicio') { if (this.azar() < 0.5) tropezar(this, 'juicio'); else { this.nota = 'El juez archiva el caso por falta de pruebas. Nadie se lo cree.'; this.grupos.vecinos = limitar(this.grupos.vecinos - 8, 0, 100); } }
       else if (k === 'promesa') this.lucha.promesas.push({ que: v, quedan: PETICIONES[v].plazo, foto: PETICIONES[v].foto(this) });
@@ -764,6 +763,7 @@ export class Partida {
     const { leyes, orden, futuro, gente, pulso } = P;
     Object.assign(P, structuredClone(d.s)); P.leyes = { ...leyes, ...P.leyes }; P.orden = { ...orden, ...P.orden }; P.futuro = { ...futuro, ...P.futuro }; P.gente = { ...gente, ...P.gente }; P.pulso = { ...pulso, ...P.pulso };
     if (d.s.compas === undefined) for (const k in P.gastado) P.gastado[k] *= LARGA; // partidas de cuando la historia corría más
+    if (P.suceso?.id === 'pandemia') P.suceso = null; P.mods = P.mods.filter((m) => m.nombre !== 'Pandemia'); // ese capítulo ya no existe
     red.terrenos = new Set(d.s.terrenos); delete P.terrenos; red.muralla = [...d.s.muralla]; delete P.muralla;
     for (const [id, x, y, c, nivel] of d.n) red.nodos.set(id, { id, x, y, c, tramos: [], ...(nivel ? { nivel } : {}) });
     for (const h of P.hechos) if (SUELO[h]) red.marcarVia(...SUELO[h]);

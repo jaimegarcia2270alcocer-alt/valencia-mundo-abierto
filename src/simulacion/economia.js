@@ -91,7 +91,7 @@ export function calcularBarrios(P) {
     p.esc = visto.escuela; p.pol = visto.politecnica;
     let humo = 0;
     for (const [w, h, r] of deHumo.get(cuadro) ?? []) if (Math.abs(p.x - w.x) < r && Math.abs(p.y - w.y) < r) humo = Math.min(9, humo + h);
-    const n = p.dn, ruido = limitar(carga(t) * 13, 0, 18) * M.ruido * (t.peatonal ? 0.2 : [1, 0.6, 0.35][t.calma ?? 0]) + humo * 2.2 + (n?.ocio === 1 ? 5 : n?.ocio === 2 ? -2 : 0), linea = (bus.get(nodoDe(red, p)) ?? 0) * 11;
+    const n = p.dn, ruido = limitar(carga(t) * 13, 0, 18) * M.ruido * (t.peatonal ? 0.2 : [1, 0.6, 0.35][t.calma ?? 0]) + humo * 2.2 + (n?.ocio === 1 ? 5 : n?.ocio === 2 ? -2 : 0), linea = (bus.get(nodoDe(red, p))?.q ?? 0) * 11;
     const gusto = (t.peatonal ? 4 : 0) + (n ? [0, 1, 3][n.calma] + n.alquiler * 4 + [0, 3, -4][n.impuesto] : 0);
     p.da = da; p.ruido = ruido; p.verde = verde; const vz = zonas.get(sitio(p)); p.fama = vz ? vz[0] / vz[1] : 0; p.pobres = vz ? vz[2] / vz[1] : 0;
     const paso = p.z === ZONA.COMERCIO ? Math.min(0.14, (t.pie ?? 0) / 4500) + (t.peatonal ? 0.05 : 0) : t.peatonal ? 0.03 : 0; // a las tiendas les conviene la gente que pasa por delante

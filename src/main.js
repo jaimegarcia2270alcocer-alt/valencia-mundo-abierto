@@ -22,6 +22,7 @@ import { CAPITULOS, DECADAS, LOGROS, PUNTOS } from './simulacion/avance.js';
 import { alternar, ambiente, subir, suena, suenaAlgo, volumen } from './interfaz/sonido.js';
 import { cargarModelos } from './vista/modelos.js';
 import { Escena } from './vista/escena.js';
+import { cicloDe, momento } from './vista/horas.js';
 import { CATALOGO, DENSIDAD, Herramientas } from './interfaz/herramientas.js';
 import '@fontsource/alegreya-sans/latin-500.css';
 import '@fontsource/alegreya-sans/latin-500-italic.css';
@@ -65,9 +66,15 @@ const juego = {
     ${dato('b-paro', 'eco', 'trabajo', 'maletin', `<span class="${P.paro > 9 ? 'mal' : ''}">${num(P.paro, 1)} %</span>`, 'Paro|Gente que busca trabajo y no lo encuentra.', 'ancha')}
     ${dato('b-confianza', 'panel', P.abierto('politica') ? 'politica' : 'avance', 'corazon', `<span class="${f < 32 ? 'mal' : ''}">${num(f)} %</span>`, 'Apoyo|Cuánto te quieren tus vecinos.')}
     ${dato('b-madrid', 'panel', P.abierto('mundo') ? 'mundo' : 'avance', et === 'tecnocracia' ? 'madrid' : 'urna', et === 'tecnocracia' ? `<span class="${P.madrid < 28 ? 'mal' : ''}">${num(P.madrid)} %</span>` : `${esc99} de 99`, et === 'tecnocracia' ? 'Madrid|La paciencia de Madrid. Si se agota, mandan un interventor.' : `Parlamento|Escaños de tu partido ${et === 'democracia' ? 'en la Zona' : 'si se votara hoy'}.`)}`;
-    $('reloj').innerHTML = `<button id="b-fecha" data-a="panel" data-v="avance" data-g="${D.nombre}|El año avanza cuando gastas puntos en Avance. Vas por el ${num(P.progreso() * 100)} % de esta época."><b>${P.fecha()}</b>${barra(P.progreso() * 100)}</button>
+    $('reloj').innerHTML = `<button id="b-fecha" data-a="panel" data-v="avance" data-g="${D.nombre}|El año avanza cuando gastas puntos en Avance. Vas por el ${num(P.progreso() * 100)} % de esta época."><b>${P.fecha()}</b><i id="hora"></i>${barra(P.progreso() * 100)}</button>
     <span class="otros"><button id="b-sonido" data-a="sonido" aria-label="${suenaAlgo() ? 'Quitar el sonido' : 'Poner el sonido'}">${icono(suenaAlgo() ? 'sonido' : 'silencio')}</button><button id="b-menu" data-a="ventana" data-v="pausa" aria-label="Menú">${icono('menu')}</button></span>
     <span class="marchas">${['M6 4h4v16H6zM14 4h4v16h-4z', C, `${C}M12 4h5l7 8-7 8h-5l6-8z`, `M1 4h5l6 8-6 8H1l5-8zM8 4h5l6 8-6 8H8l5-8zM15 4h4l5 8-5 8h-4l5-8z`].map((d, i) => { const n = ['Parar el tiempo', 'Velocidad normal', 'Deprisa', 'Muy deprisa'][i]; return `<button id="v-${i}" data-a="vel" data-v="${i}" aria-pressed="${this.vel === i}" aria-label="${n}" data-g="${n}|Tecla ${i || 'Espacio'}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`; }).join('')}</span>`;
+  },
+
+  /** El reloj de la calle, de diez en diez minutos. */
+  hora() {
+    const h = this.vista.ambiente.reloj, e = $('hora'); if (!e) return;
+    const t = h === null ? '' : `${Math.floor(h)}:${Math.floor((h % 1) * 6)}0`; if (e.textContent !== t) { e.textContent = t; e.dataset.g = t && `${momento(h)}|La hora solo cambia la luz y quién anda por la calle. Las cuentas de la ciudad son las del día entero. Se puede fijar en Opciones.`; }
   },
 
   herramientas() {
@@ -175,7 +182,7 @@ const juego = {
   /** Menú principal con una ciudad viva detrás. */
   menu() {
     const t = leer(); let g = null; if (t) try { const P = Partida.cargar(this.mapa, t); g = { fecha: P.fecha(), pob: P.pob }; } catch { /* guardada estropeada: no se ofrece */ }
-    $('menu').innerHTML = menus.principal(g); $('portada').hidden = false; $('portada').style.opacity = ''; $('portada').classList.add('lista'); document.body.classList.add('menu'); $('mapita').hidden = true; this.corre = false; this.vista.ambiente.fija = 0.63;
+    $('menu').innerHTML = menus.principal(g); $('portada').hidden = false; $('portada').style.opacity = ''; $('portada').classList.add('lista'); document.body.classList.add('menu'); $('mapita').hidden = true; this.corre = false; this.vista.ambiente.fija = cicloDe(19.2);
   },
 
   etiqueta(t, x, y, mal) { const e = $('etiqueta'); e.hidden = !t; if (!t) return; e.textContent = t; e.className = mal ? 'mal' : ''; e.style.left = `${Math.min(x, innerWidth - 240)}px`; e.style.top = `${Math.max(y, 110)}px`; },
@@ -350,7 +357,7 @@ const ACCIONES = {
   irRadio: () => { const r = juego.P.gente.radio[0]; $('radio').hidden = true; if (r?.x !== undefined) juego.vista.irA(r.x, r.y, 190, 0.95); else if (juego.panel !== 'vecinos') juego.abrir('vecinos'); },
   graficos: (v) => { juego.vista.calidad.elegir(v); juego.ventana(); },
   ajuste: (v, d) => { if (d.k === 'volumen') subir(+v); else juego.vista.calidad.ajustar(d.k, +v); juego.ventana(); juego.barra(); },
-  elige: (v, d) => { const c = juego.vista.calidad; if (d.k === 'luz') { c.luz = juego.vista.ambiente.modo = v; if (!juego.corre) juego.vista.ambiente.fija = v === 'ciclo' ? 0.63 : null; } else c[d.k] = d.k === 'fps' ? +v : v === 'true'; c.guardar(); $('contador').hidden = !c.contador; juego.ventana(); },
+  elige: (v, d) => { const c = juego.vista.calidad; if (d.k === 'luz') { c.luz = juego.vista.ambiente.modo = v; if (!juego.corre) juego.vista.ambiente.fija = v === 'ciclo' ? cicloDe(19.2) : null; } else c[d.k] = d.k === 'fps' ? +v : v === 'true'; c.guardar(); $('contador').hidden = !c.contador; juego.ventana(); },
   opcionesDe: (v) => { juego.pestanaOp = v; juego.ventana(); },
   ventana: (v) => { suena('toque'); juego.codigoAviso = ''; if (v === 'atras') juego.capas.pop(); else juego.capas.push(v); juego.ventana(); },
   guardarPausa: () => { juego.codigoAviso = guardar(juego.P) ? 'Guardada.' : 'Este navegador no deja guardar. En Partida puedes copiar el código.'; juego.ventana(); },
@@ -372,7 +379,7 @@ const ACCIONES = {
   jugar: (v) => {
     suena('campana'); juego.capas = []; juego.ventana(); juego.vel = 1;
     if (v === 'nueva') { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, leer() ? Math.floor(Math.random() * 1e9) : 57)); ACCIONES.vel(0); } else if (juego.muestra) abrirCodigo(leer());
-    juego.muestra = false; juego.vista.ambiente.fija = null; juego.vista.ambiente.hora = 0.05; juego.barra();
+    juego.muestra = false; juego.vista.ambiente.fija = null; juego.vista.ambiente.hora = cicloDe(8); juego.barra();
     $('portada').style.opacity = 0; document.body.classList.remove('menu'); $('mapita').hidden = false; setTimeout(() => { if (juego.corre) $('portada').hidden = true; }, 600); juego.corre = true;
     juego.vista.irA(juego.mapa.casco[0] + 30, juego.mapa.casco[1] - 70, innerWidth < 600 ? 760 : 620, 0.84); $('mapa').focus({ preventScroll: true });
   },
@@ -442,6 +449,7 @@ function fotograma(ahora) {
   }
   if (juego.corre) moverCamara(dt);
   else { const { camara, control } = vista, t = control.target, g = dt * 0.022, c = Math.cos(g), q = Math.sin(g), x = camara.position.x - t.x, z = camara.position.z - t.z; camara.position.x = t.x + x * c - z * q; camara.position.z = t.z + x * q + z * c; } // en el menú la cámara da vueltas despacio
+  juego.hora();
   if (juego.corre && !juego.panel) juego.mapita.pintar(P);
   if (!$('contador').hidden && (juego.cuadro = (juego.cuadro ?? 0) + 1) % 20 === 0) $('contador').textContent = `${Math.round(1000 / vista.calidad.media)} imágenes/s`;
   ambiente(dt, P, juego.vel > 0);

@@ -19,7 +19,7 @@ const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) ?? {};
 export class Calidad {
   constructor(vista) {
     this.v = vista; const g = leer();
-    this.elegida = NIVELES[g.nivel] || g.nivel === 'propia' ? g.nivel : 'auto'; this.fps = g.fps === 30 ? 30 : 60; this.luz = ['ciclo', 'dia', 'tarde', 'noche'].includes(g.luz) ? g.luz : 'ciclo'; this.contador = !!g.contador;
+    this.elegida = NIVELES[g.nivel] || g.nivel === 'propia' ? g.nivel : 'auto'; this.fps = g.fps === 30 ? 30 : 60; this.luz = ['ciclo', 'dia', 'tarde', 'noche'].includes(g.luz) ? g.luz : 'ciclo'; this.dia = ['12', '24', '60'].includes(g.dia) ? g.dia : '24'; this.contador = !!g.contador;
     this.tarjeta = this.equipo(); this.fino = 1; this.media = 16;
     this.poner(this.elegida === 'auto' ? this.primera() : this.elegida, this.elegida === 'propia' ? { ...NIVELES.media, ...g.a } : undefined);
   }
@@ -31,7 +31,7 @@ export class Calidad {
 
   primera() { return matchMedia('(pointer: coarse)').matches || !/nvidia|geforce|radeon (rx|pro)|arc\(tm\) a\d|apple m\d/i.test(this.tarjeta) ? 'media' : 'alta'; }
 
-  guardar() { try { localStorage.setItem(CLAVE, JSON.stringify({ nivel: this.elegida, a: this.a, fps: this.fps, luz: this.luz, contador: this.contador })); } catch { /* sin memoria: vale para esta vez */ } }
+  guardar() { try { localStorage.setItem(CLAVE, JSON.stringify({ nivel: this.elegida, a: this.a, fps: this.fps, luz: this.luz, dia: this.dia, contador: this.contador })); } catch { /* sin memoria: vale para esta vez */ } }
 
   elegir(k) { this.elegida = k; this.fino = 1; this.poner(k === 'auto' ? this.primera() : k); this.v.talla(); this.guardar(); }
 
@@ -47,7 +47,7 @@ export class Calidad {
     r.setPixelRatio(this.pixel());
     if (antes?.sombras !== a.sombras) { sol.castShadow = a.sombras > 0; const n = Math.min(r.capabilities.maxTextureSize, SOMBRA[a.sombras] || 512); sol.shadow.mapSize.set(n, n); sol.shadow.map?.dispose(); sol.shadow.map = null; this.v.sombrear = true; }
     this.a.cine = !!a.cine; r.toneMapping = a.cine ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = a.cine ? 1.95 : 1.12; ponRealista(this.a.cine); this.v.frondoso(this.a.cine);
-    edificios.alcance = a.alcance; huerta.radio = SIEMBRA[a.plantas]; vida.cuanta = a.gente; vida.fino = a.alcance < 0.5 ? 0 : 25 + a.alcance * 55; if (this.v.escenas) this.v.escenas.cuanta = a.gente; this.v.ambiente.modo = this.luz;
+    edificios.alcance = a.alcance; huerta.radio = SIEMBRA[a.plantas]; vida.cuanta = a.gente; if (this.v.coches) this.v.coches.tope = [120, 180, 260, 330, 450][ESCALONES.gente.indexOf(a.gente)] ?? 260; vida.fino = a.alcance < 0.5 ? 0 : 25 + a.alcance * 55; if (this.v.escenas) this.v.escenas.cuanta = a.gente; this.v.ambiente.modo = this.luz; this.v.ambiente.dura = this.dia * 60;
     this.mezcla?.dispose(); this.mezcla = null;
   }
 

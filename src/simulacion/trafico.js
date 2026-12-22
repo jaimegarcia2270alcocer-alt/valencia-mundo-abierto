@@ -1,11 +1,11 @@
 // Viajes con origen y destino. Cada uno busca la ruta más rápida con los atascos que hay en ese momento.
 import { TIPOS, ZONA } from './red.js';
 
-// radio: hasta dónde anda la gente. cuota: viajes en coche que quita como mucho. km y parada: lo que cuesta hacerlo. mes: por kilómetro. unidad: cada vehículo al mes.
+// plazas: viajes al día que caben en cada vehículo. radio: hasta dónde anda la gente. cuota: viajes en coche que quita como mucho. km y parada: lo que cuesta hacerlo. mes: por kilómetro. unidad: cada vehículo al mes.
 export const TRANSPORTE = {
-  bus: { nombre: 'Autobús', radio: 340, cuota: 0.62, km: 0, parada: 0, mes: 0, unidad: 38, ritmo: 1.6, atasco: 0.5, max: 6, cap: null },
-  tranvia: { nombre: 'Tranvía', radio: 430, cuota: 0.75, km: 1500, parada: 60, mes: 30, unidad: 46, ritmo: 2.4, atasco: 0.12, max: 3, cap: 'tranvia' },
-  metro: { nombre: 'Metro', radio: 560, cuota: 0.88, km: 5200, parada: 420, mes: 65, unidad: 60, ritmo: 3.4, atasco: 0, max: 4, cap: 'metro' },
+  bus: { nombre: 'Autobús', radio: 340, cuota: 0.62, km: 0, parada: 0, mes: 0, unidad: 38, plazas: 330, ritmo: 1.6, atasco: 0.5, max: 6, cap: null },
+  tranvia: { nombre: 'Tranvía', radio: 430, cuota: 0.75, km: 1500, parada: 60, mes: 30, unidad: 46, plazas: 900, ritmo: 2.4, atasco: 0.12, max: 3, cap: 'tranvia' },
+  metro: { nombre: 'Metro', radio: 560, cuota: 0.88, km: 5200, parada: 420, mes: 65, unidad: 60, plazas: 2400, ritmo: 3.4, atasco: 0, max: 4, cap: 'metro' },
 };
 export const capacidadDe = (t) => TIPOS[t.tipo].capacidad * (t.bici ? 0.9 : 1);
 
@@ -76,13 +76,13 @@ export function calcularTrafico(P) {
   }
   if (P.sedera) { const [x, y] = red.mapa.hitos.fabrica; let m = null, d = 400; for (const n of red.nodos.values()) { const e = Math.hypot(n.x - x, n.y - y); if (e < d) { d = e; m = n.id; } } if (m) { suma(trabajo, m, P.sedera); suma(industria, m, P.sedera); } }
   medirCruces(red);
-  const M = malla(red), lista = (l) => [...l].map(([n, v]) => [M.i.get(n), v]).filter(([n]) => n !== undefined), salidas = lista(P.salidas()), nuevo = [0, 1, 2].map(() => new Float64Array(M.T.length)), pie = new Float64Array(M.T.length);
+  const M = malla(red), lista = (l) => [...l].map(([n, v]) => [M.i.get(n), v]).filter(([n]) => n !== undefined), salidas = lista(P.salidas()), nuevo = [0, 1, 2].map(() => new Float64Array(M.T.length)), pie = new Float64Array(M.T.length), va = new Float64Array(M.T.length);
   const enCoche = Float64Array.from(M.T, tiempo), aPie = Float64Array.from(M.T, paseo), hechas = new Map(), rutas = (o) => { let x = hechas.get(o); if (!x) hechas.set(o, x = alcanzar(M, o, enCoche)); return x; };
   const llega = new Float64Array(M.n), llegaPie = new Float64Array(M.n);
-  const cub = coberturaBus(P), car = redBici(P), cubierto = M.ids.map((n) => cub.get(n) ?? 0), carriles = M.ids.map((n) => car.get(n)), cuotaBici = 0.4 * P.mod('bici', 1); let enBici = 0;
+  const cub = coberturaBus(P), car = redBici(P), cubierto = M.ids.map((n) => cub.get(n)?.q ?? 0), deLinea = M.ids.map((n) => cub.get(n)?.l ?? -1), suben = P.lineas.map(() => 0), carriles = M.ids.map((n) => car.get(n)), cuotaBici = 0.4 * P.mod('bici', 1); let enBici = 0;
   const U = P.uso, fuera = U.camion + U.tren + U.barco + U.avion, porCamion = fuera ? 0.35 + 0.65 * (U.camion / fuera) : 1; // lo que va en tren o en barco no llena las calles
-  const motor = P.cocheUso(), rutasVista = [];
-  let total = 0, segundos = 0, bus = 0, andando = 0;
+  const motor = P.cocheUso();
+  let total = 0, segundos = 0, bus = 0, andando = 0, apano = 0;
 
   const repartir = (o, r, destinos, viajes, clase, freno, rp) => {
     const pesos = [];
@@ -102,14 +102,13 @@ export function calcularTrafico(P) {
         andando += v * anda; llegaPie[d] += v * anda;
         v *= 1 - anda;
         const enBus = Math.min(cubierto[o], cubierto[d]) * v;
-        bus += enBus; v -= enBus;
+        bus += enBus; v -= enBus; if (enBus) { suben[deLinea[o]] += enBus / 2; suben[deLinea[d]] += enBus / 2; }
         const A = carriles[o], B = carriles[d], pedal = A && A === B && t < 900 ? cuotaBici * Math.min(1, A.largo / 2600) * v : 0; // solo sirve si el carril une los dos sitios
-        enBici += pedal; if (pedal > 0.3) rutasVista.push([pedal * 2, o, d, 3, r]);
-        v = (v - pedal) * motor;
+        enBici += pedal;
+        apano += (v - pedal) * (1 - motor); v = (v - pedal) * motor;
         total += v; segundos += v * t;
       }
       llega[d] += v;
-      if (v > 0.5) rutasVista.push([v, o, d, clase, r]);
     }
     if (clase < 2) for (let i = rp.vistos - 1; i > 0; i--) {
       const n = rp.orden[i], v = llegaPie[n]; if (!v) continue;
@@ -118,7 +117,7 @@ export function calcularTrafico(P) {
     for (let i = r.vistos - 1; i > 0; i--) {
       const n = r.orden[i], v = llega[n];
       if (!v) continue;
-      const t = r.via[n]; nuevo[clase][t] += v; llega[M.a[t] === n ? M.b[t] : M.a[t]] += v;
+      const t = r.via[n]; nuevo[clase][t] += v; if (!clase) va[t] += M.b[t] === n ? v : -v; llega[M.a[t] === n ? M.b[t] : M.a[t]] += v;
     }
   };
   const aTrabajo = lista(trabajo), aTienda = lista(tienda), aIndustria = lista(industria);
@@ -135,20 +134,12 @@ export function calcularTrafico(P) {
   for (const [k, t] of M.T.entries()) {
     t.pie = (t.pie ?? 0) + (pie[k] - (t.pie ?? 0)) * 0.4;
     for (let i = 0; i < 3; i++) t.flujo[i] += (nuevo[i][k] - t.flujo[i]) * 0.4;
+    t.va = nuevo[0][k] ? va[k] / nuevo[0][k] : 0; // hacia dónde va la gente por la mañana: 1 si hacia b, -1 si hacia a
     const c = carga(t);
     peor = Math.max(peor, c); km += t.largo; atasco += t.largo * Math.max(0, Math.min(1, (c - 0.6) / 0.6));
   }
-  // unas cuantas rutas para los coches que se ven
-  const total2 = rutasVista.reduce((s, r) => s + r[0], 0);
-  P.rutasVista = [];
-  for (let i = 0; i < 260 && total2; i++) {
-    let k = ((i + 0.5) / 260) * total2, j = 0;
-    while (j < rutasVista.length - 1 && k > rutasVista[j][0]) k -= rutasVista[j++][0];
-    const [, o, d, clase, r] = rutasVista[j], camino = [M.ids[d]], vias = [];
-    for (let n = d; n !== o;) { const t = r.via[n]; if (t < 0) break; n = M.a[t] === n ? M.b[t] : M.a[t]; camino.push(M.ids[n]); vias.push(M.T[t].id); }
-    if (camino.length > 1) P.rutasVista.push({ camino: camino.reverse(), vias: vias.reverse(), clase });
-  }
-  P.trafico = { coches: Math.round(total), media: total ? segundos / total : 0, peor, atasco: km ? atasco / km : 0, bus: Math.round(bus), bici: Math.round(enBici), andando: Math.round(andando) };
+  P.lineas.forEach((l, i) => { l.gente = Math.round((l.gente ?? suben[i]) * 0.5 + suben[i] * 0.5); });
+  P.trafico = { apano: Math.round(apano), coches: Math.round(total), media: total ? segundos / total : 0, peor, atasco: km ? atasco / km : 0, bus: Math.round(bus), bici: Math.round(enBici), andando: Math.round(andando) };
 }
 
 /** Trozos de carril bici unidos entre sí. A cada cruce cercano le dice qué trozo tiene y lo largo que es. */
@@ -164,16 +155,21 @@ export function redBici(P) {
   return m;
 }
 
+/** De 0 a más de 1: lo llena que va una línea. */
+export const lleno = (l) => (l.gente ?? 0) / (l.buses * TRANSPORTE[l.tipo ?? 'bus'].plazas);
+/** Si no se cabe, parte de la gente se cansa de esperar y coge el coche. */
+const apretura = (l) => { const x = lleno(l); return x > 0.9 ? Math.max(0.35, 1 / (1 + (x - 0.9) * 1.6)) : 1; };
+
 /** Parte de los viajes que se lleva el transporte público en cada cruce con parada cerca. */
 export function coberturaBus(P) {
   const c = new Map();
-  for (const l of P.lineas) {
+  for (const [i, l] of P.lineas.entries()) {
     const paradas = l.paradas.filter((n) => P.red.nodos.has(n));
     if (paradas.length < 2) continue;
-    const T = TRANSPORTE[l.tipo ?? 'bus'], q = Math.min(1, (l.buses * T.ritmo) / Math.max(1, largoLinea(P, l) / 1000)) * (1 - T.atasco * P.trafico.atasco) * (l.tipo ? 1 : P.mod('bus', 1)) * T.cuota;
-    for (const i of paradas) {
-      const a = P.red.nodos.get(i);
-      for (const n of P.red.nodos.values()) if (Math.hypot(n.x - a.x, n.y - a.y) < T.radio) c.set(n.id, Math.max(c.get(n.id) ?? 0, q));
+    const T = TRANSPORTE[l.tipo ?? 'bus'], q = Math.min(1, (l.buses * T.ritmo) / Math.max(1, largoLinea(P, l) / 1000)) * (1 - T.atasco * P.trafico.atasco) * (l.tipo ? 1 : P.mod('bus', 1)) * T.cuota * apretura(l);
+    for (const k of paradas) {
+      const a = P.red.nodos.get(k);
+      for (const n of P.red.nodos.values()) if (Math.hypot(n.x - a.x, n.y - a.y) < T.radio) if (!(c.get(n.id)?.q >= q)) c.set(n.id, { q, l: i });
     }
   }
   return c;

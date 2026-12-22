@@ -1,5 +1,6 @@
 // La luz del día y de la noche, el cielo con nubes, las montañas del fondo y el humo de las chimeneas.
 import * as THREE from 'three';
+import { cicloDe, horaDe } from './horas.js';
 import { cielo as CIELO, noche, nubes, realista, reloj } from './detalle.js';
 
 // cuatro momentos: sol, relleno, cielo alto, horizonte, niebla y desde dónde llega la luz
@@ -9,14 +10,14 @@ const MOMENTOS = {
   ocaso: { sol: '#ff8a4e', fuerza: 1.3, arriba: '#7d86bd', abajo: '#6d5a62', relleno: 0.95, alto: '#27305f', bajo: '#e08a6a', niebla: '#8f7c8e', de: [-1850, 560, 300], noche: 0.75 },
   noche: { sol: '#9db9ee', fuerza: 1.7, arriba: '#6f86c4', abajo: '#3d4362', relleno: 1.7, alto: '#070d22', bajo: '#24345a', niebla: '#1a2644', de: [900, 1700, 900], noche: 1 },
 };
-// recorrido de un día entero, de 0 a 1
-const DIA = [[0, 'dia'], [0.56, 'dia'], [0.66, 'tarde'], [0.72, 'ocaso'], [0.76, 'noche'], [0.92, 'noche'], [0.96, 'ocaso'], [1, 'dia']];
-export const DURA = 600; // segundos reales que dura un día
+// recorrido de un día entero, desde las siete de la mañana
+const DIA = [[7, 'ocaso'], [8.2, 'dia'], [18, 'dia'], [19.6, 'tarde'], [20.8, 'ocaso'], [21.8, 'noche'], [29.8, 'noche'], [31, 'ocaso']].map(([h, m]) => [h === 31 ? 1 : cicloDe(h % 24), m]);
 for (const m of Object.values(MOMENTOS)) for (const k of ['sol', 'arriba', 'abajo', 'alto', 'bajo', 'niebla']) m[k] = new THREE.Color(m[k]);
 
 export class Ambiente {
   constructor(escena, sol, relleno) {
-    Object.assign(this, { escena, sol, relleno }); this.modo = 'ciclo'; this.hora = 0.05; this.de = new THREE.Vector3(...MOMENTOS.dia.de);
+    Object.assign(this, { escena, sol, relleno }); this.modo = 'ciclo'; this.dura = 1440; // segundos reales que dura un día
+    this.hora = cicloDe(8); this.de = new THREE.Vector3(...MOMENTOS.dia.de);
     this.u = { alto: { value: new THREE.Color() }, bajo: { value: new THREE.Color() }, luz: { value: new THREE.Color() }, de: { value: new THREE.Vector3() }, reloj, noche };
     for (const k of ['alto', 'bajo', 'luz', 'de']) CIELO[k].value = this.u[k].value; // los cristales reflejan este mismo cielo
     this.cielo = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.ShaderMaterial({
@@ -51,7 +52,8 @@ export class Ambiente {
   }
 
   mover(dt) {
-    const h = this.fija != null ? this.fija : this.modo === 'ciclo' ? (this.hora = (this.hora + dt / DURA) % 1) : { dia: 0.05, tarde: 0.665, noche: 0.84 }[this.modo], i = Math.max(1, DIA.findIndex(([t]) => t >= h)), [a, A] = DIA[i - 1], [b, B] = DIA[i];
+    const suelta = this.fija == null && this.modo === 'ciclo', h = this.fija != null ? this.fija : suelta ? (this.hora = (this.hora + dt / this.dura) % 1) : cicloDe({ dia: 11, tarde: 19.6, noche: 23 }[this.modo]), i = Math.max(1, DIA.findIndex(([t]) => t >= h)), [a, A] = DIA[i - 1], [b, B] = DIA[i];
+    this.reloj = suelta ? horaDe(h) : null; // con la luz fija no hay hora: siempre hay gente
     this.poner(MOMENTOS[A], MOMENTOS[B], A === B ? 0 : (h - a) / (b - a));
   }
 }
