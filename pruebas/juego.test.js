@@ -239,3 +239,9 @@ test('las empresas piden condiciones, cuestan dinero y cambian algo', () => {
   for (const [k, E] of Object.entries(EMPRESAS)) { assert.ok(E.efecto && Object.keys(E.m).length); if (E.tipo === 'real') assert.ok(E.real, k); }
   const d = P.dinero, antes = P.mod('mundo_naranja', 1); assert.equal(traerEmpresa(P, 'sanchis'), ''); assert.ok(P.dinero < d); assert.ok(P.mod('mundo_naranja', 1) > antes);
 });
+
+test('una calle nunca borra un edificio sin avisar', () => {
+  const P = Partida.nueva(mapa, 9); P.dinero = 1e6; pueblo(P, 2, 0); pasar(P, 40); const hechos = () => lista(P).filter((p) => (p.n || p.obra) && p.z !== 4).map((p) => p.id), antes = hechos();
+  for (let i = 0; i < 160; i++) { const n = [...P.red.nodos.values()].filter((q) => P.red.esMio(q.x, q.y)), a = n[Math.floor(P.azar() * n.length)], g = P.azar() * 6.28; P.calle(a.x, a.y, a.x + Math.cos(g) * 130, a.y + Math.sin(g) * 130, 1); }
+  const ahora = new Set(hechos()); assert.deepEqual(antes.filter((i) => !ahora.has(i)), []);
+});

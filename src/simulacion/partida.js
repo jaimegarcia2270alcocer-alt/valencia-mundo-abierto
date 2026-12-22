@@ -1,6 +1,6 @@
 // Una partida: el estado completo y el paso del tiempo. No sabe nada de dibujar.
 import { Red, TIPOS, ZONA } from './red.js';
-import { calcularTrafico, carga } from './trafico.js';
+import { calcularTrafico, carga, largoLinea, TRANSPORTE } from './trafico.js';
 import { BIENES, calcularBarrios, contar, crecer, cuentas, elegirCultivo, mercado, SERVICIOS } from './economia.js';
 import { NIVELES } from './trabajo.js';
 import { APOYO, RAMOS } from './industria.js';
@@ -9,6 +9,8 @@ import { despensa, nuevoComercio } from './comercio.js';
 import { calcularVida, cesta } from './vida.js';
 import { cerrarLucha, LUCHAS, nuevaLucha, PETICIONES } from './lucha.js';
 import { EMPRESAS } from './empresas.js';
+import { repartirNormas } from './distritos.js';
+import { VIAS } from './vias.js';
 import { AUTONOMIA, enMadrid, EXTERIOR, FIESTAS, GRUPOS, LEYES, MAYORIA, MINISTERIOS, MISION, ORDENANZAS, PROYECTOS, repartirEscanos, VERBENA } from './politica.js';
 import { AZAR, FECHAS, fallas, riada } from './sucesos.js';
 
@@ -17,6 +19,7 @@ const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const PRECIO_ZONA = { 1: 3, 2: 4, 3: 5, 4: 1 };
 export const PRECIO_CAMPO = { justo: 45, poco: 14 }; // lo que se paga por expropiar un campo
 export const PRECIO_CRUCE = { 1: 120, 2: 350 }; // semáforo y rotonda
+export const PRECIO_BICI = 0.7; // miles de pesetas por metro
 export const PRECIO_MURO = { derribar: 160, rehabilitar: 1500 }, PRECIO_VELLA = { dinero: 3800, puntos: 18 };
 const CALMA = 16; // meses sin sucesos al azar al empezar
 
@@ -29,7 +32,7 @@ export class Partida {
       grupos: { vecinos: 55, comercio: 52, huerta: 50, empresa: 52 }, precios: {}, mundo: {}, historia: [], diario: [],
       trafico: { coches: 0, media: 90, peor: 0, atasco: 0, bus: 0, andando: 0 }, pob: 0, paro: 5, calidad: 50, exporta: 0, importa: 0, rutasVista: [], comercioExterior: {}, valorHuerta: 0, valorTaller: 0, pib: 0, pibCap: 0, sectores: {}, redes: [],
       sueldo: NIVELES.map((n) => n.base), alquiler: 0.9, cubierto: [0, 0, 0], paroNivel: [0, 0, 0], quieren: [0, 0, 0], apetece: [1, 1, 1], chabolas: [0, 0], sinCasa: 0, sedera: 0, apoyo: null, justo: true, ultimaVotacion: null, ultimaVerbena: -99,
-      comercio: nuevoComercio(), empresas: [], lucha: nuevaLucha(), capitulos: [], ultimoCapitulo: -99, vida: { mediana: 0, media: 0, gini: 0, coste: 100, real: 0, ahogo: 0, gasto: [1, 1, 1], entra: [1, 1, 1], alquiler: [0, 0, 0] }, ventas: [], uso: { camion: 0, tren: 0, barco: 0, avion: 0, barcos: {} },
+      comercio: nuevoComercio(), empresas: [], distritos: [], cuadros: {}, lucha: nuevaLucha(), capitulos: [], ultimoCapitulo: -99, vida: { mediana: 0, media: 0, gini: 0, coste: 100, real: 0, ahogo: 0, gasto: [1, 1, 1], entra: [1, 1, 1], alquiler: [0, 0, 0] }, ventas: [], uso: { camion: 0, tren: 0, barco: 0, avion: 0, barcos: {} },
     });
     for (const [b, B] of Object.entries(BIENES)) { this.precios[b] = B.base; this.mundo[b] = 1; }
     this.base = Object.fromEntries(Object.entries(BIENES).map(([b, B]) => [b, B.base]));
@@ -57,7 +60,7 @@ export class Partida {
     return P;
   }
 
-  asentar() { calcularBarrios(this); contar(this); mercado(this); calcularVida(this); const d = this.dinero; cuentas(this); this.dinero = d; }
+  asentar() { repartirNormas(this); calcularBarrios(this); contar(this); mercado(this); calcularVida(this); const d = this.dinero; cuentas(this); this.dinero = d; }
 
   azar() { // mulberry32: la misma semilla da siempre la misma partida
     let t = (this.semilla = (this.semilla + 0x6d2b79f5) | 0);
@@ -140,6 +143,7 @@ export class Partida {
     if (p.contra?.some((c) => this.hechos.includes(c))) return 'Elegiste el otro camino';
     if (p.pide?.some((c) => !this.hechos.includes(c))) return `Antes: ${p.pide.filter((c) => !this.hechos.includes(c)).map((c) => PROYECTOS[c].nombre).join(' y ')}`;
     if (p.pideUno && !p.pideUno.some((c) => this.hechos.includes(c))) return `Antes: ${p.pideUno.map((c) => PROYECTOS[c].nombre).join(' o ')}`;
+    if (p.cap && !this.abierto(p.cap)) return 'Todavía no toca';
     if (p.desde && this.anyo() < p.desde) return `A partir de ${p.desde}`;
     if (p.pob && this.pob < p.pob) return `Necesitas ${p.pob.toLocaleString('es')} vecinos`;
     if (p.madrid && this.madrid < p.madrid) return `Necesitas una relación con Madrid de ${p.madrid}`;
@@ -316,6 +320,20 @@ export class Partida {
     return e;
   }
 
+  /** Carril bici en una calle: se pinta o se borra. */
+  pegaBici(t) { return !t ? 'Toca una calle' : !this.abierto('bici') ? 'Todavía no toca' : !t.tipo || t.tipo === 4 ? 'Aquí no cabe' : !t.bici && this.dinero < t.largo * PRECIO_BICI ? 'Te falta dinero' : ''; }
+  carril(t) { const mal = this.pegaBici(t); if (mal) return mal; if (!t.bici) this.dinero -= t.largo * PRECIO_BICI; t.bici = t.bici ? 0 : 1; this.red.cambio++; return ''; }
+
+  /** Añade una parada a una línea. El metro y el tranvía se pagan por metros nuevos y por estación. */
+  parada(l, n) {
+    const T = TRANSPORTE[l.tipo ?? 'bus'], u = this.red.nodos.get(l.paradas.at(-1)); if (l.paradas.at(-1) === n.id) return 'Ya está';
+    if (l.tipo && !this.red.esMio(n.x, n.y)) return 'Ese terreno no es tuyo';
+    const c = this.costeParada(l, n); if (c === null) return 'No hay calles hasta ahí'; if (u && l.tipo && Math.hypot(u.x - n.x, u.y - n.y) < T.radio * 0.5) return 'Demasiado cerca de la anterior';
+    if (c > this.dinero) return `Te falta dinero: cuesta ${Math.round(c)}.000 pts`;
+    this.dinero -= c; l.paradas.push(n.id); return '';
+  }
+  costeParada(l, n) { const T = TRANSPORTE[l.tipo ?? 'bus'], u = this.red.nodos.get(l.paradas.at(-1)); if (!u) return T.parada; const m = largoLinea(this, { ...l, paradas: [u.id, n.id] }); return m ? T.parada + (m / 1000) * T.km : null; }
+
   /** Pone un semáforo (1), una rotonda (2) o nada (0) en un cruce. */
   cruce(n, c) {
     if ((n.c ?? 0) === c || n.tramos.length < 3) return n.tramos.length < 3 ? 'Hace falta un cruce de tres calles o más' : 'Ya está puesto';
@@ -478,6 +496,7 @@ export class Partida {
   avanzar() {
     if (this.fin || this.suceso) return false;
     this.semana++;
+    repartirNormas(this);
     if (this.semana % 2 === 0) calcularTrafico(this);
     calcularBarrios(this);
     contar(this);
@@ -534,12 +553,12 @@ export class Partida {
 
   politica() {
     const G = this.grupos, T = this.trafico, I = this.impuestos;
-    const leyes = (g) => Object.entries(this.leyes).reduce((s, [k, l]) => s + (LEYES[k][g]?.[l] ?? 0), 0), etapa = this.regimen();
+    const leyes = (g) => Object.entries(this.leyes).reduce((s, [k, l]) => s + (LEYES[k][g]?.[l] ?? 0), 0), etapa = this.regimen(), ar = this.comercio.aranceles;
     const metas = {
-      vecinos: this.calidad + 6 + leyes('vecinos') * (etapa === 'tecnocracia' ? 0.6 : 1.5) + this.mod('vecinosMeta', 0) - Math.max(0, this.paro - 9) * 0.8 - this.corrupcion * 0.12 - Math.max(0, this.demanda.vivienda - 60) * 0.4 - this.retraso() * 40 - Math.min(14, (this.chabolas[0] + this.chabolas[1]) / Math.max(200, this.pob) * 60),
-      comercio: 56 + this.mod('comercioMeta', 0) - this.retraso() * 14 + limitar(this.demanda.comercio, -60, 60) * 0.14 - T.atasco * 70 - (I.comercio - 9) * 3,
-      huerta: 52 + leyes('huerta') + this.mod('huertaMeta', 0) + (this.precios.hortaliza / 4 - 1) * 26 + (this.precios.naranja / 6 - 1) * 16 - (I.huerta - 6) * 4,
-      empresa: 54 + leyes('empresa') + limitar(this.demanda.taller, -60, 60) * 0.12 - (I.taller - 9) * 3 - T.atasco * 40 - (this.paro < 3 ? 5 : 0),
+      vecinos: this.calidad + 8 - Math.max(0, this.vida.ahogo - 8) * 0.28 + leyes('vecinos') * (etapa === 'tecnocracia' ? 0.6 : 1.5) + this.mod('vecinosMeta', 0) - Math.max(0, this.paro - 9) * 0.8 - this.corrupcion * 0.12 - Math.max(0, this.demanda.vivienda - 60) * 0.4 - this.retraso() * 40 - Math.min(14, (this.chabolas[0] + this.chabolas[1]) / Math.max(200, this.pob) * 60),
+      comercio: 56 - ar.fabrica * 0.28 - ar.campo * 0.15 + this.mod('comercioMeta', 0) - this.retraso() * 14 + limitar(this.demanda.comercio, -60, 60) * 0.14 - T.atasco * 70 - (I.comercio - 9) * 3,
+      huerta: 52 + ar.campo * 0.3 + leyes('huerta') + this.mod('huertaMeta', 0) + (this.precios.hortaliza / 4 - 1) * 26 + (this.precios.naranja / 6 - 1) * 16 - (I.huerta - 6) * 4,
+      empresa: 54 - ar.materia * 0.55 + ar.fabrica * 0.12 + leyes('empresa') + limitar(this.demanda.taller, -60, 60) * 0.12 - (I.taller - 9) * 3 - T.atasco * 40 - (this.paro < 3 ? 5 : 0),
     };
     for (const k in G) G[k] = limitar(G[k] + (metas[k] - G[k]) * 0.055, 0, 100);
     const metaMadrid = 46 + (etapa === 'tecnocracia' ? leyes('madrid') : 0) + this.mod('madridMeta', 0) + Math.min(12, this.pob / 1200) - (this.dinero < 0 ? 22 : 0) - (G.vecinos < 30 ? 10 : 0);
@@ -579,7 +598,15 @@ export class Partida {
     const p = PROYECTOS[id];
     this.enCurso = null; this.hechos.push(id); this.efecto(p.g);
     this.diario.unshift({ mes: this.mes(), titulo: `Terminado: ${p.nombre}`, tipo: 'proyecto' });
+    if (p.via) this.tender(id);
     this.novedad = id;
+  }
+
+  /** Pone la vía de un proyecto: tira lo que pisa y lo paga. */
+  tender(id) {
+    const l = this.red.pisaVia(VIAS[id]), casas = l.filter((p) => p.z !== ZONA.HUERTA && (p.n || p.obra)).length;
+    this.dinero -= casas * 60 + (l.length - casas) * PRECIO_CAMPO.justo; if (casas) this.grupos.vecinos = limitar(this.grupos.vecinos - Math.min(10, casas), 0, 100);
+    this.red.ponerVia(VIAS[id]); this.limpiarLineas(); calcularBarrios(this);
   }
 
   avisos() {
@@ -611,11 +638,11 @@ export class Partida {
   // ---- guardar y cargar ----
   guardar() {
     const r1 = (v) => Math.round(v * 100) / 100, { red } = this, s = {};
-    for (const k of ['semilla', 'semana', 'avance', 'decada', 'puntos', 'gastado', 'logros', 'quieto', 'pib', 'pibCap', 'sueldo', 'alquiler', 'chabolas', 'sinCasa', 'apoyo', 'justo', 'ultimaVotacion', 'ultimaVerbena', 'dinero', 'saldo', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'fin', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta', 'importa', 'comercio', 'empresas', 'lucha', 'capitulos', 'ultimoCapitulo', 'uso', 'vida', 'ventas']) s[k] = this[k];
+    for (const k of ['semilla', 'semana', 'avance', 'decada', 'puntos', 'gastado', 'logros', 'quieto', 'pib', 'pibCap', 'sueldo', 'alquiler', 'chabolas', 'sinCasa', 'apoyo', 'justo', 'ultimaVotacion', 'ultimaVerbena', 'dinero', 'saldo', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'fin', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta', 'importa', 'comercio', 'empresas', 'distritos', 'cuadros', 'lucha', 'capitulos', 'ultimoCapitulo', 'uso', 'vida', 'ventas']) s[k] = this[k];
     s.terrenos = [...red.terrenos]; s.muralla = [...red.muralla];
     return JSON.stringify({ v: VERSION, s, sig: red.siguiente,
       n: [...red.nodos.values()].map((n) => [n.id, r1(n.x), r1(n.y), n.c ?? 0]),
-      t: [...red.tramos.values()].map((t) => [t.id, t.a, t.b, t.tipo, t.nombre ?? '', t.flujo.map(Math.round)]),
+      t: [...red.tramos.values()].map((t) => [t.id, t.a, t.b, t.tipo, t.nombre ?? '', t.flujo.map(Math.round), ...(t.bici ? [1] : [])]),
       p: [...red.parcelas.values()].map((p) => [p.id, p.x, p.y, Math.round(p.r * 1e5) / 1e5, p.f, p.t, p.z, p.n, r1(p.o), r1(p.p), r1(p.q), p.obra ?? 0, p.c ?? 0, p.sv ?? 0, p.dano ?? 0, p.d ?? 1, p.e ?? 1, ...p.g.map(r1)]) });
   }
 
@@ -626,9 +653,10 @@ export class Partida {
     Object.assign(P, structuredClone(d.s));
     red.terrenos = new Set(d.s.terrenos); delete P.terrenos; red.muralla = [...d.s.muralla]; delete P.muralla;
     for (const [id, x, y, c] of d.n) red.nodos.set(id, { id, x, y, c, tramos: [] });
-    for (const [id, a, b, tipo, nombre, flujo] of d.t) {
+    for (const h of P.hechos) if (VIAS[h]) red.marcarVia(VIAS[h]);
+    for (const [id, a, b, tipo, nombre, flujo, bici] of d.t) {
       const A = red.nodos.get(a), B = red.nodos.get(b);
-      red.tramos.set(id, { id, a, b, tipo, nombre, flujo: [...flujo], largo: Math.hypot(A.x - B.x, A.y - B.y), puente: red.pisaCauce(A, B) });
+      red.tramos.set(id, { id, a, b, tipo, nombre, flujo: [...flujo], bici: bici ? 1 : 0, largo: Math.hypot(A.x - B.x, A.y - B.y), puente: red.pisaCauce(A, B) });
       A.tramos.push(id); B.tramos.push(id);
     }
     for (const [id, x, y, r, f, t, z, n, o, p, q, obra, c, sv, dano, den, e, ...g] of d.p) red.parcelas.set(id, { id, x, y, r, f, t, z, n, o, p, q, obra, c, sv: sv || undefined, dano, d: den, e, g, s: (id * 7919) % 1000, v: 0.3 });

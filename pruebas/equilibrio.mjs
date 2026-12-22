@@ -37,7 +37,7 @@ function jugar() {
     const libres = (z) => L().filter((p) => p.z === z && !p.n && !p.obra && mio(p)).length, D = P.demanda, S = P.suministro;
     if (P.luna() === 0 && P.semana === 1) for (let i = 0; i < 3; i++) calle();
     if (!S.luz.da) pon('caseta');
-    for (const [r, l] of [['agua', ['bombeo', 'deposito', 'pozo']], ['luz', ['termica', 'subestacion', 'caseta']]]) if (S[r].da && S[r].pide > S[r].da * 0.8 && !L().some((p) => l.includes(p.sv) && p.obra)) for (const s of l) if (P.abierto(s) && pon(s)) break;
+    for (const [r, l] of [['agua', ['bombeo', 'deposito', 'pozo']], ['luz', ['termica', 'subestacion', 'caseta']]]) if (S[r].pide > S[r].da * 0.8 && !L().some((p) => l.includes(p.sv) && p.obra)) for (const s of l) if (P.abierto(s) && pon(s)) break;
     if (D.vivienda > 10 && libres(1) < 6) zonas(1, 6); if (P.abierto('zona2') && D.comercio > 20 && libres(2) < 2) zonas(2, 2); if (P.abierto('zona3') && D.taller > 10 && libres(3) < 3) zonas(3, 3); if (!novato && P.capitulos.includes('compra') && D.huerta > 10 && P.despensa() < 0.5 && libres(4) < 4) zonas(4, 4);
     if (modo === 'rico' && P.luna() === 14) for (const i in P.impuestos) P.impuesto(i, 14);
     const guarda = P.abierto('proyectos') && !P.enCurso && P.puntos.desarrollo > 30 ? 1300 : 0;

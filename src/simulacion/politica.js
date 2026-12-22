@@ -37,7 +37,7 @@ export const LEYES = {
   calle: { nombre: 'Reunirse y protestar', niveles: ['Prohibido', 'Con permiso', 'Libre'], textos: ['Menos protestas, pero más duras.', 'Hay que pedirlo antes.', 'La gente protesta más y se enfada menos.'], vecinos: [-4, 0, 4], madrid: [5, 1, -7] },
   sindicatos: { nombre: 'Sindicatos', niveles: ['Solo el sindicato vertical', 'Se toleran otros', 'Libres'], textos: ['Sueldos bajos: abren más talleres.', 'Ni una cosa ni la otra.', 'Mejores sueldos y menos beneficios.'], vecinos: [-4, 0, 4], empresa: [6, 0, -6], madrid: [4, 0, -5], m: [{ demandaT: 14, calidad: -2 }, {}, { demandaT: -8, calidad: 3 }] },
   industria: { nombre: 'Normas para las fábricas', niveles: ['Sin normas', 'Normas básicas', 'Normas estrictas'], textos: ['Producen un 20 % más, con el doble de humo.', 'Humo y producción normales.', 'Mucho menos humo y un 15 % menos de producción.'], vecinos: [-4, 0, 4], empresa: [7, 0, -7], m: [{ fabrica: 1.2, humo: 2, demandaT: 10 }, {}, { fabrica: 0.85, humo: 0.35, demandaT: -10 }] },
-  salario: { nombre: 'Salario mínimo', niveles: ['El de Madrid', 'Un poco más', 'Alto'], textos: ['60 pesetas al día.', 'Vienen más jornaleros. Las fábricas protestan.', 'Se vive mejor, y los talleres baratos no abren.'], vecinos: [-1, 2, 5], empresa: [3, -2, -7], huerta: [2, -1, -5] },
+  salario: { nombre: 'Salario mínimo', niveles: ['El de Madrid', 'Un poco más', 'Alto'], textos: ['60 pesetas al día.', 'Vienen más jornaleros. Las fábricas protestan.', 'Se vive mejor, pero abren menos talleres y venden más caro.'], vecinos: [-1, 2, 5], empresa: [3, -3, -9], huerta: [2, -2, -6], m: [{}, { demandaT: -5, fabrica: 0.98 }, { demandaT: -16, fabrica: 0.93 }] },
   alquiler: { nombre: 'Alquileres', niveles: ['Libres', 'Con tope', 'Tope bajo'], textos: ['Suben cuando no quedan pisos.', 'No pueden dispararse. Se construye algo menos.', 'Baratos para todos. Se construye bastante menos.'], vecinos: [-1, 2, 4], empresa: [3, -2, -6], m: [{}, { obras: 0.93 }, { obras: 0.8 }] },
   lengua: { nombre: 'El valenciano', niveles: ['Solo castellano', 'Se tolera', 'En la escuela y en la calle'], textos: ['Ni en los rótulos.', 'En casa y en las Fallas.', 'También en las clases y en los papeles.'], vecinos: [-2, 0, 3], huerta: [-6, 0, 6], madrid: [4, 0, -5] },
 };
@@ -74,6 +74,19 @@ export const PROYECTOS = {
   salerurba: { rama: 'La ciudad', col: 4, fila: 1, pide: ['mercado'], contra: ['salerpoble'], nombre: 'Urbanizar El Saler', meses: 8, dinero: 1300, inf: 15, m: { turismo: 170, calidad: -3 }, g: { vecinos: -14, empresa: 16, madrid: 6 },
     efecto: 'Hoteles y apartamentos junto a la Albufera: mucho dinero y mucho enfado.', real: 'La urbanización empezó de verdad y se paró en parte por las protestas.' },
 
+  trengrau: { rama: 'Trenes y vuelos', col: 7, fila: 0, cap: 'tren', nombre: 'El tren al Grau', meses: 8, dinero: 3200, inf: 14, via: true, m: { puerto: 1.2, camiones: 0.9, empleo: 1.05 }, g: { empresa: 9, comercio: 5, huerta: -4 },
+    efecto: 'Una estación junto a la muralla y vía hasta el puerto, solo para mercancías. Cargar un barco sale más barato y hay menos camiones.', real: 'El primer tren unió el Grau y Valencia el 21 de marzo de 1852. Llevaba viajeros y mercancías, y fue de los primeros de España.' },
+  viajeros: { rama: 'Trenes y vuelos', col: 7, fila: 1, pide: ['trengrau'], nombre: 'Trenes de viajeros', meses: 6, dinero: 1500, inf: 12, m: { coches: 0.95, turismo: 22, demandaV: 6, calidad: 1 }, g: { vecinos: 8, comercio: 6 },
+    efecto: 'Vagones de tercera, bocadillos y maletas de cartón. Llega gente y sale alguno menos en coche.', real: 'La Estació del Nord, la de las naranjas en la fachada, se inauguró en 1917.' },
+  trensur: { rama: 'Trenes y vuelos', col: 8, fila: 1, pide: ['trengrau'], nombre: 'Vía a Madrid por Almansa', meses: 12, dinero: 4600, inf: 26, via: true, m: { demandaT: 8 }, g: { empresa: 8, madrid: 8, huerta: -6 },
+    efecto: 'Tus productos van en tren al resto de España y las materias llegan más baratas.', real: 'La línea llegó a Xàtiva en 1854 y enlazó con Madrid por Almansa en 1859.' },
+  trencosta: { rama: 'Trenes y vuelos', col: 7, fila: 2, pide: ['trengrau'], nombre: 'Vía de la costa, a Francia', meses: 12, dinero: 5400, inf: 30, via: true, m: { mundo_naranja: 1.06, turismo: 25 }, g: { empresa: 7, huerta: 6, catalunya: 7, europa: 4 },
+    efecto: 'La naranja llega a Francia y Alemania en vagones. Los trenes salen al norte junto al mar.', real: 'La línea de la costa unió Valencia y Tarragona en 1867. En la frontera había que cambiar de tren: las vías españolas son más anchas.' },
+  aeropuerto: { rama: 'Trenes y vuelos', col: 8, fila: 2, cap: 'aeropuerto', nombre: 'Un aeródromo', meses: 12, dinero: 4800, inf: 32, m: { turismo: 70, empleo: 1.06 }, g: { comercio: 9, empresa: 6, huerta: -7, eeuu: 4 },
+    efecto: 'Una pista entre campos al oeste. Turistas, correo y algún cargamento de seda.', real: 'El aeródromo de Manises se inauguró en marzo de 1933 y tuvo línea regular con Madrid desde septiembre de 1934.' },
+  internacional: { rama: 'Trenes y vuelos', col: 8, fila: 3, pide: ['aeropuerto'], pob: 9000, nombre: 'Vuelos al extranjero', meses: 10, dinero: 6800, inf: 40, m: { turismo: 170, calidad: -1, ventas: 1.03 }, g: { comercio: 12, europa: 8, vecinos: -3 },
+    efecto: 'Terminal nueva y aviones de media Europa. Mucho turismo, algo de ruido y el triple de carga.', real: 'El aeropuerto de Manises se abrió al tráfico internacional en 1946.' },
+
   partido: { rama: 'Democracia', col: 3, fila: 3, desde: 1974, nombre: 'Fundar tu propio partido', meses: 8, dinero: 700, inf: 30, m: { votos: 1.16 }, g: { madrid: -8 },
     efecto: 'Llegas a las elecciones con carteles, locales y gente. Sacarás un 16 % más de votos.', real: 'Los partidos se legalizaron entre 1976 y 1977. El tuyo es inventado.' },
 };
@@ -92,7 +105,10 @@ export const MADRID = [
   { hasta: 1969 * 12 + 9, nombre: 'Laureano López Rodó', cargo: 'al frente del Plan de Desarrollo', hecho: 'Dirigía la Comisaría del Plan desde 1962. El primer Plan empezó en enero de 1964.', ventaja: 'Los planes dan dinero: 40.000 pts más al mes.', m: { ayuda: 40 } },
   { hasta: 1973 * 12 + 11, nombre: 'Luis Carrero Blanco', cargo: 'vicepresidente y, en 1973, presidente del Gobierno', hecho: 'Fue presidente desde junio de 1973 hasta que ETA lo asesinó el 20 de diciembre de ese año.', ventaja: 'Las libertades molestan más en Madrid.', m: { madridMeta: -3 } },
   { hasta: 1976 * 12 + 6, nombre: 'Carlos Arias Navarro', cargo: 'presidente del Gobierno', hecho: 'Gobernó entre 1974 y julio de 1976. Anunció la muerte de Franco por televisión.', ventaja: 'Madrid está a sus cosas: todo cambia más despacio.', m: {} },
-  { hasta: Infinity, nombre: 'Adolfo Suárez', cargo: 'presidente del Gobierno desde julio de 1976', hecho: 'Llevó la reforma hasta las elecciones de junio de 1977 y las ganó.', ventaja: 'Las libertades ya no molestan en Madrid.', m: { madridMeta: 14 } },
+  { hasta: 1981 * 12 + 1, nombre: 'Adolfo Suárez', cargo: 'presidente del Gobierno desde julio de 1976', hecho: 'Llevó la reforma hasta las elecciones de junio de 1977 y las ganó.', ventaja: 'Las libertades ya no molestan en Madrid.', m: { madridMeta: 14 } },
+  { hasta: 1982 * 12 + 11, nombre: 'Leopoldo Calvo-Sotelo', cargo: 'presidente del Gobierno desde febrero de 1981', hecho: 'Su votación de investidura fue la que interrumpió el golpe del 23 de febrero.', ventaja: 'Madrid mira más a la OTAN que a ti.', m: { madridMeta: 10 } },
+  { hasta: 1996 * 12 + 4, nombre: 'Felipe González', cargo: 'presidente del Gobierno desde diciembre de 1982', hecho: 'Con él España entró en la Comunidad Europea, en 1986. Gobernó hasta mayo de 1996.', ventaja: 'Hay dinero para obras: 70.000 pts más al mes.', m: { madridMeta: 14, ayuda: 70 } },
+  { hasta: Infinity, nombre: 'José María Aznar', cargo: 'presidente del Gobierno desde mayo de 1996', hecho: 'Ganó las elecciones de marzo de 1996.', ventaja: 'Se construye más deprisa.', m: { madridMeta: 12, obras: 1.08 } },
 ];
 export const enMadrid = (mes) => MADRID.find((a) => mes < a.hasta);
 
@@ -140,8 +156,7 @@ export const AUTONOMIA = {
 };
 
 export const MAS_ADELANTE = [
-  ['1986', 'España entra en la Comunidad Económica Europea. ¿Con qué condiciones entra la Zona?'],
-  ['1992', 'Juegos en Barcelona y Exposición en Sevilla. ¿Y aquí?'],
+  ['1998', 'Un museo de la ciencia en el cauce viejo y una ciudad entera de hormigón blanco.'],
   ['1999 a 2002', 'Llega el euro. La Zona podrá cogerlo o seguir con la peseta.'],
   ['2008', 'Fórmula 1 por las calles del puerto y crisis del ladrillo.'],
 ];

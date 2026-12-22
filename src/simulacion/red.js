@@ -1,4 +1,5 @@
 // La red de calles y las parcelas que nacen a sus lados. Coordenadas del mapa en metros: x este, y norte.
+import { ANCHO_VIA } from './vias.js';
 export const TIPOS = [
   { nombre: 'Camino', medio: 4, capacidad: 120, velocidad: 7.5, coste: 0.6, cuidado: 0.0035 },
   { nombre: 'Calle', medio: 6, capacidad: 270, velocidad: 8.5, coste: 2, cuidado: 0.011 },
@@ -8,7 +9,7 @@ export const TIPOS = [
 ]; // coste y cuidado mensual, en miles de pesetas por metro
 export const ZONA = { LIBRE: 0, VIVIENDA: 1, COMERCIO: 2, TALLER: 3, HUERTA: 4, SERVICIO: 5 };
 export const FRENTE = 26, FONDO = 26, FONDO_HUERTA = 44, ACERA = 2;
-const CELDA = 4, AGUA = 1, CALLE = 2, PARCELA = 3, HITO = 4, CAUCE = 5, MURO = 6;
+const CELDA = 4, AGUA = 1, CALLE = 2, PARCELA = 3, HITO = 4, CAUCE = 5, MURO = 6, VIA = 7;
 export const BLOQUE = 900; // lado de cada terreno que se compra
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -54,6 +55,26 @@ export class Red {
 
   /** La muralla ocupa suelo mientras siga en pie, menos en las puertas. */
   levantarMuros() { for (const l of this.lienzos) if (this.muralla[l.i] < 2) for (const t of l.trozos) this.rect(this.suelo, t.x, t.y, t.r, t.largo, 9, () => MURO); }
+
+  /** La vía ocupa suelo. Las calles la cruzan con paso a nivel; las parcelas, no. */
+  marcarVia(pts) { for (let i = 1; i < pts.length; i++) { const [[x, y], [X, Y]] = [pts[i - 1], pts[i]], L = Math.hypot(X - x, Y - y), n = Math.ceil(L / 60); for (let k = 0; k < n; k++) { const u = (k + 0.5) / n; this.rect(this.base, x + (X - x) * u, y + (Y - y) * u, Math.atan2(Y - y, X - x), L / n + 4, ANCHO_VIA, (v) => v || VIA); } } }
+
+  /** Parcelas que quedan debajo de una vía. */
+  pisaVia(pts) {
+    const M = ANCHO_VIA / 2 + 1, l = [];
+    for (const p of this.parcelas.values()) {
+      const H = p.f ? FONDO_HUERTA : FONDO, c = Math.cos(p.r), s = Math.sin(p.r); let toca = false;
+      for (let k = 1; k < pts.length && !toca; k++) {
+        const [[x, y], [X, Y]] = [pts[k - 1], pts[k]], dx = X - x, dy = Y - y, L2 = dx * dx + dy * dy, d = (a, b) => { const u = limitar(((a - x) * dx + (b - y) * dy) / L2, 0, 1); return Math.hypot(x + dx * u - a, y + dy * u - b); };
+        if (d(p.x, p.y) > 40) continue;
+        for (let i = 0; i <= 4 && !toca; i++) for (let j = 0; j <= 6; j++) { const u = (i / 4 - 0.5) * FRENTE, v = (j / 6 - 0.5) * H; if (d(p.x + u * c - v * s, p.y + u * s + v * c) < M) { toca = true; break; } }
+      }
+      if (toca) l.push(p);
+    }
+    return l;
+  }
+
+  ponerVia(pts) { for (const p of this.pisaVia(pts)) this.parcelas.delete(p.id); this.marcarVia(pts); this.repasar([]); }
 
   muroEn(x, y, margen = 11) {
     for (const l of this.lienzos) if (this.muralla[l.i] < 2) for (const t of l.trozos) { const c = Math.cos(t.r), s = Math.sin(t.r), dx = x - t.x, dy = y - t.y; if (Math.abs(dx * c + dy * s) < t.largo / 2 + 4 && Math.abs(-dx * s + dy * c) < margen) return l; }
@@ -282,7 +303,7 @@ export class Red {
     if (a === b) return null;
     const ya = this.nodos.get(a).tramos.map((i) => this.tramos.get(i)).find((t) => t.a === b || t.b === b);
     if (ya) { if (tipo > ya.tipo) this.mejorar(ya, tipo); return ya; }
-    const A = this.nodos.get(a), B = this.nodos.get(b), t = { id: this.siguiente++, a, b, tipo, nombre, largo: Math.hypot(A.x - B.x, A.y - B.y), flujo: [0, 0, 0], bus: 0 };
+    const A = this.nodos.get(a), B = this.nodos.get(b), t = { id: this.siguiente++, a, b, tipo, nombre, largo: Math.hypot(A.x - B.x, A.y - B.y), flujo: [0, 0, 0], bus: 0, bici: 0 };
     this.tramos.set(t.id, t);
     A.tramos.push(t.id); B.tramos.push(t.id);
     t.puente = this.pisaCauce(A, B);
@@ -306,7 +327,7 @@ export class Red {
   partir(t, x, y) {
     const n = this.crearNodo(x, y), { a, b, tipo, nombre, flujo } = t, suyas = [...this.parcelas.values()].filter((p) => p.t === t.id);
     const t1 = this.crearTramo(a, n.id, tipo, nombre), t2 = this.crearTramo(n.id, b, tipo, nombre);
-    t1.flujo = [...flujo]; t2.flujo = [...flujo];
+    t1.flujo = [...flujo]; t2.flujo = [...flujo]; t1.bici = t2.bici = t.bici;
     this.quitarTramo(t);
     for (const p of suyas) p.t = this.proyectar(t1, p.x, p.y).d < this.proyectar(t2, p.x, p.y).d ? t1.id : t2.id;
     return n;
@@ -378,8 +399,8 @@ export class Red {
       const A = this.nodos.get(t.a), B = this.nodos.get(t.b), r = Math.atan2(B.y - A.y, B.x - A.x);
       this.rect(this.suelo, (A.x + B.x) / 2, (A.y + B.y) / 2, r, t.largo + TIPOS[t.tipo].medio - 5, TIPOS[t.tipo].medio * 2 - 5, (v) => (v === HITO ? v : CALLE));
     }
-    this.indexar();
-    for (const p of [...this.parcelas.values()]) if (!this.tramos.has(p.t) || (dentro(p) && (!this.cabe(p) || (fondos && p.f && !p.z)))) this.parcelas.delete(p.id);
+    this.indexar(); const hecho = (p) => (p.n || p.obra) && p.z !== ZONA.HUERTA; // lo construido no se borra porque una calle roce su esquina: si estorba de verdad, la calle no se deja hacer
+    for (const p of [...this.parcelas.values()]) if (!this.tramos.has(p.t) || (dentro(p) && ((!hecho(p) && !this.cabe(p)) || (fondos && p.f && !p.z)))) this.parcelas.delete(p.id);
     this.porParcela.clear();
     for (const p of this.parcelas.values()) { this.ocupar(p); this.apuntar(p); }
     for (const t of cerca) this.lotear(t, 0);
