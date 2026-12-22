@@ -1,4 +1,6 @@
 import { parado } from './tropiezos.js';
+import { pegaLujo } from './barrios.js';
+import { LEYES } from './politica.js';
 import { independiente } from './futuro.js';
 // Dinero, mercancías y edificios. Los importes van en miles de pesetas; los precios son del juego, no históricos.
 import { TIPOS, ZONA } from './red.js';
@@ -13,11 +15,12 @@ import { APOYO, demandaTaller, elegirRamo, RAMOS } from './industria.js';
 
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const CABEN = [0, 20, 56, 120];
-// clase de vivienda: barata, normal y cara
+// clase de vivienda: barata, normal, cara y de lujo
 export const CLASES_CASA = [
   { nombre: 'Barata', cabe: 1.35, ritmo: 1.8, renta: 0.7, calidad: -9 },
   { nombre: 'Normal', cabe: 1, ritmo: 1, renta: 1, calidad: 0 },
   { nombre: 'Cara', cabe: 0.65, ritmo: 0.65, renta: 2.4, calidad: 6 },
+  { nombre: 'De lujo', cabe: 0.4, ritmo: 0.5, renta: 5.2, calidad: 9 },
 ];
 export const caben = (p, n = p.n) => Math.round(CABEN[n] * CLASES_CASA[p.e ?? 1].cabe);
 export const cabenEnObra = (p) => (p.obra ? caben(p, p.obra) - (p.n ? caben(p) : 0) : 0);
@@ -62,7 +65,7 @@ export function calcularBarrios(P) {
   const zonas = new Map(), sitio = (p) => `${Math.round(p.x / 150)},${Math.round(p.y / 150)}`; // cómo es la vivienda de alrededor
   for (const p of red.parcelas.values()) {
     if (!p.n) continue;
-    if (p.z === ZONA.VIVIENDA) { const k = zonas.get(sitio(p)) ?? [0, 0]; k[0] += (p.e ?? 1) - 1; k[1]++; zonas.set(sitio(p), k); }
+    if (p.z === ZONA.VIVIENDA) { const k = zonas.get(sitio(p)) ?? [0, 0, 0]; k[0] += Math.min(1.5, (p.e ?? 1) - 1); k[1]++; k[2] += p.e === 0; zonas.set(sitio(p), k); }
     if (p.z === ZONA.SERVICIO) { if (SERVICIOS[p.sv].da) servicios.push(p); if (SERVICIOS[p.sv].humo) humos.push([p, SERVICIOS[p.sv].humo, 420]); }
     if (p.z === ZONA.TALLER) humos.push([p, (p.n === 3 ? 1.6 : 0.8) * RAMOS[p.c ?? 0].humo * nube * (p.dn?.humos ? 0.35 : 1), 170]);
   }
@@ -90,7 +93,7 @@ export function calcularBarrios(P) {
     for (const [w, h, r] of deHumo.get(cuadro) ?? []) if (Math.abs(p.x - w.x) < r && Math.abs(p.y - w.y) < r) humo = Math.min(9, humo + h);
     const n = p.dn, ruido = limitar(carga(t) * 13, 0, 18) * M.ruido * (t.peatonal ? 0.2 : [1, 0.6, 0.35][t.calma ?? 0]) + humo * 2.2 + (n?.ocio === 1 ? 5 : n?.ocio === 2 ? -2 : 0), linea = (bus.get(nodoDe(red, p)) ?? 0) * 11;
     const gusto = (t.peatonal ? 4 : 0) + (n ? [0, 1, 3][n.calma] + n.alquiler * 4 + [0, 3, -4][n.impuesto] : 0);
-    p.da = da; p.ruido = ruido;
+    p.da = da; p.ruido = ruido; p.verde = verde; const vz = zonas.get(sitio(p)); p.fama = vz ? vz[0] / vz[1] : 0; p.pobres = vz ? vz[2] / vz[1] : 0;
     const paso = p.z === ZONA.COMERCIO ? Math.min(0.14, (t.pie ?? 0) / 4500) + (t.peatonal ? 0.05 : 0) : t.peatonal ? 0.03 : 0; // a las tiendas les conviene la gente que pasa por delante
     p.v = limitar(paso + 0.62 - centro / 4200 + da / 95 + verde * 0.07 + linea / 90 - ruido / 80 + (zonas.has(sitio(p)) ? (zonas.get(sitio(p))[0] / zonas.get(sitio(p))[1]) * 0.13 : 0) + M.valor + (n ? [0, 0.04, -0.05][n.impuesto] + [0, 0.02, 0.03][n.calma] : 0), 0.05, 1);
     const seco = (1 - llega(P, p, 'agua')) * 26 + (1 - llega(P, p, 'luz')) * 18;
@@ -152,6 +155,7 @@ export function crecer(P) {
     if (p.dano) { p.dano--; if (!p.dano) P.cambiadas.add(p.id); continue; }
     if (p.z !== ZONA.SERVICIO && cupo[p.z] > 0 && !(p.z === ZONA.TALLER && p.dn?.humos === 2) && !(p.z === ZONA.VIVIENDA && p.dn?.alquiler && P.azar() < 0.35) && !faltaRed(P, p)) {
       if (!p.n) {
+        if (p.z === ZONA.VIVIENDA && p.e === 3 && pegaLujo(p).length) continue; // el dinero no va a cualquier sitio
         if (P.azar() < (p.z === ZONA.HUERTA ? 0.3 : 0.12 + p.v * 0.35)) {
           p.obra = primera(p); p.p = 0; cupo[p.z] -= p.obra === 1 ? 1 : p.obra * 1.3;
           if (p.z === ZONA.HUERTA) p.c = elegirCultivo(P, p);
@@ -230,6 +234,9 @@ export function mercado(P) {
   P.pibCap = P.pob > 20 ? (P.pib * 1e6) / P.pob : 0;
 }
 
+/** Lo que cuesta al mes una norma o una ayuda, en el nivel que se pregunte. */
+export const costeNorma = (P, k, nivel = P.leyes[k]) => P.pob * (LEYES[k].coste?.[nivel] ?? 0) * P.productividad();
+
 export function cuentas(P) {
   const c = P.cuenta, I = P.impuestos, e = {}, g = {};
   const cobro = P.mod('recaudacion', 1) * (1 + (P.productividad() - 1) * 0.35);
@@ -258,6 +265,8 @@ export function cuentas(P) {
   if (P.apoyo) g['Ayuda a la industria'] = APOYO.mes;
   if (costeLineas(P)) g['Barcos y camiones'] = costeLineas(P);
   g.Préstamos = P.prestamos.reduce((s, p) => s + p.cuota, 0);
+  if (P.leyes.cuidado) g['Flores y música'] = costeNorma(P, 'cuidado');
+  const ayudas = Object.keys(LEYES).filter((k) => LEYES[k].ayuda).reduce((s, k) => s + costeNorma(P, k), 0); if (ayudas) g['Ayudas'] = ayudas;
   if (P.mod('gasto', 0)) g['Medidas políticas'] = P.mod('gasto', 0);
   const cepillo = independiente(P) ? 0 : Math.max(0, parado(P) - 0.4) * 12 * Object.values(e).reduce((a, b) => a + b, 0) * 0.03; if (cepillo > 1) g['Madrid pasa el cepillo'] = cepillo; // la caja que no se usa acaba en otra
   P.entradas = e; P.gastos = g;

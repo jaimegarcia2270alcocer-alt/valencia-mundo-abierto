@@ -10,8 +10,8 @@ export const NIVELES = [
   { nombre: 'Obreros', uno: 'obreros', base: 3.6, fuera: 1.7, texto: 'Talleres, tiendas y oficios. Buscan un piso normal.' },
   { nombre: 'Titulados', uno: 'titulados', base: 8, fuera: 4.4, texto: 'Médicos, maestras, ingenieros. Quieren buenas casas y barrios tranquilos.' },
 ];
-export const RENTA = [0.35, 0.75, 2.2]; // alquiler mensual de una familia en vivienda barata, normal y cara
-export const ACEPTA = [[1, 0.35, 0], [0.55, 1, 0.12], [0.03, 0.45, 1]]; // por nivel: cuánto le encaja cada clase de vivienda
+export const RENTA = [0.35, 0.75, 2.2]; // alquiler mensual de cada nivel de familia
+export const ACEPTA = [[1, 0.35, 0, 0], [0.55, 1, 0.12, 0], [0.03, 0.45, 1, 0.8]]; // por nivel: cuánto le encaja cada clase de vivienda
 export const ACTIVOS = 0.38; // de cada 100 vecinos, los que trabajan o buscan trabajo
 export const MEZCLA = { huerta: [1, 0, 0], comercio: [0.25, 0.65, 0.1], servicio: [0.1, 0.4, 0.5], oficina: [0.25, 0.4, 0.35], obra: [0.7, 0.27, 0.03] };
 export const MINIMO = [1.8, 2.5, 3.2], TOPE_ALQUILER = [9, 1.2, 0.9]; // según el nivel de cada norma
@@ -44,12 +44,15 @@ export function mercadoLaboral(P) {
   P.quieren = NIVELES.map((n, l) => (Math.max(0, c.puestosNivel[l] * 1.1 - activos[l]) / ACTIVOS) * Math.min(1, P.apetece[l]));
 }
 
+/** De 0 a 1: cuánto se aguanta vivir ahí. Quien paga más, aguanta menos. */
+const agrada = (p) => (p.e === 3 ? limitar((p.q - 38) / 24, 0, 1) : limitar((p.q - 14) / 34, 0, 1));
+
 /** Una semana de mudanzas: gente que llega, se cambia de casa o se va. */
 export function mudanzas(P) {
-  const libres = [], hueco = [0, 0, 0];
+  const libres = [], hueco = [0, 0, 0, 0];
   for (const p of P.red.parcelas.values()) {
     if (p.z !== ZONA.VIVIENDA || !p.n) continue;
-    const gusta = limitar((p.q - 14) / 34, 0, 1), sitio = caben(p) * gusta;
+    const gusta = agrada(p), sitio = caben(p) * gusta;
     // se van quienes no encuentran trabajo y quienes no aguantan el edificio
     for (let l = 0; l < 3; l++) p.g[l] *= 1 - Math.max(0, P.paroNivel[l] - 9) * 0.0008;
     p.o = p.g[0] + p.g[1] + p.g[2];
@@ -66,7 +69,7 @@ export function mudanzas(P) {
     let entran = 0;
     const parte = peso.map((w, e) => Math.min(hueco[e], (n * w) / s));
     for (const x of libres) { const [p, h] = x; if (h <= 0 || !hueco[p.e]) continue; const v = (parte[p.e] * h) / hueco[p.e]; p.g[l] += v; p.o += v; x[1] -= v; entran += v; }
-    for (let e = 0; e < 3; e++) hueco[e] = Math.max(0, hueco[e] - parte[e]);
+    for (let e = 0; e < 4; e++) hueco[e] = Math.max(0, hueco[e] - parte[e]);
     return entran;
   };
   // primero, quien ya vive en una chabola
@@ -82,7 +85,7 @@ export function mudanzas(P) {
 /** Presión de vivienda: gente que vendría menos los sitios que hay o se están construyendo. */
 export function faltaVivienda(P) {
   let sitio = 0;
-  for (const p of P.red.parcelas.values()) if (p.z === ZONA.VIVIENDA) sitio += ((p.n ? Math.max(0, caben(p) * limitar((p.q - 14) / 34, 0, 1) - p.o) : 0) + cabenEnObra(p)) * (p.e === 2 ? 0.4 : 1);
+  for (const p of P.red.parcelas.values()) if (p.z === ZONA.VIVIENDA) sitio += ((p.n ? Math.max(0, caben(p) * agrada(p) - p.o) : 0) + cabenEnObra(p)) * (p.e >= 2 ? 0.4 : 1);
   return P.quieren.reduce((a, b) => a + b, 0) + P.chabolas[0] + P.chabolas[1] - sitio;
 }
 

@@ -1,4 +1,5 @@
 // Paneles de comercio, rutas, comarcas, nivel de vida y empresas. Devuelven HTML a partir de la partida.
+import { magnates } from './periodico.js';
 import { barra, enEuros, grafica, kilo, num, pts } from './formato.js';
 import { pintado } from './arte.js';
 import { EUROPA } from './europa.js';
@@ -80,7 +81,7 @@ export function vida(P) {
 
 export function empresas(P) {
   const hechas = Object.entries(EMPRESAS).filter(([k]) => P.empresas.includes(k)), otras = Object.entries(EMPRESAS).filter(([k]) => !P.empresas.includes(k)), ficha = ([k, E]) => { const g = pegaEmpresa(P, k), ya = P.empresas.includes(k); return `<section class="empresa ${ya ? 'ya' : ''}"><small class="${E.tipo}">${E.tipo === 'real' ? 'Empresa real' : 'Inventada'}</small><h4>${E.nombre}<em>${E.dueno}</em></h4><p>${E.texto}</p><p class="efecto">${E.efecto}</p>${E.real ? `<p class="real">${E.real}</p>` : ''}${ya ? '' : `<button id="em-${k}" data-a="empresa" data-v="${k}" ${g ? 'disabled' : ''}>${g || `Traerla: ${pts(E.dinero)} y 6 de desarrollo`}</button>`}</section>`; };
-  return `<p class="nota">Cada una se queda para siempre. De las reales solo se cuentan hechos documentados; lo que hacen aquí es inventado.</p>${otras.map(ficha).join('')}${hechas.length ? `<h3>Ya están en la Zona</h3>${hechas.map(ficha).join('')}` : ''}`;
+  return `${magnates(P)}<p class="nota">Cada una se queda para siempre. De las reales solo se cuentan hechos documentados; lo que hacen aquí es inventado.</p>${otras.map(ficha).join('')}${hechas.length ? `<h3>Ya están en la Zona</h3>${hechas.map(ficha).join('')}` : ''}`;
 }
 
 /** Los acuerdos comerciales, dentro de Mundo. */

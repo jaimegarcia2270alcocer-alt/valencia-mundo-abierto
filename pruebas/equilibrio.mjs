@@ -87,6 +87,9 @@ function jugar() {
     if (P.capitulos.includes('orden') && P.influencia > 20) { // manda como alguien sensato: algo de policía, hablar primero y plan de barrios
       const O = P.orden, quiere = { policia: O.crimen > 25 ? 2 : 1, mando: 0, barrio: O.crimen > 18 ? 2 : 1 };
       for (const k in quiere) if (O[k] !== quiere[k] && P.saldo > 80) { cambiarOrden(P, k, quiere[k]); break; }
+      if (P.saldo > P.pob * 0.1 && P.dinero > P.pob * 2 && P.leyes.cuidado < 2 && P.influencia > 30) P.ley('cuidado', P.leyes.cuidado + 1); else if (P.saldo < 0 && P.leyes.cuidado) P.ley('cuidado', P.leyes.cuidado - 1);
+      const ay = { vecinal: ['pensiones', 'joven', 'tienda'], industrial: ['empresas'], prudente: [], avaricioso: [] }[modo] ?? ['pensiones', 'campo', 'tienda'];
+      if (P.abierto('politica')) { if (P.saldo > P.pob * 0.07 && P.dinero > P.pob && P.influencia > 45) { const k = ay.find((q) => P.leyes[q] < 2); if (k) P.ley(k, P.leyes[k] + 1); } else if (P.saldo < -P.pob * 0.01) { const k = ay.find((q) => P.leyes[q]); if (k) P.ley(k, 0); } }
       if (P.vida.gini > 0.37 && (P.leyes.reparto ?? 0) < 1 && P.influencia > 30) P.ley('reparto', 1);
     }
     for (const tipo of Object.keys(TRANSPORTE)) if (P.abierto(TRANSPORTE[tipo].cap ?? 'bus') && P.luna() % 9 === 0 && P.saldo > 150 && P.dinero > 3000 + guarda && P.lineas.filter((l) => (l.tipo ?? 'bus') === tipo).length < Math.min(4, 1 + P.pob / 9000)) linea(tipo);

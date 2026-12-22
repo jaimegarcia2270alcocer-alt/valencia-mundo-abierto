@@ -32,6 +32,7 @@ export const MINISTERIOS = {
 };
 
 // Nivel 0: mano dura. Nivel 1: se tolera. Nivel 2: libertad.
+/** Las normas con «coste» se pagan cada mes, en miles de pesetas por vecino. Las de «ayuda» son subsidios: contentan a unos y molestan a otros. */
 export const LEYES = {
   prensa: { nombre: 'Lo que se publica', niveles: ['Censura previa', 'Con vigilancia', 'Prensa libre'], textos: ['Los escándalos tardan en salir.', 'Se puede criticar un poco.', 'Todo sale en los periódicos, también lo tuyo.'], vecinos: [-5, 0, 5], madrid: [6, 1, -9] },
   calle: { nombre: 'Reunirse y protestar', niveles: ['Prohibido', 'Con permiso', 'Libre'], textos: ['Menos protestas, pero más duras.', 'Hay que pedirlo antes.', 'La gente protesta más y se enfada menos.'], vecinos: [-4, 0, 4], madrid: [5, 1, -7] },
@@ -40,8 +41,17 @@ export const LEYES = {
   salario: { nombre: 'Salario mínimo', niveles: ['El de Madrid', 'Un poco más', 'Alto'], textos: ['60 pesetas al día.', 'Vienen más jornaleros. Las fábricas protestan.', 'Se vive mejor, pero abren menos talleres y venden más caro.'], vecinos: [-1, 2, 5], empresa: [3, -3, -9], huerta: [2, -2, -6], m: [{}, { demandaT: -5, fabrica: 0.98 }, { demandaT: -16, fabrica: 0.93 }] },
   alquiler: { nombre: 'Alquileres', niveles: ['Libres', 'Con tope', 'Tope bajo'], textos: ['Suben cuando no quedan pisos.', 'No pueden dispararse. Se construye algo menos.', 'Baratos para todos. Se construye bastante menos.'], vecinos: [-1, 2, 4], empresa: [3, -2, -6], m: [{}, { obras: 0.93 }, { obras: 0.8 }] },
   reparto: { nombre: 'Quién paga más', niveles: ['Todos igual', 'Los ricos, algo más', 'Los ricos, mucho más'], textos: ['El reparto que salga.', 'Baja la desigualdad. A los dueños les escuece.', 'Baja mucho. Alguno se lleva el dinero a Suiza.'], vecinos: [-1, 1, 3], empresa: [2, -3, -9], madrid: [1, 0, -3], m: [{}, { demandaT: -3 }, { demandaT: -12, recaudacion: 0.97 }] },
+  cuidado: { nombre: 'Cuidar las calles', niveles: ['Lo justo', 'Con cariño', 'Como un salón'], textos: ['Se barre y ya.', 'Macetas, bancos y bandas de música. Cuesta más cuanta más gente vive.', 'Flores en cada esquina y música todas las semanas. Muy caro en una ciudad grande.'], coste: [0, 0.012, 0.035], vecinos: [0, 3, 6], m: [{}, { calidad: 2, turismo: 20 }, { calidad: 5, valor: 0.04, turismo: 60 }] },
   lengua: { nombre: 'El valenciano', niveles: ['Solo castellano', 'Se tolera', 'En la escuela y en la calle'], textos: ['Ni en los rótulos.', 'En casa y en las Fallas.', 'También en las clases y en los papeles.'], vecinos: [-2, 0, 3], huerta: [-6, 0, 6], madrid: [4, 0, -5] },
 };
+
+Object.assign(LEYES, {
+  pensiones: { ayuda: true, nombre: 'Paga para los mayores', niveles: ['Nada', 'Extra en Navidad', 'Todos los meses'], textos: ['Que ahorren.', 'Una alegría y un turrón.', 'Votan mucho y se acuerdan.'], coste: [0, 0.009, 0.03], vecinos: [0, 5, 10], empresa: [0, -2, -5] },
+  joven: { ayuda: true, nombre: 'Alquiler para jóvenes', niveles: ['Nada', 'Media ayuda', 'Ayuda entera'], textos: ['Que vivan con sus padres.', 'Se van de casa a los treinta.', 'Se van antes. Los caseros también se enteran y suben el precio.'], coste: [0, 0.008, 0.024], vecinos: [0, 3, 6], comercio: [0, 1, 2], empresa: [0, 0, -2], m: [{}, { demandaV: 5 }, { demandaV: 12 }] },
+  campo: { ayuda: true, nombre: 'Ayuda a los llauradors', niveles: ['Nada', 'Si hiela', 'Todas las cosechas'], textos: ['El campo es así.', 'Un seguro para los años malos.', 'Se cultiva hasta en los balcones.'], coste: [0, 0.005, 0.014], huerta: [0, 8, 15], empresa: [0, -1, -4], m: [{}, {}, { demandaH: 14 }] },
+  tienda: { ayuda: true, nombre: 'Ayuda a la tienda pequeña', niveles: ['Nada', 'Un respiro', 'Protegidas'], textos: ['Que compitan.', 'Rebaja en la luz y los papeles.', 'Las grandes cadenas crecen menos y se quejan más.'], coste: [0, 0.006, 0.017], comercio: [0, 7, 13], vecinos: [0, 1, 2], empresa: [0, -4, -8] },
+  empresas: { ayuda: true, nombre: 'Ayuda a las grandes empresas', niveles: ['Nada', 'Facilidades', 'Barra libre'], textos: ['Que se las arreglen.', 'Abren más fábricas y las cadenas se quedan.', 'Vienen todas. Los pequeños preguntan por lo suyo.'], coste: [0, 0.011, 0.034], empresa: [0, 8, 15], comercio: [0, -4, -9], vecinos: [0, -2, -6], m: [{}, { demandaT: 8 }, { demandaT: 18 }] },
+});
 
 export const PROYECTOS = {
   plansur: { rama: 'El río', col: 0, fila: 0, nombre: 'Desviar el Turia', meses: 14, dinero: 5200, inf: 10, m: {}, g: { vecinos: 8, huerta: -10, madrid: 8 },

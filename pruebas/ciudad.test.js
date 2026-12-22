@@ -1,7 +1,11 @@
 // Pruebas de lo que llega más tarde: distritos, transporte, orden público, historia hasta 2026 y futuro.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lista, mapa, pasar, pueblo } from './ayuda.js';
+import { lista, mapa, pasar, pueblo, tipo } from './ayuda.js';
+import { cerrarMagnates } from '../src/simulacion/magnates.js';
+import { numero } from '../src/simulacion/prensa.js';
+import { costeNorma } from '../src/simulacion/economia.js';
+import { exige } from '../src/simulacion/barrios.js';
 import { Partida } from '../src/simulacion/partida.js';
 import { CAPITULOS, LOGROS, SOLO } from '../src/simulacion/avance.js';
 import * as distritos from '../src/simulacion/distritos.js';
@@ -59,4 +63,31 @@ test('la complejidad empieza en media, se cambia y en sencilla no salen los cap�
 test('una partida guardada antes de esta versión se abre con valores por defecto', () => {
   const P = mayor(), d = JSON.parse(P.guardar()), s = d.s ?? d; for (const k of ['orden', 'futuro', 'complejidad', 'moneda', 'burbuja', 'quemado', 'distritos', 'cuadros']) delete s[k]; delete s.leyes.reparto;
   const Q = Partida.cargar(mapa, JSON.stringify(d)); pasar(Q, 8); assert.equal(Q.complejidad, 1); assert.equal(Q.leyes.reparto, 0); assert.ok(Q.orden.policia >= 0 && Q.futuro.estado === 'zona');
+});
+
+test('un empresario abre su cadena, escribe, se enfada si ayudas a otro y puede irse', () => {
+  const P = Partida.nueva(mapa, 57); pueblo(P); pasar(P, 60);
+  const l = lista(P).filter((p) => !p.z && !p.f).slice(0, 24); for (const p of l) { p.z = 2; p.n = 1; p.o = 3; }
+  P.magnates = { super: { desde: 0, humor: 60, l: l.slice(0, 4).map((p) => p.id), marca: 'x' }, moda: { desde: 0, humor: 60, l: l.slice(4, 8).map((p) => p.id), marca: 'y' } };
+  for (const que of ['rebaja', 'dinero', 'suelo', 'salario', 'rival']) for (let i = 0; i < 3; i++) {
+    P.carta = { k: 'super', que }; P.suceso = null; P.lanzar({ id: 'magnate' }); const s = P.fichaSuceso(); assert.ok(s.texto.includes('Rovell')); assert.ok(!/undefined|NaN/.test(JSON.stringify(s)));
+    const Q = Partida.cargar(mapa, P.guardar()), antes = Q.magnates.moda.humor; Q.responder(i); assert.equal(Q.suceso, null); assert.ok(Q.prensa.length);
+    if (que === 'dinero' && i === 0) assert.ok(Q.magnates.moda.humor < antes, 'el rival se enfada');
+  }
+  P.suceso = null; P.magnates.super.humor = 0; P.impuestos.comercio = 18; for (let i = 0; i < 60 && P.magnates.super?.ido === undefined; i++) { cerrarMagnates(P); P.semana += 4; P.magnates.super.humor = Math.min(5, P.magnates.super.humor); }
+  assert.ok(P.magnates.super.ido !== undefined); assert.ok(P.prensa.some((n) => /se va de la Zona/.test(n.titular)));
+});
+
+test('las ayudas cuestan dinero y, antes de votar, dan votos y mala fama', () => {
+  const P = Partida.nueva(mapa, 57); pueblo(P); pasar(P, 60); P.influencia = 200; P.suceso = null;
+  assert.equal(costeNorma(P, 'pensiones'), 0); P.ultimaVotacion = P.mes() - 44; const c = P.corrupcion;
+  assert.ok(P.ley('pensiones', 2)); assert.ok(costeNorma(P, 'pensiones') > 0); assert.ok(P.mods.some((m) => m.m.votos > 1)); assert.ok(P.corrupcion > c);
+  P.influencia = 200; P.ley('pensiones', 0); P.influencia = 200; const n = P.mods.length; P.ley('pensiones', 2); assert.equal(P.mods.length, n, 'el truco solo vale una vez por elección');
+  const N = numero(P); assert.ok(N.portada.titular && N.cifras.length === 4);
+});
+
+test('la gente con dinero no construye hasta tener lo que pide', () => {
+  const P = Partida.nueva(mapa, 57); pueblo(P); pasar(P, 40); const l = lista(P).filter((p) => !p.z && !p.f && tipo(P, p)).slice(0, 12); assert.ok(l.length); P.dinero = 9e4; P.tutorial = 99;
+  for (const p of l) P.zonificar(p, 1, 1, 3); pasar(P, 60);
+  for (const p of l) if (p.n) assert.ok(exige(p).every(([, si]) => si), 'construyó sin lo que pide');
 });

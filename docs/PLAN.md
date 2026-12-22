@@ -17,8 +17,14 @@
 - [x] Calles a distinto nivel: puentes, pasos elevados y túneles
 - [x] Puerto y aeropuerto a la vista, que crecen con lo que haces; gente a pie por calles y calles peatonales
 - [x] Siete jugadores automáticos con maneras distintas de jugar (`npm run equilibrio`)
+- [x] Cuarta clase de vivienda, «De lujo» (villas, palacetes y torres): solo se construye con jardín, servicios, silencio y sin bloques baratos al lado. Los barrios suben o bajan de categoría solos (`barrios.js`)
+- [x] Empresarios inventados con cadenas de tiendas, cartas con exigencias, celos y amenaza real de irse (`magnates.js`)
+- [x] Cinco ayudas públicas en Política → Ayudas; subirlas justo antes de votar da votos y corrupción
+- [x] Periódico de cada mes, «La Voz de la Zona» (`prensa.js` y `periodico.js`)
 
 ## Siguiente
+
+0. **En marcha (lo pidió el usuario):** personas y animales mejor hechos, con más o menos cantidad y detalle según el rendimiento. Después, pulir Valencia y empezar Bilbao (`CIUDADES.md`).
 
 **Rumbo (usuario): sin final, como Cities: Skylines. La clave es que la ciudad tenga vida propia.** Ampliar solo cuando esté pulido.
 
@@ -29,6 +35,7 @@
 
 ## Decisiones
 
+- Los empresarios con cadenas son inventados: a una persona real no se le pueden atribuir cartas ni amenazas. Mercadona sigue como empresa real, solo con hechos documentados.
 - Al colocar un edificio se ve transparente bajo el ratón (rojo si no cabe) y el menú lleva miniaturas. Si cambia un modelo, repetir `tools/miniaturas.cjs`.
 - El menú de cada herramienta se recoge al elegir o al tocar el mapa; queda una etiqueta con lo elegido y «Cambiar» (lo pidió el usuario).
 

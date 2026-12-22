@@ -11,7 +11,7 @@ import { PLANTAS, tubo } from './plantas.js';
 
 const LADO = 520, PLANTA = 3.3;
 export const COLOR_ZONA = { 1: ['#9ad07a', '#5fae4b', '#2c7a34'], 2: ['#7fbbe4', '#2d86c4', '#15578a'], 3: ['#f0c75a', '#e0a11b', '#b87208'], 4: ['#a4692f', '#a4692f', '#a4692f'], 5: ['#9b59a8', '#9b59a8', '#9b59a8'] };
-const BORDE_CLASE = ['#7a5230', null, '#ffffff'];
+const BORDE_CLASE = ['#7a5230', null, '#ffffff', '#f0c040'];
 const NAVES = ['d', 'h', 'i', 'k', 'n', 'o', 'p'];
 const azar = (n) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -57,7 +57,9 @@ class Obra {
 }
 
 function casas(o, p, sitios) {
+  if (p.e === 3) return villa(o, p, sitios);
   if (p.e === 2) return chalet(o, p, sitios);
+  if (p.e === 1 && p.s % 5 === 2) return patio(o, p, sitios);
   if (p.e === 1 && p.s % 6 === 0) return alqueria(o, p, sitios);
   const n = p.e === 0 ? 4 : 3, a = FRENTE / n; // casas de pueblo, como las del Cabanyal
   for (let i = 0; i < n; i++) {
@@ -126,9 +128,12 @@ function fincaVieja(o, p, nivel) {
   }
 }
 
-function finca(o, p, nivel) {
+function finca(o, p, nivel, sitios) {
   if (p.e === 0) return bloqueBarato(o, p, nivel);
+  if (p.e === 3) return nivel === 2 ? palacete(o, p) : torreLujo(o, p, sitios);
   if (p.e === 2) return fincaCara(o, p, nivel);
+  if (nivel === 2 && p.s % 4 === 1) return modernista(o, p);
+  if (nivel === 3 && p.s % 3 === 1) return torre(o, p);
   const n = nivel === 2 ? 2 : 1, a = FRENTE / n, v = -FONDO / 2;
   for (let i = 0; i < n; i++) {
     const s = p.s + i * 7, u = -FRENTE / 2 + i * a, plantas = nivel === 2 ? 4 + (s % 2) : 8 + (s % 3), alt = 4 + plantas * PLANTA, f = nivel === 2 ? 15 : 17;
@@ -140,6 +145,65 @@ function finca(o, p, nivel) {
     const k = u + a * 0.3; // caseta de la escalera, como los miramares
     o.caja(k, v + 5, k + 4.4, v + 10, alt, alt + (nivel === 2 && s % 4 === 0 ? 5.6 : 3), '#ecdcb8', 'liso', TEJAS[s % 3]);
   }
+}
+
+/** Casas nuevas de dos plantas alrededor de un patio con naranjos. */
+function patio(o, p, sitios) {
+  const F = FRENTE / 2, v = -FONDO / 2, c = REVOCOS[p.s % REVOCOS.length]; o.suelo(-F, v, F, FONDO / 2, 0.15, '#cfb98a');
+  for (const [a, b] of [[-F, -F + 8], [F - 8, F]]) { o.caja(a, v, b, v + 20, 0, 6.6, c, 'balcon', null, 'ir'); o.tejado(a, v, b, v + 20, 6.6, 1.8, TEJAS[p.s % 4]); balcones(o, a, v, 8, 6.6, 3.4, '#e2d6bf'); }
+  o.caja(-F + 8, v + 14, F - 8, v + 20, 0, 6.6, c, 'balcon', null, ''); o.tejado(-F + 8, v + 14, F - 8, v + 20, 6.6, 1.6, TEJAS[p.s % 4]);
+  o.caja(-F + 8, v, -1.4, v + 0.4, 0, 2.2, c); o.caja(1.4, v, F - 8, v + 0.4, 0, 2.2, c); o.caja(-1, v + 6, 1, v + 8, 0, 0.8, '#d8cfb8', 'liso', '#5b9bb0');
+  for (const [u, w] of [[-3, 4], [3, 4], [-3, 10.5], [3, 10.5]]) sitios.push({ k: 'naranjo', u, v: v + w, e: 3, naranjas: true });
+}
+
+/** Finca modernista de Eixample: miradores, cerámica de colores y una torrecilla en la esquina. */
+function modernista(o, p) {
+  const v = -FONDO / 2, F = FRENTE / 2, alt = 4.4 + 4 * PLANTA, c = ['#f3e2c0', '#e9c3a6', '#cfe0d2', '#f0d58e'][(p.s >> 2) % 4], cer = ['#2f7d6b', '#1b3f8b', '#b5402f'][(p.s >> 3) % 3];
+  o.caja(-F, v, F, v + 17, 0, 4.4, '#e4d8bd', 'bajos', null, 'fir'); o.caja(-F, v, F, v + 17, 4.4, alt, c, 'balcon', '#c08c6c', 'ir'); balcones(o, -F, v, FRENTE, alt, 4.4, '#efe4cb');
+  for (const u of [-7.4, 4.2]) { o.caja(u, v - 1.25, u + 3.2, v, 4.6, alt - 1.2, '#f7f1e3', 'moderna', cer); o.caja(u - 0.2, v - 1.45, u + 3.4, v, alt - 1.2, alt - 0.8, cer); }
+  o.caja(-F, v - 0.25, F, v + 0.05, 4.2, 4.6, cer); o.caja(-F, v - 0.5, F, v + 0.2, alt - 0.3, alt + 0.5, '#efe4cb', 'liso', '#efe4cb'); for (let u = -F + 1.2; u < F - 1; u += 2.6) o.caja(u, v - 0.4, u + 1, v, alt + 0.5, alt + 1.5, cer);
+  const e = p.s % 2 ? -F : F - 5; o.caja(e, v - 0.3, e + 5, v + 5, alt, alt + 4, c, 'balcon', null); tubo(o, e + 2.5, v + 2.4, 2.9, alt + 4, alt + 5, cer, 2.7, 10); tubo(o, e + 2.5, v + 2.4, 2.7, alt + 5, alt + 7.6, cer, 0.9, 10); tubo(o, e + 2.5, v + 2.4, 0.18, alt + 7.6, alt + 10, '#6d6f70', 0.05, 5);
+  azotea(o, -F + 6, v + 5, F - 6, v + 17, alt, p.s);
+}
+
+/** Torre de los setenta: ladrillo caravista, bandas blancas de terraza y toldos verdes. */
+function torre(o, p) {
+  const v = -FONDO / 2 + 2, alt = 4 + (11 + (p.s % 4)) * PLANTA, c = LADRILLOS[p.s % LADRILLOS.length], L = o.por('liso');
+  o.suelo(-FRENTE / 2, -FONDO / 2, FRENTE / 2, FONDO / 2, 0.16, '#c9bfa8'); o.caja(-11, v, 11, v + 17, 0, 4, '#e8dcc2', 'bajos', '#b9a988', 'fir'); o.caja(-9, v + 1, 9, v + 16, 4, alt, c, 'ladrillo', '#b08a6c', 'ir');
+  for (let h = 4, i = 0; h < alt - 1; h += PLANTA, i++) for (const u of [-9.6, 2.2]) { o.caja(u, v - 0.8, u + 7.4, v + 1, h, h + 1, '#f3eee2', 'liso', '#d8c6a4'); if ((i * 7 + p.s + (u > 0)) % 3 === 0) L.tinte(['#2f6b4f', '#d79b3a', '#33628c'][p.s % 3]).cuadro([...o.en(u + 0.6, v - 1.1), h + 2], [...o.en(u + 4, v - 1.1), h + 2], [...o.en(u + 4, v + 1), h + 3], [...o.en(u + 0.6, v + 1), h + 3], [0, 0, 1]); }
+  o.caja(-3, v + 5, 3, v + 11, alt, alt + 3, '#efe4cb', 'liso', TEJAS[0]); azotea(o, -9, v + 1, 9, v + 16, alt, p.s);
+}
+
+/** Lujo bajo: villa moderna de cubos blancos o villa vieja con torre. Las dos, detrás de un seto. */
+function villa(o, p, sitios) {
+  const F = FRENTE / 2, v = -FONDO / 2; o.suelo(-F, v, F, FONDO / 2, 0.16, '#7fae48'); o.suelo(-1.6, v, 1.6, -4, 0.22, '#e8dcc0');
+  for (const [a, b] of [[-F, -2], [2, F]]) o.caja(a, v, b, v + 0.9, 0, 1.9, '#4a7a34', 'liso', '#5b8f3e'); o.caja(-2.3, v, -1.8, v + 0.7, 0, 2.6, '#efe4cb', 'liso', '#efe4cb'); o.caja(1.8, v, 2.3, v + 0.7, 0, 2.6, '#efe4cb', 'liso', '#efe4cb');
+  if (p.s % 2) {
+    o.caja(-10, -5, 6, 4, 0, 3.6, '#f7f6f1', 'moderna', '#e4e0d6'); o.caja(-6, -7, 10, 2, 3.6, 7, '#ffffff', 'moderna', '#dedad0'); o.caja(6.2, -4, 9.6, 1.6, 0, 3.6, '#8a6a4c'); o.caja(-10.3, -5.3, 6.3, -5, 3.3, 3.7, '#3a3a38');
+    o.caja(-9, 6, 5, 11.4, 0.1, 0.36, '#f4f1e8', 'liso', '#36b0d4'); for (const u of [7, 9.4]) o.caja(u, 7, u + 0.8, 9.4, 0.16, 0.6, '#ffffff', 'liso', '#e8dcc0');
+  } else {
+    o.caja(-8, -5, 5, 5, 0, 7.4, '#f0d9a6', 'balcon', null); o.tejado(-8, -5, 5, 5, 7.4, 3, TEJAS[1], 1); o.caja(5, -6, 10, -1, 0, 12.4, '#f0d9a6', 'balcon', null); tubo(o, 7.5, -3.5, 3.7, 12.4, 15.8, '#1b5f8b', 0.3, 4);
+    for (const u of [-7, -4, -1, 2, 4.6]) o.caja(u, -8, u + 0.4, -7.6, 0, 3.2, '#ffffff'); o.caja(-8, -8.2, 5.4, -5, 3.2, 3.6, '#ffffff', 'liso', '#d9a07a'); o.caja(-6, 7, 2, 11.4, 0.1, 0.36, '#e8f0ee', 'liso', '#46b4d2');
+  }
+  for (const [k, u, w, e] of [['palmera', -11, -9, 9], ['palmera', 11, -9.5, 8], ['pino', 11, 10, 7], ['arbol', -11, 8, 5]]) sitios.push({ k, u, v: w, e });
+}
+
+/** Lujo medio: palacete señorial con columnas, cúpulas y portero. */
+function palacete(o, p) {
+  const v = -FONDO / 2 + 3, F = 12, alt = 5 + 3 * 3.9, c = ['#f4ead2', '#f1f0ea', '#ecd3c0'][p.s % 3], z = ['#51707e', '#5f8f8a', '#3f4e63'][(p.s >> 2) % 3];
+  o.suelo(-FRENTE / 2, -FONDO / 2, FRENTE / 2, FONDO / 2, 0.18, '#d9cfb8'); o.caja(-F, v, F, v + 16, 0, 5, '#d8ccb0', 'balcon', null, 'ir'); o.caja(-F, v, F, v + 16, 5, alt, c, 'balcon', '#b98a68', 'ir'); balcones(o, -F, v, F * 2, alt, 5, '#f7f1e3');
+  for (const u of [-F, -4.4, 3.8, F - 0.6]) o.caja(u, v - 0.4, u + 0.6, v, 0, alt, '#fbf7ec', 'liso', '#fbf7ec'); o.caja(-F - 0.4, v - 0.8, F + 0.4, v + 0.3, alt, alt + 0.8, '#fbf7ec', 'liso', '#fbf7ec'); o.caja(-F - 0.2, v - 0.55, F + 0.2, v, 4.8, 5.2, '#fbf7ec', 'liso', '#fbf7ec');
+  o.caja(-F + 0.6, v + 0.6, F - 0.6, v + 15.4, alt + 0.8, alt + 3.4, z, 'liso', '#5b6468'); for (const u of [-7, -2.4, 2.2, 6.6]) o.caja(u - 0.7, v + 0.2, u + 0.7, v + 1, alt + 0.9, alt + 2.8, '#fbf7ec', 'liso', z);
+  for (const u of [-F + 2.6, F - 2.6]) { tubo(o, u, v + 2.6, 2.7, alt + 0.8, alt + 3.8, c, 2.7, 10); tubo(o, u, v + 2.6, 2.9, alt + 3.8, alt + 6.6, z, 1.1, 10); tubo(o, u, v + 2.6, 0.2, alt + 6.6, alt + 9, '#c9a24a', 0.05, 5); }
+  o.caja(-1.6, v - 1.6, 1.6, v, 3.4, 3.7, '#3a3a38', 'liso', '#8c2f28'); for (const u of [-9, -5.4, 5.4, 9]) tubo(o, u, -FONDO / 2 + 1.1, 0.6, 0.2, 2, '#3f7a35', 0.15, 7);
+}
+
+/** Lujo alto: torre de cristal girada en plantas, con jardín y piscina en la azotea. */
+function torreLujo(o, p, sitios) {
+  const v = -8, n = 13 + (p.s % 5), c = ['#e9eef0', '#e8dcc8', '#d5e0e4'][p.s % 3], F = FRENTE / 2; o.suelo(-F, -FONDO / 2, F, FONDO / 2, 0.18, '#86b04e'); o.suelo(-2, -FONDO / 2, 2, v, 0.24, '#efe6d2');
+  o.caja(-7, v + 1, 7, v + 15, 0, 5, '#6d6458', 'oficina', '#c9bfa8'); for (let i = 0; i < n; i++) { const h = 5 + i * PLANTA, q = (i + p.s) % 4 < 2 ? 0.9 : -0.9; o.caja(-8.4 + q, v + 0.6, 8.4 + q, v + 15.4, h, h + 0.55, '#ffffff', 'liso', '#efe6d2'); o.caja(-7.6, v + 1.4, 7.6, v + 14.6, h + 0.55, h + PLANTA, c, 'oficina', null); }
+  const alt = 5 + n * PLANTA; o.caja(-8.4, v + 0.6, 8.4, v + 15.4, alt, alt + 1, '#ffffff', 'liso', '#d9c7a2'); o.caja(-5, v + 3, 3, v + 7, alt + 1, alt + 1.3, '#f4f1e8', 'liso', '#36b0d4'); o.caja(-3, v + 9, 4, v + 13.6, alt + 1, alt + 4, c, 'oficina', '#5f8f3e');
+  for (const [k, u, w, e] of [['palmera', -10.5, -10, 9], ['palmera', 10.5, -10, 9], ['arbol', -10, 10, 6], ['pino', 10, 10, 7]]) sitios.push({ k, u, v: w, e });
 }
 
 /** Vivienda barata: bloques iguales, sin adornos, con los bajos cerrados. */
@@ -160,18 +224,19 @@ function fincaCara(o, p, nivel) {
   azotea(o, -F + 5, v + 3, F - 5, v + 11, alt + 3.2, p.s);
 }
 
-function comercio(o, p) {
-  const v = -FONDO / 2, c = REVOCOS[(p.s + 3) % REVOCOS.length], F = FRENTE / 2;
-  if (p.n === 1) { o.caja(-F, v, F, v + 14, 0, 4.6, '#efe2c4', 'bajos', '#b98a68', 'fir'); o.caja(-F, v - 0.3, F, v, 4.2, 5.8, c, 'liso', c); toldos(o, p, v, 5); }
-  else if (p.n === 2) { o.caja(-F, v, F, v + 17, 0, 4.4, '#e8dcc2', 'bajos', null, 'fir'); o.caja(-F, v, F, v + 17, 4.4, 17.6, c, 'balcon', '#c08c6c', 'ir'); o.caja(-3, v + 4, 3, v + 9, 17.6, 22, '#ecdcb8', 'liso', '#4d7d8c'); toldos(o, p, v, 4); balcones(o, -F, v, FRENTE, 17.6, 4.4, '#d9cdb4'); azotea(o, -F, v, F, v + 17, 17.6, p.s); }
+function comercio(o, p, k) {
+  const v = -FONDO / 2, c = p.n === 1 && k ? k : REVOCOS[(p.s + 3) % REVOCOS.length], F = FRENTE / 2;
+  if (k) { o.caja(-F + 0.6, v - 0.9, F - 0.6, v - 0.25, 3.5, 5.1, k, 'liso', k); o.caja(-F * 0.62, v - 1, F * 0.62, v - 0.9, 4, 4.65, '#fbf6e8', 'liso', '#fbf6e8'); o.caja(F - 1.5, v - 2.6, F - 1.15, v - 0.9, 5.4, 8.6, k, 'liso', k); } // rótulo de cadena
+  if (p.n === 1) { o.caja(-F, v, F, v + 14, 0, 4.6, '#efe2c4', 'bajos', '#b98a68', 'fir'); o.caja(-F, v - 0.3, F, v, 4.2, 5.8, c, 'liso', c); toldos(o, p, v, 5, k); }
+  else if (p.n === 2) { o.caja(-F, v, F, v + 17, 0, 4.4, '#e8dcc2', 'bajos', null, 'fir'); o.caja(-F, v, F, v + 17, 4.4, 17.6, c, 'balcon', '#c08c6c', 'ir'); o.caja(-3, v + 4, 3, v + 9, 17.6, 22, '#ecdcb8', 'liso', '#4d7d8c'); toldos(o, p, v, 4, k); balcones(o, -F, v, FRENTE, 17.6, 4.4, '#d9cdb4'); azotea(o, -F, v, F, v + 17, 17.6, p.s); }
   else { o.caja(-F, v, F, v + 20, 0, 4.4, '#d9d4c8', 'bajos', '#a99f8f', 'fir'); o.caja(-F + 2, v + 1, F - 2, v + 17, 4.4, 34, '#dfe3e0', 'oficina', '#a99f8f'); azotea(o, -F + 2, v + 1, F - 2, v + 17, 34, p.s); }
 }
 
-function toldos(o, p, v, n) {
+function toldos(o, p, v, n, k) {
   const C = ['#b5402f', '#2f6b4f', '#d79b3a', '#33628c'], a = FRENTE / n;
   for (let i = 0; i < n; i++) {
     const u = -FRENTE / 2 + i * a + 0.8;
-    if (azar(p.s + i) > 0.35) o.por('liso').tinte(C[(p.s + i) % 4]).cuadro([...o.en(u, v - 2), 2.7], [...o.en(u + a - 1.6, v - 2), 2.7], [...o.en(u + a - 1.6, v), 3.5], [...o.en(u, v), 3.5], [0, 0, 1]);
+    if (k || azar(p.s + i) > 0.35) o.por('liso').tinte(k ?? C[(p.s + i) % 4]).cuadro([...o.en(u, v - 2), 2.7], [...o.en(u + a - 1.6, v - 2), 2.7], [...o.en(u + a - 1.6, v), 3.5], [...o.en(u, v), 3.5], [0, 0, 1]);
   }
 }
 
@@ -333,8 +398,8 @@ export class Edificios {
 
   /** El edificio terminado de una parcela. */
   alzar(o, p, sitios) {
-    if (p.z === 1) this.red.tramos.get(p.t)?.tipo === 4 && p.e ? fincaVieja(o, p, p.n) : p.n === 1 ? casas(o, p, sitios) : finca(o, p, p.n);
-    if (p.z === 2) comercio(o, p);
+    if (p.z === 1) this.red.tramos.get(p.t)?.tipo === 4 && p.e ? fincaVieja(o, p, p.n) : p.n === 1 ? casas(o, p, sitios) : finca(o, p, p.n, sitios);
+    if (p.z === 2) comercio(o, p, this.rotulos?.get(p.id));
     if (p.z === 3) taller(o, p, sitios);
     if (p.z === 4) huerta(o, p, sitios);
     if (p.z === 5) SERVICIO[p.sv](o, p, sitios);

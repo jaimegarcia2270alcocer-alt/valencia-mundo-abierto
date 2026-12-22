@@ -1,4 +1,5 @@
 // Une todo lo que se ve: cámara, luz y las piezas de la ciudad.
+import { MAGNATES } from '../simulacion/magnates.js';
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { tierra } from '../simulacion/comercio.js';
@@ -102,6 +103,7 @@ export class Escena {
       this.coches.buses(P);
       if (todo) for (const k of [...this.edificios.lista.keys(), ...this.edificios.extra.keys()]) this.edificios.sucios.add(k);
     }
+    this.edificios.rotulos = new Map(Object.entries(P.magnates).flatMap(([k, m]) => m.l.map((id) => [id, MAGNATES[k].color])));
     for (const id of P.cambiadas) { const p = P.red.parcelas.get(id); if (p) this.edificios.ensuciar(p); }
     P.cambiadas.clear(); this.sombrear = true;
     this.transportes.estado(P); this.marcha.estado(P);

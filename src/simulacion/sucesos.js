@@ -58,10 +58,31 @@ export const FECHAS = [
       { t: 'Salir por la radio a defender la democracia', e: { vecinos: 16, europa: 14, influencia: 15, empresa: 3 } }, { t: 'Esperar en casa a ver quién gana', e: { vecinos: -14, europa: -9, influencia: -20 } }] }) },
 ];
 
-export const fallas = (libre) => ({ id: 'fallas', de: 'orden', tipo: 'basado', titulo: 'Llegan las Fallas', texto: libre ? 'Marzo. Una falla te saca de ninot, muy gordo y muy parecido, dentro de una hucha.' : 'Marzo. Los barrios plantan sus fallas. Hay un ninot que se te parece muchísimo.', op: [
-  { t: 'Fallas por todo lo alto (300)', e: { dinero: -300, comercio: 9, vecinos: 6, mod: ['Fallas grandes', 2, { ventas: 1.35, turismo: 120, coches: 1.15 }] } },
-  { t: 'Reírse del ninot e indultarlo (80)', e: { dinero: -80, comercio: 3, vecinos: 5, madrid: -3, mod: ['Fallas', 1, { ventas: 1.2, turismo: 50 }] } },
-  { t: 'Prohibir el ninot', e: { comercio: -4, vecinos: -8, madrid: 4 } }] });
+// el lema de la falla sale de lo que pasa en la ciudad; si no pasa nada, de lo de siempre
+const LEMAS = [
+  [(P) => P.trafico.atasco > 0.25, 'El atasco', 'Un autobús de cartón de nueve metros. Dentro, un vecino que salió de casa siendo joven.'],
+  [(P) => P.alquiler > 1.25, 'Se alquila armario', 'Una familia entera asomada a una caja de zapatos. El casero, encima, pide aval.'],
+  [(P) => P.dinero > 40 * Object.values(P.entradas).reduce((a, b) => a + b, 0), 'El tesoro del alcalde', 'Un dragón con tu cara duerme sobre un montón de monedas. Debajo, una farola fundida.'],
+  [(P) => P.dinero < 0, 'Fiado', 'La caja de la Zona, abierta y con una araña dentro. La araña lleva corbata.'],
+  [(P) => P.paro > 11, 'La cola', 'Cuarenta muñecos esperan un trabajo. El último ha traído silla.'],
+  [(P) => P.corrupcion > 35, 'El sobre', 'Un sobre con piernas entra por la puerta de atrás del Ayuntamiento. Todos miran al techo.'],
+  [(P) => P.orden.crimen > 40, 'Manos arriba', 'Un ladrón le roba la cartera a otro ladrón. El guardia dirige el tráfico.'],
+  [(P) => P.lineas.some((l) => l.tipo), 'Próxima parada', 'Un vagón lleno hasta el techo y una señora que pregunta si queda sitio.'],
+  [(P) => P.cuenta.taller > 400, 'Humo de colores', 'Tres chimeneas fuman puros y una naranja tose.'],
+  [(P) => P.leyes.cuidado === 2, 'La ciudad de los tiestos', 'Hay tantas macetas que al concejal de Jardines lo tienen que regar.'],
+  [(P) => P.anyo() >= 1994, 'El teléfono', 'Una pareja cena a la luz de dos pantallas. El camarero también está llamando.'],
+  [(P) => P.anyo() < 1978, 'El forastero', 'Un señor de Madrid busca Valencia en un mapa. Le da la vuelta y sigue buscando.'],
+  [() => true, 'La paella del turista', 'Un cocinero muy serio le echa chorizo al arroz. Media plaza se ha llevado las manos a la cabeza.'],
+  [() => true, 'La hucha', 'Tú, de ninot, muy gordo y muy parecido, dentro de una hucha.'],
+  [() => true, 'Dominó', 'Manolo y tres más arreglan el mundo en un bar. La ficha que falta la tiene el Gobierno.'],
+];
+export const fallas = (P) => {
+  const l = LEMAS.filter(([si]) => si(P)), [, lema, dibujo] = l[(P.anyo() * 7 + Math.floor(P.luna() / 12) * 3) % l.length], c = Math.round(Math.max(300, P.pob * 0.03 * P.productividad()) / 10) * 10;
+  return { id: 'fallas', de: 'orden', tipo: 'basado', titulo: `Fallas: «${lema}»`, texto: `Marzo. ${dibujo}${P.leyes.prensa ? '' : ' El censor la ha mirado dos veces y no ha entendido nada.'}`, op: [
+    { t: 'Fallas por todo lo alto', e: { dinero: -c, comercio: 9, vecinos: 6, mod: ['Fallas grandes', 2, { ventas: 1.35, turismo: 120, coches: 1.15 }] } },
+    { t: 'Reírte e indultar el ninot', e: { dinero: -Math.round(c * 0.027) * 10, comercio: 3, vecinos: 5, madrid: -3, mod: ['Fallas', 1, { ventas: 1.2, turismo: 50 }] } },
+    { t: 'Prohibir el ninot', e: { comercio: -4, vecinos: -8, madrid: 4 } }] };
+};
 
 export const riada = (fuerte) => ({ id: 'riada', de: 'obras', tipo: 'basado', titulo: fuerte ? 'Riada del Turia' : 'Gota fría',
   texto: fuerte ? 'El Turia se ha salido de su cauce, como en octubre de 1957 en la historia real. Todo lo que hay cerca del río está lleno de barro y los campos están perdidos.'

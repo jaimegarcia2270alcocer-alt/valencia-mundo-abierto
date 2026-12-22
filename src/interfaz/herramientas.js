@@ -34,7 +34,7 @@ export const CATALOGO = {
   zona: { nombre: 'Zonas', icono: 'casas', color: '#3f9a3a', op: (P, h) => {
     const { z, d, e } = h.norma, filas = [USOS.map(([v, t]) => ({ v: `z${v}`, foto: v && foto(v === 4 ? 'z4' : `z${v}-1${v === 1 ? '-1' : ''}`), t, c: v ? COLOR_ZONA[v][1] : '#fff', s: v ? `${pts(PRECIO_ZONA[v])} la parcela` : 'solo suelo sin obras', si: v === z, no: pide(P, `zona${v}`) }))];
     if (z > 0 && z < 4) filas.push([...DENSIDAD.map((t, i) => ({ v: `d${i + 1}`, foto: foto(`z${z}-${i + 1}${z === 1 ? `-${e}` : ''}`), t: `Densidad ${t.toLowerCase()}`, c: COLOR_ZONA[z][i], s: ALTURAS[z][i], si: d === i + 1, no: pide(P, `d${i + 1}`) })), ...pago(P)]);
-    if (z === 1) filas.push(CLASES_CASA.map((c, i) => ({ v: `e${i}`, foto: foto(`z1-${d}-${i}`), t: `Vivienda ${c.nombre.toLowerCase()}`, s: `viven ${vecinosDe(i)}`, si: e === i, no: pide(P, `e${i}`) })));
+    if (z === 1) filas.push(CLASES_CASA.map((c, i) => ({ v: `e${i}`, foto: foto(`z1-${d}-${i}`), t: `Vivienda ${c.nombre.toLowerCase()}`, s: i === 3 ? 'pide jardín, servicios y silencio' : `viven ${vecinosDe(i)}`, si: e === i, no: pide(P, `e${i}`) })));
     return filas.flatMap((f, i) => (i ? [null, ...f] : f)); // null separa las filas
   } },
   agua: { nombre: 'Agua', icono: 'agua', color: '#1f86c9', op: (P) => plantas(P, (s) => s.agua) },

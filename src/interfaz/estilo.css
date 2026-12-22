@@ -241,5 +241,16 @@ img.pinta { object-fit: contain; }
 /* en el móvil, mientras construyes, la ayuda se encoge para no tapar el suelo */
 @media (max-width: 700px) { #guia.corta > p, #guia.corta small { display: none; } #guia.corta h3 { margin: 0; } #guia.corta > .fila { justify-content: flex-end; } }
 .planes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; } .planes button { align-self: end; }
+.exige { margin: 8px 0; padding: 8px 10px; background: rgba(0, 0, 0, .28); border-left: 3px solid #d9a53a; } .exige ul { list-style: none; margin: 6px 0 0; padding: 0; } .exige li { padding: 2px 0 2px 20px; position: relative; } .exige li::before { content: ''; position: absolute; left: 2px; top: 9px; width: 9px; height: 9px; border-radius: 50%; background: #5fae4b; } .exige li.no::before { background: #d0452f; } .exige small { display: block; opacity: .8; }
 .portadilla.casa { margin-bottom: 14px; } .portadilla.casa figure { margin: 0; } .portadilla.casa img { display: block; width: 100%; height: auto; border: 1px solid #1c1712; } .portadilla.casa figcaption { color: #5a4c38; } .portadilla.casa .lead { font-size: 17px; line-height: 1.35; color: #2a231a; margin: 0; }
 @media (min-width: 800px) { .portadilla.casa { display: grid; grid-template-columns: 1fr 380px; column-gap: 26px; align-items: start; } .portadilla.casa .cabecera { grid-column: 1 / -1; } .portadilla.casa figure { grid-column: 2; grid-row: 2 / 5; } .portadilla.casa h4 { font-size: 36px; text-align: left; margin: 8px 0; } }
+
+/* ---- El periódico de cada mes, cartas de empresarios y ayudas ---- */
+.diaria h2 { border-bottom: 1px solid #1d1813; padding-bottom: 8px; } .suceso.diaria small { all: unset; display: block; font: 700 13px/1.3 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: .8px; color: #8d2b17; } .diaria .columnas3 > div { display: grid; gap: 14px; align-content: start; } .diaria .columnas3 > div + div { border-left: 1px solid #1d181355; padding-left: 14px; } .diaria tfoot td { text-align: left; border: 0; font-weight: 500; font-size: 15px; } .suceso.diaria .firma { display: block; text-align: right; }
+.diaria .anuncio { border: 3px double var(--k); padding: 10px 12px 12px; display: grid; gap: 3px; text-align: center; } .diaria .anuncio b { font: 900 25px/1.05 Georgia, serif; color: var(--k); filter: brightness(.72); } .diaria .anuncio span { font-style: italic; line-height: 1.2; }
+.suceso.diaria > .breves { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; border-top: 3px double #1d1813; padding-top: 9px; } .suceso.diaria > .pie { display: flex; justify-content: center; }
+#radio button.titular { border-left-color: #1d1813; } #radio button.titular span { font: 700 18px/1.15 Georgia, serif; }
+.suceso.carta > p:first-of-type { font: italic 500 19px/1.5 Georgia, serif; padding: 6px 4px 6px 18px; border-left: 3px double #8d2b17; }
+.gustos { display: flex; flex-wrap: wrap; gap: 3px 9px; } .gustos i { font: 600 15px/1.2 'Barlow Condensed', sans-serif; } .gustos .bien { color: #a5d977; } .gustos .mal { color: #f0a08c; }
+.empresa.magnate { border-left: 6px solid var(--k); }
+@media (max-width: 700px) { .suceso.diaria > .breves { grid-template-columns: 1fr; } .diaria .columnas3 > div + div { border-left: 0; padding-left: 0; } }
