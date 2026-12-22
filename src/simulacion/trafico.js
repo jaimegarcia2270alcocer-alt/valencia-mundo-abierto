@@ -38,6 +38,7 @@ export function calcularTrafico(P) {
   const salidas = P.salidas(), nuevo = new Map();
   for (const t of red.tramos.values()) nuevo.set(t.id, [0, 0, 0]);
   const cubierto = coberturaBus(P);
+  const U = P.uso, fuera = U.camion + U.tren + U.barco + U.avion, porCamion = fuera ? 0.35 + 0.65 * (U.camion / fuera) : 1; // lo que va en tren o en barco no llena las calles
   const motor = P.cocheUso(), rutasVista = [];
   let total = 0, segundos = 0, bus = 0, andando = 0;
 
@@ -80,7 +81,7 @@ export function calcularTrafico(P) {
     repartir(o, r, tienda, gente * 0.13, 1, 150);
   }
   for (const [lista, viajes, destinos] of [[industria, 0.16, salidas], [huerta, 0.3, [...tienda, ...salidas]], [industria, 0.08, tienda]]) {
-    for (const [o, v] of lista) repartir(o, red.rutas(o, tiempo), destinos, v * viajes * P.mod('camiones', 1), 2, 600);
+    for (const [o, v] of lista) repartir(o, red.rutas(o, tiempo), destinos, v * viajes * P.mod('camiones', 1) * porCamion, 2, 600);
   }
   if (P.mod('paso', 0)) for (const [o] of salidas) repartir(o, red.rutas(o, tiempo), salidas.filter((s) => s[0] !== o), P.mod('paso', 0), 2, 900);
   let peor = 0, km = 0, atasco = 0;

@@ -8,6 +8,7 @@ import { DECADAS, LOGROS, pideLogro, PUNTOS } from '../simulacion/avance.js';
 import { APOYO, nota as notaRamo, RAMOS, razones } from '../simulacion/industria.js';
 import { NIVELES } from '../simulacion/trabajo.js';
 import { carga, largoLinea } from '../simulacion/trafico.js';
+import { acuerdos, comarcas, comercio, empresas, rutas, vida } from './comercio.js';
 import { COLOR_LINEA } from '../vista/calles.js';
 
 export const TIPO_SUCESO = { real: 'Pasó de verdad', basado: 'Basado en la historia', inventado: 'Inventado', proyecto: 'Proyecto' };
@@ -19,10 +20,11 @@ const pestanas = (lista, activa, accion) => `<div class="pestanas" role="tablist
 const lineas = (l, clase, valor = pts) => { const m = Math.max(1, ...l.map(([, v]) => v)); return `<ul class="cuentas">${l.map(([k, v]) => `<li><span>${k}</span>${barra((v / m) * 100, clase)}<b>${valor(v)}</b></li>`).join('')}</ul>`; };
 const evolucion = (P, i, titulo) => grafica(P.historia.map((h) => h[i]).filter((v) => v !== undefined), titulo);
 const suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
-const ECONOMIA = { cuentas: 'Cuentas', impuestos: 'Impuestos', pib: 'PIB', trabajo: 'Trabajo', industria: 'Industria', comercio: 'Comercio' };
+const ECONOMIA = { cuentas: 'Cuentas', impuestos: 'Impuestos', pib: 'PIB', trabajo: 'Trabajo', vida: 'Vida', industria: 'Industria', empresas: 'Empresas', comercio: 'Comercio', rutas: 'Rutas', comarcas: 'Comarcas' };
+const CERRADAS = ['vida', 'empresas', 'rutas', 'comarcas'];
 
 export function economia(P, pestana) {
-  return `${cabeza('Economía')}${pestanas(ECONOMIA, pestana, 'pestanaEco')}<div class="cuerpo">${{ cuentas, impuestos, pib, trabajo, industria, comercio }[pestana](P)}</div>`;
+  return `${cabeza('Economía')}${pestanas(Object.fromEntries(Object.entries(ECONOMIA).filter(([k]) => !CERRADAS.includes(k) || P.abierto(k))), pestana, 'pestanaEco')}<div class="cuerpo">${{ cuentas, impuestos, pib, trabajo, vida, industria, empresas, comercio, rutas, comarcas }[pestana](P)}</div>`;
 }
 
 function cuentas(P) {
@@ -30,7 +32,7 @@ function cuentas(P) {
   return `<p class="titular">${P.saldo >= 0 ? 'Cada mes sobran' : 'Cada mes faltan'} <b class="${P.saldo >= 0 ? 'bien' : 'mal'}">${pts(Math.abs(P.saldo))}</b></p>
   <h3>Entra <em>${pts(suma(P.entradas))}</em></h3>${lineas(orden(P.entradas), 'bien')}
   <h3>Sale <em>${pts(suma(P.gastos))}</em></h3>${lineas(orden(P.gastos), 'mal')}
-  ${evolucion(P, 2, 'Dinero en caja, en miles de pesetas')}${evolucion(P, 1, 'Vecinos')}
+  ${evolucion(P, 2, 'Dinero en caja, en miles de pesetas de 1964')}${evolucion(P, 1, 'Vecinos')}
   <h3>Préstamos</h3><p class="nota">Se devuelven en 60 meses con un 28 % de más. Puedes tener tres.</p>
   ${P.prestamos.map((p) => `<p>${pts(p.cantidad)}: quedan ${p.meses} meses a ${pts(p.cuota)}.</p>`).join('')}
   <div class="fila">${[1000, 2500, 5000].map((v) => `<button data-a="prestamo" data-v="${v}" ${P.prestamos.length >= 3 ? 'disabled' : ''}>Pedir ${pts(v)}</button>`).join('')}</div>`;
@@ -47,8 +49,8 @@ export function avance(P) {
 
 function pib(P) {
   const l = Object.entries(P.sectores).filter(([, v]) => v > 0.5).sort((a, b) => b[1] - a[1]);
-  return `<p class="titular">PIB: <b>${num(P.pib, 1)} millones</b> al año</p><p>Todo lo que produce la Zona. Por persona son <b>${num(P.pibCap)} pts</b>.</p><p class="nota">Como referencia, en la España de 1964 eran unas 42.000 pts por persona. Es un cálculo aproximado a partir de datos en dólares.</p>
-  <h3>De dónde sale <em>cada mes</em></h3>${lineas(l, 'bien')}${evolucion(P, 8, 'PIB, en millones de pesetas al año')}${evolucion(P, 9, 'PIB por persona, en miles de pesetas')}<p class="nota">El PIB abre calles más anchas, terreno e industria, y da puntos de desarrollo.</p>`;
+  return `<p class="titular">PIB: <b>${pts(P.pib * 1000)}</b> al año</p><p>Todo lo que produce la Zona. Por persona son <b>${pts(P.pibCap / 1000)}</b>.</p><p class="nota">Como referencia, en la España de 1964 eran 42.000 pts por persona. Es un cálculo aproximado a partir de datos en dólares.</p>
+  <h3>De dónde sale <em>cada mes</em></h3>${lineas(l, 'bien')}${evolucion(P, 8, 'PIB, en millones de pesetas de 1964')}${evolucion(P, 9, 'PIB por persona, en miles de pesetas de 1964')}<p class="nota">El PIB abre calles más anchas, terreno e industria, y da puntos de desarrollo.</p>`;
 }
 
 function industria(P) {
@@ -69,23 +71,10 @@ function trabajo(P) {
   const consejo = P.paro > 9 ? 'Falta trabajo. Pinta industria, comercios o huerta.' : libres > c.activos * 0.1 ? 'Sobran puestos: faltan vecinos. Pinta casas.' : 'Hay trabajo para casi todos.';
   return `<p class="titular">Paro: <b class="${P.paro > 9 ? 'mal' : 'bien'}">${num(P.paro, 1)} %</b></p><p>${consejo}</p>
   <dl><dt>Pueden trabajar</dt><dd>${num(c.activos)}</dd><dt>Sin trabajo</dt><dd>${num((c.activos * P.paro) / 100)}</dd><dt>Puestos en total</dt><dd>${num(c.puestos)}</dd><dt>Puestos que nadie cubre</dt><dd>${num(libres)}</dd></dl>
-  <h3>Quién vive aquí</h3><div class="tabla"><table><thead><tr><th>Nivel</th><th>Vecinos</th><th>Paro</th><th>Puestos cubiertos</th><th>Sueldo al mes</th></tr></thead><tbody>${NIVELES.map((n, l) => `<tr><td>${n.nombre}</td><td>${num(c.gente[l])}</td><td>${num(P.paroNivel[l], 1)} %</td><td>${num(P.cubierto[l] * 100)} %</td><td>${num(P.sueldo[l] * 1000)} pts</td></tr>`).join('')}</tbody></table></div>
+  <h3>Quién vive aquí</h3><div class="tabla"><table><thead><tr><th>Nivel</th><th>Vecinos</th><th>Paro</th><th>Puestos cubiertos</th><th>Sueldo al mes</th></tr></thead><tbody>${NIVELES.map((n, l) => `<tr><td>${n.nombre}</td><td>${num(c.gente[l])}</td><td>${num(P.paroNivel[l], 1)} %</td><td>${num(P.cubierto[l] * 100)} %</td><td>${pts(P.sueldo[l])}</td></tr>`).join('')}</tbody></table></div>
   <p>Alquiler: <b>${P.alquiler < 0.95 ? 'barato' : P.alquiler < 1.3 ? 'normal' : P.alquiler < 1.6 ? 'caro' : 'por las nubes'}</b>. ${P.alquiler > 1.3 ? 'Quedan pocos pisos y a algunos ya no les compensa venir.' : 'Hay pisos libres.'}${c.gente[0] + c.gente[1] && P.chabolas[0] + P.chabolas[1] >= 1 ? ` Hay ${num(P.chabolas[0] + P.chabolas[1])} personas en chabolas.` : ''}</p>
   <h3>Dónde hay puestos</h3>${lineas([['Huerta', c.huerta], ['Industria', c.taller], ['Comercios', c.comercio], ['Servicios', c.servicio], ['Obras y puerto', otros]].sort((a, b) => b[1] - a[1]), '', num)}
   ${evolucion(P, 5, 'Paro, en %')}<p class="nota">Siempre queda algo de paro: gente que cambia de trabajo.</p>`;
-}
-
-function comercio(P) {
-  const B = Object.entries(BIENES).map(([k, b]) => ({ k, b, c: P.comercioExterior[k] })).filter((x) => x.c), t = (v) => (v < 0.5 ? '–' : num(v / 10, v < 100 ? 1 : 0)), dif = P.exporta - P.importa, d = P.demanda.comercio;
-  const parte = (campo) => B.map(({ b, c }) => [b.nombre, c[campo]]).filter(([, v]) => v >= 0.5).sort((x, y) => y[1] - x[1]);
-  return `<p class="titular">${dif >= 0 ? 'Vendes fuera más de lo que compras' : 'Compras fuera más de lo que vendes'}: <b class="${dif >= 0 ? 'bien' : 'mal'}">${pts(Math.abs(dif))}</b></p>
-  <h3>Se exporta <em>${pts(P.exporta)}</em></h3>${lineas(parte('cobrado'), 'bien')}
-  <h3>Llega de fuera <em>${pts(P.importa)}</em></h3>${lineas(parte('pagado'), 'mal')}
-  <p class="nota">Es dinero de empresas y llauradors, no tuyo. A ti te llega por los impuestos y el puerto.</p>
-  <h3>Producto a producto <em>toneladas al mes</em></h3>
-  <div class="tabla"><table><thead><tr><th>Producto</th><th>Hecho aquí</th><th>Gastado</th><th>Llega</th><th>Sale</th><th>Pts/kg</th></tr></thead><tbody>${B.map(({ k, b, c }) => { const q = P.precios[k] / b.base; return `<tr><td>${b.nombre}</td><td>${t(c.hace)}</td><td>${t(c.pide)}</td><td>${t(c.llega)}</td><td>${t(c.sale)}</td><td class="${q > 1.08 ? 'sube' : q < 0.85 ? 'baja' : ''}">${num(P.precios[k] * 10)}</td></tr>`; }).join('')}</tbody></table></div>
-  ${evolucion(P, 6, 'Ventas fuera, en miles de pesetas')}${evolucion(P, 7, 'Compras fuera, en miles de pesetas')}
-  <h3>Tiendas de la Zona</h3><p>${num(P.cuenta.comercio)} puestos en comercios. ${d > 25 ? 'Faltan tiendas: la gente compra lejos.' : d < -25 ? 'Hay demasiadas tiendas y venden poco.' : 'Hay las tiendas que hacen falta.'}</p>`;
 }
 
 /** Un árbol de casillas unidas con líneas. Sirve para los proyectos y para las fiestas. */
@@ -152,6 +141,7 @@ export function mundo(P) {
   <div><b>Tensión por las autonomías</b><span>${num(P.tension)}</span>${barra(P.tension, P.tension > 45 ? 'mal' : '')}<small>Sube si la Zona consigue lo que otros piden. Cambia la historia de España.</small></div></div>
   <h3>Relaciones</h3><p class="nota">Mandar una delegación cuesta ${pts(MISION.dinero)} y ${MISION.inf} puntos de política${P.regimen() === 'tecnocracia' ? '. Con Franco, a Madrid no le gusta que viajes por tu cuenta' : ''}.</p>
   ${Object.entries(EXTERIOR).map(([k, x]) => { const g = P.pegaViaje(k), v = P.exterior[k]; return `<div class="relacion"><div class="grupos uno"><div><b>${x.nombre}</b><span>${num(v)}</span>${barra(v, v < 35 ? 'mal' : v > 60 ? 'bien' : '')}<small>Quiere ${x.quiere}. ${x.efecto}</small></div></div><button id="vi-${k}" data-a="viajar" data-v="${k}" ${g ? 'disabled' : ''}>${g || 'Enviar delegación'}</button></div>`; }).join('')}
+  ${P.abierto('tratados') ? acuerdos(P) : ''}
   <h3>Lo que viene más adelante</h3><p class="nota">Todavía no se juega: llegará en próximas versiones.</p><ol class="diario">${MAS_ADELANTE.map(([a, t]) => `<li><time>${a}</time>${t}</li>`).join('')}</ol></div>`;
 }
 
@@ -202,8 +192,9 @@ export function suceso(s, consejo) {
 }
 
 function consecuencias(e) {
-  const N = { influencia: 'política', madrid: 'Madrid', corrupcion: 'corrupción', tension: 'tensión', ...Object.fromEntries([...Object.entries(GRUPOS).map(([k, g]) => [k, g.nombre.toLowerCase()]), ...Object.entries(EXTERIOR).map(([k, g]) => [k, g.nombre])]) }, l = [];
+  const N = { influencia: 'política', madrid: 'Madrid', corrupcion: 'corrupción', tension: 'tensión', malestar: 'malestar', ...Object.fromEntries([...Object.entries(GRUPOS).map(([k, g]) => [k, g.nombre.toLowerCase()]), ...Object.entries(EXTERIOR).map(([k, g]) => [k, g.nombre])]) }, l = [];
   for (const [k, v] of Object.entries(e)) if (N[k] && v) l.push(`${N[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
+  if (e.promesa) l.unshift('te comprometes: si no cumples, huelga');
   if (e.autonomia) l.unshift(AUTONOMIA[e.autonomia].texto.replace(/\.$/, ''));
   for (const v of [e.ley, e.ley2]) if (v) l.push(`${LEYES[v[0]].nombre.toLowerCase()}: ${LEYES[v[0]].niveles[v[1]].toLowerCase()}`);
   if (e.mod) l.push(`${e.mod[0].toLowerCase()} durante ${e.mod[1]} ${e.mod[1] === 1 ? 'mes' : 'meses'}`);

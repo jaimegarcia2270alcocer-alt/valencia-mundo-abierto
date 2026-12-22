@@ -1,6 +1,7 @@
 // Une todo lo que se ve: cámara, luz y las piezas de la ciudad.
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
+import { tierra } from '../simulacion/comercio.js';
 import { Terreno } from './terreno.js';
 import { Calles } from './calles.js';
 import { altura, arboleda, Edificios, sitiosChabolas } from './edificios.js';
@@ -117,6 +118,21 @@ export class Escena {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       const n = this[`avisos_${k}`] = new THREE.Points(g, this.signos[k]); n.renderOrder = 6; n.frustumCulled = false; this.escena.add(n);
     }
+  }
+
+  /** Tiñe el suelo según lo buena que es la tierra: verde para verdura, azul para arroz y naranja para naranjos. */
+  verTierra(ver) {
+    if (ver && !this.tierra) {
+      const [x0, y0, x1, y1] = this.mapa.limite, W = 128, H = Math.round((W * (y1 - y0)) / (x1 - x0)), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W; c.height = H; const d = g.createImageData(W, H);
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        const x = x0 + ((i + 0.5) / W) * (x1 - x0), y = y1 - ((j + 0.5) / H) * (y1 - y0), v = [[tierra('hortaliza', x, y), 90, 220, 60], [tierra('arroz', x, y), 60, 160, 235], [tierra('naranja', x, y), 255, 140, 20]].sort((a, z) => z[0] - a[0])[0], k = (j * W + i) * 4;
+        d.data[k] = v[1]; d.data[k + 1] = v[2]; d.data[k + 2] = v[3]; d.data[k + 3] = Math.max(0, v[0] - 1) * 270;
+      }
+      g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      this.tierra = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+      this.tierra.position.set((x0 + x1) / 2, 0.6, -(y0 + y1) / 2); this.tierra.renderOrder = 2; this.escena.add(this.tierra);
+    }
+    if (this.tierra) this.tierra.visible = !!ver;
   }
 
   /** Tu terreno: una linde siempre visible y, al construir, sombra en lo que no es tuyo. */

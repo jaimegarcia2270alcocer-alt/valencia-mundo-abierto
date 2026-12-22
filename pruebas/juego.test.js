@@ -1,5 +1,9 @@
 // Pruebas de la simulación. Se lanzan con «npm test».
 import test from 'node:test';
+import * as C from '../src/simulacion/comercio.js';
+import { PETICIONES } from '../src/simulacion/lucha.js';
+import { EMPRESAS, pegaEmpresa, traerEmpresa } from '../src/simulacion/empresas.js';
+import { CAPITULOS } from '../src/simulacion/avance.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Partida } from '../src/simulacion/partida.js';
@@ -100,6 +104,7 @@ test('guardar y cargar no cambia nada, tampoco lo que ha construido el jugador',
     pueblo(P, 2, 0); P.nombrar('hacienda', 'primo'); pasar(P, 60);
     const a = P.guardar(), Q = Partida.cargar(mapa, a);
     assert.deepEqual(JSON.parse(Q.guardar()), JSON.parse(a));
+    for (const X of [P, Q]) X.buscarSuceso = () => {}; // sin sucesos: son al azar y mueven dinero, y aquí se compara la economía
     pasar(P, 20); pasar(Q, 20);
     assert.ok(Math.abs(Q.pob - P.pob) <= Math.max(5, P.pob * 0.03)); // al guardar se redondea: siguen casi iguales
     assert.ok(Math.abs(Q.dinero - P.dinero) <= 100);
@@ -187,4 +192,50 @@ test('la muralla se atraviesa por las puertas, y se derriba o se rehabilita', ()
   const antes = P.dinero; assert.equal(P.muro(0, 'rehabilitar'), ''); assert.ok(antes - P.dinero > barato * 5);
   assert.ok(P.muro(0, 'rehabilitar')); assert.ok(P.muro(5, 'derribar'));
   const texto = P.guardar(); assert.equal(Partida.cargar(mapa, texto).guardar(), texto);
+});
+
+/** Una partida con algo de ciudad y dinero, para probar la economía. */
+const economia = () => { const P = Partida.nueva(mapa, 57); pueblo(P, 2, 0); pasar(P, 80); P.dinero = 20000; for (const k in P.puntos) P.puntos[k] = 200; return P; };
+
+test('el norte da más verdura, el sur más arroz y el oeste más naranja', () => {
+  const m = (b, x, y) => C.tierra(b, x, y);
+  assert.ok(m('hortaliza', -2000, 2500) > 1.5 && m('arroz', -2000, -2300) > 1.5 && m('naranja', -3500, 0) > 1.5);
+  assert.ok(m('hortaliza', -2000, 2500) > m('hortaliza', -2000, -2300) && Math.abs(m('hortaliza', -2150, -420) - 1) < 0.01);
+});
+
+test('invertir en una comarca trae su cosecha y sube la comida propia', () => {
+  const P = economia(), antes = P.despensa(); assert.equal(C.invertir(P, 'ribera'), ''); assert.equal(C.invertir(P, 'ribera'), ''); pasar(P, 4);
+  assert.ok(P.despensa() > antes); assert.ok(P.entradas.Comarcas > 0);
+});
+
+test('el arancel da dinero y encarece la vida; una línea de barco baja el coste de vender lejos', () => {
+  const A = economia(), B = economia(); B.comercio.aranceles.campo = 30; pasar(A, 16); pasar(B, 16);
+  assert.ok(B.aduana > 0 && !A.aduana); assert.ok(B.vida.coste > A.vida.coste);
+  const D = economia(), uso = () => ({ camion: 0, tren: 0, barco: 0, avion: 0 }), fuera = Object.fromEntries(Object.entries(D.base).map(([k, v]) => [k, v])), gana = () => C.vender(D, { naranja: 600 }, fuera, uso()).naranja.dinero;
+  const antes = gana(); C.linea(D, 'alemania', 1); assert.ok(gana() > antes); assert.ok(C.costeLineas(D) > 0);
+});
+
+test('el reparto se mide entre 0 y 1 y los sueldos altos quedan por encima de los bajos', () => {
+  const V = economia().vida; assert.ok(V.gini > 0.15 && V.gini < 0.6); assert.ok(V.entra[2] > V.entra[1] && V.entra[1] > V.entra[0]); assert.ok(V.mediana > 1 && V.coste > 60 && V.coste < 200);
+});
+
+test('lo que se promete se cumple o acaba en huelga', () => {
+  for (const cumple of [true, false]) {
+    const P = economia(); P.capitulos.push('sindicatos'); P.buscarSuceso = () => {}; P.efecto({ promesa: 'salario' }); if (cumple) P.leyes.salario++;
+    pasar(P, 4 * (PETICIONES.salario.plazo + 1));
+    assert.equal(P.lucha.cumplidas, cumple ? 1 : 0); assert.equal(P.lucha.rotas, cumple ? 0 : 1); assert.equal(P.mods.some((m) => m.nombre === 'Huelga'), !cumple);
+  }
+});
+
+test('las novedades llegan de una en una, con meses entre ellas', () => {
+  const P = Partida.nueva(mapa, 57), vistos = []; pueblo(P, 2, 0);
+  for (let i = 0; i < 200; i++) { if (P.suceso) P.responder(0); if (P.novedad?.startsWith('cap:')) vistos.push(P.luna()); P.novedad = null; P.avanzar(); }
+  assert.ok(vistos.length >= 2); for (let i = 1; i < vistos.length; i++) assert.ok(vistos[i] - vistos[i - 1] >= 5);
+  assert.equal(new Set(CAPITULOS.map((c) => c.id)).size, CAPITULOS.length);
+});
+
+test('las empresas piden condiciones, cuestan dinero y cambian algo', () => {
+  const P = economia(); assert.ok(pegaEmpresa(P, 'ford')); P.pob = 9000;
+  for (const [k, E] of Object.entries(EMPRESAS)) { assert.ok(E.efecto && Object.keys(E.m).length); if (E.tipo === 'real') assert.ok(E.real, k); }
+  const d = P.dinero, antes = P.mod('mundo_naranja', 1); assert.equal(traerEmpresa(P, 'sanchis'), ''); assert.ok(P.dinero < d); assert.ok(P.mod('mundo_naranja', 1) > antes);
 });

@@ -1,11 +1,21 @@
 // Textos y dibujos que se repiten en toda la interfaz.
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const num = (v, d = 0) => Number(v).toLocaleString('es-ES', { maximumFractionDigits: d, minimumFractionDigits: d, useGrouping: 'always' }).replace('-', '−');
-/** La partida cuenta en miles de pesetas. */
+/** La partida cuenta en miles de pesetas de 1964. Se enseñan en euros de 2026 (lo que compraban entonces, según el IPC) o en pesetas. */
+export const EURO = 235; // euros de 2026 por cada mil pesetas de 1964
+let moneda = 'eur'; try { moneda = localStorage.getItem('esto-lo-arreglo-yo-moneda') ?? 'eur'; } catch { /* sin memoria: euros */ }
+export const enEuros = () => moneda === 'eur';
+export const ponMoneda = (m) => { moneda = m; try { localStorage.setItem('esto-lo-arreglo-yo-moneda', m); } catch { /* da igual */ } };
+const redondo = (e) => (e >= 1e4 ? Math.round(e / 100) * 100 : e >= 1000 ? Math.round(e / 10) * 10 : Math.round(e));
 export const pts = (v, signo = false) => {
-  const s = signo && v > 0 ? '+' : '', a = Math.abs(v);
-  return a >= 1000 ? `${s}${num(v / 1000, a < 1e5 ? 1 : 0)} M pts` : `${s}${num(Math.round(v))}${Math.round(v) ? '.000' : ''} pts`;
+  const s = signo && v > 0 ? '+' : '', a = Math.abs(v), menos = v < 0 ? '−' : '';
+  if (moneda === 'eur') { const e = a * EURO; return e >= 1e6 ? `${s}${menos}${num(e / 1e6, e < 1e8 ? 1 : 0)} M €` : `${s}${menos}${num(redondo(e))} €`; }
+  return a >= 1000 ? `${s}${num(v / 1000, a < 1e5 ? 1 : 0)} M pts` : a < 10 && a % 1 ? `${s}${menos}${num(Math.round(a * 100) * 10)} pts` : `${s}${num(Math.round(v))}${Math.round(v) ? '.000' : ''} pts`;
 };
+/** Precio de un kilo, a partir de miles de pesetas por tonelada. */
+export const kilo = (v) => (moneda === 'eur' ? `${num((v * EURO) / 1000, 2)} €` : `${num(v, 1)} pts`);
+/** Cambia a la moneda elegida las cantidades en pesetas escritas dentro de un texto fijo. */
+export const enMoneda = (t) => (moneda === 'eur' ? t.replace(/(\d[\d.]*)(?: millones de)?\s(?:pts|pesetas)(?![\wáéíóú])/g, (todo, n) => { const v = +n.replaceAll('.', '') / 1000; return pts(todo.includes('millones') ? v * 1e6 : v); }) : t);
 export const conPrecio = (t) => t.replace(/\((\+?)([\d.]+)\)/, (_, s, n) => `(${s}${pts(+n.replace('.', ''))})`);
 
 const D = {

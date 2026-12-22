@@ -3,6 +3,7 @@ import { TIPOS, ZONA } from './red.js';
 import { carga, coberturaBus, nodoDe } from './trafico.js';
 import { calcularRedes, faltaRed, llega } from './redes.js';
 import { cubre, faltaVivienda, mercadoLaboral, MEZCLA, mudanzas } from './trabajo.js';
+import { CLASE, comarcas, costeLineas, tierra, traer, vender } from './comercio.js';
 import { APOYO, demandaTaller, elegirRamo, RAMOS } from './industria.js';
 
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -166,7 +167,7 @@ export function crecer(P) {
 }
 
 export function elegirCultivo(P, p) {
-  const w = CULTIVOS.map((c) => c === 'arroz' && p.y > LINDE_ARROZ ? 0 : Math.max(0.05, P.precios[c] / BIENES[c].base - 0.45) * (c === 'chufa' ? 0.35 : c === 'arroz' ? 2.4 : c === 'naranja' ? 0.9 : 1));
+  const w = CULTIVOS.map((c) => c === 'arroz' && p.y > LINDE_ARROZ ? 0 : Math.max(0.05, P.precios[c] / BIENES[c].base - 0.45) * (c === 'chufa' ? 0.35 : c === 'arroz' ? 2.4 : c === 'naranja' ? 0.9 : 1) * tierra(c, p.x, p.y) ** 2.5);
   let k = P.azar() * w.reduce((a, b) => a + b, 0);
   return w.findIndex((v) => (k -= v) <= 0);
 }
@@ -179,7 +180,7 @@ export function mercado(P) {
     if (!p.n || p.dano) continue;
     if (p.z === ZONA.HUERTA) {
       if (P.azar() < 0.012) { const n = elegirCultivo(P, p); if (n !== p.c) { p.c = n; P.cambiadas.add(p.id); } }
-      if (P.red.esMio(p.x, p.y)) hace[CULTIVOS[p.c ?? 0]] += (p.f ? 2.6 : 1.8) * P.mod('cosecha', 1) * limitar(p.o / 3, 0.15, 1);
+      if (P.red.esMio(p.x, p.y)) hace[CULTIVOS[p.c ?? 0]] += (p.f ? 2.6 : 1.8) * tierra(CULTIVOS[p.c ?? 0], p.x, p.y) * P.mod('cosecha', 1) * limitar(p.o / 3, 0.15, 1);
     }
     if (p.z === ZONA.TALLER) obreros[p.c ?? 0] += p.o;
   }
@@ -189,20 +190,29 @@ export function mercado(P) {
     for (const [b, v] of Object.entries(R.gasta)) { pide[b] += obreros[k] * v; if (BIENES[b].fuera) lleno = Math.min(lleno, P.mod(b, 1)); }
     hace[R.id] = obreros[k] * R.hace * lleno * fluidez * P.mod('fabrica', 1);
   });
-  P.comercioExterior = {};
+  const deFuera = comarcas(P), propio = { ...hace }; for (const b in deFuera) hace[b] += deFuera[b];
+  P.comercioExterior = {}; P.aduana = 0;
   let ventaFuera = 0, compraFuera = 0;
+  const precioFuera = {}, sobra = {}, uso = { camion: 0, tren: 0, barco: 0, avion: 0 }, trae = traer(P, P.uso), vias = trae < 0.3 ? 'tren' : 'camion';
   for (const [b, B] of Object.entries(BIENES)) {
-    const fuera = B.base * mundo[b] * P.mod(`mundo_${b}`, 1), compra = B.fuera ? fuera : fuera * 1.4, venta = b === 'hortaliza' ? fuera * 0.55 : fuera * 0.92 * fluidez;
-    const precio = B.fuera ? fuera : B.base * limitar(((pide[b] + 3) / (hace[b] + 3)) ** 0.55, 0.45, 1.9);
+    precioFuera[b] = B.base * mundo[b] * P.mod(`mundo_${b}`, 1); const falta = Math.max(0, pide[b] - hace[b]);
+    if (!B.fuera) sobra[b] = Math.max(0, hace[b] - pide[b]) * fluidez; uso[vias] += falta;
+  }
+  const sale = vender(P, sobra, precioFuera, uso);
+  for (const [b, B] of Object.entries(BIENES)) {
+    const fuera = precioFuera[b], ar = P.comercio.aranceles[CLASE[b]] / 100, compra = (fuera * (B.fuera ? 0.9 : 1.32) + trae) * (1 + ar), S = sale[b], casa = P.comercio.casa.includes(b);
+    const venta = casa ? fuera * 0.35 : S?.t ? S.dinero / S.t : fuera * (b === 'hortaliza' ? 0.55 : 0.85);
+    const precio = B.fuera ? compra : B.base * limitar(((pide[b] + 3) / (hace[b] + 3)) ** 0.55, 0.45, 1.9);
     P.precios[b] += (limitar(precio, Math.min(venta, compra), compra) - P.precios[b]) * 0.3;
-    const llegan = B.fuera ? pide[b] : Math.max(0, pide[b] - hace[b]), sale = B.fuera ? 0 : Math.max(0, hace[b] - pide[b]);
-    P.comercioExterior[b] = { hace: hace[b], pide: pide[b], llega: llegan, sale, pagado: llegan * compra, cobrado: sale * venta };
-    ventaFuera += sale * venta; compraFuera += llegan * compra;
+    const llega = Math.max(0, pide[b] - hace[b]), cobrado = S?.dinero ?? 0;
+    P.comercioExterior[b] = { hace: hace[b], pide: pide[b], llega, sale: S?.t ?? 0, pagado: llega * compra, cobrado };
+    ventaFuera += cobrado; compraFuera += llega * compra; P.aduana += llega * fuera * ar;
     mundo[b] = limitar(mundo[b] + (P.azar() - 0.5) * 0.05 + (1 - mundo[b]) * 0.07, 0.7, 1.4);
   }
+  P.valorComarcas = Object.entries(deFuera).reduce((s, [b, v]) => s + v * P.precios[b], 0);
   const vale = (b, u) => u * P.precios[b];
-  P.valorHuerta = CULTIVOS.reduce((s, b) => s + vale(b, hace[b]), 0);
-  P.valorRamo = RAMOS.map((R, k) => vale(R.id, hace[R.id]) - Object.entries(R.gasta).reduce((s, [b, v]) => s + vale(b, obreros[k] * v), 0));
+  P.valorHuerta = CULTIVOS.reduce((s, b) => s + vale(b, propio[b]), 0);
+  P.valorRamo = RAMOS.map((R, k) => vale(R.id, propio[R.id]) - Object.entries(R.gasta).reduce((s, [b, v]) => s + vale(b, obreros[k] * v), 0));
   P.valorTaller = P.valorRamo.reduce((a, b) => a + b, 0);
   P.exporta = ventaFuera; P.importa = compraFuera;
   // PIB: lo que añade cada actividad en un año
@@ -221,6 +231,8 @@ export function cuentas(P) {
   e.Talleres = Math.max(0, P.valorTaller) * 0.95 * (I.taller / 100) * cobro;
   e.Huerta = P.valorHuerta * 0.5 * (I.huerta / 100) * cobro;
   e.Puerto = P.exporta * 0.012 * P.mod('puerto', 1);
+  if (P.aduana > 0) e.Aduana = P.aduana * cobro;
+  if (P.valorComarcas > 0) e.Comarcas = P.valorComarcas * 0.07 * cobro;
   e['Dinero de Madrid'] = P.asignacion() + P.mod('ayuda', 0);
   if (P.mod('turismo', 0)) e.Turismo = P.mod('turismo', 0);
   g.Ayuntamiento = (60 + c.pob * 0.068) * (1 + 0.02 * (P.anyo() - 1964)); // los sueldos suben cada año
@@ -233,6 +245,7 @@ export function cuentas(P) {
   e.Billetes = Math.min(g.Autobuses * 0.75, P.trafico.bus * 0.16);
   g.Ministros = P.sueldos();
   if (P.apoyo) g['Ayuda a la industria'] = APOYO.mes;
+  if (costeLineas(P)) g['Barcos y camiones'] = costeLineas(P);
   g.Préstamos = P.prestamos.reduce((s, p) => s + p.cuota, 0);
   if (P.mod('gasto', 0)) g['Medidas políticas'] = P.mod('gasto', 0);
   P.entradas = e; P.gastos = g;

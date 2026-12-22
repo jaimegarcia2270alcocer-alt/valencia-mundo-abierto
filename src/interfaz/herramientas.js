@@ -69,6 +69,7 @@ export class Herramientas {
   zonas() {
     const P = this.j.P, k = this.activa;
     this.e.edificios.verZonas(P.red, k === 'zona' ? 'todo' : [...PLANTA, 'calle'].includes(k) ? 'libre' : false, k === 'zona' && [0, 4].includes(this.norma.z));
+    this.e.verTierra(k === 'zona' && this.norma.z === 4);
     const capa = `${['calle', 'zona', 'terreno'].includes(k)}${k === 'terreno'}${P.red.terrenos.size}`;
     if (capa !== this.capa || P !== this.capaDe) { this.capa = capa; this.capaDe = P; this.e.verTerreno(P.red, ['calle', 'zona', 'terreno'].includes(k), k === 'terreno'); }
   }

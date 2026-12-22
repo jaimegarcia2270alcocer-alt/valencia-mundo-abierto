@@ -7,6 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "robot": "node pruebas/robot.mjs",
+    "equilibrio": "node pruebas/equilibrio.mjs",
     "test": "node --test \"pruebas/*.test.js\""
   },
   "dependencies": {

@@ -19,7 +19,7 @@ export function razones(P, k) {
     ['Lo que se paga por ello', (P.precios[R.id] / P.base[R.id] - 0.92) * 70],
     ['La gente que hay', limitar(gente, -25, 20)],
     ['Tus normas', (1 - P.leyes.industria) * R.humo * 7 + (1 - P.leyes.sindicatos) * 4],
-    ['Los impuestos', (9 - P.impuestos.taller) * 3],
+    ['Los impuestos', (9 - P.impuestos.taller) * (P.impuestos.taller > 9 ? 5.5 : 3)],
     ['Los sueldos', -caro * 45],
     [R.mira === 'eeuu' ? 'Relación con Estados Unidos' : 'Relación con Europa', (P.exterior[R.mira] - 45) * 0.4],
     ['Tu ayuda', P.apoyo === R.id ? 28 : 0],

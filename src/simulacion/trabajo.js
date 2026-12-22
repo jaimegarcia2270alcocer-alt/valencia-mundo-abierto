@@ -40,7 +40,7 @@ export function mercadoLaboral(P) {
   const lleno = c.cabe ? c.enCasa / c.cabe : 0;
   P.alquiler += (Math.min(TOPE_ALQUILER[P.leyes.alquiler], 0.8 + 1.1 * limitar((lleno - 0.8) / 0.2, 0, 1)) - P.alquiler) * 0.04;
   /** De 0 a 1,3: cuánto apetece venir, comparando lo que queda tras pagar casa y comida con lo que tienen en su pueblo. */
-  P.apetece = NIVELES.map((n, l) => limitar(((P.sueldo[l] - RENTA[l] * P.alquiler - comida) / n.fuera - 0.6) / 0.8, 0, 1.3) * limitar(0.6 + (P.calidad - 30) / 50, 0.3, 1.2));
+  P.apetece = NIVELES.map((n, l) => limitar(((P.sueldo[l] - RENTA[l] * P.alquiler - comida) / n.fuera - 0.6) / 0.8, 0, 1.3) * limitar(0.6 + (P.calidad - 30) / 50, 0.3, 1.2) * (1 - Math.max(0, P.impuestos.vivienda - 9) * 0.035));
   P.quieren = NIVELES.map((n, l) => (Math.max(0, c.puestosNivel[l] * 1.1 - activos[l]) / ACTIVOS) * Math.min(1, P.apetece[l]));
 }
 

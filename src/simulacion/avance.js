@@ -8,7 +8,8 @@ export const PUNTOS = {
 export const DECADAS = [
   { nombre: 'Años 60', lema: 'El control es total. Es el momento de levantar una ciudad.', desde: INICIO, hasta: 1970 * 12, meta: { desarrollo: 130, politica: 120, sociedad: 90 } },
   { nombre: 'Años 70', lema: 'Se acerca el final de Franco. Lo que hayas hecho decidirá qué puedes hacer tú.', desde: 1970 * 12, hasta: 1980 * 12, meta: { desarrollo: 210, politica: 210, sociedad: 150 } },
-  { nombre: 'Años 80', lema: 'Democracia y autonomía recién estrenadas.', desde: 1980 * 12, hasta: 1984 * 12, meta: { desarrollo: 110, politica: 110, sociedad: 80 } },
+  { nombre: 'Años 80', lema: 'Democracia y autonomía recién estrenadas.', desde: 1980 * 12, hasta: 1990 * 12, meta: { desarrollo: 260, politica: 260, sociedad: 190 } },
+  { nombre: 'Años 90', lema: 'Europa, obras grandes y tranvías. La ciudad se mira al espejo.', desde: 1990 * 12, hasta: 2000 * 12, meta: { desarrollo: 320, politica: 300, sociedad: 230 } },
 ];
 
 /** pob: vecinos. pib: millones de pesetas al año. cap: pesetas por persona al año. abre: qué se desbloquea. */
@@ -40,3 +41,38 @@ export const LOGROS = [
 export const CERRADO = new Set(LOGROS.flatMap((l) => l.abre));
 export const quienAbre = (k) => LOGROS.find((l) => l.abre.includes(k));
 export const pideLogro = (l) => (l.pob ? `${l.pob.toLocaleString('es', { useGrouping: 'always' })} vecinos` : l.pib ? `PIB de ${l.pib} millones` : l.cap ? '45.000 pts por persona' : 'un suceso');
+
+/** Capítulos: las piezas grandes de la economía se presentan de una en una, con unos meses entre ellas. cuando(P): si ya viene a cuento. */
+export const ESPERA_CAPITULO = 5;
+export const CAPITULOS = [
+  { id: 'compra', titulo: 'Compramos la comida fuera', cuando: (P) => P.pob >= 220, ir: ['eco', 'comercio'], boton: 'Ver qué compramos',
+    texto: (P) => `La sedera trabaja, la gente come y tu huerta no da para todos: de cada 100 pesetas de comida, solo ${Math.round(P.despensa() * 100)} salen de aquí.`, idea: 'Pinta huerta. La tierra del norte es la mejor para verdura, la del sur para arroz y la del oeste para naranja: al elegir Huerta verás el mapa de la tierra.' },
+  { id: 'vida', titulo: '¿Y cómo vive la gente?', cuando: (P) => P.pob >= 420, ir: ['eco', 'vida'], boton: 'Ver cómo viven',
+    texto: (P) => `Una cosa es el PIB y otra llegar a fin de mes. Hoy, al ${Math.round(P.vida.ahogo)} % de las familias no le salen las cuentas.`, idea: 'En Economía, Vida, tienes el sueldo mediano, el sueldo real, el reparto (Gini), el alquiler y lo que cuesta la compra.' },
+  { id: 'comarcas', titulo: 'Las comarcas de alrededor', cuando: (P) => P.pob >= 850 && P.pib >= 15, ir: ['eco', 'comarcas'], boton: 'Ver las comarcas',
+    texto: () => "L'Horta Nord, la Ribera, el Camp de Túria y Els Serrans quieren vender a la Zona, pero no tienen ni caminos.", idea: 'Pon dinero y puntos de desarrollo en una comarca: su cosecha llega a tu ciudad, y lo que sobre se exporta.' },
+  { id: 'sindicatos', titulo: 'Alguien ha llamado a la puerta', cuando: (P) => P.pob >= 1150 && P.cuenta.taller > 150, ir: ['eco', 'vida'], boton: 'Ver el malestar',
+    texto: () => 'Obreros, vecinos y llauradors empiezan a organizarse. Pedirán cosas concretas, y se acordarán de lo que prometas.', idea: 'Si prometes y cumples, baja el malestar. Si no cumples, huelga.' },
+  { id: 'rutas', titulo: 'Los camiones no dan más', cuando: (P) => P.pob >= 1500 && P.exporta > 700, ir: ['eco', 'rutas'], boton: 'Ver las rutas',
+    texto: () => 'Lo que sobra se vende fuera, pero no da igual cómo: la verdura no aguanta un viaje largo, y a Alemania en camión se come la ganancia.', idea: 'En Rutas ves adónde va cada cosa. Cuando los camiones se llenan, todo cuesta más: haz playas de camiones, o piensa en otro medio.' },
+  { id: 'empresas', titulo: 'Gente con una idea y poco dinero', cuando: (P) => P.pob >= 1650, ir: ['eco', 'empresas'], boton: 'Ver quién quiere venir',
+    texto: () => 'Un exportador de naranja, una camionera y unos hermanos que hacen figuritas preguntan por ti.', idea: 'Traer una empresa cuesta dinero y seis puntos de desarrollo. Cada una cambia algo para siempre.' },
+  { id: 'aranceles', titulo: 'Cobrar en la aduana', cuando: (P) => P.pob >= 1950 && P.importa > 900, ir: ['eco', 'comercio'], boton: 'Ver los aranceles',
+    texto: () => 'La Zona puede poner aranceles a lo que entra. Protegen lo de aquí y llenan la caja, pero lo paga quien compra.', idea: 'Prueba poco a poco: un arancel a la comida lo nota todo el mundo en el mercado.' },
+  { id: 'tren', titulo: 'El tren', cuando: (P) => P.pob >= 2500 && P.capitulos.includes('rutas'), ir: ['proyecto', 'trengrau'], boton: 'Ver los proyectos del tren',
+    texto: () => 'En la historia real, el primer tren de estas tierras unió Valencia con el puerto del Grau en 1852, y llegó a enlazar con Madrid en 1859. Aquí no hay nada.', idea: 'Primero la vía al puerto y las mercancías; después Madrid, la costa hacia Francia y los viajeros. Hay que dejar sitio: la vía expropia lo que pise.' },
+  { id: 'puerto', titulo: 'Líneas de barco', cuando: (P) => P.pob >= 3000 && P.exporta > 2200, ir: ['eco', 'rutas'], boton: 'Abrir una línea',
+    texto: () => 'Hasta ahora cargabas en los barcos que pasaban. Ya puedes contratar líneas fijas con cada país.', idea: 'El barco es lo más barato para ir lejos: naranja a Alemania, muebles a Estados Unidos. Cada línea se paga cada mes, vaya llena o vacía.' },
+  { id: 'distritos', titulo: 'La ciudad ya no es una sola', cuando: (P) => P.pob >= 3600, ir: ['distritos'], boton: 'Crear un distrito',
+    texto: () => 'Lo que va bien junto a la plaza no va bien junto a las fábricas. Puedes dibujar distritos y poner normas distintas en cada uno.', idea: 'Altura máxima, calles tranquilas, filtros en las chimeneas, alquiler con tope, impuesto propio…' },
+  { id: 'tratados', titulo: 'Sentarse con los de fuera', cuando: (P) => P.pob >= 4300 && P.abierto('mundo'), ir: ['mundo'], boton: 'Ver los acuerdos',
+    texto: () => 'Cada país cobra por dejar entrar tus productos. Con buena relación se puede firmar un acuerdo que lo rebaje.', idea: 'Primero mejora la relación con delegaciones y con tus normas. Después, firma en Mundo.' },
+  { id: 'aeropuerto', titulo: 'Un aeródromo en Manises', cuando: (P) => P.pob >= 5600 && P.capitulos.includes('tren'), ir: ['proyecto', 'aeropuerto'], boton: 'Ver el proyecto',
+    texto: () => 'Los turistas ya no quieren venir en autobús. En la historia real, el aeródromo de Manises se inauguró en 1933.', idea: 'Trae turistas y saca en un día lo que vale mucho y pesa poco, como la seda.' },
+  { id: 'bici', titulo: 'Una raya pintada en el suelo', cuando: (P) => P.anyo() >= 1981, ir: ['bici'], boton: 'Hacer un carril bici',
+    texto: () => 'Un grupo de gente pide poder ir en bici sin jugarse la vida. En la historia real, Valencia tuvo un carril bici a comienzos de los 80, de los primeros de España.', idea: 'En Calles, Carril bici. Quita coches si une casas con trabajo y tiendas: una raya suelta no sirve.' },
+  { id: 'metro', titulo: 'El trenet se hace metro', cuando: (P) => P.anyo() >= 1986, ir: ['transporte', 'metro'], boton: 'Hacer una línea',
+    texto: () => 'En la historia real, el 8 de octubre de 1988 abrió el primer túnel del metro: cruzaba el centro de norte a sur y unía las viejas líneas del trenet. Fue la tercera ciudad de España con metro.', idea: 'El metro no conoce atascos y llega a más gente, pero cada kilómetro cuesta una fortuna.' },
+  { id: 'tranvia', titulo: 'Vuelve el tranvía', cuando: (P) => P.anyo() >= 1992, ir: ['transporte', 'tranvia'], boton: 'Hacer una línea',
+    texto: () => 'La Valencia real quitó sus tranvías en 1970 y fue la primera ciudad de España en recuperarlos: la línea 4 se estrenó el 21 de mayo de 1994.', idea: 'Cuesta mucho menos que el metro y lleva más gente que el autobús. Va por la calle: necesita calles o avenidas.' },
+];
