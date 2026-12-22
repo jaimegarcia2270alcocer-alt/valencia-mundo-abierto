@@ -27,9 +27,9 @@ async function jugar({ semilla, segundos, dedo }) {
 
   const ACTOS = {
     boton() {
-      const l = $('button[data-a]').filter((b) => !b.disabled && visible(b) && !['nueva', 'nuevaSi', 'pegar', 'copiar', 'cargar', 'jugar', 'sonido'].includes(b.dataset.a));
+      const l = $('button[data-a]').filter((b) => !b.disabled && visible(b) && !['nueva', 'nuevaSi', 'pegar', 'copiar', 'cargar', 'sonido'].includes(b.dataset.a) && (!J.capas.length || b.closest('#ventana')) && !(b.dataset.a === 'elige' && b.dataset.k === 'luz'));
       if (!l.length) return; const b = uno(l), n = `${b.dataset.a}:${b.dataset.v ?? ''}`; pasos.push(`botón ${n}`);
-      if (!document.querySelector('#cartel').innerHTML && !J.panel && tapado(b)) mal(`Botón que no se puede tocar: ${n} «${b.textContent.trim().slice(0, 30)}»`);
+      if (!document.querySelector('#cartel').innerHTML && !J.panel && (J.capas.length || J.corre) && tapado(b)) mal(`Botón que no se puede tocar: ${n} «${b.textContent.trim().slice(0, 30)}»`);
       b.click();
     },
     mapa() {
@@ -74,7 +74,7 @@ async function jugar({ semilla, segundos, dedo }) {
     try { ACTOS[k](); cuadro(2); } catch (e) { mal(e.stack); }
     if (vueltas++ % 3 === 0) try { // que corra el tiempo como en una partida normal
       for (let i = 0; i < 4 && J.P.suceso; i++) { A.responder(uno($('[data-a=responder]').filter((b) => !b.disabled))?.dataset.v ?? 0); cuadro(); }
-      if (J.P.novedad) A.seguir(); if (J.panel) A.cerrar(); J.vel = 3; J.cartel();
+      if (J.P.novedad) A.seguir(); if (J.panel) A.cerrar(); while (J.capas.length) A.ventana('atras'); if (!J.corre) A.jugar('seguir'); J.vel = 3; document.getElementById('portada').hidden = true; J.cartel();
       const antes = J.P.semana, t = performance.now(); cuadro(18); tiempos.push((performance.now() - t) / 18); total += J.P.semana - antes;
       if (J.P.semana === antes && !J.P.suceso && !J.P.novedad && !J.P.fin && !document.querySelector('#cartel').innerHTML) mal('El tiempo no avanza aunque nada lo pare');
     } catch (e) { mal(e.stack); }
@@ -92,6 +92,7 @@ const navegador = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=
 const partidas = await Promise.all(semillas.map(async (semilla) => {
   const pantalla = PANTALLAS[semilla % 3], pagina = await (await navegador.newContext(pantalla)).newPage();
   await pagina.addInitScript(() => { const s = window.setTimeout; window.setTimeout = (f, t, ...a) => s(f, (t ?? 0) / 20, ...a); }); // los avisos duran 20 veces menos
+  if (semilla % 2) await pagina.addInitScript(() => localStorage.setItem('elya-graficos-2', JSON.stringify({ nivel: 'baja' })));
   await pagina.goto(`${servidor.resolvedUrls.local[0]}?prueba`); await pagina.waitForFunction(() => window.juego, null, { timeout: 60000 });
   const plazo = new Promise((_, no) => { setTimeout(() => no(new Error('El juego se ha quedado colgado')), (segundos + 60) * 1000).unref(); });
   try { return { semilla, pantalla, ...(await Promise.race([pagina.evaluate(jugar, { semilla, segundos, dedo: !!pantalla.hasTouch }), plazo])) }; } catch (e) { return { semilla, pantalla, resumen: 'cortada', fallos: [{ que: e.message, veces: 1, semana: '?', pasos: [] }] }; }

@@ -8,11 +8,14 @@ import { llega, faltaRed } from './simulacion/redes.js';
 import { quienVive, vecinosDe } from './simulacion/trabajo.js';
 import { RAMOS } from './simulacion/industria.js';
 import { DECADAS, LOGROS, PUNTOS } from './simulacion/avance.js';
-import { alternar, ambiente, suena, suenaAlgo } from './interfaz/sonido.js';
+import { alternar, ambiente, subir, suena, suenaAlgo, volumen } from './interfaz/sonido.js';
 import { cargarModelos } from './vista/modelos.js';
 import { Escena } from './vista/escena.js';
 import { CATALOGO, DENSIDAD, Herramientas } from './interfaz/herramientas.js';
+import { Mapita } from './interfaz/mapita.js';
+import * as menus from './interfaz/menus.js';
 import * as paneles from './interfaz/paneles.js';
+import { ESCALONES } from './vista/calidad.js';
 import { barra, esc, icono, num, pts } from './interfaz/formato.js';
 
 const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo', RITMO = [0, 5, 2, 0.6]; // segundos por semana de juego
@@ -31,20 +34,21 @@ const DONDE = { zona2: 'zona', zona3: 'zona', d2: 'zona', d3: 'zona', e2: 'zona'
 const DIBUJOS = {'recta': 'M4 26L36 6', 'curva': 'M4 28C4 14 14 6 36 6', 'manzanas': 'M5 5h30v22H5zM20 5v22M5 16h30', 'mano': 'M4 26l9-13 8 7 15-14'}; // iconos de las formas de calle
 
 const juego = {
-  P: null, fallos: new Set(), plegado: false, vel: 0, nuevas: new Set(), panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', pestanaEco: 'cuentas', intro: null, calor: false, pendientes: [], aviso: null, codigoAviso: '',
+  P: null, fallos: new Set(), plegado: false, vel: 0, nuevas: new Set(), panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', pestanaEco: 'cuentas', intro: null, calor: false, pendientes: [], capas: [], pestanaOp: 'graficos', aviso: null, codigoAviso: '',
 
   // ---- pintar la interfaz ----
   barra() {
     const { P } = this, f = P.confianza(), et = P.regimen(), esc99 = et !== 'tecnocracia' && (et === 'democracia' ? P.parlamento : P.encuesta()).escanos.tuyo, D = DECADAS[P.decada];
-    $('barra').innerHTML = `<button class="dato fecha" id="b-fecha" data-a="panel" data-v="avance"><b>${P.fecha()}</b><span class="medidor" title="${D.nombre}: ${num(P.progreso() * 100)} %"><i style="width:${P.progreso() * 100}%"></i></span></button>
-    <button class="puntos" id="b-puntos" data-a="panel" data-v="avance" title="Puntos de desarrollo, política y sociedad">${Object.entries(PUNTOS).map(([k, x]) => `<span><i style="background:${x.color}">${x.nombre[0]}</i>${num(Math.floor(P.puntos[k]))}</span>`).join('')}</button>
-    <div class="dato"><b>${num(P.pob)}</b><small>vecinos</small></div>
-    <button class="dato" id="b-dinero" data-a="panel" data-v="economia"><b class="${P.dinero < 0 ? 'mal' : ''}">${pts(P.dinero)}</b><small class="${P.saldo < 0 ? 'mal' : 'bien'}">${pts(P.saldo, true)} al mes</small></button>
-    <button class="dato ancha" id="b-pib" data-a="eco" data-v="pib"><b>${num(P.pib, P.pib < 10 ? 1 : 0)} M</b><small>PIB al año</small></button>
-    <button class="dato ancha" id="b-paro" data-a="eco" data-v="trabajo"><b class="${P.paro > 9 ? 'mal' : ''}">${num(P.paro, 1)} %</b><small>paro</small></button>
-    <button class="dato" id="b-confianza" data-a="panel" data-v="${P.abierto('politica') ? 'politica' : 'avance'}"><b class="${f < 32 ? 'mal' : ''}">${num(f)} %</b><small>apoyo</small></button>
-    <button class="dato" id="b-madrid" data-a="panel" data-v="${P.abierto('mundo') ? 'mundo' : 'avance'}">${et === 'tecnocracia' ? `<b class="${P.madrid < 28 ? 'mal' : ''}">${num(P.madrid)} %</b><small>Madrid</small>` : `<b>${esc99} de 99</b><small>${et === 'democracia' ? 'escaños' : 'si se votara'}</small>`}</button>
-    <div class="tiempo"><button id="b-sonido" data-a="sonido" aria-label="${suenaAlgo() ? 'Quitar el sonido' : 'Poner el sonido'}">${icono(suenaAlgo() ? 'sonido' : 'silencio')}</button>${['M6 4h4v16H6zM14 4h4v16h-4z', 'M7 4l12 8-12 8z', 'M3 5l9 7-9 7zM12 5l9 7-9 7z', 'M1 6l7 6-7 6zM8 6l7 6-7 6zM15 6l7 6-7 6z'].map((d, i) => `<button id="v-${i}" class="reloj" data-a="vel" data-v="${i}" aria-pressed="${this.vel === i}" aria-label="${['Parar el tiempo', 'Velocidad normal', 'Deprisa', 'Muy deprisa'][i]}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`).join('')}</div>`;
+    const dato = (id, a, v, ic, b, sub, ayuda, clase = '') => `<button class="dato ${clase}" id="${id}" data-a="${a}" data-v="${v}" data-g="${ayuda}">${icono(ic)}${b}${sub}</button>`;
+    $('barra').innerHTML = `<div class="grupo"><button class="fecha" id="b-fecha" data-a="panel" data-v="avance" data-g="${D.nombre}|El año avanza cuando gastas puntos en Avance. Vas por el ${num(P.progreso() * 100)} % de esta época."><b>${P.fecha()}</b><span class="medidor"><i style="width:${P.progreso() * 100}%"></i></span></button>
+    <button class="puntos" id="b-puntos" data-a="panel" data-v="avance" data-g="Puntos|De desarrollo, de política y de sociedad. Se ganan con lo que haces en la ciudad y mueven la historia.">${Object.entries(PUNTOS).map(([k, x]) => `<span><i style="background:${x.color}">${x.nombre[0]}</i>${num(Math.floor(P.puntos[k]))}</span>`).join('')}</button></div>
+    <div class="grupo">${dato('b-pob', 'eco', 'trabajo', 'gente', `<b>${num(P.pob)}</b>`, '<small>vecinos</small>', 'Vecinos|Quien vive en tu ciudad. Llegan si hay casas, trabajo y servicios.')}
+    ${dato('b-dinero', 'panel', 'economia', 'dinero', `<b class="${P.dinero < 0 ? 'mal' : ''}">${pts(P.dinero)}</b>`, `<small class="${P.saldo < 0 ? 'mal' : 'bien'}">${pts(P.saldo, true)} al mes</small>`, 'Dinero|Lo que hay en la caja de la Zona y lo que entra o sale cada mes.')}
+    ${dato('b-pib', 'eco', 'pib', 'economia', `<b>${num(P.pib, P.pib < 10 ? 1 : 0)} M</b>`, '<small>PIB al año</small>', 'PIB|Todo lo que produce tu ciudad en un año, en millones de pesetas.', 'ancha')}
+    ${dato('b-paro', 'eco', 'trabajo', 'maletin', `<b class="${P.paro > 9 ? 'mal' : ''}">${num(P.paro, 1)} %</b>`, '<small>paro</small>', 'Paro|Gente que busca trabajo y no lo encuentra.', 'ancha')}
+    ${dato('b-confianza', 'panel', P.abierto('politica') ? 'politica' : 'avance', 'corazon', `<b class="${f < 32 ? 'mal' : ''}">${num(f)} %</b>`, '<small>apoyo</small>', 'Apoyo|Cuánto te quieren tus vecinos.')}
+    ${dato('b-madrid', 'panel', P.abierto('mundo') ? 'mundo' : 'avance', 'toro', et === 'tecnocracia' ? `<b class="${P.madrid < 28 ? 'mal' : ''}">${num(P.madrid)} %</b>` : `<b>${esc99} de 99</b>`, `<small>${et === 'tecnocracia' ? 'Madrid' : et === 'democracia' ? 'escaños' : 'si se votara'}</small>`, et === 'tecnocracia' ? 'Madrid|La paciencia de Madrid. Si llega a cero, te quitan la Zona.' : 'Parlamento|Escaños de tu partido en la Zona.')}</div>
+    <div class="grupo tiempo">${['M6 4h4v16H6zM14 4h4v16h-4z', 'M7 4l12 8-12 8z', 'M3 5l9 7-9 7zM12 5l9 7-9 7z', 'M1 6l7 6-7 6zM8 6l7 6-7 6zM15 6l7 6-7 6z'].map((d, i) => { const n = ['Parar el tiempo', 'Velocidad normal', 'Deprisa', 'Muy deprisa'][i]; return `<button id="v-${i}" class="reloj" data-a="vel" data-v="${i}" aria-pressed="${this.vel === i}" aria-label="${n}" data-g="${n}|Tecla ${i || 'Espacio'}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`; }).join('')}<span class="raya"></span><button id="b-sonido" data-a="sonido" aria-label="${suenaAlgo() ? 'Quitar el sonido' : 'Poner el sonido'}">${icono(suenaAlgo() ? 'sonido' : 'silencio')}</button><button id="b-menu" data-a="ventana" data-v="pausa" aria-label="Menú">${icono('menu')}</button></div>`;
   },
 
   herramientas() {
@@ -98,7 +102,7 @@ const juego = {
     e.hidden = !panel; e.className = panel ?? '';
     if (!panel) return;
     const foco = document.activeElement?.id, c = e.querySelector('.cuerpo')?.scrollTop ?? 0, s = e.querySelector('.scroll')?.scrollLeft ?? 0;
-    e.innerHTML = panel === 'politica' ? paneles.politica(P, this) : panel === 'economia' ? paneles.economia(P, this.pestanaEco) : panel === 'avance' ? paneles.avance(P) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, !!leer(), this.codigoAviso, this.vista.calidad) : paneles[panel](P);
+    e.innerHTML = panel === 'politica' ? paneles.politica(P, this) : panel === 'economia' ? paneles.economia(P, this.pestanaEco) : panel === 'avance' ? paneles.avance(P) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, !!leer(), this.codigoAviso) : paneles[panel](P);
     e.querySelector('.cuerpo').scrollTop = c; const t = e.querySelector('.scroll'); if (t) t.scrollLeft = s;
     if (foco && e.querySelector(`#${CSS.escape(foco)}`)) $(foco).focus({ preventScroll: true });
   },
@@ -117,6 +121,19 @@ const juego = {
           : `<article class="suceso"><small class="inventado">Elecciones</small><h2>Repites</h2><p>${e} de 99 escaños. ${P.autonomia ? `La Zona sigue adelante como «${AUTONOMIA[P.autonomia].nombre.toLowerCase()}».` : ''}</p><p>La entrada en Europa, el euro o la peseta y la Fórmula 1 llegarán en próximas versiones. Puedes seguir con esta ciudad.</p><div><button data-a="seguir">Seguir gobernando</button></div></article>`;
     }
     if (html !== this.ultimoCartel) { c.innerHTML = this.ultimoCartel = html; if (html) c.querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); }
+  },
+
+  /** Pausa, opciones, ayuda y créditos: una sola ventana encima de todo. */
+  ventana() {
+    const e = $('ventana'), v = this.capas.at(-1), c = e.querySelector('.cuerpo')?.scrollTop ?? 0, igual = e.dataset.v === v, foco = document.activeElement?.dataset;
+    e.innerHTML = !v ? '' : v === 'opciones' ? menus.opciones(this.vista.calidad, ESCALONES, this.pestanaOp, volumen()) : v === 'pausa' ? menus.pausa(this.P, this.codigoAviso) : menus[v](); e.dataset.v = v ?? '';
+    if (igual && v) { e.firstChild.style.animation = 'none'; e.querySelector('.cuerpo').scrollTop = c; } if (v) ((igual && foco?.a && e.querySelector(`[data-a="${foco.a}"][data-v="${foco.v}"]${foco.k ? `[data-k="${foco.k}"]` : ''}:not(:disabled)`)) || e.querySelector('.cuerpo button:not(:disabled), .cerrar')).focus({ preventScroll: true });
+  },
+
+  /** Menú principal con una ciudad viva detrás. */
+  menu() {
+    const t = leer(); let g = null; if (t) try { const P = Partida.cargar(this.mapa, t); g = { fecha: P.fecha(), pob: P.pob }; } catch { /* guardada estropeada: no se ofrece */ }
+    $('menu').innerHTML = menus.principal(g); $('portada').hidden = false; $('portada').style.opacity = ''; $('portada').classList.add('lista'); document.body.classList.add('menu'); $('mapita').hidden = true; this.corre = false; this.vista.ambiente.fija = 0.63;
   },
 
   etiqueta(t, x, y, mal) { const e = $('etiqueta'); e.hidden = !t; if (!t) return; e.textContent = t; e.className = mal ? 'mal' : ''; e.style.left = `${Math.min(x, innerWidth - 240)}px`; e.style.top = `${Math.max(y, 110)}px`; },
@@ -242,7 +259,15 @@ const ACCIONES = {
   ordenanza: (v) => { juego.P.ordenanza(v); juego.barra(); juego.paneles(); },
   responder: (v) => { juego.P.responder(+v); juego.vista.actualizar(juego.P); juego.todo(); },
   seguir: () => { juego.P.novedad = null; juego.cartel(); },
-  graficos: (v) => { juego.vista.calidad.elegir(v); juego.paneles(); },
+  graficos: (v) => { juego.vista.calidad.elegir(v); juego.ventana(); },
+  ajuste: (v, d) => { if (d.k === 'volumen') subir(+v); else juego.vista.calidad.ajustar(d.k, +v); juego.ventana(); juego.barra(); },
+  elige: (v, d) => { const c = juego.vista.calidad; if (d.k === 'luz') { c.luz = juego.vista.ambiente.modo = v; if (!juego.corre) juego.vista.ambiente.fija = v === 'ciclo' ? 0.63 : null; } else c[d.k] = d.k === 'fps' ? +v : v === 'true'; c.guardar(); $('contador').hidden = !c.contador; juego.ventana(); },
+  opcionesDe: (v) => { juego.pestanaOp = v; juego.ventana(); },
+  ventana: (v) => { suena('toque'); juego.codigoAviso = ''; if (v === 'atras') juego.capas.pop(); else juego.capas.push(v); juego.ventana(); },
+  guardarPausa: () => { juego.codigoAviso = guardar(juego.P) ? 'Guardada.' : 'Este navegador no deja guardar. En Partida puedes copiar el código.'; juego.ventana(); },
+  salir: () => { if (!juego.P.fin) guardar(juego.P); juego.capas = []; juego.ventana(); juego.panel = null; juego.paneles(); juego.elegir('mirar'); juego.menu(); },
+  nuevaMenu: () => { juego.capas.push('segura'); juego.ventana(); },
+  mapita: () => { const m = $('mapita'); m.classList.toggle('plegado'); juego.mapita.P = null; ponIconoMapita(); },
   calor: () => { juego.calor = !juego.calor; juego.vista.calles.verCalor(juego.P.red, juego.calor); juego.paneles(); },
   peor: () => { const t = juego.P.peorTramo(), a = juego.P.red.nodos.get(t.a), b = juego.P.red.nodos.get(t.b); juego.vista.irA((a.x + b.x) / 2, (a.y + b.y) / 2, 480, 0.75); if (!juego.calor) ACCIONES.calor(); if (innerWidth < 700) ACCIONES.cerrar(); },
   bus: (v, d) => { const l = juego.P.lineas[+d.l]; l.buses = Math.max(1, Math.min(12, l.buses + +v)); juego.vista.coches.buses(juego.P); juego.paneles(); },
@@ -254,7 +279,13 @@ const ACCIONES = {
   nueva: () => { const c = $('cartel'); juego.ultimoCartel = c.innerHTML = '<article class="suceso"><h2>¿Empezar de cero?</h2><p>La partida guardada se borrará cuando la nueva se guarde por primera vez.</p><div><button data-a="nuevaSi">Sí, nueva partida</button><button data-a="nuevaNo">No, seguir con esta</button></div></article>'; },
   nuevaSi: () => { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, Math.floor(Math.random() * 1e9))); ACCIONES.vel(0); },
   nuevaNo: () => { juego.ultimoCartel = null; juego.cartel(); },
-  jugar: (v) => { suena('campana'); if (v === 'nueva') { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, 57)); ACCIONES.vel(0); } $('portada').style.opacity = 0; setTimeout(() => { $('portada').hidden = true; }, 500); juego.corre = true; juego.vista.irA(juego.mapa.casco[0] + 30, juego.mapa.casco[1] - 70, innerWidth < 600 ? 760 : 620, 0.84); $('mapa').focus({ preventScroll: true }); },
+  jugar: (v) => {
+    suena('campana'); juego.capas = []; juego.ventana(); juego.vel = 1;
+    if (v === 'nueva') { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, leer() ? Math.floor(Math.random() * 1e9) : 57)); ACCIONES.vel(0); } else if (juego.muestra) abrirCodigo(leer());
+    juego.muestra = false; juego.vista.ambiente.fija = null; juego.vista.ambiente.hora = 0.05; juego.barra();
+    $('portada').style.opacity = 0; document.body.classList.remove('menu'); $('mapita').hidden = false; setTimeout(() => { if (juego.corre) $('portada').hidden = true; }, 600); juego.corre = true;
+    juego.vista.irA(juego.mapa.casco[0] + 30, juego.mapa.casco[1] - 70, innerWidth < 600 ? 760 : 620, 0.84); $('mapa').focus({ preventScroll: true });
+  },
 };
 
 function abrirCodigo(texto) {
@@ -266,15 +297,27 @@ $('panel').addEventListener('input', (e) => { const k = e.target.dataset.imp; if
 $('panel').addEventListener('change', (e) => { if (e.target.dataset.imp) e.target.blur(); });
 const teclas = new Set();
 addEventListener('keydown', (e) => {
-  if (e.target.matches?.('textarea, input') || e.ctrlKey || e.metaKey || !juego.corre) return;
+  if (e.key === 'Escape' && juego.capas.length) { ACCIONES.ventana('atras'); return; }
+  if (e.target.matches?.('textarea, input') || e.ctrlKey || e.metaKey || !juego.corre || juego.capas.length) return;
   const k = e.key.toLowerCase();
-  if (k === ' ' && !e.target.matches('button')) { e.preventDefault(); ACCIONES.vel(juego.vel ? 0 : juego.antes || 1); } else if ('0123'.includes(k)) ACCIONES.vel(+k);
-  else if (k === 'escape') { if (juego.panel) ACCIONES.cerrar(); else juego.h.cancelar(); } else teclas.add(k);
+  if (k === ' ' && !e.target.matches?.('button')) { e.preventDefault(); ACCIONES.vel(juego.vel ? 0 : juego.antes || 1); } else if ('0123'.includes(k)) ACCIONES.vel(+k);
+  else if (k === 'escape') { if (juego.panel) ACCIONES.cerrar(); else if (juego.h.activa !== 'mirar' || juego.h.inicio) { if (juego.h.inicio) juego.h.cancelar(); else juego.elegir('mirar'); } else if (!$('ficha').hidden) $('ficha').hidden = true; else if (!$('cartel').innerHTML) ACCIONES.ventana('pausa'); } else teclas.add(k);
 });
 addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
 addEventListener('blur', () => teclas.clear());
 addEventListener('resize', () => juego.vista?.talla());
 document.addEventListener('visibilitychange', () => { if (document.hidden && juego.corre && !juego.P.fin) guardar(juego.P); });
+
+function ponIconoMapita() { $('mapita').lastElementChild.innerHTML = icono($('mapita').classList.contains('plegado') ? 'terreno' : 'menos'); }
+
+// ---- globos de ayuda al pasar el ratón ----
+let globoDe = null, relojGlobo = 0;
+document.addEventListener('pointerover', (e) => {
+  const b = e.pointerType === 'mouse' ? e.target.closest?.('[data-g]') : null, g = $('globo'); if (b?.id && b.id === globoDe) return;
+  clearTimeout(relojGlobo); g.hidden = true; globoDe = b?.id || null; if (!b) return;
+  relojGlobo = setTimeout(() => { const q = b.id ? $(b.id) : b; if (!q?.isConnected) return; const [t, x] = q.dataset.g.split('|'), r = q.getBoundingClientRect(); g.innerHTML = `<b>${esc(t)}</b>${esc(x ?? '')}`; g.hidden = false; const w = g.offsetWidth, h = g.offsetHeight; g.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`; g.style.top = `${r.top > innerHeight / 2 ? r.top - h - 10 : r.bottom + 10}px`; }, 350);
+});
+document.addEventListener('pointerdown', () => { clearTimeout(relojGlobo); $('globo').hidden = true; });
 
 function moverCamara(dt) {
   if (!teclas.size) return;
@@ -299,35 +342,37 @@ function bucle(ahora) {
 }
 
 function fotograma(ahora) {
+  if (juego.vista.calidad.fps === 30 && !juego.prueba && ahora - antes < 30) return; // en ahorro se dibuja la mitad
   const dt = Math.min(0.25, (ahora - antes) / 1000); antes = ahora;
   const { P, vista } = juego;
   if (juego.vel) juego.antes = juego.vel;
-  if (juego.corre && juego.vel && !P.suceso && !P.fin && !P.novedad && !juego.panel && !$('cartel').innerHTML) {
+  if (juego.corre && juego.vel && !P.suceso && !P.fin && !P.novedad && !juego.panel && !juego.capas.length && !$('cartel').innerHTML) {
     acumulado += dt;
     if (acumulado >= RITMO[juego.vel]) { acumulado = 0; juego.semana(); if (P.cambiadas.size || vista.hechos !== P.hechos.join()) vista.actualizar(P); }
   }
-  moverCamara(dt);
+  if (juego.corre) moverCamara(dt);
+  else { const { camara, control } = vista, t = control.target, g = dt * 0.022, c = Math.cos(g), q = Math.sin(g), x = camara.position.x - t.x, z = camara.position.z - t.z; camara.position.x = t.x + x * c - z * q; camara.position.z = t.z + x * q + z * c; } // en el menú la cámara da vueltas despacio
+  if (juego.corre && !juego.panel) juego.mapita.pintar(P);
+  if (!$('contador').hidden && (juego.cuadro = (juego.cuadro ?? 0) + 1) % 20 === 0) $('contador').textContent = `${Math.round(1000 / vista.calidad.media)} imágenes/s`;
   ambiente(dt, P, juego.vel > 0);
-  vista.pintar(P, dt, ahora / 1000, juego.vel > 0);
+  vista.pintar(P, dt, ahora / 1000, juego.vel > 0 || !juego.corre);
 }
 
 async function arrancar(guardado) {
   try {
     const [mapa, modelos] = await Promise.all([fetch('./datos/valencia.json').then((r) => { if (!r.ok) throw new Error('No se ha podido cargar el mapa'); return r.json(); }), cargarModelos()]);
-    juego.mapa = mapa;
+    juego.mapa = mapa; $('carga').firstElementChild.style.width = '55%'; await new Promise((s) => setTimeout(s, 30));
     juego.P = Partida.nueva(mapa, 57);
     juego.vista = new Escena($('mapa'), mapa, modelos);
     juego.h = new Herramientas(juego.vista, juego);
     juego.prueba = new URLSearchParams(location.search).has('prueba');
     juego.poner(juego.P);
-    let sigue = false;
-    const previo = guardado?.partida ?? leer();
-    if (previo) sigue = abrirCodigo(previo);
-    juego.vel = 1; juego.barra();
-    $('estado').hidden = true; $('empezar').hidden = false;
-    $('empezar').innerHTML = `${sigue ? `<button data-a="jugar" data-v="seguir" class="fuerte">Seguir en ${juego.P.fecha()}</button>` : ''}<button data-a="jugar" data-v="nueva" class="${sigue ? '' : 'fuerte'}">Nueva partida</button>`;
-    $('portada').classList.add('lista');
-    window.claude?.hot?.snapshot?.(() => ({ partida: juego.P.guardar() }));
+    juego.mapita = new Mapita($('mapita').querySelector('canvas'), juego.vista); ponIconoMapita(); $('contador').hidden = !juego.vista.calidad.contador;
+    const previo = guardado?.partida ?? leer(); let sigue = previo && abrirCodigo(previo);
+    if (!sigue) { juego.muestra = true; try { const t = await fetch('./datos/escaparate.json').then((r) => r.text()); juego.poner(Partida.cargar(mapa, t)); } catch { /* sin ciudad de muestra se ve la huerta vacía */ } }
+    juego.P.suceso = juego.P.novedad = null; juego.vel = 1; juego.todo(); juego.vista.irA(mapa.casco[0] + (innerWidth < 700 ? 0 : -110), mapa.casco[1] - 20, innerWidth < 700 ? 620 : 470, 1.12);
+    $('carga').firstElementChild.style.width = '100%'; juego.menu();
+    window.claude?.hot?.snapshot?.(() => (juego.corre ? { partida: juego.P.guardar() } : {}));
     if (juego.prueba) window.juego = { ...{ juego, ACCIONES, bucle, Partida, barra } };
     if (guardado?.partida && sigue) ACCIONES.jugar('seguir');
     requestAnimationFrame((t) => { antes = t; bucle(t); });

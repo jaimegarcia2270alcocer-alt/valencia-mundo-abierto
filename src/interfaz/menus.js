@@ -1,0 +1,57 @@
+// Menú principal, menú de pausa y ventana de opciones. Cada función devuelve HTML.
+import { esc, icono, num } from './formato.js';
+
+const NIVEL = { auto: 'Automático', baja: 'Bajos', media: 'Medios', alta: 'Altos', ultra: 'Ultra' };
+const AJUSTES = [
+  ['pixel', 'Nitidez', ['Muy baja', 'Baja', 'Normal', 'Alta', 'Máxima'], 'Lo que más pesa. Bájala primero si va a tirones.'],
+  ['sombras', 'Sombras', ['Sin sombras', 'Bajas', 'Medias', 'Altas', 'Ultra'], 'Lo definidas que salen.'],
+  ['rincones', 'Luz de los rincones', ['No', 'Sí'], 'Oscurece patios y balcones. Pesa bastante.'],
+  ['plantas', 'Huerta con volumen', ['No', 'Cerca', 'Media', 'Lejos'], 'Naranjos y surcos alrededor de donde miras.'],
+  ['alcance', 'Detalle a lo lejos', ['Bajo', 'Medio', 'Alto', 'Ultra'], 'Hasta dónde se ven balcones, antenas y farolas.'],
+  ['gente', 'Gente y coches aparcados', ['No', 'Pocos', 'Bastantes', 'Muchos'], ''],
+];
+
+export function principal(guardada) {
+  const b = (a, v, t, s, c = '') => `<button data-a="${a}" data-v="${v}" class="${c}"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</button>`;
+  return `<p class="sobre">La Zona Económica de Valencia</p><h1>Esto lo<br>arreglo yo</h1><p class="lema">Patraix, 1964. No hay casas, no hay ministros y te han puesto al mando a ti.</p>
+  <nav>${guardada ? b('jugar', 'seguir', 'Continuar', `${guardada.fecha}, ${num(guardada.pob)} vecinos`, 'fuerte') : ''}${b(guardada ? 'nuevaMenu' : 'jugar', 'nueva', 'Nueva partida', guardada ? '' : 'Empieza de cero', guardada ? '' : 'fuerte')}${b('ventana', 'opciones', 'Opciones')}${b('ventana', 'ayuda', 'Cómo se juega')}${b('ventana', 'creditos', 'Créditos')}</nav>`;
+}
+
+const marco = (t, cuerpo, clase = '') => `<article class="ventana ${clase}" role="dialog" aria-modal="true" aria-label="${t}"><header><h2>${t}</h2><button data-a="ventana" data-v="atras" class="cerrar" aria-label="Cerrar">${icono('quitar')}</button></header>${cuerpo}</article>`;
+
+export function pausa(P, aviso) {
+  return marco('Pausa', `<div class="cuerpo lista"><p class="nota">${esc(P.nombre)} · ${P.fecha()} · ${num(P.pob)} vecinos</p>
+  <button data-a="ventana" data-v="atras" class="fuerte">Seguir jugando</button><button data-a="guardarPausa">Guardar</button><button data-a="ventana" data-v="opciones">Opciones</button><button data-a="ventana" data-v="ayuda">Cómo se juega</button><button data-a="salir">Salir al menú principal</button><p class="nota" role="status">${aviso ?? ''}</p></div>`, 'estrecha');
+}
+
+const paso = (k, n, nombres, i, ayuda) => `<div class="ajuste"><span><b>${n}</b>${ayuda ? `<small>${ayuda}</small>` : ''}</span><span class="paso"><button data-a="ajuste" data-k="${k}" data-v="-1" ${i <= 0 ? 'disabled' : ''} aria-label="Bajar ${n.toLowerCase()}">${icono('menos')}</button><output>${nombres[i]}<i>${nombres.map((_, j) => `<u class="${j <= i ? 'si' : ''}"></u>`).join('')}</i></output><button data-a="ajuste" data-k="${k}" data-v="1" ${i >= nombres.length - 1 ? 'disabled' : ''} aria-label="Subir ${n.toLowerCase()}">${icono('mas')}</button></span></div>`;
+const elige = (k, n, op, v, ayuda) => `<div class="ajuste"><span><b>${n}</b>${ayuda ? `<small>${ayuda}</small>` : ''}</span><span class="elige">${op.map(([x, t]) => `<button data-a="elige" data-k="${k}" data-v="${x}" aria-pressed="${String(x) === String(v)}">${t}</button>`).join('')}</span></div>`;
+
+export function opciones(c, escalones, pestana, volumen) {
+  const i = (k) => { let m = 0; escalones[k].forEach((v, j) => { if (Math.abs(+v - +c.a[k]) < Math.abs(+escalones[k][m] - +c.a[k])) m = j; }); return m; }, P = { graficos: 'Gráficos', sonido: 'Sonido', controles: 'Controles' };
+  const cuerpo = pestana === 'graficos' ? `
+    <div class="niveles5">${Object.entries(NIVEL).map(([k, n]) => `<button data-a="graficos" data-v="${k}" aria-pressed="${c.elegida === k}">${n}</button>`).join('')}</div>
+    <p class="nota">${c.elegida === 'auto' ? `Se adapta a tu equipo: ahora van en ${NIVEL[c.nivel]?.toLowerCase() ?? 'propios'}, a ${Math.round(c.pixel() / Math.min(devicePixelRatio, c.a.pixel) * 100)} % de nitidez.` : c.elegida === 'propia' ? 'Ajustes a tu medida.' : 'Puedes retocar cualquier ajuste suelto.'} <span id="ritmo"></span></p>
+    ${AJUSTES.map(([k, n, l, a]) => paso(k, n, l, i(k), a)).join('')}
+    ${elige('luz', 'Hora del día', [['ciclo', 'Va pasando'], ['dia', 'Día'], ['tarde', 'Tarde'], ['noche', 'Noche']], c.luz)}
+    ${elige('fps', 'Imágenes por segundo', [[60, 'Fluido'], [30, 'Ahorro']], c.fps, 'En ahorro calienta menos y dura más la batería.')}
+    ${elige('contador', 'Enseñar el contador', [[true, 'Sí'], [false, 'No']], c.contador)}`
+    : pestana === 'sonido' ? `${paso('volumen', 'Volumen', ['Apagado', 'Muy bajo', 'Bajo', 'Medio', 'Alto', 'Máximo'], volumen, 'Pájaros, obras, campanas y petardos.')}` : CONTROLES;
+  return marco('Opciones', `<div class="pestanas" role="tablist">${Object.entries(P).map(([k, n]) => `<button role="tab" data-a="opcionesDe" data-v="${k}" aria-selected="${k === pestana}">${n}</button>`).join('')}</div><div class="cuerpo">${cuerpo}</div>`);
+}
+
+const t = (...l) => l.map((x) => `<kbd>${x}</kbd>`).join(' ');
+const CONTROLES = `<div class="controles"><h3>Ratón y teclado</h3><dl><dt>Mover el mapa</dt><dd>Arrastrar, ${t('W', 'A', 'S', 'D')}</dd><dt>Acercar y alejar</dt><dd>Rueda</dd><dt>Girar</dt><dd>Botón derecho, ${t('Q', 'E')}</dd><dt>Parar el tiempo</dt><dd>${t('Espacio')}</dd><dt>Velocidad</dt><dd>${t('1', '2', '3')}</dd><dt>Soltar la herramienta o menú</dt><dd>${t('Esc')}</dd></dl><h3>Con los dedos</h3><dl><dt>Mover o dibujar</dt><dd>Un dedo</dd><dt>Acercar y girar</dt><dd>Dos dedos</dd></dl></div>`;
+
+export const ayuda = () => marco('Cómo se juega', `<div class="cuerpo ayuda"><ol>
+  <li><b>Abre calles.</b> El agua y la luz van por debajo. Los caminos de tierra no llevan nada.</li>
+  <li><b>Pon luz y agua.</b> Una caseta y un pozo bastan al principio.</li>
+  <li><b>Pinta el suelo.</b> Casas, comercios, industria o huerta. Se levantan solos cuando hacen falta.</li>
+  <li><b>Toca cualquier edificio.</b> Te dice quién vive, qué hace y qué le falta.</li>
+  <li><b>Consigue logros.</b> Desbloquean edificios, secciones y dinero.</li>
+  <li><b>Gasta puntos en Avance.</b> La historia solo corre cuando tú la mueves.</li>
+  <li><b>Vigila a Madrid.</b> Si se harta de ti, te quita la Zona.</li></ol>${CONTROLES}</div>`);
+
+export const creditos = () => marco('Créditos', `<div class="cuerpo"><p>Mapa: © OpenStreetMap contributors, a través de Overture Maps.</p><p>Naves industriales: Kenney, de dominio público. Programa de dibujo en 3D: Three.js.</p><p>Letra: Alegreya Sans, de Juan Pablo del Peral.</p><p>El resto está hecho para este juego: edificios, árboles, monumentos, sonidos y textos.</p><p class="nota">Esto es una realidad alternativa. Dentro del juego, cada suceso dice si pasó de verdad, si está basado en la historia o si es inventado.</p></div>`);
+
+export const segura = () => marco('Nueva partida', `<div class="cuerpo lista"><p>Ya tienes una ciudad guardada. Se borrará cuando la nueva se guarde por primera vez.</p><button data-a="jugar" data-v="nueva" class="fuerte">Empezar de cero</button><button data-a="ventana" data-v="atras">Volver</button></div>`, 'estrecha');

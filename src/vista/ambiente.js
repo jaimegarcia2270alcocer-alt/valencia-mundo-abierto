@@ -49,7 +49,7 @@ export class Ambiente {
   }
 
   mover(dt) {
-    const h = this.modo === 'ciclo' ? (this.hora = (this.hora + dt / DURA) % 1) : { dia: 0.05, tarde: 0.665, noche: 0.84 }[this.modo], i = Math.max(1, DIA.findIndex(([t]) => t >= h)), [a, A] = DIA[i - 1], [b, B] = DIA[i];
+    const h = this.fija != null ? this.fija : this.modo === 'ciclo' ? (this.hora = (this.hora + dt / DURA) % 1) : { dia: 0.05, tarde: 0.665, noche: 0.84 }[this.modo], i = Math.max(1, DIA.findIndex(([t]) => t >= h)), [a, A] = DIA[i - 1], [b, B] = DIA[i];
     this.poner(MOMENTOS[A], MOMENTOS[B], A === B ? 0 : (h - a) / (b - a));
   }
 }

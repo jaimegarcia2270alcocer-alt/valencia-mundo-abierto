@@ -1,10 +1,12 @@
 // Todos los sonidos los fabrica el navegador: no hay ningún archivo de audio.
 let ctx = null, salida = null, ruido = null, activo = true;
-try { activo = localStorage.getItem('esto-sonido') !== 'no'; } catch { /* sin memoria */ }
+let nivel = 3; // de 0 a 5
+try { activo = localStorage.getItem('esto-sonido') !== 'no'; nivel = Math.max(0, Math.min(5, +(localStorage.getItem('esto-volumen') ?? 3) || 0)); } catch { /* sin memoria */ }
 
+const fuerza = () => (activo ? [0, 0.12, 0.28, 0.5, 0.8, 1.2][nivel] : 0);
 function preparar() {
   if (ctx || !window.AudioContext) return;
-  ctx = new AudioContext(); salida = ctx.createGain(); salida.gain.value = activo ? 0.5 : 0; salida.connect(ctx.destination);
+  ctx = new AudioContext(); salida = ctx.createGain(); salida.gain.value = fuerza(); salida.connect(ctx.destination);
   ruido = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = ruido.getChannelData(0); let v = 0;
   for (let i = 0; i < d.length; i++) { v = v * 0.96 + (Math.random() * 2 - 1) * 0.04; d[i] = v * 5; }
   const f = ctx.createBufferSource(), p = ctx.createBiquadFilter(), g = ctx.createGain(); // el viento de fondo
@@ -47,4 +49,6 @@ export function ambiente(dt, P, corre) {
   else if (corre && P.trafico.coches > 60) nota(70 + Math.random() * 30, 0, 1.4, 0.05, 'sawtooth', 58);
 }
 export const suenaAlgo = () => activo;
-export function alternar() { activo = !activo; try { localStorage.setItem('esto-sonido', activo ? 'si' : 'no'); } catch { /* sin memoria */ } preparar(); if (salida) salida.gain.value = activo ? 0.5 : 0; }
+export function alternar() { activo = !activo; if (activo && !nivel) nivel = 3; try { localStorage.setItem('esto-sonido', activo ? 'si' : 'no'); } catch { /* sin memoria */ } preparar(); if (salida) salida.gain.value = fuerza(); }
+export const volumen = () => (activo ? nivel : 0);
+export function subir(d) { nivel = Math.max(0, Math.min(5, volumen() + d)); activo = nivel > 0; try { localStorage.setItem('esto-volumen', nivel); localStorage.setItem('esto-sonido', activo ? 'si' : 'no'); } catch { /* sin memoria */ } preparar(); if (salida) salida.gain.value = fuerza(); suena('campana'); }

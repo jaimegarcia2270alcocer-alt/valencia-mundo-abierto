@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./src/interfaz/estilo.css">
 </head>
-<body>
+<body class="menu">
   <canvas id="mapa" aria-label="Mapa de la ciudad en tres dimensiones" tabindex="0"></canvas>
   <header id="barra"></header>
   <aside id="avisos" aria-live="polite"></aside>
@@ -24,14 +24,11 @@
   <div id="etiqueta" hidden></div>
   <p id="credito">© OpenStreetMap contributors · Overture Maps</p>
   <div id="cartel"></div>
-  <div id="portada">
-    <div class="azulejo">
-      <h1>Esto lo arreglo yo</h1>
-      <p class="lema">La Zona Económica de Valencia, 1964</p>
-      <p id="estado">Levantando la ciudad…</p>
-      <div id="empezar" hidden></div>
-    </div>
-  </div>
+  <div id="mapita" hidden><canvas aria-label="Mapa pequeño: toca para ir a ese sitio"></canvas><button data-a="mapita" aria-label="Recoger o abrir el mapa pequeño"></button></div>
+  <output id="contador" hidden></output>
+  <div id="portada"><div id="menu"><p class="sobre">La Zona Económica de Valencia</p><h1>Esto lo<br>arreglo yo</h1><p id="estado">Levantando la ciudad…</p><div id="carga"><i></i></div></div></div>
+  <div id="ventana"></div>
+  <div id="globo" role="tooltip" hidden></div>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

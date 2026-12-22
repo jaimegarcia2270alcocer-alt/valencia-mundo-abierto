@@ -178,21 +178,18 @@ export function historia(P) {
   <p>Son inventados tú, tu familia, tus ministros, los partidos de la Zona, los precios y las empresas de los sucesos.</p></div>`;
 }
 
-const GRAFICOS = { auto: 'Automático', baja: 'Bajos', media: 'Medios', alta: 'Altos' };
-export function partida(P, hay, aviso, calidad) {
+export function partida(P, hay, aviso) {
   return `${cabeza('Partida')}<div class="cuerpo">
   <p>La partida se guarda sola en este navegador cada tres meses de juego.</p>
   <div class="fila"><button data-a="guardar" class="fuerte">Guardar ahora</button><button data-a="cargar" ${hay ? '' : 'disabled'}>Volver a lo guardado</button></div>
   <p class="nota" id="aviso-partida" role="status">${aviso ?? ''}</p>
-  <h3>Gráficos</h3><p>En automático bajan solos si el equipo no llega. Ahora: ${GRAFICOS[calidad.nivel].toLowerCase()}.</p>
-  <div class="graficos">${['auto', 'baja', 'media', 'alta'].map((k) => `<button data-a="graficos" data-v="${k}" class="${calidad.elegida === k ? 'fuerte' : ''}">${GRAFICOS[k]}</button>`).join('')}</div>
+  <h3>Ajustes</h3><button data-a="ventana" data-v="opciones">Gráficos, sonido y controles</button>
   <h3>Llevarla a otro ordenador</h3><p class="nota">Copia el código y pégalo en el otro sitio.</p>
   <button data-a="copiar">Copiar código de la partida</button>
   <textarea id="codigo" rows="4" placeholder="Pega aquí un código de partida" aria-label="Código de partida"></textarea>
   <button data-a="pegar">Cargar este código</button>
   <h3>Empezar de cero</h3><button data-a="nueva">Nueva partida</button>
-  <h3>Cómo se juega</h3><p>Ratón: arrastra para moverte, botón derecho para girar y rueda para acercarte. Teclado: WASD o flechas para moverte, Q y E para girar, espacio para parar el tiempo, 1 a 3 para la velocidad y Escape para soltar la herramienta.</p><p>En el móvil: un dedo mueve o dibuja, dos dedos acercan y giran.</p>
-  <h3>Créditos</h3><p>Mapa: © OpenStreetMap contributors, a través de Overture Maps. Árboles y naves: Kenney (dominio público). El resto está hecho para este juego.</p></div>`;
+  <h3>Más</h3><button data-a="ventana" data-v="ayuda">Cómo se juega</button><button data-a="ventana" data-v="creditos">Créditos</button></div>`;
 }
 
 export function suceso(s, consejo) {

@@ -11,7 +11,7 @@ const { chromium } = require('playwright'), { writeFileSync } = require('fs'), {
     lista.z4 = { z: 4, c: 1, s: 11 };
     const w = 198, h = 144, escena = new v.escena.constructor(), luz = v.sol.clone(), cam = v.camara.clone(), V = v.camara.position.constructor, out = {};
     luz.castShadow = false; luz.position.set(-60, 80, 95); luz.intensity *= 1.35; escena.add(luz, luz.target, v.escena.children.find((o) => o.isHemisphereLight).clone());
-    escena.background = v.escena.background.clone().set('#cfe0d0');
+    escena.background = v.sol.color.clone().set('#cfe0d0'); luz.color.set('#ffe9c4'); luz.intensity = 4.4; v.ambiente.poner = () => {};
     v.r.setPixelRatio(1); v.r.setSize(w, h, false); cam.aspect = w / h; cam.fov = 26; cam.near = 1; cam.updateProjectionMatrix();
     for (const [k, como] of Object.entries(lista)) {
       const g = E.maqueta(como); escena.add(g); g.updateMatrixWorld(true);
