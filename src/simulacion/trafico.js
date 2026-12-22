@@ -36,6 +36,31 @@ export function nodoDe(red, p) {
   return red.proyectar(t, p.x, p.y).s < t.largo / 2 ? t.a : t.b;
 }
 
+/** La red en listas de números, para buscar caminos deprisa: nudos, sus tramos y a dónde lleva cada uno. */
+function malla(red) {
+  const ids = [...red.nodos.keys()], i = new Map(ids.map((n, k) => [n, k])), T = [...red.tramos.values()], e = new Map(T.map((t, k) => [t.id, k])), ini = new Int32Array(ids.length + 1), tramo = [], otro = [];
+  ids.forEach((n, k) => { for (const id of red.nodos.get(n).tramos) { const t = red.tramos.get(id); tramo.push(e.get(id)); otro.push(i.get(t.a === n ? t.b : t.a)); } ini[k + 1] = tramo.length; });
+  const tope = tramo.length + 2;
+  return { ids, i, T, n: ids.length, a: Int32Array.from(T, (t) => i.get(t.a)), b: Int32Array.from(T, (t) => i.get(t.b)), ini, tramo: Int32Array.from(tramo), otro: Int32Array.from(otro), hd: new Float64Array(tope), hn: new Int32Array(tope), hecho: new Uint8Array(ids.length) };
+}
+/** Lo que se tarda desde un nudo a todos los demás. coste: por tramo. via: por qué tramo se llega. orden: cómo se van alcanzando. */
+function alcanzar(M, origen, coste, tope = Infinity) {
+  const dist = new Float64Array(M.n).fill(Infinity), via = new Int32Array(M.n).fill(-1), orden = new Int32Array(M.n), { hd, hn, hecho, ini, tramo, otro } = M; hecho.fill(0);
+  let largo = 1, vistos = 0; hd[0] = 0; hn[0] = origen; dist[origen] = 0;
+  while (largo) {
+    const d = hd[0], n = hn[0]; largo--; const fd = hd[largo], fn = hn[largo];
+    if (largo) { let i = 0; for (;;) { let h = 2 * i + 1; if (h >= largo) break; if (h + 1 < largo && hd[h + 1] < hd[h]) h++; if (hd[h] >= fd) break; hd[i] = hd[h]; hn[i] = hn[h]; i = h; } hd[i] = fd; hn[i] = fn; }
+    if (hecho[n]) continue;
+    if (d > tope) break;
+    hecho[n] = 1; orden[vistos++] = n;
+    for (let k = ini[n]; k < ini[n + 1]; k++) {
+      const o = otro[k], e = d + coste[tramo[k]]; if (!(e < dist[o])) continue;
+      dist[o] = e; via[o] = tramo[k]; let i = largo++; while (i) { const m = (i - 1) >> 1; if (hd[m] <= e) break; hd[i] = hd[m]; hn[i] = hn[m]; i = m; } hd[i] = e; hn[i] = o;
+    }
+  }
+  return { dist, via, orden, vistos };
+}
+
 export function calcularTrafico(P) {
   const { red } = P, casas = new Map(), trabajo = new Map(), tienda = new Map(), industria = new Map(), huerta = new Map();
   const suma = (m, n, v) => v && m.set(n, (m.get(n) ?? 0) + v);
@@ -51,9 +76,10 @@ export function calcularTrafico(P) {
   }
   if (P.sedera) { const [x, y] = red.mapa.hitos.fabrica; let m = null, d = 400; for (const n of red.nodos.values()) { const e = Math.hypot(n.x - x, n.y - y); if (e < d) { d = e; m = n.id; } } if (m) { suma(trabajo, m, P.sedera); suma(industria, m, P.sedera); } }
   medirCruces(red);
-  const salidas = P.salidas(), nuevo = new Map();
-  const pie = new Map(); for (const t of red.tramos.values()) { nuevo.set(t.id, [0, 0, 0]); pie.set(t.id, 0); }
-  const cubierto = coberturaBus(P), carriles = redBici(P), cuotaBici = 0.4 * P.mod('bici', 1); let enBici = 0;
+  const M = malla(red), lista = (l) => [...l].map(([n, v]) => [M.i.get(n), v]).filter(([n]) => n !== undefined), salidas = lista(P.salidas()), nuevo = [0, 1, 2].map(() => new Float64Array(M.T.length)), pie = new Float64Array(M.T.length);
+  const enCoche = Float64Array.from(M.T, tiempo), aPie = Float64Array.from(M.T, paseo), hechas = new Map(), rutas = (o) => { let x = hechas.get(o); if (!x) hechas.set(o, x = alcanzar(M, o, enCoche)); return x; };
+  const llega = new Float64Array(M.n), llegaPie = new Float64Array(M.n);
+  const cub = coberturaBus(P), car = redBici(P), cubierto = M.ids.map((n) => cub.get(n) ?? 0), carriles = M.ids.map((n) => car.get(n)), cuotaBici = 0.4 * P.mod('bici', 1); let enBici = 0;
   const U = P.uso, fuera = U.camion + U.tren + U.barco + U.avion, porCamion = fuera ? 0.35 + 0.65 * (U.camion / fuera) : 1; // lo que va en tren o en barco no llena las calles
   const motor = P.cocheUso(), rutasVista = [];
   let total = 0, segundos = 0, bus = 0, andando = 0;
@@ -62,54 +88,53 @@ export function calcularTrafico(P) {
     const pesos = [];
     let s = 0;
     for (const [d, v] of destinos) {
-      const t = r.dist.get(d);
-      if (t === undefined) continue;
+      const t = r.dist[d];
+      if (t === Infinity) continue;
       const w = v * Math.exp(-t / freno);
       if (w > 0) { pesos.push([d, w]); s += w; }
     }
     if (!s) return;
-    const llega = new Map(), llegaPie = new Map();
+    llega.fill(0); llegaPie.fill(0);
     for (const [d, w] of pesos) {
       let v = (viajes * w) / s;
       if (clase < 2) {
-        const t = r.dist.get(d), m = rp.dist.get(d), anda = m === undefined ? 0 : 0.03 + 0.89 * Math.exp(-((m / 1050) ** 1.6));
-        andando += v * anda; if (anda) llegaPie.set(d, (llegaPie.get(d) ?? 0) + v * anda);
+        const t = r.dist[d], m = rp.dist[d], anda = m === Infinity ? 0 : 0.03 + 0.89 * Math.exp(-((m / 1050) ** 1.6));
+        andando += v * anda; llegaPie[d] += v * anda;
         v *= 1 - anda;
-        const enBus = Math.min(cubierto.get(o) ?? 0, cubierto.get(d) ?? 0) * v;
+        const enBus = Math.min(cubierto[o], cubierto[d]) * v;
         bus += enBus; v -= enBus;
-        const A = carriles.get(o), B = carriles.get(d), pedal = A && A === B && t < 900 ? cuotaBici * Math.min(1, A.largo / 2600) * v : 0; // solo sirve si el carril une los dos sitios
+        const A = carriles[o], B = carriles[d], pedal = A && A === B && t < 900 ? cuotaBici * Math.min(1, A.largo / 2600) * v : 0; // solo sirve si el carril une los dos sitios
         enBici += pedal; if (pedal > 0.3) rutasVista.push([pedal * 2, o, d, 3, r]);
         v = (v - pedal) * motor;
         total += v; segundos += v * t;
       }
-      llega.set(d, (llega.get(d) ?? 0) + v);
+      llega[d] += v;
       if (v > 0.5) rutasVista.push([v, o, d, clase, r]);
     }
-    if (clase < 2) for (let i = rp.orden.length - 1; i > 0; i--) {
-      const n = rp.orden[i], v = llegaPie.get(n); if (!v) continue;
-      const t = rp.desde.get(n), m = t.a === n ? t.b : t.a; pie.set(t.id, pie.get(t.id) + v * 2); llegaPie.set(m, (llegaPie.get(m) ?? 0) + v); // ida y vuelta
+    if (clase < 2) for (let i = rp.vistos - 1; i > 0; i--) {
+      const n = rp.orden[i], v = llegaPie[n]; if (!v) continue;
+      const t = rp.via[n]; pie[t] += v * 2; llegaPie[M.a[t] === n ? M.b[t] : M.a[t]] += v; // ida y vuelta
     }
-    for (let i = r.orden.length - 1; i > 0; i--) {
-      const n = r.orden[i], v = llega.get(n);
+    for (let i = r.vistos - 1; i > 0; i--) {
+      const n = r.orden[i], v = llega[n];
       if (!v) continue;
-      const t = r.desde.get(n), m = t.a === n ? t.b : t.a;
-      nuevo.get(t.id)[clase] += v;
-      llega.set(m, (llega.get(m) ?? 0) + v);
+      const t = r.via[n]; nuevo[clase][t] += v; llega[M.a[t] === n ? M.b[t] : M.a[t]] += v;
     }
   };
-  for (const [o, gente] of casas) {
-    const r = red.rutas(o, tiempo), rp = red.rutas(o, paseo, 2600);
-    repartir(o, r, trabajo, gente * 0.38 * 0.62, 0, 260, rp);
-    repartir(o, r, tienda, gente * 0.13, 1, 150, rp);
+  const aTrabajo = lista(trabajo), aTienda = lista(tienda), aIndustria = lista(industria);
+  for (const [o, gente] of lista(casas)) {
+    const r = rutas(o), rp = alcanzar(M, o, aPie, 2600);
+    repartir(o, r, aTrabajo, gente * 0.38 * 0.62, 0, 260, rp);
+    repartir(o, r, aTienda, gente * 0.13, 1, 150, rp);
   }
-  for (const [lista, viajes, destinos] of [[industria, 0.16, salidas], [huerta, 0.3, [...tienda, ...salidas]], [industria, 0.08, tienda]]) {
-    for (const [o, v] of lista) repartir(o, red.rutas(o, tiempo), destinos, v * viajes * P.mod('camiones', 1) * porCamion, 2, 600);
+  for (const [de, viajes, destinos] of [[aIndustria, 0.16, salidas], [lista(huerta), 0.3, [...aTienda, ...salidas]], [aIndustria, 0.08, aTienda]]) {
+    for (const [o, v] of de) repartir(o, rutas(o), destinos, v * viajes * P.mod('camiones', 1) * porCamion, 2, 600);
   }
-  if (P.mod('paso', 0)) for (const [o] of salidas) repartir(o, red.rutas(o, tiempo), salidas.filter((s) => s[0] !== o), P.mod('paso', 0), 2, 900);
+  if (P.mod('paso', 0)) for (const [o] of salidas) repartir(o, rutas(o), salidas.filter((s) => s[0] !== o), P.mod('paso', 0), 2, 900);
   let peor = 0, km = 0, atasco = 0;
-  for (const t of red.tramos.values()) {
-    const n = nuevo.get(t.id); t.pie = (t.pie ?? 0) + (pie.get(t.id) - (t.pie ?? 0)) * 0.4;
-    for (let i = 0; i < 3; i++) t.flujo[i] += (n[i] - t.flujo[i]) * 0.4;
+  for (const [k, t] of M.T.entries()) {
+    t.pie = (t.pie ?? 0) + (pie[k] - (t.pie ?? 0)) * 0.4;
+    for (let i = 0; i < 3; i++) t.flujo[i] += (nuevo[i][k] - t.flujo[i]) * 0.4;
     const c = carga(t);
     peor = Math.max(peor, c); km += t.largo; atasco += t.largo * Math.max(0, Math.min(1, (c - 0.6) / 0.6));
   }
@@ -119,8 +144,8 @@ export function calcularTrafico(P) {
   for (let i = 0; i < 260 && total2; i++) {
     let k = ((i + 0.5) / 260) * total2, j = 0;
     while (j < rutasVista.length - 1 && k > rutasVista[j][0]) k -= rutasVista[j++][0];
-    const [, o, d, clase, r] = rutasVista[j], camino = [d], vias = [];
-    for (let n = d; n !== o;) { const t = r.desde.get(n); if (!t) break; n = t.a === n ? t.b : t.a; camino.push(n); vias.push(t.id); }
+    const [, o, d, clase, r] = rutasVista[j], camino = [M.ids[d]], vias = [];
+    for (let n = d; n !== o;) { const t = r.via[n]; if (t < 0) break; n = M.a[t] === n ? M.b[t] : M.a[t]; camino.push(M.ids[n]); vias.push(M.T[t].id); }
     if (camino.length > 1) P.rutasVista.push({ camino: camino.reverse(), vias: vias.reverse(), clase });
   }
   P.trafico = { coches: Math.round(total), media: total ? segundos / total : 0, peor, atasco: km ? atasco / km : 0, bus: Math.round(bus), bici: Math.round(enBici), andando: Math.round(andando) };
@@ -166,9 +191,12 @@ export function rutaLinea(P, l) {
   return camino;
 }
 
+const LARGOS = new WeakMap(); // el recorrido solo cambia si cambian las calles o las paradas
 export function largoLinea(P, l) {
+  const R = P.red, clave = `${R.siguiente},${R.tramos.size},${R.nodos.size},${l.paradas.join()}`, ya = LARGOS.get(l); if (ya?.clave === clave) return ya.s;
   const c = rutaLinea(P, l);
   let s = 0;
   for (let i = 1; i < c.length; i++) { const a = P.red.nodos.get(c[i - 1]), b = P.red.nodos.get(c[i]); s += Math.hypot(a.x - b.x, a.y - b.y); }
+  LARGOS.set(l, { clave, s });
   return s;
 }
