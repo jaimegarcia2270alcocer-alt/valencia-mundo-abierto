@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { crearCampus } from './campus.js';
 import { crearAgua, crearArboles, crearEdificios, crearSuelo, REFLEJA } from './ciudad.js';
 import { Coche } from './coche.js';
 import { Mapa, SUELO } from './mapa.js';
-import { cargarModelos, crearMobiliario, montarCoche, montarPersona } from './modelos.js';
+import { cargarModelos, crearMobiliario, montarCoche, montarPersona } from './figuras.js';
 import { crearMonumentos, PILONO } from './monumentos.js';
 import { Persona } from './persona.js';
-import { SALIDA } from './salida.js';
+import { ZONAS } from './salida.js';
 import { Sonido } from './sonido.js';
 
 const $ = (id) => document.getElementById(id);
@@ -58,17 +59,20 @@ escena.add(cielito, sol, sol.target);
 
 const teclas = new Set(), sonido = new Sonido(), pulsadas = [];
 const palanca = { x: 0, y: 0 };
-let mapa, dibujo, modelos, agua, persona, figura, vehiculo = null, vehiculos = [], aparcados = [], conDistancia = [];
+let zona, clave, mundo, soloCielo, mapa, dibujo, modelos, agua, persona, figura, vehiculo = null, vehiculos = [], aparcados = [], conDistancia = [];
 let jugando = false, reloj = 0, giroCam = 0, alzaCam = 0.24, zoom = 1, quietoCam = 9, largoCam = 7;
 
-async function cargar() {
-  const [zona, m] = await Promise.all([
-    fetch('datos/artes.json').then((r) => { if (!r.ok) throw new Error(`mapa ${r.status}`); return r.json(); }),
-    cargarModelos(),
+async function cargarZona(nueva) {
+  $('empezar').disabled = true;
+  $('empezar').textContent = 'Cargando…';
+  const [datos, m] = await Promise.all([
+    fetch(`datos/${nueva}.json`).then((r) => { if (!r.ok) throw new Error(`mapa ${r.status}`); return r.json(); }),
+    modelos ?? cargarModelos(),
   ]);
-  modelos = m;
+  zona = datos; modelos = m; clave = nueva;
   $('empezar').textContent = 'Levantando la ciudad…';
   await new Promise((r) => setTimeout(r, 30));
+  vaciar();
   mapa = new Mapa(zona);
   if (zona.monumentos.palau) mapa.poste(PILONO.x, PILONO.y, 3, -6, 100);
   const suelo = crearSuelo(zona, mapa);
@@ -76,16 +80,20 @@ async function cargar() {
   agua = crearAgua(zona, NIEBLA, camara);
   const cosas = crearMobiliario(zona, mapa, modelos);
   aparcados = cosas.aparcados;
-  escena.add(suelo.grupo, agua.grupo, crearEdificios(zona), crearArboles(zona, mapa), crearMonumentos(zona), cosas.grupo);
-  escena.traverse((o) => { if (o.userData.lejos) conDistancia.push(o); });
+  mundo = new THREE.Group();
+  escena.add(mundo);
+  mundo.add(suelo.grupo, agua.grupo, crearCampus(zona, mapa), crearEdificios(zona), crearArboles(zona, mapa), crearMonumentos(zona), cosas.grupo);
+  mundo.traverse((o) => { if (o.userData.lejos) conDistancia.push(o); });
   // luz del cielo para los reflejos de cristales y coches
-  const pmrem = new THREE.PMREMGenerator(render), soloCielo = new THREE.Scene();
-  soloCielo.add(cielo.clone());
-  escena.environment = pmrem.fromScene(soloCielo, 0, 1, 4000).texture;
-  escena.environmentIntensity = 0.4;
-
-  figura = montarPersona(modelos);
-  escena.add(figura.grupo);
+  if (!soloCielo) {
+    soloCielo = new THREE.Scene();
+    soloCielo.add(cielo.clone());
+    escena.environment = new THREE.PMREMGenerator(render).fromScene(soloCielo, 0, 1, 4000).texture;
+    escena.environmentIntensity = 0.4;
+    figura = montarPersona(modelos);
+    escena.add(figura.grupo);
+  }
+  const { salida: SALIDA } = ZONAS[clave];
   persona = new Persona(mapa, SALIDA.x, SALIDA.y, SALIDA.rumbo);
   vehiculo = nuevoCoche(1, SALIDA.x, SALIDA.y, SALIDA.rumbo, 0);
   giroCam = SALIDA.rumbo;
@@ -95,10 +103,19 @@ async function cargar() {
   $('empezar').focus();
 }
 
+/** Quita la zona anterior y libera su memoria. */
+function vaciar() {
+  conDistancia = []; vehiculos = []; vehiculo = null;
+  if (!mundo) return;
+  escena.remove(mundo);
+  mundo.traverse((o) => { if (o.isMesh && !o.userData.compartido) { o.geometry.dispose(); o.dispose?.(); } });
+}
+
 function nuevoCoche(tipo, x, y, rumbo, h) {
   const v = { coche: new Coche(mapa, x, y, rumbo), ...montarCoche(modelos, tipo), rodado: 0, inclina: new THREE.Vector2() };
   v.coche.colocar(x, y, rumbo, h);
-  escena.add(v.grupo);
+  v.grupo.traverse((o) => { o.userData.compartido = true; });
+  mundo.add(v.grupo);
   vehiculos.push(v);
   return v;
 }
@@ -232,6 +249,20 @@ function moverCamara(dt, deGolpe) {
   if (Math.abs(camara.fov - angulo) > 0.05) { camara.fov += (angulo - camara.fov) * suave(3, dt); camara.updateProjectionMatrix(); }
 }
 
+function edificioCerca(q) {
+  let mejor = '', d = 28;
+  for (const [codigo, , ...caras] of zona.rotulos) for (const [x, y] of caras) {
+    const e = Math.hypot(x / 10 - q.x, y / 10 - q.y);
+    if (e < d) { d = e; mejor = `Edificio ${codigo}`; }
+  }
+  return mejor;
+}
+
+function esculturaCerca(q) {
+  const e = zona.esculturas.find(([x, y, t]) => t && Math.hypot(x / 10 - q.x, y / 10 - q.y) < 6);
+  return e ? `Escultura: ${e[2]}` : '';
+}
+
 const plano = $('plano').getContext('2d');
 let ultimoTexto = 0;
 function pintarHud(q) {
@@ -255,9 +286,9 @@ function pintarHud(q) {
   if (reloj - ultimoTexto < 0.25) return;
   ultimoTexto = reloj;
   const calle = mapa.calleCerca(q.x, q.y);
-  const texto = calle && calle.distancia < 14 && q.h > -2 ? calle.nombre : q.h < -2 ? 'Jardí del Túria' : '';
+  const texto = calle && calle.distancia < 14 && q.h > -2 ? calle.nombre : q.h < -2 ? 'Jardí del Túria' : edificioCerca(q);
   if ($('calle').textContent !== texto) $('calle').textContent = texto;
-  $('aviso').textContent = vehiculo ? (q.tipo === SUELO.AGUA ? 'Pulsa R para volver a la calle' : '') : cocheCerca() ? 'Pulsa E para subir al coche' : '';
+  $('aviso').textContent = vehiculo ? (q.tipo === SUELO.AGUA ? 'Pulsa R para volver a la calle' : '') : cocheCerca() ? 'Pulsa E para subir al coche' : esculturaCerca(q);
   $('velocidad').hidden = !vehiculo;
 }
 
@@ -291,6 +322,7 @@ function paso(dt) {
     if (t === 'KeyE') subirBajar();
     else if (t === 'KeyR') volver();
     else if (t === 'KeyM') sonido.alternar();
+    else if (t === 'Escape') menu();
     else if (t === 'KeyF') { vigilarRitmo.ver = !vigilarRitmo.ver; $('datos').textContent = ''; }
   }
   if (vehiculo) {
@@ -309,11 +341,12 @@ function dibujar(dt) {
   const q = vehiculo?.coche ?? persona;
   if (jugando) moverCamara(dt, false);
   else {
-    const a = reloj * 0.035 + 2.2; // vuelo de presentación alrededor de la Ciudad de las Artes
-    camara.position.set(20 + Math.cos(a) * 330, 95, -170 + Math.sin(a) * 330);
-    camara.lookAt(20, 5, -170);
+    const a = reloj * 0.035 + 2.2; // vuelo de presentación
+    const c = ZONAS[clave].centro;
+    camara.position.set(c.x + Math.cos(a) * c.radio, c.alto, -c.y + Math.sin(a) * c.radio);
+    camara.lookAt(c.x, 5, -c.y);
   }
-  const foco = jugando ? q : { x: 0, y: 200, h: 0 };
+  const foco = jugando ? q : { ...ZONAS[clave].centro, h: 0 };
   const rejilla = 220 / 2048 * 8;
   sol.target.position.set(Math.round(foco.x / rejilla) * rejilla, foco.h, -Math.round(foco.y / rejilla) * rejilla);
   sol.position.copy(sol.target.position).addScaledVector(SOL, 260);
@@ -387,10 +420,27 @@ $('empezar').addEventListener('click', () => {
   document.activeElement.blur();
 });
 
-cargar().then(() => render.setAnimationLoop(bucle)).catch((e) => {
-  console.error(e);
-  $('empezar').textContent = 'No se ha podido cargar. Recarga la página.';
-});
+async function elegir(nueva) {
+  const botones = [...document.querySelectorAll('[name=zona]')];
+  for (const b of botones) b.disabled = true;
+  try {
+    await cargarZona(nueva);
+    render.setAnimationLoop(bucle);
+  } catch (e) {
+    console.error(e);
+    $('empezar').textContent = 'No se ha podido cargar. Recarga la página.';
+  }
+  for (const b of botones) b.disabled = false;
+}
+for (const b of document.querySelectorAll('[name=zona]')) b.addEventListener('change', () => elegir(b.value));
+elegir(document.querySelector('[name=zona]:checked').value);
+
+function menu() {
+  jugando = false;
+  $('inicio').hidden = false;
+  $('hud').hidden = $('tactil').hidden = true;
+  $('empezar').focus();
+}
 
 // Para las capturas y pruebas automáticas (?prueba)
 if (new URLSearchParams(location.search).has('prueba')) {

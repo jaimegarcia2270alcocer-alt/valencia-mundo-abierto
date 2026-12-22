@@ -7,16 +7,24 @@ import { sembrar } from './ciudad.js';
 
 export const COCHES = ['sedan', 'hatchback-sports', 'suv', 'van', 'taxi', 'sedan-sports', 'suv-luxury', 'delivery'];
 const ESCALA_COCHE = 1.6;
-const ruta = (r) => new URL(`modelos/${r}`, document.baseURI).href;
+// Los modelos van dentro del código para que el juego funcione con cualquier alojamiento; las texturas, en public/modelos.
+const GLB = import.meta.glob('./modelos/**/*.glb', { query: '?inline', import: 'default', eager: true });
+const OBJ = import.meta.glob('./modelos/**/*.obj', { query: '?raw', import: 'default', eager: true });
+
+function leerGlb(carpeta, nombre) {
+  const texto = atob(GLB[`./modelos/${carpeta}/${nombre}.glb`].split(',')[1]);
+  const datos = Uint8Array.from(texto, (c) => c.charCodeAt(0));
+  return new GLTFLoader().parseAsync(datos.buffer, new URL(`modelos/${carpeta}/`, document.baseURI).href);
+}
 
 export async function cargarModelos() {
-  const glb = new GLTFLoader(), obj = new OBJLoader();
+  const obj = new OBJLoader();
   const calle = ['light-curved', 'light-curved-double', 'traffic-light', 'construction-barrier', 'construction-cone', 'dumpster'];
   const [coches, piezas, personaje, banco, papelera] = await Promise.all([
-    Promise.all(COCHES.map((n) => glb.loadAsync(ruta(`coches/${n}.glb`)))),
-    Promise.all(calle.map((n) => glb.loadAsync(ruta(`calle/${n}.glb`)))),
-    glb.loadAsync(ruta('personas/character-female-a.glb')),
-    obj.loadAsync(ruta('mobiliario/bench.obj')), obj.loadAsync(ruta('mobiliario/trashcan.obj')),
+    Promise.all(COCHES.map((n) => leerGlb('coches', n))),
+    Promise.all(calle.map((n) => leerGlb('calle', n))),
+    leerGlb('personas', 'character-female-a'),
+    obj.parse(OBJ['./modelos/mobiliario/bench.obj']), obj.parse(OBJ['./modelos/mobiliario/trashcan.obj']),
   ]);
   return { coches: coches.map((g) => g.scene), calle: Object.fromEntries(calle.map((n, i) => [n, piezas[i].scene])), personaje, banco, papelera };
 }

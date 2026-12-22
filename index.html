@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Valencia, mundo abierto</title>
-<meta name="claude:search" content="Juego de mundo abierto en 3D en el navegador: se conduce y se camina por la Ciudad de las Artes y las Ciencias de Valencia, reconstruida con datos abiertos. Vista en tercera persona, estilo sencillo y luminoso, con minimapa y nombres de calles reales.">
+<meta name="claude:search" content="Juego de mundo abierto en 3D en el navegador: se conduce y se camina por dos zonas de Valencia, la Ciudad de las Artes y el campus de la UPV, reconstruidas con datos abiertos. Vista en tercera persona, estilo sencillo y luminoso, con minimapa y nombres de calles reales.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='13' fill='%23f08a1c'/%3E%3Cpath d='M16 5q6-6 11-2-4 6-11 2' fill='%233f7436'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./src/estilo.css">
@@ -24,7 +24,12 @@
 <main id="inicio">
   <div>
     <h1>Valencia</h1>
-    <p>Pasea y conduce por la Ciudad de las Artes. Puedes subirte a cualquier coche aparcado.</p>
+    <p>Pasea y conduce por la ciudad. Puedes subirte a cualquier coche aparcado.</p>
+    <fieldset>
+      <legend>Dónde empiezas</legend>
+      <label><input type="radio" name="zona" value="artes" id="zona-artes" checked> Ciudad de las Artes</label>
+      <label><input type="radio" name="zona" value="upv" id="zona-upv"> UPV, Campus de Vera</label>
+    </fieldset>
     <button id="empezar" disabled>Cargando…</button>
     <dl>
       <div><dt>W A S D o flechas</dt><dd>moverte</dd></div>
@@ -34,6 +39,7 @@
       <div><dt>Mayús</dt><dd>correr</dd></div>
       <div><dt>R</dt><dd>volver a la calle</dd></div>
       <div><dt>M</dt><dd>sonido</dd></div>
+      <div><dt>Esc</dt><dd>menú, para cambiar de zona</dd></div>
     </dl>
     <p class="creditos">Mapa: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL) e Instituto Geográfico Nacional (CC BY 4.0), a través de Overture Maps. Coches, mobiliario y personaje: <a href="https://www.kenney.nl">Kenney</a> (CC0).</p>
   </div>

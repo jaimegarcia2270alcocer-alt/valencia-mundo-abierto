@@ -7,8 +7,8 @@ import { puntos } from './mapa.js';
 import { dibujarSuelo, fachadas } from './texturas.js';
 
 export const REFLEJA = 1; // capa de lo que se ve reflejado en el agua
-const poligono = (p) => ordenar(p.map(puntos));
-const azarDe = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+export const poligono = (p) => ordenar(p.map(puntos));
+export const azarDe = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const deCalle = (extra) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, ...extra });
 
 /** Añade grano al material para que el suelo no se vea liso de cerca. */
@@ -204,12 +204,12 @@ export function crearEdificios(zona) {
     if (e.m) return; // los monumentos van modelados aparte
     const base = e.b / 10, arriba = base + e.h / 10, abajo = base + (e.s ?? 0) / 10;
     const azar = azarDe(n + 1), alto = arriba - abajo;
-    const estilo = e.t >= 2 ? 'nave' : e.t === 1 ? 'oficina' : alto < 5 ? 'nave'
+    const estilo = e.t === 4 ? (azar < 0.55 ? 'moderna' : 'oficina') : e.t >= 2 ? 'nave' : e.t === 1 ? 'oficina' : alto < 5 ? 'nave'
       : azar < 0.45 ? 'balcon' : azar < 0.72 ? 'ladrillo' : 'moderna';
-    const colores = PAREDES[estilo], color = e.t === 3 ? '#f1eee6' : colores[Math.floor(azarDe(n + 77) * colores.length)];
+    const colores = PAREDES[estilo], color = e.t === 3 ? '#f1eee6' : e.t === 4 ? ['#e9e6de', '#dedbd2', '#f1efe9', '#d5d3cc'][Math.floor(azar * 97) % 4] : colores[Math.floor(azarDe(n + 77) * colores.length)];
     for (const p of e.p) {
       const q = poligono(p);
-      const conBajo = !e.s && alto > 7 && estilo !== 'nave';
+      const conBajo = !e.s && alto > 7 && estilo !== 'nave' && e.t !== 4;
       const pie = conBajo ? abajo + BAJO : abajo - (e.s ? 0 : 0.3);
       const plantas = Math.max(1, Math.round((arriba - pie) / PLANTA)) / 4;
       const huecos = (l) => (l < 2 ? 0 : Math.max(1, Math.round(l / HUECO)) / 4);

@@ -34,7 +34,7 @@ CELDA = 3.0      # resolución del relieve
 ALTO_PLANTA = 3.1
 ACERA = 3.2
 
-ANCHO = {"trunk": 10.5, "primary": 10.5, "secondary": 8.5, "tertiary": 7.5,
+ANCHO = {"motorway": 10.5, "living_street": 5, "trunk": 10.5, "primary": 10.5, "secondary": 8.5, "tertiary": 7.5,
          "residential": 6.5, "unclassified": 6, "service": 4.2, "unknown": 4.2}
 CAMINO = {"footway": 2.4, "pedestrian": 5, "steps": 2.4, "path": 2, "track": 3, "cycleway": 2.4}
 MONUMENTOS = {"L'Hemisfèric": "hemisferic", "Museu de les Ciències «Príncep Felip»": "museu",
@@ -98,8 +98,10 @@ def main():
     edificios = [(g, p) for g, p in leer("building") if not p["is_underground"] and g.intersects(LIMITE)]
 
     # Calles
-    calles, tuneles, caminos = [], [], []
+    calles, tuneles, caminos, rieles = [], [], [], []
     for g, p in leer("segment"):
+        if p["subtype"] == "rail" and p["class"] == "tram" and g.intersects(LIMITE):
+            rieles.append((g, p))
         if p["subtype"] != "road" or not g.intersects(LIMITE):
             continue
         for tramo, puente, tunel in tramos(g, p):
@@ -138,7 +140,8 @@ def main():
     shapely.prepare(cauce)
     dentro = shapely.contains(cauce, puntos)
     t = np.zeros(xs.shape)
-    t[dentro] = np.clip(shapely.distance(cauce.boundary, puntos[dentro]) / TALUD, 0, 1)
+    if dentro.any():
+        t[dentro] = np.clip(shapely.distance(cauce.boundary, puntos[dentro]) / TALUD, 0, 1)
     alto = t * t * (3 - 2 * t)
     agua_cauce = unary_union([g for g, _ in aguas if cauce.contains(g.representative_point())]).buffer(4)
     shapely.prepare(agua_cauce)
@@ -255,6 +258,9 @@ def main():
                     casa["s"] = round((3.8 if techo else suelo_y) * 10)
                 if recinto.contains(q.centroid):
                     casa["t"] = 3
+                elif re.fullmatch(r"\d[A-Z]", nombre(p)):
+                    casa["t"] = 4
+                    casa["c"] = nombre(p)
                 elif p.get("subtype") in ("commercial", "education", "civic", "medical", "entertainment"):
                     casa["t"] = 1
                 elif p.get("subtype") in ("industrial", "agricultural"):
@@ -350,6 +356,17 @@ def main():
                                       round(math.degrees(r)) + (180 if lado > 0 else 0), int(azar * 97) % 8])
             s += 5.4
 
+    # Rótulos con el código de cada edificio (3A, 5F...) y esculturas con su título
+    rotulos, campus = [], unary_union([g for g, p in usos if "Campus de Vera" in nombre(p)])
+    for g, p in edificios:
+        if re.fullmatch(r"\d[A-Z]", nombre(p)) and LIMITE.contains(g.centroid):
+            trozos = [alto_de(q, r)[0] for q, r in partes.get(p["id"], [])] or [alto_de(g, p)[0]]
+            rotulos.append(rotular(nombre(p), g, max(trozos), solidos))
+    esculturas = [[round(g.x * 10), round(g.y * 10), nombre(p)] for g, p in infra
+                  if p["class"] == "artwork" and g.geom_type == "Point" and LIMITE.contains(g)
+                  and not solidos.contains(g) and not llano.contains(g)] if not campus.is_empty else []
+    vias = [linea(q) for t, p in rieles if t.crosses(solidos) is False for q in lineas(t.intersection(marco))]
+
     def pintar(clases):
         return plano(unary_union([g for g, p in usos if p["class"] in clases]).intersection(marco), 0.3)
 
@@ -378,13 +395,35 @@ def main():
         "cesped": pintar(("grass", "garden", "dog_park")), "parque": pintar(("park", "recreation_ground")),
         "campo": pintar(("orchard",)), "tierra": pintar(("brownfield", "playground", "construction", "greenfield")),
         "pista": pintar(("pitch",)), "plaza": pintar(("plaza", "pedestrian")),
-        "agua": agua, "edificios": casas, "muebles": muebles, "aparcados": aparcados, "arboles": arboles, "calles": nombres,
+        "agua": agua, "rotulos": rotulos, "esculturas": esculturas, "vias": vias,
+        "edificios": casas, "muebles": muebles, "aparcados": aparcados, "arboles": arboles, "calles": nombres,
     }
     SALIDA.mkdir(parents=True, exist_ok=True)
     (SALIDA / f"{ZONA}.json").write_text(json.dumps(zona, ensure_ascii=False, separators=(",", ":")))
     print({k: len(v) for k, v in zona.items()}, f"alturas estimadas: {estimados}")
     print("tipos de árbol", Counter(arboles[2::3]), "bocas", len(bocas))
     print(round((SALIDA / f"{ZONA}.json").stat().st_size / 1e6, 2), "MB")
+
+
+def rotular(codigo, g, alto, solidos):
+    """Busca las dos fachadas más largas y libres: [código, alto, [x, y, ángulo hacia fuera], ...]"""
+    caras = []
+    for q in poligonos(g.simplify(1.5)):
+        c = list(shapely.geometry.polygon.orient(q).exterior.coords)
+        for a, b in zip(c, c[1:]):
+            l = math.dist(a, b)
+            if l < 6:
+                continue
+            m, n = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), ((b[1] - a[1]) / l, -(b[0] - a[0]) / l)
+            if not solidos.intersects(LineString([(m[0] + n[0] * 0.8, m[1] + n[1] * 0.8), (m[0] + n[0] * 9, m[1] + n[1] * 9)])):
+                caras.append((l, [round(m[0] * 10), round(m[1] * 10), round(math.degrees(math.atan2(n[1], n[0])))]))
+    caras.sort(key=lambda c: -c[0])
+    elegidas = caras[:1]
+    for c in caras[1:]:
+        if abs(math.remainder(math.radians(c[1][2] - elegidas[0][1][2]), math.tau)) > 1.2:
+            elegidas.append(c)
+            break
+    return [codigo, round(alto * 10), *[c[1] for c in elegidas]]
 
 
 def rumbo_en(t, s):

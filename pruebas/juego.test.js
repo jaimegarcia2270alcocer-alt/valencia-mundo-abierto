@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { Coche } from '../src/coche.js';
 import { Persona } from '../src/persona.js';
 import { Mapa, SUELO, puntos } from '../src/mapa.js';
-import { SALIDA } from '../src/salida.js';
+import { SALIDA, ZONAS } from '../src/salida.js';
 
 const zona = JSON.parse(readFileSync(new URL('../public/datos/artes.json', import.meta.url)));
 const mapa = new Mapa(zona);
@@ -33,6 +33,14 @@ test('acelera, frena y da marcha atrás', () => {
   assert.ok(coche.avance > 15 && coche.avance < 45, `avance ${coche.avance}`);
   conducir(coche, 3, { freno: 1 });
   assert.ok(coche.avance < 0, `avance ${coche.avance}`);
+});
+
+test('la salida de la UPV está sobre asfalto', () => {
+  const upv = JSON.parse(readFileSync(new URL('../public/datos/upv.json', import.meta.url))), s = ZONAS.upv.salida;
+  const coche = new Coche(new Mapa(upv), s.x, s.y, s.rumbo);
+  assert.equal(coche.tipo, SUELO.ASFALTO);
+  conducir(coche, 4, { gas: 1 });
+  assert.ok(coche.avance > 20, `avance ${coche.avance}`);
 });
 
 test('se pasa por encima y por debajo de un puente', () => {

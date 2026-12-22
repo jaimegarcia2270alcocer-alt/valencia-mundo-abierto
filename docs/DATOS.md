@@ -7,7 +7,7 @@ Todo el mapa sale de [Overture Maps](https://overturemaps.org), versión 2026-12
 | Calles, edificios, árboles, agua, parques, mobiliario | [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL 1.0: hay que mostrar «© OpenStreetMap contributors» |
 | Parte de los edificios (96 de 987) | Instituto Geográfico Nacional (España) | CC BY 4.0: hay que citarlo |
 | Algún tramo de calle | TomTom, dentro de Overture | ODbL 1.0 |
-| Coches, farolas, semáforos, bancos, personaje | [Kenney](https://www.kenney.nl) | CC0. Detalle en `public/modelos/LICENCIAS.md` |
+| Coches, farolas, semáforos, bancos, personaje | [Kenney](https://www.kenney.nl) | CC0. Detalle en `src/modelos/LICENCIAS.md` |
 | Monumentos | Modelado propio | Propia |
 
 `public/datos/*.json` deriva de OpenStreetMap, así que se comparte bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).

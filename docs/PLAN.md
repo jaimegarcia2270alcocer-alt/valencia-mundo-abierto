@@ -17,7 +17,7 @@ Fase 1 jugable: Ciudad de las Artes y alrededores (unos 2 × 1,5 km), en coche y
 ## Siguiente
 
 1. Hemisfèric hecho en Blender, para compararlo con el de código.
-2. Zona UPV (Campus de Vera). Los datos ya se pueden descargar: `python3 tools/descargar.py upv`.
+2. Zona UPV (Campus de Vera), a medias: se puede recorrer, con edificios, códigos y esculturas en su sitio real. Las fachadas y la forma de las esculturas son inventadas; falta ajustarlas con fotos, revisar los tejados de color teja y el tamaño de los bancos.
 3. Túneles: ahora la calle acaba en unas vallas donde empieza cada túnel.
 
 ## Fases siguientes
