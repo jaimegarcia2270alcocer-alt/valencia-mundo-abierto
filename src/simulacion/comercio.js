@@ -50,6 +50,7 @@ export const arancelDe = (P, m, b) => {
   const M = MERCADOS[m], c = CLASE[b] === 'campo' ? 'campo' : 'fabrica'; let v = M.arancel[c] * (1 - 0.5 * (P.comercio.tratados[m] ?? 0));
   if (v) { const a = P.comercio.aranceles; v += ((a.campo + a.fabrica) / 200) * 0.45; } // si tú cobras en la aduana, los demás también
   if (M.con === 'europa' && P.mes() >= 1970 * 12 + 9) v *= 0.55; // acuerdo preferencial de 1970 (real)
+  if (P.futuro.ue !== 'dentro' && P.mes() >= 1986 * 12) return (m === 'espana' ? (P.futuro.estado === 'rota' ? 0.18 : 0.04) : M.con === 'europa' ? (P.futuro.estado === 'rota' ? 0.16 : 0.08) : v); // fuera de la Unión
   if (M.con === 'europa' && P.mes() >= 1986 * 12) v = 0; // entrada en la Comunidad Europea (real); la rebaja fue gradual
   return v;
 };

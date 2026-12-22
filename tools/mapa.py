@@ -25,9 +25,9 @@ CALLES = [
     ("Plaça de Patraix", 1, [(-2035, -420), (-2165, -440)]),
     ("Camí de la Sedera", 0, [(-2035, -420), (-2020, -565)]),
     ("Camí de Patraix", 0, [(-2035, -420), (-1800, -430), (-1520, -400), (-1222, -410)]),
-    ("Camí de Tres Forques", 0, [(-2165, -440), (-2300, -375), (-2430, -300), (-3000, -345), (-3690, -386)]),
-    ("Camí Reial", 0, [(-490, 2890), (-620, 2420), (-560, 2120), (-625, 1700), (-700, 1414)]),
-    ("Camí Reial", 0, [(-945, 172), (-1010, 95), (-1140, -60), (-1222, -410), (-1330, -900), (-1420, -1500), (-1560, -2150), (-1760, -3090)]),
+    ("Camí de Tres Forques", 0, [(-2165, -440), (-2300, -375), (-2430, -300), (-3000, -345), (-3690, -386), (-4700, -520), (-5600, -470), (-6490, -640)]),
+    ("Camí Reial", 0, [(-250, 4590), (-330, 3650), (-490, 2890), (-620, 2420), (-560, 2120), (-625, 1700), (-700, 1414)]),
+    ("Camí Reial", 0, [(-945, 172), (-1010, 95), (-1140, -60), (-1222, -410), (-1330, -900), (-1420, -1500), (-1560, -2150), (-1760, -3090), (-2060, -4100), (-2290, -5190)]),
     ("Camí del Grau", 0, [(-1010, 95), (-560, 40), (-160, 230), (300, 285), (660, 300), (1000, 180), (2000, -240), (3060, -680)]),
 ]
 # La muralla de 1356 (real; aquí está en ruinas). Trazado aproximado por las rondas que la sustituyeron.
@@ -48,7 +48,7 @@ VIEJAS = ["Carrer de Baix", "Carrer de Dalt", "Carrer dels Roters", "Carrer del 
           "Carrer de les Comèdies", "Carrer de la Nau", "Carrer de Sant Ferran", "Carrer dels Drets", "Carrer de Navellos", "Carrer de Samaniego", "Carrer de la Beneficència", "Carrer de Santa Teresa",
           "Carrer del Turia", "Carrer del Túria", "Carrer de Jordana", "Carrer dels Garrigues", "Carrer de la Sang", "Carrer de Sant Francesc de Borja", "Carrer del Bany", "Carrer de Balmes", "Carrer de Maldonado", "Carrer de Recaredo", "Carrer del Doctor Sanchis Bergón"]
 # Eje del cauce viejo, para el agua, el jardín o la vía rápida
-EJE = [(-3250, 810), (-2500, 1000), (-2000, 1260), (-1600, 1480), (-1290, 1680), (-1000, 1735), (-780, 1690), (-600, 1560), (-330, 1330),
+EJE = [(-6480, 1330), (-5700, 960), (-5000, 420), (-4420, 170), (-3800, 480), (-3250, 810), (-2500, 1000), (-2000, 1260), (-1600, 1480), (-1290, 1680), (-1000, 1735), (-780, 1690), (-600, 1560), (-330, 1330),
        (0, 1030), (230, 700), (420, 420), (560, 90), (690, -170), (800, -500), (960, -690), (1250, -870), (1600, -1160), (1800, -1290),
        (2050, -1370), (2280, -1370), (2880, -1290), (3100, -1450), (3330, -1760)]
 
@@ -80,7 +80,14 @@ tramos = [g.buffer(0) for g, p in leer("land_use") if nombre(p).startswith("Jard
 final = [g for g, p in aguas if 40000 < g.area < 80000]
 cauce = unary_union(tramos + final).buffer(75).buffer(-62).simplify(7).intersection(MARCO)
 cauce = max(getattr(cauce, "geoms", [cauce]), key=lambda q: q.area)
-cauce = shapely.Polygon(cauce.exterior)
+# Aguas arriba y la boca del cauce nuevo no vienen bien en los datos: trazado aproximado
+arriba = shapely.LineString(EJE[:6]).buffer(72, cap_style="flat").simplify(5).intersection(MARCO)
+cauce = unary_union([cauce, arriba]).buffer(20).buffer(-20).simplify(4)
+cauce = shapely.Polygon(max(getattr(cauce, "geoms", [cauce]), key=lambda q: q.area).exterior)
+boca = shapely.LineString([(-300, -3435), (250, -3510), (1000, -3790), (2100, -4330), (3050, -4860)]).buffer(88, cap_style="flat")
+union = shapely.LineString([(-4060, -640), (-4230, -330), (-4400, 40)]).buffer(80, cap_style="flat")
+nuevo = unary_union([nuevo, boca, union]).buffer(15).buffer(-15).difference(cauce.buffer(3)).difference(mar).simplify(5)
+nuevo = shapely.Polygon(max(getattr(nuevo, "geoms", [nuevo]), key=lambda q: q.area).exterior)
 
 # Monumentos en su sitio y con su orientación real
 hitos = {}

@@ -10,6 +10,10 @@ export const DECADAS = [
   { nombre: 'Años 70', lema: 'Se acerca el final de Franco. Lo que hayas hecho decidirá qué puedes hacer tú.', desde: 1970 * 12, hasta: 1980 * 12, meta: { desarrollo: 210, politica: 210, sociedad: 150 } },
   { nombre: 'Años 80', lema: 'Democracia y autonomía recién estrenadas.', desde: 1980 * 12, hasta: 1990 * 12, meta: { desarrollo: 260, politica: 260, sociedad: 190 } },
   { nombre: 'Años 90', lema: 'Europa, obras grandes y tranvías. La ciudad se mira al espejo.', desde: 1990 * 12, hasta: 2000 * 12, meta: { desarrollo: 320, politica: 300, sociedad: 230 } },
+  { nombre: 'Años 2000', lema: 'Dinero barato, grúas y grandes eventos. ¿Qué puede salir mal?', desde: 2000 * 12, hasta: 2010 * 12, meta: { desarrollo: 340, politica: 320, sociedad: 250 } },
+  { nombre: 'Años 2010', lema: 'La resaca. Recortes, plazas llenas y bicis.', desde: 2010 * 12, hasta: 2020 * 12, meta: { desarrollo: 350, politica: 340, sociedad: 270 } },
+  { nombre: 'Años 2020', lema: 'Pandemia, agua y alquileres. Y una pregunta que vuelve: qué quiere ser la Zona.', desde: 2020 * 12, hasta: 2027 * 12, meta: { desarrollo: 260, politica: 260, sociedad: 200 } },
+  { nombre: 'El futuro', lema: 'Desde aquí nadie ha estado. Todo lo que pase es inventado, y lo decides tú.', desde: 2027 * 12, hasta: 2060 * 12, meta: { desarrollo: 900, politica: 900, sociedad: 700 } },
 ];
 
 /** pob: vecinos. pib: millones de pesetas al año. cap: pesetas por persona al año. abre: qué se desbloquea. */
@@ -44,6 +48,8 @@ export const pideLogro = (l) => (l.pob ? `${l.pob.toLocaleString('es', { useGrou
 
 /** Capítulos: las piezas grandes de la economía se presentan de una en una, con unos meses entre ellas. cuando(P): si ya viene a cuento. */
 export const ESPERA_CAPITULO = 5;
+export const COMPLEJIDAD = [['Sencilla', 'El comercio se lleva solo: sin aranceles, líneas, comarcas ni empresas. Precios tranquilos.'], ['Media', 'Todo, presentado poco a poco.'], ['Completa', 'Precios que saltan, préstamos más caros si debes mucho y todas las cifras a la vista.']];
+export const SOLO = new Set(['comarcas', 'rutas', 'empresas', 'aranceles', 'puerto', 'tratados']); // en «Sencilla» esto se lleva solo
 export const CAPITULOS = [
   { id: 'compra', titulo: 'Compramos la comida fuera', cuando: (P) => P.pob >= 220, ir: ['eco', 'comercio'], boton: 'Ver qué compramos',
     texto: (P) => `La sedera trabaja, la gente come y tu huerta no da para todos: de cada 100 pesetas de comida, solo ${Math.round(P.despensa() * 100)} salen de aquí.`, idea: 'Pinta huerta. La tierra del norte es la mejor para verdura, la del sur para arroz y la del oeste para naranja: al elegir Huerta verás el mapa de la tierra.' },
@@ -53,13 +59,15 @@ export const CAPITULOS = [
     texto: () => "L'Horta Nord, la Ribera, el Camp de Túria y Els Serrans quieren vender a la Zona, pero no tienen ni caminos.", idea: 'Pon dinero y puntos de desarrollo en una comarca: su cosecha llega a tu ciudad, y lo que sobre se exporta.' },
   { id: 'sindicatos', titulo: 'Alguien ha llamado a la puerta', cuando: (P) => P.pob >= 1150 && P.cuenta.taller > 150, ir: ['eco', 'vida'], boton: 'Ver el malestar',
     texto: () => 'Obreros, vecinos y llauradors empiezan a organizarse. Pedirán cosas concretas, y se acordarán de lo que prometas.', idea: 'Si prometes y cumples, baja el malestar. Si no cumples, huelga.' },
+  { id: 'orden', titulo: 'La calle se calienta', cuando: (P) => P.pob >= 1300 && P.capitulos.includes('sindicatos') && (P.orden.crimen > 13 || P.vida.gini > 0.385), ir: ['orden'], boton: 'Ver cómo está la calle',
+    texto: (P) => `Unos pocos ganan mucho y al ${Math.round(P.vida.ahogo)} % no le llega. Empiezan los robos, y las protestas ya no son tan tranquilas.`, idea: 'En Política, Orden, decides cuánta policía hay, qué órdenes tiene y a quién vigila. Tapar el problema es rápido; arreglarlo es repartir mejor.' },
   { id: 'rutas', titulo: 'Los camiones no dan más', cuando: (P) => P.pob >= 1500 && P.exporta > 700, ir: ['eco', 'rutas'], boton: 'Ver las rutas',
     texto: () => 'Lo que sobra se vende fuera, pero no da igual cómo: la verdura no aguanta un viaje largo, y a Alemania en camión se come la ganancia.', idea: 'En Rutas ves adónde va cada cosa. Cuando los camiones se llenan, todo cuesta más: haz playas de camiones, o piensa en otro medio.' },
   { id: 'empresas', titulo: 'Gente con una idea y poco dinero', cuando: (P) => P.pob >= 1650, ir: ['eco', 'empresas'], boton: 'Ver quién quiere venir',
     texto: () => 'Un exportador de naranja, una camionera y unos hermanos que hacen figuritas preguntan por ti.', idea: 'Traer una empresa cuesta dinero y seis puntos de desarrollo. Cada una cambia algo para siempre.' },
   { id: 'aranceles', titulo: 'Cobrar en la aduana', cuando: (P) => P.pob >= 1950 && P.importa > 900, ir: ['eco', 'comercio'], boton: 'Ver los aranceles',
     texto: () => 'La Zona puede poner aranceles a lo que entra. Protegen lo de aquí y llenan la caja, pero lo paga quien compra.', idea: 'Prueba poco a poco: un arancel a la comida lo nota todo el mundo en el mercado.' },
-  { id: 'tren', titulo: 'El tren', cuando: (P) => P.pob >= 2500 && P.capitulos.includes('rutas'), ir: ['proyecto', 'trengrau'], boton: 'Ver los proyectos del tren',
+  { id: 'tren', titulo: 'El tren', cuando: (P) => P.pob >= 2500 && (P.complejidad === 0 || P.capitulos.includes('rutas')), ir: ['proyecto', 'trengrau'], boton: 'Ver los proyectos del tren',
     texto: () => 'En la historia real, el primer tren de estas tierras unió Valencia con el puerto del Grau en 1852, y llegó a enlazar con Madrid en 1859. Aquí no hay nada.', idea: 'Primero la vía al puerto y las mercancías; después Madrid, la costa hacia Francia y los viajeros. Hay que dejar sitio: la vía expropia lo que pise.' },
   { id: 'puerto', titulo: 'Líneas de barco', cuando: (P) => P.pob >= 3000 && P.exporta > 2200, ir: ['eco', 'rutas'], boton: 'Abrir una línea',
     texto: () => 'Hasta ahora cargabas en los barcos que pasaban. Ya puedes contratar líneas fijas con cada país.', idea: 'El barco es lo más barato para ir lejos: naranja a Alemania, muebles a Estados Unidos. Cada línea se paga cada mes, vaya llena o vacía.' },
@@ -75,4 +83,6 @@ export const CAPITULOS = [
     texto: () => 'En la historia real, el 8 de octubre de 1988 abrió el primer túnel del metro: cruzaba el centro de norte a sur y unía las viejas líneas del trenet. Fue la tercera ciudad de España con metro.', idea: 'El metro no conoce atascos y llega a más gente, pero cada kilómetro cuesta una fortuna.' },
   { id: 'tranvia', titulo: 'Vuelve el tranvía', cuando: (P) => P.anyo() >= 1992, ir: ['transporte', 'tranvia'], boton: 'Hacer una línea',
     texto: () => 'La Valencia real quitó sus tranvías en 1970 y fue la primera ciudad de España en recuperarlos: la línea 4 se estrenó el 21 de mayo de 1994.', idea: 'Cuesta mucho menos que el metro y lleva más gente que el autobús. Va por la calle: necesita calles o avenidas.' },
+  { id: 'futuro', titulo: '¿Y ahora qué queremos ser?', cuando: (P) => P.anyo() >= 2027, ir: ['futuro'], boton: 'Ver los caminos',
+    texto: () => 'Se acabó la historia que venía en los libros. Quedarse en España con más dinero, convertirla en federal o marcharse: en la Zona no se habla de otra cosa.', idea: 'Son tres caminos y solo puedes recorrer uno. Marcharse tiene un precio, y depende mucho de cómo lo hagas.' },
 ];

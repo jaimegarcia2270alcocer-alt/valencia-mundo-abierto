@@ -1,7 +1,7 @@
 """Descarga los datos de una zona desde Overture Maps a data/raw/ (no se suben a git).
 
-Uso: pip install pyarrow shapely && python3 tools/descargar.py valencia
-Las zonas están en tools/zonas.json (caja: oeste, sur, este, norte).
+Uso: pip install pyarrow shapely && python3 tools/descargar.py valencia [tipos]
+Las zonas están en tools/zonas.json (caja: oeste, sur, este, norte; "agua" es la caja, más grande, del agua).
 """
 import json
 import os
@@ -64,9 +64,9 @@ def descargar(s3, tipo, tema, caja_zona, salida):
 
 if __name__ == "__main__":
     zona = sys.argv[1]
-    caja_zona = json.loads((RAIZ / "tools" / "zonas.json").read_text())[zona]["caja"]
+    Z = json.loads((RAIZ / "tools" / "zonas.json").read_text())[zona]
     salida = RAIZ / "data" / "raw" / zona
     salida.mkdir(parents=True, exist_ok=True)
     s3 = almacen()
     with ThreadPoolExecutor(4) as grupo:
-        list(grupo.map(lambda t: descargar(s3, t, TIPOS[t], caja_zona, salida), TIPOS))
+        list(grupo.map(lambda t: descargar(s3, t, TIPOS[t], Z.get("agua", Z["caja"]) if t == "water" else Z["caja"], salida), sys.argv[2:] or TIPOS))

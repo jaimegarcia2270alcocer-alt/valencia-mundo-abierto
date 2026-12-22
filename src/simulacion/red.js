@@ -57,16 +57,16 @@ export class Red {
   levantarMuros() { for (const l of this.lienzos) if (this.muralla[l.i] < 2) for (const t of l.trozos) this.rect(this.suelo, t.x, t.y, t.r, t.largo, 9, () => MURO); }
 
   /** La vía ocupa suelo. Las calles la cruzan con paso a nivel; las parcelas, no. */
-  marcarVia(pts) { for (let i = 1; i < pts.length; i++) { const [[x, y], [X, Y]] = [pts[i - 1], pts[i]], L = Math.hypot(X - x, Y - y), n = Math.ceil(L / 60); for (let k = 0; k < n; k++) { const u = (k + 0.5) / n; this.rect(this.base, x + (X - x) * u, y + (Y - y) * u, Math.atan2(Y - y, X - x), L / n + 4, ANCHO_VIA, (v) => v || VIA); } } }
+  marcarVia(pts, ancho = ANCHO_VIA) { for (let i = 1; i < pts.length; i++) { const [[x, y], [X, Y]] = [pts[i - 1], pts[i]], L = Math.hypot(X - x, Y - y), n = Math.ceil(L / 60); for (let k = 0; k < n; k++) { const u = (k + 0.5) / n; this.rect(this.base, x + (X - x) * u, y + (Y - y) * u, Math.atan2(Y - y, X - x), L / n + 4, ancho, (v) => v || VIA); } } }
 
   /** Parcelas que quedan debajo de una vía. */
-  pisaVia(pts) {
-    const M = ANCHO_VIA / 2 + 1, l = [];
+  pisaVia(pts, ancho = ANCHO_VIA) {
+    const M = ancho / 2 + 1, l = [];
     for (const p of this.parcelas.values()) {
       const H = p.f ? FONDO_HUERTA : FONDO, c = Math.cos(p.r), s = Math.sin(p.r); let toca = false;
       for (let k = 1; k < pts.length && !toca; k++) {
         const [[x, y], [X, Y]] = [pts[k - 1], pts[k]], dx = X - x, dy = Y - y, L2 = dx * dx + dy * dy, d = (a, b) => { const u = limitar(((a - x) * dx + (b - y) * dy) / L2, 0, 1); return Math.hypot(x + dx * u - a, y + dy * u - b); };
-        if (d(p.x, p.y) > 40) continue;
+        if (d(p.x, p.y) > 40 + M) continue;
         for (let i = 0; i <= 4 && !toca; i++) for (let j = 0; j <= 6; j++) { const u = (i / 4 - 0.5) * FRENTE, v = (j / 6 - 0.5) * H; if (d(p.x + u * c - v * s, p.y + u * s + v * c) < M) { toca = true; break; } }
       }
       if (toca) l.push(p);
@@ -74,7 +74,7 @@ export class Red {
     return l;
   }
 
-  ponerVia(pts) { for (const p of this.pisaVia(pts)) this.parcelas.delete(p.id); this.marcarVia(pts); this.repasar([]); }
+  ponerVia(pts, ancho) { for (const p of this.pisaVia(pts, ancho)) this.parcelas.delete(p.id); this.marcarVia(pts, ancho); this.repasar([]); }
 
   muroEn(x, y, margen = 11) {
     for (const l of this.lienzos) if (this.muralla[l.i] < 2) for (const t of l.trozos) { const c = Math.cos(t.r), s = Math.sin(t.r), dx = x - t.x, dy = y - t.y; if (Math.abs(dx * c + dy * s) < t.largo / 2 + 4 && Math.abs(-dx * s + dy * c) < margen) return l; }

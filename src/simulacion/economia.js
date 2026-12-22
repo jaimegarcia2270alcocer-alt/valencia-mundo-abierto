@@ -4,6 +4,7 @@ import { carga, coberturaBus, nodoDe, largoLinea, TRANSPORTE } from './trafico.j
 import { calcularRedes, faltaRed, llega } from './redes.js';
 import { cubre, faltaVivienda, mercadoLaboral, MEZCLA, mudanzas } from './trabajo.js';
 import { CLASE, comarcas, costeLineas, tierra, traer, vender } from './comercio.js';
+import { costeOrden } from './orden.js';
 import { costeDistritos, topeAltura } from './distritos.js';
 import { APOYO, demandaTaller, elegirRamo, RAMOS } from './industria.js';
 
@@ -209,7 +210,7 @@ export function mercado(P) {
     const llega = Math.max(0, pide[b] - hace[b]), cobrado = S?.dinero ?? 0;
     P.comercioExterior[b] = { hace: hace[b], pide: pide[b], llega, sale: S?.t ?? 0, pagado: llega * compra, cobrado };
     ventaFuera += cobrado; compraFuera += llega * compra; P.aduana += llega * fuera * ar;
-    mundo[b] = limitar(mundo[b] + (P.azar() - 0.5) * 0.05 + (1 - mundo[b]) * 0.07, 0.7, 1.4);
+    mundo[b] = limitar(mundo[b] + (P.azar() - 0.5) * [0.02, 0.05, 0.095][P.complejidad] + (1 - mundo[b]) * 0.07, 0.7, 1.4);
   }
   P.valorComarcas = Object.entries(deFuera).reduce((s, [b, v]) => s + v * P.precios[b], 0);
   const vale = (b, u) => u * P.precios[b];
@@ -245,6 +246,7 @@ export function cuentas(P) {
   for (const p of P.red.parcelas.values()) if (p.z === ZONA.SERVICIO) { const S = SERVICIOS[p.sv]; if (S.grupo) g['Agua y luz'] += S.mes; else g.Servicios += S.mes * P.mod('servicios', 1); }
   g.Autobuses = P.lineas.reduce((s, l) => s + (l.paradas.length > 1 && !l.tipo ? l.buses * 38 + l.paradas.length * 4 : 0), 0);
   const railes = P.lineas.reduce((s, l) => s + (l.paradas.length > 1 && l.tipo ? l.buses * TRANSPORTE[l.tipo].unidad + (largoLinea(P, l) / 1000) * TRANSPORTE[l.tipo].mes : 0), 0); if (railes) g['Metro y tranvía'] = railes;
+  if (P.capitulos.includes('orden') && costeOrden(P)) g['Policía y barrios'] = costeOrden(P);
   if (P.distritos.length) g.Distritos = costeDistritos(P);
   e.Billetes = Math.min((g.Autobuses + railes) * 0.8, P.trafico.bus * 0.16);
   g.Ministros = P.sueldos();

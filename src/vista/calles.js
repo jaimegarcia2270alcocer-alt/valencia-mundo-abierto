@@ -8,7 +8,7 @@ import { carga, rutaLinea } from '../simulacion/trafico.js';
 const LADO = 520;
 const ASFALTO = ['#a58b63', '#5f5d5b', '#525153', '#4a4a4e', '#8f8371'];
 export const colorCarga = (c) => new THREE.Color().setHSL(0.33 * Math.max(0, 1 - Math.max(0, c - 0.25) / 0.85), 0.82, 0.45);
-export const COLOR_LINEA = ['#c8342b', '#1f6fb2', '#e08a1e', '#2f8a57'];
+export const COLOR_LINEA = ['#c8342b', '#1f6fb2', '#e08a1e', '#2f8a57', '#8b5fb0', '#d86f9a', '#2fa79a', '#b9a02c', '#5a6b8c', '#a3552c', '#6fae3c', '#444b50', '#e0574a'];
 const LISO = () => conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), 'calle');
 
 function disco(s, x, y, r, h, n = 18) {
@@ -39,6 +39,7 @@ export class Calles {
       s.tinte(t.tipo ? '#cbbfa6' : '#b9a273'); franja(0, L, -T.medio - 2.4, T.medio + 2.4, 0.12);
       s.tinte(ASFALTO[t.tipo]); franja(0, L, -T.medio, T.medio, 0.24);
       const ra = medio(A) + 1, rb = medio(B) + 1;
+      if (t.bici) { const w = t.tipo === 1 ? 1.5 : 2.2, k = T.medio - w - 0.2; s.tinte('#a8432f'); franja(0, L, k, k + w, 0.31); s.tinte('#f4f1e6'); franja(0, L, k - 0.22, k, 0.33); for (let d = ra + 5; d < L - rb - 4; d += 24) franja(d, d + 2.4, k + w / 2 - 0.35, k + w / 2 + 0.35, 0.34); }
       s.tinte('#e9e4d4');
       if (t.tipo === 1 || t.tipo === 2) for (let d = ra + 4; d < L - rb - 6; d += 13) franja(d, d + 5, -0.22, 0.22, 0.3);
       if (t.tipo === 2) for (const l of [-5, 5]) for (let d = ra + 4; d < L - rb - 6; d += 13) franja(d, d + 4, l - 0.15, l + 0.15, 0.3);
@@ -126,10 +127,10 @@ export class Calles {
     if (!ver || !P.lineas.length) return;
     const s = new Piezas();
     P.lineas.forEach((l, i) => {
-      s.tinte(COLOR_LINEA[i % 4]);
-      const c = rutaLinea(P, l).map((n) => P.red.nodos.get(n)), h = 1.6 + i * 0.3;
+      s.tinte(COLOR_LINEA[i % COLOR_LINEA.length]);
+      const c = rutaLinea(P, l).map((n) => P.red.nodos.get(n)), h = (l.tipo === 'metro' ? 6 : 1.6) + i * 0.3;
       for (let j = 1; j < c.length; j++) s.barra([c[j - 1].x, c[j - 1].y, h], [c[j].x, c[j].y, h], 3.4, 0.6);
-      for (const n of l.paradas) { const o = P.red.nodos.get(n); if (o) { s.tinte('#ffffff'); disco(s, o.x, o.y, 11, h + 0.5); s.tinte(COLOR_LINEA[i % 4]); disco(s, o.x, o.y, 7.5, h + 0.7); } }
+      for (const n of l.paradas) { const o = P.red.nodos.get(n); if (o) { s.tinte('#ffffff'); disco(s, o.x, o.y, 11, h + 0.5); s.tinte(COLOR_LINEA[i % COLOR_LINEA.length]); disco(s, o.x, o.y, 7.5, h + 0.7); } }
     });
     if (!s.pos.length) return;
     this.bus = s.malla(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));

@@ -35,7 +35,7 @@ export class Coches {
   }
 
   buses(P) {
-    this.lineas = P.lineas.map((l) => ({ c: rutaLinea(P, l), n: l.buses })).filter((l) => l.c.length > 1);
+    this.lineas = P.lineas.filter((l) => !l.tipo).map((l) => ({ c: rutaLinea(P, l), n: l.buses })).filter((l) => l.c.length > 1);
     this.autobuses = this.lineas.flatMap((l, k) => Array.from({ length: Math.min(8, l.n * 2) }, (_, i) => ({ camino: i % 2 ? [...l.c].reverse() : l.c, i: Math.floor((i / (l.n * 2)) * (l.c.length - 1)), d: 0, linea: k, vuelta: true, n: i })));
   }
 

@@ -7,3 +7,6 @@ export const VIAS = {
 export const ESTACIONES = { trengrau: [[-800, -60, 0], [2820, -868, 90]], trencosta: [[2612, 420, 4]] };
 export const AEROPUERTO = { x: -4700, y: 1750, r: 0.95 };
 export const ANCHO_VIA = 11;
+/** Lo que ocupa cada obra en el suelo: puntos y ancho. */
+const A = AEROPUERTO, pista = (u, v) => [A.x + u * Math.cos(A.r) - v * Math.sin(A.r), A.y + u * Math.sin(A.r) + v * Math.cos(A.r)];
+export const SUELO = { ...Object.fromEntries(Object.entries(VIAS).map(([k, l]) => [k, [l, ANCHO_VIA]])), aeropuerto: [[pista(-820, 75), pista(820, 75)], 330] };

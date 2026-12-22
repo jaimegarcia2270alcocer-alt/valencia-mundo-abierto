@@ -21,16 +21,19 @@ export function calcularVida(P) {
   // cada nivel se abre en diez escalones; aparte van los parados y los dueños de fábricas, tiendas y pisos
   const lista = [];
   for (let l = 0; l < 3; l++) { const paro = (P.paroNivel[l] / 100) * 0.7; for (const z of Z) lista.push([P.sueldo[l] * Math.exp(DISPERSO[l] * z - DISPERSO[l] ** 2 / 2), (gente[l] * (1 - paro)) / 10]); lista.push([P.sueldo[l] * 0.35, gente[l] * paro]); }
+  // impuestos que cargan más a quien más tiene: cada sueldo se acerca un poco a la media
+  const t = [0, 0.09, 0.19][P.leyes.reparto] ?? 0;
   const total = gente[0] + gente[1] + gente[2], duenos = Math.max(0.5, total * 0.012), rentas = Math.max(0, P.valorTaller) * 0.17 + P.sectores.Comercios * 0.1 + (P.sectores.Alquileres ?? 0) * 0.35;
   const sueldos = [...lista].sort((a, b) => a[0] - b[0]), mitad = (l) => { const s = l.reduce((a, [, n]) => a + n, 0) / 2; let k = 0; for (const [v, n] of l) { k += n; if (k >= s) return v; } return 0; };
   const mediana = mitad(sueldos), media = sueldos.reduce((s, [v, n]) => s + v * n, 0) / Math.max(0.001, sueldos.reduce((s, [, n]) => s + n, 0));
   if (total > 5) lista.push([limitar(rentas / duenos / SUELDOS, 9, 90), duenos]);
   lista.sort((a, b) => a[0] - b[0]);
+  if (t) { const n = lista.reduce((s, [, q]) => s + q, 0), M = lista.reduce((s, [v, q]) => s + v * q, 0) / Math.max(0.001, n); for (const f of lista) f[0] += (M - f[0]) * t; }
   let N = 0, S = 0, area = 0; for (const [v, n] of lista) { area += n * (S + (v * n) / 2); S += v * n; N += n; }
   const gini = N && S ? 1 - (2 * area) / (N * S) : 0;
   const parte = c.gente.map((g) => g / Math.max(1, c.gente[0] + c.gente[1] + c.gente[2])), coste = gasto.reduce((s, g, l) => s + (g / BASE[l]) * (total ? parte[l] : 1 / 3), 0) * 100;
   // a partir de qué sueldo (entre familias hay más diferencia que entre sueldos: unas tienen un sueldo y otras tres) llega cada familia a fin de mes
-  let ahogo = 0; for (let l = 0; l < 3; l++) { const justo = gasto[l] / SUELDOS; ahogo += parte[l] * limitar((Math.log(justo / P.sueldo[l]) / 0.3 + 1.7) / 3.4, 0, 1); }
+  let ahogo = 0; for (let l = 0; l < 3; l++) { const justo = gasto[l] / SUELDOS; ahogo += parte[l] * limitar((Math.log(justo / (P.sueldo[l] + (media - P.sueldo[l]) * t)) / 0.3 + 1.7) / 3.4, 0, 1); }
   P.vida = { mediana, media, gini, coste, real: (mediana / coste) * 100, ahogo: ahogo * 100, gasto, entra, alquiler: gasto.map((g, l) => ((RENTA[l] * P.alquiler) / entra[l]) * 100) };
 }
 

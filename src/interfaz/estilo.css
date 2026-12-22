@@ -213,3 +213,13 @@ img.pinta { object-fit: contain; }
 #panel .pestanas:has(button:nth-child(8)) { flex-wrap: wrap; overflow: visible; gap: 3px; padding-top: 6px; } #panel .pestanas:has(button:nth-child(8)) button { flex: 1 0 auto; padding: 5px 9px; font-size: 17px; }
 .empresa button { color: #f4efdf; } .empresa button:disabled { color: #d8d2ba; opacity: .85; }
 @media (min-width: 1000px) { body:has(#panel:not([hidden])) #avisos { left: calc(50vw + 250px); max-width: calc(100vw - 540px); } }
+
+/* orden público, distritos y futuro */
+.niveles.n2 { grid-template-columns: repeat(2, 1fr); } .niveles.n4 { grid-template-columns: repeat(2, 1fr); }
+.leyes section.sucio { box-shadow: inset 0 0 0 1px #7a2a20, inset 0 2px 5px #0009; } .leyes section.sucio h4 { color: #f0a08c; }
+.muestra { display: inline-block; width: 15px; height: 15px; border: 1px solid #000; margin-right: 7px; vertical-align: -2px; }
+.distrito { display: grid; gap: 10px; margin-top: 10px; } .distrito input { flex: 1; min-width: 150px; min-height: 44px; padding: 6px 12px; font: inherit; color: inherit; background: #14160f; border: 1px solid #000; }
+.enmarcha { display: grid; gap: 5px; padding: 10px 12px; margin: 8px 0; background: #14160f; border: 1px solid #000; }
+.caminos { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin: 10px 0; align-items: start; } .caminos section { display: grid; gap: 8px; } .caminos h4 { padding-bottom: 4px; border-bottom: 2px solid var(--laton); }
+.caminos article { display: grid; gap: 5px; padding: 9px 11px; background: linear-gradient(#1a1c16, #22251e); border: 1px solid #0b0c09; } .caminos article p { font-size: 16px; line-height: 1.25; } .caminos .hecho { box-shadow: inset 4px 0 0 #6fae3c; } .caminos .perdido { opacity: .5; } .caminos button { min-height: 40px; white-space: normal; }
+@media (max-width: 700px) { .niveles.n2, .niveles.n4 { grid-template-columns: 1fr; } }

@@ -31,7 +31,7 @@ function pintar(mapa) {
   // playa y muelles
   const p = new Path2D();
   for (const pol of mapa.mar) for (const a of pol) { pares(a).forEach(([x, y], i) => (i ? p.lineTo(X(x), Y(y)) : p.moveTo(X(x), Y(y)))); p.closePath(); }
-  g.save(); g.beginPath(); g.rect(X(3300), Y(2900), W, 2350 * k); g.clip(); g.lineWidth = 190 * k; g.strokeStyle = '#e3cf9f'; g.stroke(p); g.restore();
+  g.save(); g.beginPath(); g.rect(X(3300), Y(y1), W, (y1 - 550) * k); g.clip(); g.lineWidth = 190 * k; g.strokeStyle = '#e3cf9f'; g.stroke(p); g.restore();
   g.save(); g.beginPath(); g.rect(X(2900), Y(-440), W, H); g.clip(); g.lineWidth = 330 * k; g.strokeStyle = '#b5ada0'; g.lineJoin = 'round'; g.stroke(p); g.restore();
   // el recorte dice dónde manda este dibujo; el resto lo pone la huerta calculada
   const m = document.createElement('canvas'), f = m.getContext('2d'); m.width = W / 2; m.height = H / 2;
@@ -68,7 +68,7 @@ export class Terreno {
     // horizonte: tierra hacia el interior y mar al este
     const lejos = new Piezas();
     lejos.tinte('#93a359');
-    for (const q of [[x0 - F, y0 - F, x0, y1 + F], [x0, y1, 3850, y1 + F], [x0, y0 - F, 3700, y0]]) lejos.tapa([[[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]]], -0.5);
+    for (const q of [[x0 - F, y0 - F, x0, y1 + F], [x0, y1, 4060, y1 + F], [x0, y0 - F, 3000, y0]]) lejos.tapa([[[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]]], -0.5);
     lejos.tinte('#81914c').cuadro([x0, y0, -0.5], [x0, y1, -0.5], [x0, y1, 0], [x0, y0, 0], [-1, 0, 0]);
     this.grupo.add(lejos.malla(conDetalle(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 'huerta')));
     this.ondas = ondas();
@@ -85,12 +85,12 @@ export class Terreno {
     };
     const mar = agua('#2f7f9b', 1);
     plano(mapa.mar, 0.35, mar, 1 / 90);
-    plano([[[x1, y0 - F, x1 + F, y0 - F, x1 + F, y1 + F, x1, y1 + F]], [[3700, y0 - F, x1, y0 - F, x1, y0, 3700, y0]], [[3850, y1, x1, y1, x1, y1 + F, 3850, y1 + F]]], 0.35, mar, 1 / 90);
+    plano([[[x1, y0 - F, x1 + F, y0 - F, x1 + F, y1 + F, x1, y1 + F]], [[3000, y0 - F, x1, y0 - F, x1, y0, 3000, y0]], [[4060, y1, x1, y1, x1, y1 + F, 4060, y1 + F]]], 0.35, mar, 1 / 90);
     // la Albufera, más cerca que en la realidad para que se vea
-    const orilla = (r, rx, ry) => Array.from({ length: 60 }, (_, i) => { const a = (i / 60) * 6.2832, k = r * (1 + 0.09 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 7)); return [900 + rx * k * Math.cos(a), -4900 + ry * k * Math.sin(a)]; });
+    const orilla = (r, rx, ry) => Array.from({ length: 60 }, (_, i) => { const a = (i / 60) * 6.2832, k = r * (1 + 0.09 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 7)); return [900 + rx * k * Math.cos(a), -7150 + ry * k * Math.sin(a)]; });
     const lago = new Piezas(); lago.tapa([orilla(1, 1900, 1150)], 0.2, 1 / 90); this.grupo.add(lago.malla(agua('#4f8d94', 1)));
     const marjal = new Piezas(); marjal.tinte('#8fae5a').tapa([orilla(1.45, 1900, 1150)], -0.3);
-    for (let i = 0; i < 260; i++) { const a = azar(i) * 6.28, k = 1.06 + azar(i * 3) * 0.32, x = 900 + 1900 * k * Math.cos(a), y = -4900 + 1150 * k * Math.sin(a); if (y > y0 - 130) continue; marjal.tinte(['#7fa59c', '#9bb865', '#a9b45c'][i % 3]).tapa([[[x, y], [x + 120, y - 15], [x + 130, y + 45], [x + 8, y + 60]]], -0.15); }
+    for (let i = 0; i < 260; i++) { const a = azar(i) * 6.28, k = 1.06 + azar(i * 3) * 0.32, x = 900 + 1900 * k * Math.cos(a), y = -7150 + 1150 * k * Math.sin(a); if (y > y0 - 130) continue; marjal.tinte(['#7fa59c', '#9bb865', '#a9b45c'][i % 3]).tapa([[[x, y], [x + 120, y - 15], [x + 130, y + 45], [x + 8, y + 60]]], -0.15); }
     this.grupo.add(marjal.malla(new THREE.MeshLambertMaterial({ vertexColors: true })));
     // paredes y fondo de los dos cauces
     const muros = new Piezas();

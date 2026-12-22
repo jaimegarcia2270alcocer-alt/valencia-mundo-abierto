@@ -39,6 +39,7 @@ export const LEYES = {
   industria: { nombre: 'Normas para las fábricas', niveles: ['Sin normas', 'Normas básicas', 'Normas estrictas'], textos: ['Producen un 20 % más, con el doble de humo.', 'Humo y producción normales.', 'Mucho menos humo y un 15 % menos de producción.'], vecinos: [-4, 0, 4], empresa: [7, 0, -7], m: [{ fabrica: 1.2, humo: 2, demandaT: 10 }, {}, { fabrica: 0.85, humo: 0.35, demandaT: -10 }] },
   salario: { nombre: 'Salario mínimo', niveles: ['El de Madrid', 'Un poco más', 'Alto'], textos: ['60 pesetas al día.', 'Vienen más jornaleros. Las fábricas protestan.', 'Se vive mejor, pero abren menos talleres y venden más caro.'], vecinos: [-1, 2, 5], empresa: [3, -3, -9], huerta: [2, -2, -6], m: [{}, { demandaT: -5, fabrica: 0.98 }, { demandaT: -16, fabrica: 0.93 }] },
   alquiler: { nombre: 'Alquileres', niveles: ['Libres', 'Con tope', 'Tope bajo'], textos: ['Suben cuando no quedan pisos.', 'No pueden dispararse. Se construye algo menos.', 'Baratos para todos. Se construye bastante menos.'], vecinos: [-1, 2, 4], empresa: [3, -2, -6], m: [{}, { obras: 0.93 }, { obras: 0.8 }] },
+  reparto: { nombre: 'Quién paga más', niveles: ['Todos igual', 'Los ricos, algo más', 'Los ricos, mucho más'], textos: ['El reparto que salga.', 'Baja la desigualdad. A los dueños les escuece.', 'Baja mucho. Alguno se lleva el dinero a Suiza.'], vecinos: [-1, 1, 3], empresa: [2, -3, -9], madrid: [1, 0, -3], m: [{}, { demandaT: -3 }, { demandaT: -12, recaudacion: 0.97 }] },
   lengua: { nombre: 'El valenciano', niveles: ['Solo castellano', 'Se tolera', 'En la escuela y en la calle'], textos: ['Ni en los rótulos.', 'En casa y en las Fallas.', 'También en las clases y en los papeles.'], vecinos: [-2, 0, 3], huerta: [-6, 0, 6], madrid: [4, 0, -5] },
 };
 
@@ -108,7 +109,11 @@ export const MADRID = [
   { hasta: 1981 * 12 + 1, nombre: 'Adolfo Suárez', cargo: 'presidente del Gobierno desde julio de 1976', hecho: 'Llevó la reforma hasta las elecciones de junio de 1977 y las ganó.', ventaja: 'Las libertades ya no molestan en Madrid.', m: { madridMeta: 14 } },
   { hasta: 1982 * 12 + 11, nombre: 'Leopoldo Calvo-Sotelo', cargo: 'presidente del Gobierno desde febrero de 1981', hecho: 'Su votación de investidura fue la que interrumpió el golpe del 23 de febrero.', ventaja: 'Madrid mira más a la OTAN que a ti.', m: { madridMeta: 10 } },
   { hasta: 1996 * 12 + 4, nombre: 'Felipe González', cargo: 'presidente del Gobierno desde diciembre de 1982', hecho: 'Con él España entró en la Comunidad Europea, en 1986. Gobernó hasta mayo de 1996.', ventaja: 'Hay dinero para obras: 70.000 pts más al mes.', m: { madridMeta: 14, ayuda: 70 } },
-  { hasta: Infinity, nombre: 'José María Aznar', cargo: 'presidente del Gobierno desde mayo de 1996', hecho: 'Ganó las elecciones de marzo de 1996.', ventaja: 'Se construye más deprisa.', m: { madridMeta: 12, obras: 1.08 } },
+  { hasta: 2004 * 12 + 3, nombre: 'José María Aznar', cargo: 'presidente del Gobierno desde mayo de 1996', hecho: 'Ganó las elecciones de marzo de 1996.', ventaja: 'Se construye más deprisa.', m: { madridMeta: 12, obras: 1.08 } },
+  { hasta: 2011 * 12 + 11, nombre: 'José Luis Rodríguez Zapatero', cargo: 'presidente del Gobierno desde abril de 2004', hecho: 'Con él se reformaron varios estatutos de autonomía, el valenciano entre ellos, en 2006.', ventaja: 'Más comprensión con las autonomías.', m: { madridMeta: 16 } },
+  { hasta: 2018 * 12 + 5, nombre: 'Mariano Rajoy', cargo: 'presidente del Gobierno desde diciembre de 2011', hecho: 'Gobernó durante los años de recortes. Una moción de censura lo sacó en junio de 2018.', ventaja: 'Madrid aprieta: 40.000 pts menos al mes.', m: { madridMeta: 8, ayuda: -40 } },
+  { hasta: 2027 * 12, nombre: 'Pedro Sánchez', cargo: 'presidente del Gobierno desde junio de 2018', hecho: 'Llegó con la primera moción de censura que salió adelante en democracia.', ventaja: 'Llegan fondos europeos: 40.000 pts más al mes.', m: { madridMeta: 12, ayuda: 40 } },
+  { hasta: Infinity, nombre: 'Alguien que aún no conoces', cargo: 'al frente de un Gobierno inventado', hecho: 'De aquí en adelante todo es inventado: el futuro no está escrito.', ventaja: 'Ninguna. Ni para bien ni para mal.', m: { madridMeta: 8 } },
 ];
 export const enMadrid = (mes) => MADRID.find((a) => mes < a.hasta);
 
@@ -155,11 +160,6 @@ export const AUTONOMIA = {
   provincia: { nombre: 'Delegación de Madrid', texto: 'Mucho dinero de Madrid y poca voz.', m: { ayuda: 280, influencia: 0.65, vecinosMeta: -5 } },
 };
 
-export const MAS_ADELANTE = [
-  ['1998', 'Un museo de la ciencia en el cauce viejo y una ciudad entera de hormigón blanco.'],
-  ['1999 a 2002', 'Llega el euro. La Zona podrá cogerlo o seguir con la peseta.'],
-  ['2008', 'Fórmula 1 por las calles del puerto y crisis del ladrillo.'],
-];
 
 export const PARTIDOS = {
   tuyo: { nombre: 'Unió de la Zona', color: '#1b3f8b', texto: 'el tuyo' },
