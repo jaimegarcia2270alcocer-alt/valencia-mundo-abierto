@@ -1,0 +1,38 @@
+:root { --azul: #17377c; --cal: #fffdf6; --naranja: #f08a1c; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc7e6; color: var(--azul); font: 16px/1.45 "Gill Sans", "Gill Sans Nova", "Trebuchet MS", Calibri, sans-serif; }
+#juego { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud p { margin: 0; position: absolute; }
+/* placa de calle esmaltada */
+#calle { left: 50%; top: 18px; transform: translateX(-50%); max-width: 80vw; padding: 7px 20px 8px; background: var(--cal); border: 3px solid var(--azul); outline: 3px solid var(--cal); border-radius: 5px; font-size: 20px; font-weight: 700; text-align: center; transition: opacity .3s; }
+#calle:empty { opacity: 0; }
+#plano { position: absolute; left: 18px; bottom: 18px; width: 180px; height: 180px; border-radius: 50%; border: 4px solid var(--cal); background: #c9bda5; }
+#velocidad { right: 22px; bottom: 34px; color: #fff; text-shadow: 0 1px 6px #0009; font-size: 18px; }
+#velocidad b { font-size: 60px; line-height: 1; font-variant-numeric: tabular-nums; }
+#aviso { left: 50%; bottom: 40px; transform: translateX(-50%); padding: 8px 16px; border-radius: 6px; background: var(--azul); color: #fff; font-weight: 700; white-space: nowrap; }
+#aviso:empty { display: none; }
+#datos { right: 16px; top: 16px; color: #fff; text-shadow: 0 1px 4px #000; text-align: right; white-space: pre; }
+#atribucion { position: fixed; right: 8px; bottom: 6px; font-size: 13px; color: #fff; text-shadow: 0 1px 3px #000c; }
+#inicio { position: fixed; inset: 0; display: grid; align-items: center; padding: 24px clamp(20px, 6vw, 90px); overflow: auto; }
+#inicio > div { width: min(440px, 100%); padding: 28px 30px; background: var(--cal); border: 4px solid var(--azul); outline: 6px solid var(--cal); border-radius: 6px; }
+h1 { margin: 0 0 6px; font-size: 52px; line-height: 1.05; }
+#inicio p { margin: 0 0 18px; }
+button { font: inherit; font-weight: 700; }
+#empezar { width: 100%; min-height: 54px; border: 0; border-radius: 5px; background: var(--naranja); color: #2b1600; font-size: 20px; cursor: pointer; }
+#empezar:disabled { background: #e9dfca; color: var(--azul); cursor: progress; }
+#empezar:focus-visible, #tactil button:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+dl { margin: 20px 0; }
+dl div { display: grid; grid-template-columns: 11em 1fr; padding: 4px 0; border-bottom: 1px solid #17377c2e; }
+dt { font-weight: 700; } dd { margin: 0; }
+#inicio .creditos { margin: 0; font-size: 13px; }
+a { color: inherit; }
+#tactil { position: fixed; inset: auto 0 0 0; height: 0; }
+#palanca { position: absolute; left: 24px; bottom: 30px; width: 130px; height: 130px; border-radius: 50%; background: #ffffff55; border: 3px solid #fffc; touch-action: none; }
+#palanca i { position: absolute; left: 37px; top: 37px; width: 50px; height: 50px; border-radius: 50%; background: #fff; }
+#tactil button { position: absolute; right: 20px; width: 96px; min-height: 54px; border: 3px solid #fffc; border-radius: 10px; background: #17377cb0; color: #fff; touch-action: none; user-select: none; }
+#tactil button:nth-of-type(1) { bottom: 220px; } #tactil button:nth-of-type(2) { bottom: 156px; } #tactil button:nth-of-type(3) { bottom: 92px; }
+body.tactil #plano { bottom: auto; top: 80px; left: 12px; width: 110px; height: 110px; }
+body.tactil #velocidad b { font-size: 36px; }
+@media (max-width: 560px) { #calle { font-size: 16px; } dl div { grid-template-columns: 9em 1fr; } #inicio { padding: 14px; } #inicio > div { padding: 20px; } h1 { font-size: 40px; } }

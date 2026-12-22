@@ -2,21 +2,23 @@
 
 ## Estado
 
-Fase 1 sin empezar. No hay código.
+Fase 1 jugable: Ciudad de las Artes y alrededores (unos 2 × 1,5 km), en coche y a pie.
 
-## Fase 1: prototipo conducible (siguiente)
+## Fase 1: prototipo (hecho, falta tu opinión)
 
-Zona: Ciudad de las Artes y el tramo cercano del Jardín del Turia, alrededor de 1 km².
+- [x] Datos reales de la zona y proyecto web con Three.js
+- [x] Relieve del cauce del Turia, calles, aceras, pasos de peatones, puentes, agua con reflejos
+- [x] Edificios con su planta real, 5.800 árboles y siete monumentos modelados por código
+- [x] Coche con choques, coches aparcados que se pueden coger, y personaje a pie
+- [x] Mapa, nombres de calles, sonido, mando y controles táctiles
+- [ ] Medir el ritmo en un ordenador normal (tecla F). El juego baja la resolución solo si va lento
+- [ ] Probar los controles táctiles en un móvil de verdad
 
-- [ ] Permitir el acceso a las webs de datos desde el entorno de trabajo
-- [ ] Confirmar licencias y cobertura (ver `DATOS.md`)
-- [ ] Crear el proyecto web con Three.js
-- [ ] Script que descarga y procesa calles y edificios de la zona
-- [ ] Mostrar terreno, calles y edificios en 3D
-- [ ] Un coche con choques y cámara que lo sigue
-- [ ] Medir el rendimiento en un ordenador normal
+## Siguiente
 
-Terminada cuando se pueda cruzar la zona en coche, de forma fluida y sin atravesar edificios.
+1. Hemisfèric hecho en Blender, para compararlo con el de código.
+2. Zona UPV (Campus de Vera). Los datos ya se pueden descargar: `python3 tools/descargar.py upv`.
+3. Túneles: ahora la calle acaba en unas vallas donde empieza cada túnel.
 
 ## Fases siguientes
 
@@ -28,12 +30,14 @@ Terminada cuando se pueda cruzar la zona en coche, de forma fluida y sin atraves
 ## Decisiones
 
 - Empezar por una zona pequeña: la ciudad entera es grande y densa, y el rendimiento es el mayor riesgo.
-- Ciudad de las Artes primero (propuesta de Claude, el usuario puede cambiarla): reconocible y con avenidas anchas para conducir.
+- Ciudad de las Artes primero: reconocible y con avenidas anchas para conducir.
+- Relieve inventado a partir del mapa: el cauce está 5 m por debajo de las calles, que son llanas.
+- Física propia y sencilla en `src/coche.js` y `src/persona.js`, sin motor externo.
+- Coches, mobiliario y personaje de Kenney (decisión del usuario).
 - Three.js: funciona en el navegador sin instalar nada.
 
 ## Por decidir
 
-- Motor de física
 - Licencia del código (sin ella, otros no tienen permiso claro para reutilizarlo)
 - Alojamiento web para jugar con un enlace fijo
 - Nombre definitivo del juego

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Valencia, mundo abierto</title>
+<meta name="claude:search" content="Juego de mundo abierto en 3D en el navegador: se conduce y se camina por la Ciudad de las Artes y las Ciencias de Valencia, reconstruida con datos abiertos. Vista en tercera persona, estilo sencillo y luminoso, con minimapa y nombres de calles reales.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='13' fill='%23f08a1c'/%3E%3Cpath d='M16 5q6-6 11-2-4 6-11 2' fill='%233f7436'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./src/estilo.css">
+</head>
+<body>
+<canvas id="juego" aria-label="Juego en 3D"></canvas>
+<div id="hud" hidden>
+  <p id="calle" aria-live="polite"></p>
+  <canvas id="plano" width="360" height="360" aria-hidden="true"></canvas>
+  <p id="velocidad"><b>0</b> km/h</p>
+  <p id="aviso"></p>
+  <p id="datos"></p>
+</div>
+<div id="tactil" hidden>
+  <div id="palanca"><i></i></div>
+  <button data-tecla="KeyE">Coche</button><button data-tecla="Space">Salto / freno</button><button data-tecla="ShiftLeft">Correr</button>
+</div>
+<main id="inicio">
+  <div>
+    <h1>Valencia</h1>
+    <p>Pasea y conduce por la Ciudad de las Artes. Puedes subirte a cualquier coche aparcado.</p>
+    <button id="empezar" disabled>Cargando…</button>
+    <dl>
+      <div><dt>W A S D o flechas</dt><dd>moverte</dd></div>
+      <div><dt>Ratón</dt><dd>arrastra para mirar, rueda para acercarte</dd></div>
+      <div><dt>E</dt><dd>subir y bajar del coche</dd></div>
+      <div><dt>Espacio</dt><dd>freno de mano, o saltar a pie</dd></div>
+      <div><dt>Mayús</dt><dd>correr</dd></div>
+      <div><dt>R</dt><dd>volver a la calle</dd></div>
+      <div><dt>M</dt><dd>sonido</dd></div>
+    </dl>
+    <p class="creditos">Mapa: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL) e Instituto Geográfico Nacional (CC BY 4.0), a través de Overture Maps. Coches, mobiliario y personaje: <a href="https://www.kenney.nl">Kenney</a> (CC0).</p>
+  </div>
+</main>
+<a id="atribucion" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
