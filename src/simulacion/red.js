@@ -290,6 +290,7 @@ export class Red {
       if (!this.abierto && !this.esMio(x, y)) { r.motivo = 'Ese terreno no es tuyo'; return r; }
       if (hondo) continue; // por debajo no estorba nada
       if (q === VIA && Math.abs(h) > 1 && h < LIBRE + 1) { r.motivo = 'La rampa choca con la vía del tren'; return r; }
+      if (q === 8 && h < LIBRE) { r.motivo = 'Hay un dique o una zanja: allana antes la tierra'; return r; }
       if (q === HITO) { r.motivo = 'Hay un monumento en medio'; return r; }
       if (q === MURO) { r.motivo = 'La muralla está en medio: entra por una puerta o derriba ese trozo'; return r; }
       if (q === AGUA && h > LIBRE - 1) { r.puente += largo / n; continue; }

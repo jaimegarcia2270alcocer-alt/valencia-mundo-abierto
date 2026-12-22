@@ -6,6 +6,8 @@ import { pideLogro, quienAbre } from '../simulacion/avance.js';
 import { vecinosDe } from '../simulacion/trabajo.js';
 import { suena } from './sonido.js';
 import { CLASES_CASA, SERVICIOS } from '../simulacion/economia.js';
+import { OBRAS_TIERRA, PRECIO_BAJAR, PRECIO_SUBIR, relieve } from '../simulacion/agua.js';
+import { pasada, PRECIO_ESTUDIO } from '../simulacion/riadas.js';
 import { TRANSPORTE } from '../simulacion/trafico.js';
 import { CUADRO, pintar } from '../simulacion/distritos.js';
 import { PRECIO_BICI, PRECIO_PEATONAL } from '../simulacion/partida.js';
@@ -43,11 +45,13 @@ export const CATALOGO = {
   terreno: { nombre: 'Terreno', icono: 'terreno', color: '#a4692f', op: (P) => { const c = P.precioTerreno(); return [{ v: 'comprar', t: 'Comprar terreno', s: `${pts(c.dinero)} y ${c.puntos} de desarrollo`, si: true }]; } },
   bus: { nombre: 'Transporte', icono: 'bus', color: '#c8342b', op: (P) => [...Object.entries(TRANSPORTE).filter(([, T]) => !T.cap || P.abierto(T.cap)).map(([v, T]) => ({ v, t: T.nombre, s: T.km ? `${pts(T.km)} por km y ${pts(T.parada)} por parada` : `${pts(T.unidad)} al mes cada uno` })), { v: 'fin', t: 'Terminar línea', s: 'Toca antes los cruces' }] },
   distrito: { nombre: 'Distritos', icono: 'distrito', color: '#7a5ba6', op: (P) => [...P.distritos.map((d) => ({ v: `n${d.id}`, t: d.nombre, c: d.color, s: 'pinta arrastrando' })), { v: 'n0', t: 'Borrar', s: 'quita lo pintado' }, { v: 'normas', t: 'Normas', s: 'abre el panel' }] },
+  rio: { nombre: 'Río', icono: 'rio', color: '#2f7f9b', op: () => [{ v: 'estudio', t: 'Estudio', s: `${pts(PRECIO_ESTUDIO)}: enseña por dónde entraría` }, null,
+    ...Object.entries(OBRAS_TIERRA).map(([v, [alto, t, s]]) => ({ v, t, s, dibujo: v, precio: alto }))] },
   derribar: { nombre: 'Derribar', icono: 'derribar', color: '#b5402f' },
 };
 const sube = (t) => (t.tipo === 4 ? 1 : t.tipo + 1); // una calle vieja ensanchada pasa a calle normal
 const PASOS = { paso1: 1, 'paso-1': -1 };
-const PINTA = ['zona', 'distrito'], PLANTA = ['agua', 'luz', 'servicio'], CRUCES = { semaforo: 1, rotonda: 2 };
+const PINTA = ['zona', 'distrito', 'rio'], PLANTA = ['agua', 'luz', 'servicio'], CRUCES = { semaforo: 1, rotonda: 2 };
 
 export class Herramientas {
   constructor(escena, juego) {
@@ -64,7 +68,7 @@ export class Herramientas {
 
   elegir(k, op) {
     if (this.activa === 'bus') this.cerrarLinea();
-    this.activa = k; this.opcion = op ?? ({ servicio: 'escuela', agua: 'pozo', luz: 'caseta', terreno: 'comprar', bus: 'bus', distrito: `n${this.j.P?.distritos.at(-1)?.id ?? 0}` }[k] ?? 1); this.inicio = null; this.pintando = false;
+    this.activa = k; this.opcion = op ?? ({ servicio: 'escuela', agua: 'pozo', luz: 'caseta', terreno: 'comprar', rio: 'dique4', bus: 'bus', distrito: `n${this.j.P?.distritos.at(-1)?.id ?? 0}` }[k] ?? 1); this.inicio = null; this.pintando = false;
     const suelto = k === 'mirar', c = this.e.control; // botones de three: 0 girar, 1 acercar, 2 mover
     c.mouseButtons = { LEFT: suelto ? 2 : -1, MIDDLE: 2, RIGHT: 0 };
     this.e.dedos.libre = suelto;
@@ -74,7 +78,7 @@ export class Herramientas {
   }
 
   zonas() {
-    const P = this.j.P, k = this.activa;
+    const P = this.j.P, k = this.activa; this.e.riada.mapa(relieve(P), k === 'rio' ? P.mapaRio : null); this.pasada = null;
     this.e.edificios.verZonas(P.red, k === 'zona' ? 'todo' : [...PLANTA, 'calle'].includes(k) ? 'libre' : false, k === 'zona' && [0, 4].includes(this.norma.z));
     this.e.calles.verTuneles(['calle', 'derribar'].includes(k)); this.e.verDistritos(P, k === 'distrito');
     this.e.verTierra(k === 'zona' && this.norma.z === 4);
@@ -101,6 +105,7 @@ export class Herramientas {
     if (this.dedos.size > 1) { this.pintando = false; this.espera = null; this.j.etiqueta(null); this.inicio = null; this.e.verGuia(null); this.multi = true; return; }
     this.multi = false; this.espera = null;
     if (v.button !== 0 || this.activa === 'mirar') return;
+    if (this.j.P.crecida) return this.j.avisa('Con el agua en la calle no se puede construir');
     this.j.plegar();
     const m = this.e.punto(v.clientX, v.clientY);
     if (!m) return;
@@ -133,6 +138,12 @@ export class Herramientas {
     if (CRUCES[this.opcion] && this.activa === 'calle') { const n = this.cruce(m, 45), ok = n?.tramos.length > 2; this.e.verGuia(n ? { ok, a: { ...n, nodo: n.id }, tipo: 0 } : null); return nota(!n ? 'Busca un cruce' : !ok ? 'Hace falta un cruce de tres calles o más' : (n.c ?? 0) === CRUCES[this.opcion] ? 'Quitar' : pts(PRECIO_CRUCE[CRUCES[this.opcion]]), !ok); }
     if (this.activa === 'terreno') { const b = red.bloque(m.x, m.y), k = b.join(), mal = red.terrenos.has(k) ? 'Este ya es tuyo' : P.pegaTerreno(k); this.e.verGuia({ bloque: b, bloques: red.vella.includes(k) ? red.vella.map((q) => q.split(',').map(Number)) : undefined, color: mal ? '#c0341d' : '#5fd06a' }); const c = P.precioTerreno(k); return nota(mal || `${red.vella.includes(k) ? 'Comprar la Ciutat Vella entera' : 'Comprar este terreno'}: ${pts(c.dinero)} y ${c.puntos} de desarrollo`, !!mal); }
     if (this.activa === 'zona') return this.pintando ? this.arrastra(m) : this.marca(red.parcelaEn(m.x, m.y));
+    if (this.activa === 'rio') {
+      if (!OBRAS_TIERRA[this.opcion]) return; if (this.pintando) this.pasada = [...(this.pasada ?? []), m];
+      const e = P.estudiarTierra(pasada(P, this.pintando ? this.pasada : [m]), this.opcion), R = relieve(P), de = (l) => l.map((k) => R.centro(k));
+      this.e.verGuia({ casillas: [[de(e.bien), e.ok ? '#e9c46a' : '#b9a27a'], [de(e.mal), '#c0341d']] });
+      return nota(e.bien.length ? `${OBRAS_TIERRA[this.opcion][1]}: ${e.bien.length * 40} m · ${pts(e.coste)}${e.puertas ? ` · ${e.puertas} ${e.puertas === 1 ? 'compuerta' : 'compuertas'}` : ''}${e.campos.length ? ` · expropias ${e.campos.length}` : ''}${e.coste > P.dinero ? ' · no hay dinero' : ''}` : e.motivo || 'Ya está así', !e.ok);
+    }
     if (this.activa === 'distrito') { if (this.pintando) return this.arrastra(m); const a = Math.floor(m.x / CUADRO) * CUADRO, b = Math.floor(m.y / CUADRO) * CUADRO; this.e.verGuia({ cuadro: [a, b, CUADRO], color: '#ffffff' }); return; }
     if (this.activa === 'calle' && this.opcion === 'peatonal') { const t = red.tramoEn(m.x, m.y), mal = P.pegaPeatonal(t); this.e.verGuia(t ? { color: mal ? '#c0341d' : '#e0b04a', tramo: { a: red.nodos.get(t.a), b: red.nodos.get(t.b), medio: TIPOS[t.tipo].medio } } : null); return nota(mal || (t.peatonal ? 'Devolver los coches' : `Calle peatonal: ${pts(t.largo * PRECIO_PEATONAL)}. Pasan ${Math.round(t.pie ?? 0)} a pie`), !!mal); }
     if (this.activa === 'calle' && this.opcion === 'bici') { const t = red.tramoEn(m.x, m.y), mal = P.pegaBici(t); this.e.verGuia(t ? { color: mal ? '#c0341d' : '#c0452c', tramo: { a: red.nodos.get(t.a), b: red.nodos.get(t.b), medio: TIPOS[t.tipo].medio } } : null); return nota(mal || (t.bici ? 'Quitar el carril bici' : `Carril bici: ${pts(t.largo * PRECIO_BICI)}`), !!mal); }
@@ -169,6 +180,7 @@ export class Herramientas {
   }
 
   pinta(m) {
+    if (this.activa === 'rio') { (this.pasada ??= []).push(m); return; }
     if (this.activa === 'distrito') { if (pintar(this.j.P, +String(this.opcion).slice(1), m.x, m.y)) { this.e.verDistritos(this.j.P, true); suena('zona'); } return; }
     const p = this.j.P.red.parcelaEn(m.x, m.y);
     const { z, d, e } = this.norma, { red } = this.j.P;
@@ -194,6 +206,10 @@ export class Herramientas {
       const T = this.trazo(m), r = T.puntos ? P.calles(T.puntos, this.opcion, this.nivel) : P.malla(T.pares, this.opcion), seguir = T.puntos && r.ok && toque && v.pointerType === 'mouse';
       if (r.ok) { this.inicio = seguir ? red.ajustar(r.b.x, r.b.y, 5, r.b.nivel) : null; if (!seguir) { this.e.verGuia(null); this.j.etiqueta(null); } suena('calle'); this.j.hecho('calle', this.opcion); } else { this.j.avisa(r.motivo); if (!toque) { this.inicio = null; this.e.verGuia(null); } }
       return;
+    }
+    if (this.activa === 'rio') {
+      if (!OBRAS_TIERRA[this.opcion]) return; const r = P.moverTierra(pasada(P, [...(this.pasada ?? []), m]), this.opcion); this.pasada = null; this.e.verGuia(null); if (v.pointerType !== 'mouse') this.j.etiqueta(null);
+      if (!r.ok) return this.j.avisa(r.motivo || 'Ya está así'); if (r.mal.length) this.j.avisa(`${r.motivo}: queda un hueco de ${r.mal.length * 40} m`); suena('obra'); return this.j.hecho('derribar');
     }
     const dedo = v.pointerType !== 'mouse';
     if (!toque && !(dedo && PLANTA.includes(this.activa))) return; // con el dedo se arrastra el edificio y se suelta donde va

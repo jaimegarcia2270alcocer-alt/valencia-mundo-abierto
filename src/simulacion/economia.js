@@ -67,6 +67,8 @@ export const SERVICIOS = {
   deporte: { nombre: 'Polideportivo', coste: 1900, mes: 44, empleo: 14, radio: 640, da: 8, desde: 1970, texto: 'Pistas y piscina para los barrios a menos de 640 m.' },
   hospital: { nombre: 'Hospital', coste: 9500, mes: 330, empleo: 180, radio: 1700, da: 11, desde: 1969, texto: 'Atiende a media ciudad: 1.700 m a la redonda. Da mucho trabajo a titulados.' },
   bomberos: { nombre: 'Parque de bomberos', coste: 1500, mes: 48, empleo: 18, radio: 1300, da: 2, auxilio: 1, texto: 'A menos de 1.300 m, el barro y los incendios se limpian en la mitad de tiempo.' },
+  tanque: { nombre: 'Tanque de tormentas', coste: 2600, mes: 14, empleo: 3, texto: 'Se traga 150.000 m³ de la calle cuando llega el agua. Protege su barrio, no la ciudad.' },
+  inundable: { nombre: 'Parque inundable', coste: 900, mes: 14, empleo: 3, radio: 420, da: 6, texto: 'Un jardín hundido: casi siempre es parque y, en la riada, guarda 60.000 m³.' },
   politecnica: { nombre: 'Escuela Politécnica', coste: 7000, mes: 180, empleo: 150, radio: 900, da: 8, unica: true, pide: 'politecnico', texto: 'De los talleres salen ingenieros. Atrae la maquinaria.' },
 };
 
@@ -142,8 +144,8 @@ export function contar(P) {
   const vacias = limitar(1 - (P.cubierto[0] + P.cubierto[1]) / 2, 0, 1); // si no hay manos, nadie abre más
   P.demanda = {
     vivienda: limitar((faltaVivienda(P) / Math.max(45, c.pob * 0.1)) * 100 + P.mod('demandaV', 0), -100, 100),
-    comercio: limitar(((c.pob * 0.13 * P.mod('ventas', 1)) / Math.max(12, c.comercio) - 1) * 150 - (P.impuestos.comercio - 9) * 4 - vacias * 40, -100, 100),
-    taller: limitar(demandaTaller(P) + (P.paro - 5) * 3 - vacias * 130, -100, 100),
+    comercio: limitar(((c.pob * 0.13 * P.mod('ventas', 1)) / Math.max(12, c.comercio) - 1) * 150 + P.seguridad() * 0.6 - (P.impuestos.comercio - 9) * 4 - vacias * 40, -100, 100),
+    taller: limitar(demandaTaller(P) + P.seguridad() + (P.paro - 5) * 3 - vacias * 130, -100, 100),
     huerta: limitar(((P.precios.hortaliza / 4 + P.precios.naranja / 6 + P.precios.chufa / 7) / 3 - 0.78) * 190 - (P.impuestos.huerta - 6) * 4 + P.mod('demandaH', 0) - vacias * 90, -100, 100),
   };
 }

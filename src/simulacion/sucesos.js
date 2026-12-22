@@ -1,6 +1,8 @@
 // Sucesos. «tipo»: real (pasó, con su fecha), basado (inspirado en algo que pasaba) o inventado.
 // Las personas de los sucesos inventados no existen: nunca se atribuye nada falso a personas reales, salvo el encargo
 // de Franco que abre la partida, que es la broma de la que parte esta realidad alternativa y se avisa como tal.
+import { caudal } from './agua.js';
+import { SACOS } from './riadas.js';
 const mes = (a, m) => a * 12 + m - 1;
 
 export const FECHAS = [
@@ -84,12 +86,20 @@ export const fallas = (P) => {
     { t: 'Prohibir el ninot', e: { comercio: -4, vecinos: -8, madrid: 4 } }] };
 };
 
-export const riada = (fuerte) => ({ id: 'riada', de: 'obras', tipo: 'basado', titulo: fuerte ? 'Riada del Turia' : 'Gota fría',
-  texto: fuerte ? 'El Turia se ha salido de su cauce, como en octubre de 1957 en la historia real. Todo lo que hay cerca del río está lleno de barro y los campos están perdidos.'
-    : 'Llueve sin parar. El cauce nuevo aguanta y salva la ciudad, pero los campos y los caminos del sur se han inundado.',
-  op: [{ t: fuerte ? 'Ayudar a todos (900)' : 'Pagar los daños (400)', e: { dinero: fuerte ? -900 : -400, vecinos: 6, huerta: 5, riada: fuerte ? 0.6 : 0, mod: ['Campos inundados', 3, { cosecha: 0.75 }] } },
-    { t: 'Pedir dinero a Madrid', e: { madrid: -10, vecinos: -2, dinero: fuerte ? 300 : 0, riada: fuerte ? 1 : 0, mod: ['Campos inundados', 4, { cosecha: 0.7 }] } },
-    { t: 'Que cada uno limpie lo suyo', e: { vecinos: fuerte ? -16 : -7, huerta: -6, riada: fuerte ? 1.4 : 0, mod: ['Campos inundados', 7, { cosecha: 0.6 }] } }] });
+const miles = (n) => Math.round(n).toLocaleString('es', { useGrouping: 'always' });
+/** La víspera: lo último que se puede hacer. */
+export const crecidaDelTuria = (P) => { const Q = caudal(P.rio.n), c = SACOS(P); return { id: 'crecida', de: 'obras', tipo: 'inventado', titulo: 'El Turia viene crecido', fuerte: true,
+  texto: `Tres días lloviendo en los Serranos. Aguas arriba han medido ${miles(Q)} metros cúbicos por segundo, y bajan hacia aquí. En la historia real, en octubre de 1957 fueron unos 3.700. ${P.rio.prot === null ? 'Nadie sabe hasta dónde llegará el agua.' : `El último estudio dice que se salvaría el ${P.rio.prot} % de la ciudad.`} Quedan horas.`, op: [
+    { t: `Avisar a todos y poner sacos (${miles(c)})`, e: { dinero: -c, vecinos: 3, suelta: { aviso: 1, sacos: 1 } } },
+    { t: 'Avisar a todos y vaciar los bajos', e: { empresa: -4, suelta: { aviso: 1 } } },
+    { t: 'No asustar a nadie', e: { empresa: 2, suelta: {} } }] }; };
+
+export const riada = (P) => { const r = P.rio.ultimo ?? { Q: 2600, casas: 0, negocios: 0, campos: 0, gente: 0, libre: 100, limpiar: 0 }, toca = r.casas + r.negocios, c = Math.max(150, Math.round(toca * 0.45) * 10);
+  return { id: 'riada', de: 'obras', tipo: 'inventado', titulo: toca > 40 ? 'La ciudad, llena de barro' : toca ? 'El agua entró en algunas calles' : 'La ciudad aguanta', fuerte: toca > 0,
+    texto: toca ? `Bajaron ${miles(r.Q)} m³ por segundo. El agua entró en ${miles(r.casas)} fincas y ${miles(r.negocios)} negocios, y ${miles(r.gente)} vecinos han tenido que salir de casa. ${P.memoria.crecida?.[0] === 2 && r.gente > 50 ? 'Nadie avisó. Hay familias que no van a volver, y eso no lo arregla una pala.' : 'El aviso dio tiempo a subir a los pisos altos.'} Se ha salvado el ${r.libre} % de la ciudad. La próxima traerá más.`
+      : `Bajaron ${miles(r.Q)} m³ por segundo y ninguna casa se mojó. ${r.campos ? `El barro se queda en ${miles(r.campos)} campos.` : 'Los vecinos miraban el río desde el puente, en silencio.'} Hay empresas que preguntan por suelo: aquí no se les va a mojar la maquinaria. La próxima traerá más.`,
+    op: toca ? [{ t: `Ayudar a todos (${miles(c)})`, e: { dinero: -c, vecinos: 8, huerta: 4, barro: 0.55 } }, { t: 'Pedir dinero a Madrid', e: { dinero: Math.round(c * 0.4), madrid: -10, vecinos: -2 } }, { t: 'Que cada uno limpie lo suyo', e: { vecinos: -14, huerta: -6, malestar: 8, barro: 1.4 } }]
+      : [{ t: 'Dar las gracias a quien puso cada piedra', e: { vecinos: 10, empresa: 10, comercio: 6 } }, { t: 'Guardar el dinero: ya no hace falta más', e: { empresa: 5, vecinos: 2 } }] }; };
 
 const calle = (P) => (P.leyes.calle === 0 ? 0.6 : P.leyes.calle === 2 ? 1.4 : 1) * P.mod('protestas', 1);
 // cuando(P): si puede salir. peso: con qué frecuencia. de: qué ministro opina.

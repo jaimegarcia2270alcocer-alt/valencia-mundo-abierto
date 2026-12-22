@@ -13,6 +13,8 @@ import { cambiarOrden } from './simulacion/orden.js';
 import { borrarDistrito, nuevoDistrito, repartirNormas } from './simulacion/distritos.js';
 import { darPaso, ESTADOS, PASOS as PASOS_FUTURO } from './simulacion/futuro.js';
 import { FAMILIAS, losDe } from './simulacion/familias.js';
+import { ahora as aguaAhora, caudal, correr, DURA } from './simulacion/agua.js';
+import { apuntarEnsayo, ensayo, PRECIO_ESTUDIO } from './simulacion/riadas.js';
 import { exige } from './simulacion/barrios.js';
 import { rotulo } from './simulacion/callejero.js';
 import { portadaDecada } from './interfaz/vecinos.js';
@@ -48,9 +50,9 @@ const PASOS = [
   ['La historia la mueves tú', 'Abre Avance. Aquí el año no corre solo: avanza cuando gastas puntos de desarrollo, política y sociedad.'],
 ];
 /** Qué botón se ilumina con cada cosa que se desbloquea. */
-const DONDE = { salto: 'luz', bomberos: 'servicio', biblioteca: 'servicio', deporte: 'servicio', hospital: 'servicio', potabilizadora: 'agua', depuradora: 'agua', desaladora: 'agua', incineradora: 'luz', molino: 'luz', gas: 'luz', solar: 'luz', zona2: 'zona', zona3: 'zona', d2: 'zona', d3: 'zona', e2: 'zona', escuela: 'servicio', parque: 'servicio', ambulatorio: 'servicio', mercado: 'servicio', semaforo: 'calle', rotonda: 'calle', calle2: 'calle', calle3: 'calle', deposito: 'agua', bombeo: 'agua', subestacion: 'luz', termica: 'luz', ramos: 'economia' };
+const DONDE = { tanque: 'servicio', inundable: 'servicio', salto: 'luz', bomberos: 'servicio', biblioteca: 'servicio', deporte: 'servicio', hospital: 'servicio', potabilizadora: 'agua', depuradora: 'agua', desaladora: 'agua', incineradora: 'luz', molino: 'luz', gas: 'luz', solar: 'luz', zona2: 'zona', zona3: 'zona', d2: 'zona', d3: 'zona', e2: 'zona', escuela: 'servicio', parque: 'servicio', ambulatorio: 'servicio', mercado: 'servicio', semaforo: 'calle', rotonda: 'calle', calle2: 'calle', calle3: 'calle', deposito: 'agua', bombeo: 'agua', subestacion: 'luz', termica: 'luz', ramos: 'economia' };
 
-const DIBUJOS = { n0: 'M3 22H37M3 28H37', n1: 'M2 27C10 27 10 12 18 12H22C30 12 30 27 38 27M20 13V28', n2: 'M2 28C10 28 9 6 17 6H23C31 6 30 28 38 28M20 7V28M8 17H32', 'n-1': 'M2 8C10 8 10 23 18 23H22C30 23 30 8 38 8M12 8H28','recta': 'M4 26L36 6', 'curva': 'M4 28C4 14 14 6 36 6', 'manzanas': 'M5 5h30v22H5zM20 5v22M5 16h30', 'mano': 'M4 26l9-13 8 7 15-14'}; // iconos de las formas de calle
+const DIBUJOS = { estudio: 'M4 26C10 18 14 18 20 24S32 28 37 20M8 8H30M8 13H22', dique2: 'M4 28L14 20H26L36 28Z', dique4: 'M4 28L15 13H25L36 28Z', dique6: 'M4 28L17 5H23L36 28Z', canal: 'M3 10H11L15 24H25L29 10H37', balsa: 'M3 8H8L12 27H28L32 8H37M12 18H28', allanar: 'M3 22H37', n0: 'M3 22H37M3 28H37', n1: 'M2 27C10 27 10 12 18 12H22C30 12 30 27 38 27M20 13V28', n2: 'M2 28C10 28 9 6 17 6H23C31 6 30 28 38 28M20 7V28M8 17H32', 'n-1': 'M2 8C10 8 10 23 18 23H22C30 23 30 8 38 8M12 8H28','recta': 'M4 26L36 6', 'curva': 'M4 28C4 14 14 6 36 6', 'manzanas': 'M5 5h30v22H5zM20 5v22M5 16h30', 'mano': 'M4 26l9-13 8 7 15-14'}; // iconos de las formas de calle
 
 const juego = {
   P: null, fallos: new Set(), plegado: false, vel: 0, nuevas: new Set(), panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', pestanaEco: 'cuentas', intro: null, calor: false, pendientes: [], capas: [], pestanaOp: 'graficos', aviso: null, codigoAviso: '',
@@ -83,7 +85,7 @@ const juego = {
     // lo que está cerrado no se enseña: solo una línea con lo próximo que se abre
     let luego = null; for (const o of op ?? []) if (!o) filas.push([]); else if (!o.no) filas.at(-1).push(o); else if (/^(Con|Desde) /.test(o.no)) luego ??= o; else filas.at(-1).push(o);
     const visibles = filas.filter((f) => f.length > 1 || (f.length && filas.length === 1));
-    const S = this.P.suministro[h.activa], falta = S && `<p class="suministro"><span>${h.activa === 'agua' ? 'Agua' : 'Luz'}: se gastan <b>${num(S.pide)}</b> de <b>${num(S.da)}</b> ${h.activa === 'agua' ? 'm³ al día' : 'kW'}</span>${barra(S.da ? (S.pide / S.da) * 100 : 0, S.pide > S.da * 0.9 ? 'mal' : 'bien')}</p>`;
+    const S = this.P.suministro[h.activa], falta = h.activa === 'rio' ? this.rio() : S && `<p class="suministro"><span>${h.activa === 'agua' ? 'Agua' : 'Luz'}: se gastan <b>${num(S.pide)}</b> de <b>${num(S.da)}</b> ${h.activa === 'agua' ? 'm³ al día' : 'kW'}</span>${barra(S.da ? (S.pide / S.da) * 100 : 0, S.pide > S.da * 0.9 ? 'mal' : 'bien')}</p>`;
     const pon = op?.filter((o) => o && !o.no && o.v !== 'justo' && (o.si ?? String(h.opcion) === String(o.v))) ?? [];
     $('herramientas').innerHTML = `<div class="tapas">${op && this.plegado ? `<button class="elegido" data-a="desplegar">${pon.at(-1)?.foto ? `<img src="${pon.at(-1).foto}" alt="" draggable="false">` : ''}${pon[0]?.c ? `<i class="muestra" style="background:${pon[0].c}"></i>` : ''}<span>${pon.map((o) => o.t).join(' · ')}</span><b>Cambiar</b></button>` : falta || ''}${op && !this.plegado && luego ? `<p class="luego">Próximo: <b>${luego.t}</b>, ${luego.no.replace(/^Con/, 'con').replace(/^Desde/, 'desde')}</p>` : ''}${op && !this.plegado ? visibles.map((f) => `<div class="opciones">${f.map((o) => `<button data-a="opcion" data-v="${o.v}" aria-pressed="${o.si ?? String(h.opcion) === String(o.v)}" ${o.no ? 'disabled' : ''}>${o.dibujo ? `<svg class="forma" viewBox="0 0 40 32"><path d="${DIBUJOS[o.dibujo]}"/></svg>` : ''}${o.foto ? `<img src="${o.foto}" alt="" draggable="false">` : ''}${o.c ? `<i class="muestra" style="background:${o.c}"></i>` : ''}<span>${o.t}<small>${o.no || o.s}</small></span></button>`).join('')}</div>`).join('') : ''}</div>
     <div class="principal">${Object.entries(CATALOGO).filter(([k]) => this.P.abierto(k === 'distrito' ? 'distritos' : k)).map(([k, v]) => `<button id="h-${k}" class="${this.nuevas.has(k) ? 'nueva' : ''}" data-a="herramienta" data-v="${k}" aria-pressed="${h.activa === k}">${pintado(k)}<span>${v.nombre}</span></button>`).join('')}</div>`;
@@ -91,6 +93,29 @@ const juego = {
 
   /** Recoge el menú de opciones para que se vea el mapa. El autobús no, porque ahí está el botón de terminar la línea. */
   plegar() { if (this.plegado || !CATALOGO[this.h.activa].op || ['bus', 'distrito'].includes(this.h.activa)) return; this.plegado = true; this.herramientas(); },
+
+  /** Lo que se sabe de la próxima riada. */
+  rio() {
+    const { P } = this, m = P.faltaRiada(), R = P.rio; if (m === null) return '';
+    return `<p class="suministro"><span>Próxima riada: <b>${m <= 1 ? 'este mes' : m < 24 ? `en ${m} meses` : `en ${Math.round(m / 12)} años`}</b>, ${num(caudal(R.n))} m³ por segundo. ${R.prot === null ? 'Encarga un estudio' : R.viejo ? `Se salvaba el <b>${R.prot} %</b>; has movido tierra: repite el estudio` : `Se salvaría el <b>${R.prot} %</b>`}</span>${barra(R.prot ?? 0, R.prot > 85 ? 'bien' : 'mal')}</p>`;
+  },
+
+  /** Un estudio es una riada de mentira que se calcula a trozos para no parar el juego. */
+  estudiar() {
+    const { P } = this; if (this.ensayo) return; if (P.dinero < PRECIO_ESTUDIO) return this.avisa('No hay dinero'); P.dinero -= PRECIO_ESTUDIO; suena('toque'); this.ensayo = ensayo(P); this.barra();
+  },
+
+  /** El agua avanza con el reloj de la pantalla, con un tope por fotograma para que no se atasque. */
+  agua(dt) {
+    const { P } = this, fin = performance.now() + 9;
+    if (this.ensayo) { const c = this.ensayo; let ya = false; while (!ya && performance.now() < fin + 6) ya = correr(c, 12); this.nota = ya ? null : `Calculando por dónde entraría el agua: ${Math.round((c.paso / DURA) * 100)} %`; if (ya) { this.ensayo = null; const r = apuntarEnsayo(P, c); P.mapaRio = c.max; if (this.h.activa === 'rio') this.h.zonas(); this.herramientas(); this.nota = r.casas + r.negocios ? `Entraría en ${num(r.casas)} fincas y ${num(r.negocios)} negocios. En rojo, donde más cubre.` : 'La ciudad aguantaría sin mojarse.'; clearTimeout(this.relojNota); this.relojNota = setTimeout(() => { this.nota = null; this.avisos(); }, 9000); } this.avisos(); }
+    const c = P.crecida, e = $('crecida'); if (!c) { if (!e.hidden) e.hidden = true; return; }
+    this.debe = Math.min(60, (this.debe ?? 0) + dt * (this.deprisa ? 260 : 70)); let ya = false; while (!ya && this.debe >= 2 && performance.now() < fin) { ya = correr(c, 2); this.debe -= 2; }
+    const Q = Math.round((c.Q * aguaAhora(c)) / 50) * 50, u = c.paso / DURA, t = `${Q}|${!!this.deprisa}`; e.hidden = false;
+    if (t !== this.ultimaAgua) { this.ultimaAgua = t; e.innerHTML = `<b>${u < 0.3 ? 'El Turia sigue subiendo' : u < 0.46 ? 'El Turia, en lo más alto' : u < 0.8 ? 'El agua empieza a bajar' : 'El agua se retira'}</b><span>${num(Q)} m³ por segundo</span><i style="--u:${u * 100}%"></i><button data-a="deprisa" aria-pressed="${!!this.deprisa}">Más deprisa</button>`; }
+    e.style.setProperty('--u', `${u * 100}%`);
+    if (ya) { P.finCrecida(); this.deprisa = false; this.ultimaAgua = ''; this.vista.actualizar(P); this.todo(); }
+  },
 
   secciones() {
     const D = this.P.demanda, n = { vivienda: ['Casas', 'casas', '#7cc24f'], comercio: ['Comercios', 'mercado', '#4fa6e6'], taller: ['Industria', 'pib', '#f0b429'], huerta: ['Huerta', 'naranja', '#e8813a'] };
@@ -303,7 +328,7 @@ const ACCIONES = {
   irA: (que, a) => {
     if (que === 'orden' || que === 'distritos' || que === 'futuro') { juego.pestana = que; if (juego.panel !== 'politica') juego.abrir('politica'); juego.pestana = que; return juego.paneles(); }
     juego.panel = null; juego.paneles(); juego.secciones(); juego.plegado = false;
-    if (que === 'bici') { juego.elegir('calle', 'bici'); juego.plegar(); } else if (que === 'transporte') juego.elegir('bus', a);
+    if (que === 'rio') { juego.elegir('rio'); if (juego.P.rio.prot === null) juego.estudiar(); } else if (que === 'bici') { juego.elegir('calle', 'bici'); juego.plegar(); } else if (que === 'transporte') juego.elegir('bus', a);
   },
   libre: () => { juego.P.libre = !juego.P.libre; juego.nuevas.clear(); juego.todo(); juego.herramientas(); juego.ventana(); },
   complejidad: (v) => { juego.P.ponComplejidad(+v); juego.nuevas.clear(); juego.todo(); juego.herramientas(); juego.ventana(); },
@@ -324,7 +349,9 @@ const ACCIONES = {
   plan: (k) => { if (juego.P.plan(k)) suena('obra'); juego.barra(); juego.paneles(); },
   verbena: () => { if (juego.P.verbena()) suena('petardos'); juego.barra(); juego.paneles(); },
   apoyar: (v) => { juego.P.apoyar(juego.P.apoyo === v ? null : v); juego.barra(); juego.paneles(); },
+  deprisa: () => { juego.deprisa = !juego.deprisa; },
   opcion: (v) => {
+    if (v === 'estudio') return juego.estudiar();
     const { h } = juego;
     suena('toque');
     if (/^n-?\d$/.test(v) && h.activa === 'calle') { h.nivel = +v.slice(1); if (h.nivel && h.forma === 'manzanas') h.forma = 'recta'; if (h.inicio) h.cancelar(); if (typeof h.opcion !== 'number' || (h.nivel && !h.opcion)) h.opcion = 1; return juego.plegar(); }
@@ -446,7 +473,8 @@ function fotograma(ahora) {
   const dt = Math.min(0.25, (ahora - antes) / 1000); antes = ahora;
   const { P, vista } = juego;
   if (juego.vel) juego.antes = juego.vel;
-  if (juego.corre && juego.vel && !P.suceso && !P.novedad && !juego.panel && !juego.capas.length && !$('cartel').innerHTML) {
+  if (juego.corre && !juego.capas.length) juego.agua(dt);
+  if (juego.corre && juego.vel && !P.crecida && !P.suceso && !P.novedad && !juego.panel && !juego.capas.length && !$('cartel').innerHTML) {
     acumulado += dt;
     if (acumulado >= RITMO[juego.vel]) { acumulado = 0; juego.semana(); if (P.cambiadas.size || vista.hechos !== P.hechos.join()) vista.actualizar(P); }
   }
