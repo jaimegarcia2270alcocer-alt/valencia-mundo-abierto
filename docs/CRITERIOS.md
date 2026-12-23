@@ -87,4 +87,4 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 - La cámara no debe seguir sola al soltar.
 - Lo prometido sale como tarea pendiente. Cumplirlo o no lo decide quien juega.
 - Los árboles tienen que verse bien, con copa llena.
-- **Primero se acaba Valencia.** Berlín y Bilbao, para más adelante.
+- Valencia se dio por lista el 23-12-2026 («está muy bien»). Después: optimizarla un poco más y retomar Bilbao y Berlín.

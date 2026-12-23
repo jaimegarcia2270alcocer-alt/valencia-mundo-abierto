@@ -33,7 +33,7 @@
 
 ## Siguiente
 
-0. **Solo Valencia** (usuario, 23-12-2026). Bilbao y Berlín quedan aparcados, a medias y sin probar, en las ramas `bilbao`, `bilbao-ria` y `berlin-graficos`. No seguir con ellos hasta que lo pida.
+0. Optimizar Valencia un poco más y retomar Bilbao y Berlín (usuario, 23-12-2026, después de ver Valencia acabada). Ramas `bilbao`, `bilbao-ria` y `berlin-graficos`.
    - Sabido: en cruces muy cerrados alguna esquina de casa roza la acera (unas 3 de cada 3.400). Cambiar la regla movería casas de partidas guardadas.
 
 **Rumbo (usuario): sin final, como Cities: Skylines. La clave es que la ciudad tenga vida propia.** Ampliar solo cuando esté pulido.
