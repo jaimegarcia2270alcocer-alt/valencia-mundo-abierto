@@ -9,6 +9,7 @@ import { canal } from '../src/bilbao/simulacion/canal.js';
 import { astillero } from '../src/bilbao/simulacion/ria-estado.js';
 import { enGrada } from '../src/bilbao/vista/astilleros.js';
 import { Trafico } from '../src/bilbao/vista/barcos/trafico.js';
+import { pasoBarquilla } from '../src/bilbao/vista/rodar.js';
 import { lugar } from './bilbao-robot.mjs';
 
 const L = lugar(), C = canal(L), villa = (dia, mas = {}) => { const P = J.crear(L, { semilla: 7 }); P.dia = dia; P.din = 4e5; P.barcosIdos = 5; P.gente.obrera = 2600; P.gente.casco = 900; P.hornos.h0 = { k: 'horno', n: 1, q: 0 }; P.muelles.c0 = { k: 'cargadero', n: 2, q: 0 }; P.muelles.c1 = { k: 'cargadero', n: 1, q: 0 }; P.stock.muelle = 4000; return Object.assign(P, mas); };
@@ -21,6 +22,9 @@ test('los barcos no se pisan ni se suben a la orilla en 1880, 1895 y con uno en 
   for (const dia of [1300, 6600]) { const P = villa(dia); astillero(P).nivel = 2; astillero(P).muelle.push({ id: 1, tipo: 'vapor', casa: 'villa', nombre: 'Prueba', arma: 900, de: 900 }); const T = new Trafico(L); T.poner(P);
     for (let i = 0; i < 9000; i++) { T.paso1(.5); if (i % 30 === 0) T.poner(P); if (i % 8 || i < 400) continue; const v = T.v.filter((b) => !b.atado && b.L > 14 && b.s > 0); for (const b of v) { const c = Math.cos(b.r), s = Math.sin(b.r); if (b.s > C.s.barra + 40) for (const k of [-.35, 0, .35]) assert.ok(L.T.altura(b.x + c * b.L * k, b.y + s * b.L * k) < .05, `${b.nombre} (${b.tipo}, ${b.fase}) en tierra`); }
       for (let a = 0; a < v.length; a++) for (let q = a + 1; q < v.length; q++) { const x = v[a], y = v[q]; if (Math.hypot(x.x - y.x, x.y - y.y) > (x.L + y.L) / 2) continue; const dentro = (m, n) => { const c = Math.cos(n.r), s = Math.sin(n.r); return [-.45, -.2, 0, .2, .45].some((k) => { const dx = m.x + Math.cos(m.r) * m.L * k - n.x, dy = m.y + Math.sin(m.r) * m.L * k - n.y; return Math.abs(dx * c + dy * s) < n.L / 2 - 1 && Math.abs(-dx * s + dy * c) < n.B / 2 - .3; }); }; assert.ok(!dentro(x, y) && !dentro(y, x), `se pisan ${x.nombre} (${x.fase}) y ${y.nombre} (${y.fase})`); } } }
+});
+test('la barquilla del Puente Vizcaya deja pasar a los barcos y aun así cruza', () => {
+  const P = villa(6600); P.lineas.puentev = { k: 'puentev', n: 1, q: 0 }; const T = new Trafico(L); T.poner(P); let t = 0, viajes = 0, antes = 0; for (let i = 0; i < 20000; i++) { T.paso1(.25); if (i % 60 === 0) T.poner(P); t = pasoBarquilla(t, .25, T); const f = (t / 26) % 1; if (f > .2 && f < .8) { if (!antes) viajes++; antes = 1; assert.ok(!T.v.some((b) => b.B > 3 && !b.atado && Math.abs(b.s - C.s.puente) < b.L / 2 + 2), 'un barco pasa por donde está la barquilla'); } else antes = 0; } assert.ok(viajes > 25, `solo ${viajes} viajes`);
 });
 test('cada grada está en tierra, mira al agua y no pisa a la de al lado', () => {
   const G = Object.entries(A.GRADAS); for (const [k, g] of G) { assert.ok(L.T.altura(g.x0, g.y) > 1.2, `${k}: la proa no pisa tierra`); assert.ok(L.T.altura(g.x1 + 14, g.y) < -.3, `${k}: no entra en el agua`); for (const [t, q] of Object.entries(TIPOS)) if (A.OBRA[t] && q.L <= g.max && (k === 'ribera') === !!q.madera) { const s = enGrada(k, t); assert.ok(s.x - q.L / 2 >= g.x0 - 1.5, `${t} no cabe en ${k}`); for (let d = 0; d <= 1; d += .1) { const x = s.x + (g.x1 + q.L * .5 + 13 - s.x) * d + q.L / 2; if (x > g.x1 + 8) assert.ok(L.T.altura(x, g.y) < .05, `${t} se come la otra orilla al salir de ${k}`); } } }

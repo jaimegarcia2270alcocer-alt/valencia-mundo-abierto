@@ -5,6 +5,7 @@ import { Modelo } from './barcos/modelo.js';
 import { Flota, POLVO } from './barcos/flota.js';
 import { canal, punto } from '../simulacion/canal.js';
 import { Agua } from './agua.js';
+import { Peones } from './peones.js';
 import { Astilleros } from './astilleros.js';
 import { azar, Taller } from './taller.js';
 import { barril, farol } from './piezas.js';
@@ -47,7 +48,7 @@ function estaca(m) { m.tubo('#5b4a38', [0, 0, -2.4], [.12, .05, 1.5], .13, .1, 6
 export class Ria {
   constructor(escena) {
     const L = this.L = escena.L; this.e = escena; this.C = canal(L); this.grupo = new THREE.Group(); this.flota = new Flota(L); this.agua = new Agua(L); this.grupo.add(this.agua.malla, this.flota.grupo); escena.suelo.mar.visible = false; const mat = materialBarcos(), pieza = (f) => { const m = new Modelo(2); f(m); return m.geometria(); };
-    this.vag = new THREE.InstancedMesh(pieza(vagoneta), mat, 24); this.vag.frustumCulled = false; this.vag.count = 0; this.vag.castShadow = true; this.grupo.add(this.vag); this.v = new Map(); this.firma = ''; this.orilla(pieza, mat); this.marca = 0; this.ast = new Astilleros(escena, this); this.grupo.add(this.ast.grupo);
+    this.vag = new THREE.InstancedMesh(pieza(vagoneta), mat, 24); this.vag.frustumCulled = false; this.vag.count = 0; this.vag.castShadow = true; this.grupo.add(this.vag); this.v = new Map(); this.firma = ''; this.orilla(pieza, mat); this.marca = 0; this.ast = new Astilleros(escena, this); this.grupo.add(this.ast.grupo); this.gente = new Peones(160); this.grupo.add(...this.gente.m);
   }
   /** Rocas, cañas y estacas a lo largo de las dos orillas: ya estaban antes que nadie. */
   orilla(pieza, mat) {
@@ -58,6 +59,7 @@ export class Ria {
   /** Lo construido en la orilla. Se rehace solo cuando cambia algo. */
   obras(P) {
     const C = this.C, pob = P.gente.casco + P.gente.obrera + P.gente.rica, hay = { portu: pob > 60, sestao: P.mundo?.rutas?.length > 0 || !!P.ria?.ast?.nivel, villa: pob > 20 }, f = JSON.stringify([Object.entries(P.muelles).map(([k, q]) => [k, q.n, q.q > 0]), !!P.lineas.tren, hay, Math.min(4, Math.floor(pob / 400))]); if (f === this.firma) return; this.firma = f; this.hay = hay; const vida = Math.min(4, Math.floor(pob / 400));
+    const G = []; for (const [k, w] of [['portu', [[-29, 5, 5], [13, 29, 3]]], ['sestao', [[-26, 8, 5], [16, 27, 3]]], ['villa0', [[-9, 9, 3]]], ['villa1', [[-9, 9, 4]]], ['villa2', [[-9, 9, 3]]], ...Object.entries(P.muelles).filter(([, q]) => q.n).map(([k, q]) => [k, [[-20, BOCA[q.n].u - 6.5, 3], [BOCA[q.n].u + 6.5, 20, 3]]])]) if (hay[k.replace(/\d/, '')] || P.muelles[k]?.n) { const p = C.puestos[k], r = rumboDe(p), v = P.muelles[k] ? 9.15 : 1.75, en = (u) => [p.x + u * Math.cos(r) - v * Math.sin(r), p.y + u * Math.sin(r) + v * Math.cos(r), P.muelles[k] ? 2.1 : 2.12]; for (const [a, z, n] of w) if (z - a > 4) G.push({ a: en(a), z: en(z), n: Math.min(n + vida, Math.ceil((z - a) / 3)), saco: 1, e: .4 }); } this.gente.poner(G);
     this.e.ciudad.poner('ria', (A, B, x) => {
       const activos = Object.entries(P.muelles).filter(([, q]) => q.n || q.q > 0); for (const [k, q] of activos) { const p = C.puestos[k], t = new Taller(A, p.x, p.y, rumboDe(p), 0), F = new Taller(B, p.x, p.y, rumboDe(p), 0); const u0 = BOCA[q.n || 1].u, en = this.L.rutas.tren.map(([X, Y]) => [(X - p.x) * Math.cos(rumboDe(p)) + (Y - p.y) * Math.sin(rumboDe(p)) - u0, -(X - p.x) * Math.sin(rumboDe(p)) + (Y - p.y) * Math.cos(rumboDe(p))]).filter(([u, v]) => Math.abs(u) < 6 && v > 0 && v < 46).sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]))[0]; if (q.n) cargadero(t, F, x, q.n, P.lineas.tren ? en?.[1] ?? 0 : 0); if (q.q > 0) { const u = q.n ? 0 : BOCA[1].u; for (const a of [-4, 0, 4]) for (const v of [1, 7, 13]) { t.barra('#7a5f42', [u + a, v, v > 9 ? 0 : -5], [u + a, v, 6], .3); t.barra('#7a5f42', [u + a, v, 2.4], [u + a + (a > 3 ? -4 : 4), v, 2.4], .2); } t.caja(u - 9, .6, u - 5, 6, 1.2, 1.4, 'tablas', '#9a7d58', { techo: 'tablas' }); for (const a of [-8.6, -5.4]) for (const v of [1, 5.6]) t.barra('#7a5f42', [u + a, v, -5], [u + a, v, 1.3], .3); }
         // el muelle corrido detrás del cargadero, con sus vías y su montón
@@ -68,7 +70,7 @@ export class Ria {
     });
   }
   mover(P, dt, corre, ritmo) {
-    this.obras(P); this.flota.mover(P, dt, corre, this.e.camara, ritmo); const h = this.flota.nivel, a = this.agua; a.malla.position.y = h; a.u.nivelA.value = h; const fuerza = P.barcosIdos ? .35 + Math.min(.65, P.barcosIdos / 60) : Object.values(P.minas).some((q) => q.n) ? .22 : 0; a.u.sucio.value += (fuerza - a.u.sucio.value) * Math.min(1, dt * .3); a.u.corre.value = Math.cos((this.flota.trafico.t / 170) * 6.283); this.vagonetas(P, dt, corre); this.ast.mover(P, dt, corre); for (const m of this.naturales) m.visible = this.e.camara.position.y < this.flota.ver * 1.1;
+    this.obras(P); this.flota.mover(P, dt, corre, this.e.camara, ritmo); const h = this.flota.nivel, a = this.agua; a.malla.position.y = h; a.u.nivelA.value = h; const fuerza = P.barcosIdos ? .35 + Math.min(.65, P.barcosIdos / 60) : Object.values(P.minas).some((q) => q.n) ? .22 : 0; a.u.sucio.value += (fuerza - a.u.sucio.value) * Math.min(1, dt * .3); a.u.corre.value = Math.cos((this.flota.trafico.t / 170) * 6.283); this.vagonetas(P, dt, corre); this.ast.mover(P, dt, corre); this.gente.mover(dt, corre, this.e.camara, this.flota.ver); if (this.e.rodar) this.e.rodar.barcos = this.flota.trafico; for (const m of this.naturales) m.visible = this.e.camara.position.y < this.flota.ver * 1.1;
   }
   /** Las vagonetas van y vuelven solo mientras hay barco cargando; cada vuelco, su polvo. */
   vagonetas(P, dt, corre) {
