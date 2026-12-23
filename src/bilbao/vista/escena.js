@@ -5,12 +5,14 @@ import { Ambiente, Humo } from '../../vista/ambiente.js';
 import { Dedos } from '../../vista/dedos.js';
 import { noche } from '../../vista/detalle.js';
 import { EDIFICIOS } from '../simulacion/catalogo.js';
-import { ANCHO, dentro, FONDO, MEDIO } from '../simulacion/plano.js';
+import { ANCHO, BARRIOS, dentro, FONDO, MEDIO } from '../simulacion/plano.js';
 import { Calidad } from './calidad.js';
 import { Ciudad, rumboMuelle } from './ciudad.js';
 import { R_MINA, Suelo } from './terreno.js';
 import { Vida } from './vida.js';
 import { Rodar } from './rodar.js';
+import { cielo, LLUEVE, Tiempo } from './tiempo.js';
+import { fecha } from '../simulacion/partida.js';
 
 const GRIS = { alto: new THREE.Color('#8799a3'), bajo: new THREE.Color('#c6cfcf'), niebla: new THREE.Color('#b3bfc0'), sol: new THREE.Color('#f3eee2') }, UP = new THREE.Vector3(0, 1, 0);
 export class Escena {
@@ -18,7 +20,7 @@ export class Escena {
     this.lienzo = lienzo; this.L = L; this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, stencil: true, powerPreference: 'high-performance' }); this.r.shadowMap.enabled = true; this.r.shadowMap.autoUpdate = false; this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.22;
     this.escena = new THREE.Scene(); this.escena.fog = new THREE.Fog('#b3bfc0', 700, 5200); this.camara = new THREE.PerspectiveCamera(42, 1, 5, 14000); this.control = new MapControls(this.camara, lienzo); Object.assign(this.control, { minDistance: 45, maxDistance: 3000, maxPolarAngle: 1.4, dampingFactor: .12, enableDamping: true, zoomToCursor: true, screenSpacePanning: false }); this.base = 0; this.dedos = new Dedos(this);
     const relleno = new THREE.HemisphereLight('#c9def5', '#8d8470', 1.3); this.sol = new THREE.DirectionalLight('#ffe9c4', 3); this.sol.castShadow = true; this.sol.shadow.normalBias = .9; this.sol.shadow.bias = -.0004; this.escena.add(relleno, this.sol, this.sol.target);
-    this.suelo = new Suelo(L); this.ciudad = new Ciudad(L); this.vida = new Vida(this.ciudad); this.rodar = new Rodar(this.ciudad); this.humo = new Humo(); this.escena.add(this.suelo.grupo, this.ciudad.grupo, this.vida.grupo, this.rodar.grupo, this.humo.malla); this.ambiente = new Ambiente(this.escena, this.sol, relleno); this.ambiente.dura = 700; for (const o of this.escena.children) if (o.renderOrder === -9) o.visible = false;
+    this.suelo = new Suelo(L); this.ciudad = new Ciudad(L); this.vida = new Vida(this.ciudad); this.rodar = new Rodar(this.ciudad); this.tiempo = new Tiempo(L); this.escena.add(this.tiempo.grupo); this.humo = new Humo(); this.escena.add(this.suelo.grupo, this.ciudad.grupo, this.vida.grupo, this.rodar.grupo, this.humo.malla); this.ambiente = new Ambiente(this.escena, this.sol, relleno); this.ambiente.dura = 700; for (const o of this.escena.children) if (o.renderOrder === -9) o.visible = false;
     this.brillos = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: '#ffcf80', size: 5, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, map: halo() })); this.brillos.frustumCulled = false; this.ascuas = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: '#ff7a30', size: 20, transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, map: this.brillos.material.map })); this.ascuas.frustumCulled = false; this.escena.add(this.brillos, this.ascuas);
     this.rayo = new THREE.Raycaster(); this.marcas = new THREE.Group(); this.escena.add(this.marcas); this.nubla = .55; this.nublar = .5; this.sombrear = true; this.irA(1712, -1340, 420, 1); this.dibujo = new Calidad(this); this.dibujo.elegir(nivel);
   }
@@ -44,12 +46,12 @@ export class Escena {
   empezar(P) { this.P = P; this.vida.barcos.clear(); this.ciudad.monton = -1; this.ciudad.actualizar(P, null); while (this.ciudad.sucios.size) this.ciudad.rehacer(P, 9); this.actualizar(P, 1); for (const m of P.L.minas) this.suelo.mina(m, P.minas[m.id]?.n ?? 0); this.vida.poblar(P); this.replantar = 1; }
   actualizar(P, todo) {
     this.P = P; if (P.cambios.length) { for (const c of P.cambios) if (/^m\d/.test(c)) { const m = P.L.minas.find((q) => q.id === c); if (m) this.suelo.mina(m, P.minas[c]?.n ?? 0); } this.ciudad.actualizar(P, P.cambios.splice(0)); } else if (!todo) this.ciudad.actualizar(P, []);
-    const n = Math.round((P.gente.casco + P.gente.obrera + P.gente.rica) / 15) + P.calles.length * 1000; if (n !== this.censo) { this.censo = n; this.vida.poblar(P); } const f = Object.values(P.hornos).filter((q) => q.n).length, c = Object.values(P.minas).reduce((s, q) => s + q.n, 0); this.suelo.sucio.value = Math.min(1, f * .35 + c * .05); this.nublar = [.62, .5, .66, .42, .58, .5][Math.floor(P.dia / 60) % 6] + f * .08;
+    const n = Math.round((P.gente.casco + P.gente.obrera + P.gente.rica) / 15) + P.calles.length * 1000; if (n !== this.censo) { this.censo = n; this.vida.poblar(P); } const f = Object.values(P.hornos).filter((q) => q.n).length, c = Object.values(P.minas).reduce((s, q) => s + q.n, 0); this.suelo.sucio.value = Math.min(1, f * .35 + c * .05); this.nublar = [.62, .5, .66, .42, .58, .5][Math.floor(P.dia / 60) % 6] + f * .08 + LLUEVE[cielo(fecha(P.dia))] * .22;
   }
   /** Arbolado: fuera de calles, casas, minas y caminos. Se recalcula solo cuando cambia algo de eso. */
   plantar() {
     const P = this.P, C = new Set(), pon = (x, y, r) => { for (let a = -r; a <= r; a += 5) for (let b = -r; b <= r; b += 5) if (a * a + b * b <= r * r) C.add(`${Math.round((x + a) / 6)},${Math.round((y + b) / 6)}`); }, L = this.L; for (const p of L.solares.values()) if (P.barrios.includes(p.b)) pon(p.x, p.y, p.t ? 21 : 13); for (const k of ['carros', 'subida', 'sirga', 'tren']) for (const [x, y] of L.rutas[k]) pon(x, y, 10); for (const m of L.minas) { const n = P.minas[m.id]?.n; if (n) pon(m.x, m.y, R_MINA(n) + 12); } for (const m of L.muelles) pon(m.x - m.nx * 20, m.y - m.ny * 20, 34); for (const h of L.hornos) for (const u of [-22, 0, 22]) if (P.hornos[h.id]) pon(h.x + u, h.y, 26); for (const [x, y] of this.ciudad.granjas) pon(x, y, 17); if (P.lineas.tranvia) for (const [x, y] of L.rutas.tranvia) pon(x, y, 8); for (const [k, q] of Object.entries(L.sitios)) if (P.lineas[k]) { if (q.a) { const l = Math.hypot(q.z[0] - q.a[0], q.z[1] - q.a[1]); for (let d = -52; d <= l + 52; d += 6) pon(q.a[0] + ((q.z[0] - q.a[0]) * d) / l, q.a[1] + ((q.z[1] - q.a[1]) * d) / l, k === 'puentev' ? 12 : 9); } else { const c = Math.cos(q.r), n = Math.sin(q.r); for (let u = -q.w / 2; u <= q.w / 2; u += 8) for (let v = -q.f / 2; v <= q.f / 2; v += 8) pon(q.x + u * c - v * n, q.y + u * n + v * c, 9); } } for (const c of L.calles) if (P.barrios.includes(c.b)) for (let i = 0; i <= 12; i++) pon(c.a[0] + ((c.z[0] - c.a[0]) * i) / 12, c.a[1] + ((c.z[1] - c.a[1]) * i) / 12, 10);
-    this.suelo.plantar((x, y) => C.has(`${Math.round(x / 6)},${Math.round(y / 6)}`), this.ciudad.arboles(), this.dibujo.a.plantas); this.sombrear = true;
+    this.suelo.plantar((x, y) => C.has(`${Math.round(x / 6)},${Math.round(y / 6)}`), this.ciudad.arboles(), this.dibujo.a.plantas, this.dibujo.a.cine ?? 0, [...P.barrios.map((b) => [BARRIOS[b].x, BARRIOS[b].y]), [120, -100], [-320, 420], [900, -760]]); this.sombrear = true;
   }
   /** Señales de dónde se puede poner. l: [{p|c|m, color}] */
   marcar(l) {
@@ -70,8 +72,8 @@ export class Escena {
     });
     const piso = Math.max(0, this.L.T.altura(c.position.x, -c.position.z)) + 7; if (c.position.y < piso) c.position.y = piso; c.lookAt(t); const dist = this.distancia(), va = Math.min(1, dt * 1.2); this.nubla += (this.nublar - this.nubla) * va; this.ambiente.mover(dt); this.agrisar(); this.escena.fog.near = 600 + dist * .8; this.escena.fog.far = 4200 + dist * 2;
     if (this.P) { if (this.ciudad.rehacer(this.P, 2)) this.sombrear = true; if (this.ciudad.cambio && !this.ciudad.sucios.size) { this.ciudad.cambio = 0; this.puntos(this.brillos, this.ciudad.luces()); this.puntos(this.ascuas, this.ciudad.fuegos()); this.fijos = this.ciudad.humos(); const n = this.ciudad.arboles().length; if (n !== this.nar || this.ciudad.plantar) { this.nar = n; this.ciudad.plantar = 0; this.replantar = 1; } } if (this.replantar && !this.ciudad.sucios.size) { this.replantar = 0; this.plantar(); }
-      this.vida.mover(this.P, Math.min(dt, .1), corre); this.rodar.mover(this.P, Math.min(dt, .1), corre); const h = this.vida.humos, f = this.fijos ?? [], n = Math.max(0, 88 - h.length), q = f.length > n ? f.filter((_, i) => i % Math.ceil(f.length / n) === 0) : f; this.humo.poner([...h, ...q]); }
-    this.ciudad.cerca(c.position); this.suelo.cerca(c.position); this.suelo.mover(dt); this.brillos.material.opacity = noche.value * .9; this.brillos.visible = noche.value > .05; this.ascuas.material.opacity = .5 + .2 * Math.sin(performance.now() * .006); this.sombras(dist); this.dibujo.pintar(dt);
+      this.vida.mover(this.P, Math.min(dt, .1), corre); this.tiempo.mover(dt, fecha(this.P.dia), c, this.dibujo.a.cine ?? 0, noche.value); this.rodar.mover(this.P, Math.min(dt, .1), corre); const h = this.vida.humos, f = this.fijos ?? [], n = Math.max(0, 88 - h.length), q = f.length > n ? f.filter((_, i) => i % Math.ceil(f.length / n) === 0) : f; this.humo.poner([...h, ...q]); }
+    this.ciudad.cerca(c.position); this.suelo.cerca(c.position, t); this.suelo.mover(dt); this.brillos.material.opacity = noche.value * .9; this.brillos.visible = noche.value > .05; this.ascuas.material.opacity = .5 + .2 * Math.sin(performance.now() * .006); this.sombras(dist); this.dibujo.pintar(dt);
   }
   puntos(o, l) { o.geometry.dispose(); o.geometry = new THREE.BufferGeometry(); o.geometry.setAttribute('position', new THREE.Float32BufferAttribute(l.flatMap(([x, y, h]) => [x, h, -y]), 3)); }
   /** El cielo de Bilbao: el de siempre, con la tapa a medio poner. */
