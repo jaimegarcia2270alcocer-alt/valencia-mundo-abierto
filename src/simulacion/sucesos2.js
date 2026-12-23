@@ -1,4 +1,5 @@
 // Lo que pasa alrededor de la Politécnica, la luz y los edificios nuevos. «si» dice cuándo tiene sentido un hecho con fecha.
+import { PICADURAS } from './satira.js';
 import { titulados } from './ciencia.js';
 const mes = (a, m) => a * 12 + m - 1, x = (P, n) => Math.round((n * (1 + P.pob / 8000)) / 10) * 10;
 
@@ -14,6 +15,7 @@ export const FECHAS_3 = [
 
 const hay = (P, k) => !!P.sedes[k];
 export const AZAR_2 = [
+  ...PICADURAS,
   { id: 'boston', de: 'hacienda', tipo: 'inventado', peso: 3, titulo: 'Una carta desde Boston', cuando: (P) => P.ciencia.gente > 12 && P.ciencia.sueldo < 2, con: (P) => ({ texto: 'A la mejor investigadora de la Politécnica le ofrecen un laboratorio en Boston. Tiene hasta el viernes. Dice que se quedaría por un sueldo decente y una ventana.', op: [
     { t: `Laboratorio propio, con ventana (${x(P, 260)})`, e: { dinero: -x(P, 260), ciencia: 5, vecinos: 2, mod: ['Investigadora estrella', 36, { ciencia: 1.2 }] } }, { t: 'Darle una placa', e: { ciencia: -4, influencia: 2 } }, { t: 'Que se vaya, ya volverá', e: { ciencia: -6, vecinos: -2 } }] }) },
   { id: 'cafetera', de: 'obras', tipo: 'inventado', peso: 2, titulo: 'Arde la cafetera del laboratorio', cuando: (P) => P.ciencia.gente > 6 && !!P.ciencia.curso, con: (P) => ({ texto: 'Un experimento ha terminado antes de tiempo. No hay heridos, pero falta una pared y sobra un agujero. La cafetera ha salido por la ventana del decano.', op: [

@@ -3,6 +3,7 @@
 import { ZONA } from './red.js';
 import { CLASES_CASA, caben, cabenEnObra } from './economia.js';
 import { faltaRed } from './redes.js';
+import { conSueldoFuera } from './expats.js';
 
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const NIVELES = [
@@ -13,7 +14,7 @@ export const NIVELES = [
 export const RENTA = [0.35, 0.75, 2.2]; // alquiler mensual de cada nivel de familia
 export const ACEPTA = [[1, 0.35, 0, 0], [0.55, 1, 0.12, 0], [0.03, 0.45, 1, 0.8]]; // por nivel: cuánto le encaja cada clase de vivienda
 export const ACTIVOS = 0.38; // de cada 100 vecinos, los que trabajan o buscan trabajo
-export const MEZCLA = { huerta: [1, 0, 0], comercio: [0.25, 0.65, 0.1], servicio: [0.1, 0.4, 0.5], oficina: [0.25, 0.4, 0.35], obra: [0.7, 0.27, 0.03] };
+export const MEZCLA = { huerta: [1, 0, 0], comercio: [0.25, 0.65, 0.1], servicio: [0.1, 0.4, 0.5], oficina: [0.25, 0.4, 0.35], despacho: [0.06, 0.4, 0.54], obra: [0.7, 0.27, 0.03] };
 export const MINIMO = [1.8, 2.5, 3.2], TOPE_ALQUILER = [9, 1.2, 0.9]; // según el nivel de cada norma
 const COMIDA = 0.9;
 
@@ -22,7 +23,7 @@ export const cubre = (P, mezcla) => mezcla.reduce((s, m, l) => s + m * P.cubiert
 
 /** Sueldos: suben si faltan manos y bajan si sobran. Alquileres: suben cuando no quedan pisos. */
 export function mercadoLaboral(P) {
-  const c = P.cuenta, activos = c.gente.map((g) => g * ACTIVOS), minimo = MINIMO[P.leyes.salario], comida = COMIDA * (0.5 + 0.5 * (P.precios.hortaliza / 4));
+  const c = P.cuenta, activos = c.gente.map((g, l) => (l === 2 ? g - conSueldoFuera(P) : g) * ACTIVOS), minimo = MINIMO[P.leyes.salario], comida = COMIDA * (0.5 + 0.5 * (P.precios.hortaliza / 4));
   let sobra = 0;
   for (let l = 2; l >= 0; l--) { // quien sabe más puede hacer trabajos de menos
     const manos = activos[l] + sobra * 0.6, puestos = c.puestosNivel[l];
@@ -38,10 +39,10 @@ export function mercadoLaboral(P) {
     P.sueldo[l] = Math.max(minimo, P.sueldo[l] + (NIVELES[l].base * (1 + 0.4 * tira) - P.sueldo[l]) * 0.02);
   }
   const lleno = c.cabe ? c.enCasa / c.cabe : 0;
-  P.alquiler += (Math.min(TOPE_ALQUILER[P.leyes.alquiler], 0.8 + 1.1 * limitar((lleno - 0.8) / 0.2, 0, 1)) - P.alquiler) * 0.04;
+  P.alquiler += (Math.min(TOPE_ALQUILER[P.leyes.alquiler], 0.8 + 1.1 * limitar((lleno - 0.8) / 0.2, 0, 1) + (P.expats?.alquiler ?? 0)) - P.alquiler) * 0.04;
   /** De 0 a 1,3: cuánto apetece venir, comparando lo que queda tras pagar casa y comida con lo que tienen en su pueblo. */
   P.apetece = NIVELES.map((n, l) => limitar(((P.sueldo[l] - RENTA[l] * P.alquiler - comida) / n.fuera - 0.6) / 0.8, 0, 1.3) * limitar(0.6 + (P.calidad - 30) / 50, 0.3, 1.2) * (1 - Math.max(0, P.impuestos.vivienda - 9) * 0.035));
-  P.quieren = NIVELES.map((n, l) => (Math.max(0, c.puestosNivel[l] * 1.1 - activos[l]) / ACTIVOS) * Math.min(1, P.apetece[l]));
+  P.quieren = NIVELES.map((n, l) => (Math.max(0, c.puestosNivel[l] * 1.1 - activos[l]) / ACTIVOS) * Math.min(1, P.apetece[l]) + (l === 2 ? Math.max(0, P.expats?.llega ?? 0) : 0));
 }
 
 /** De 0 a 1: cuánto se aguanta vivir ahí. Quien paga más, aguanta menos. */

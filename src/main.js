@@ -9,6 +9,8 @@ import { llega, faltaRed } from './simulacion/redes.js';
 import { quienVive, vecinosDe } from './simulacion/trabajo.js';
 import { RAMOS } from './simulacion/industria.js';
 import * as C from './simulacion/comercio.js';
+import { abrirRuta, cerrarRuta } from './simulacion/aerolineas.js';
+import { tratoExpats } from './simulacion/expats.js';
 import { traerEmpresa } from './simulacion/empresas.js';
 import { cambiarOrden } from './simulacion/orden.js';
 import { borrarDistrito, nuevoDistrito, repartirNormas } from './simulacion/distritos.js';
@@ -120,7 +122,7 @@ const juego = {
   },
 
   secciones() {
-    const D = this.P.demanda, n = { vivienda: ['Casas', 'casas', '#7cc24f'], comercio: ['Comercios', 'mercado', '#4fa6e6'], taller: ['Industria', 'pib', '#f0b429'], huerta: ['Huerta', 'naranja', '#e8813a'] };
+    const D = this.P.demanda, n = { vivienda: ['Casas', 'casas', '#7cc24f'], comercio: ['Comercios', 'mercado', '#4fa6e6'], taller: ['Industria', 'pib', '#f0b429'], ...(this.P.abierto('zona6') ? { oficina: ['Oficinas', 'economia', '#35b5aa'] } : {}), huerta: ['Huerta', 'naranja', '#e8813a'] };
     $('secciones').innerHTML = [['avance', 'Avance'], ['economia', 'Economía'], ['politica', 'Política'], ['mundo', 'Mundo'], ['ciencia', 'Ciencia'], ['trafico', 'Tráfico'], ['vecinos', 'Vecinos'], ['periodico', 'Periódico'], ['historia', 'Historia'], ['partida', 'Partida']].filter(([k]) => this.P.abierto(k === 'periodico' ? 'vecinos' : k)).map(([k, t]) => `<button id="s-${k}" class="${this.nuevas.has(k) || (k === 'politica' && ['proyectos', 'fiestas', 'orden', 'distritos', 'futuro'].some((n) => this.nuevas.has(n))) ? 'nueva' : ''}" data-a="panel" data-v="${k}" aria-pressed="${this.panel === k}" aria-label="${t}" style="--c:${paneles.COLOR[k]}">${pintado({ vecinos: 'gente', periodico: 'telegrama', ciencia: 'birrete' }[k] ?? k)}<span>${t}</span></button>`).join('');
     $('demanda').innerHTML = Object.entries(n).map(([k, [t, i, c]]) => `<span aria-label="${t}: ${num(D[k])} de 100">${pintado(i)}<span class="medidor"><i style="height:${Math.max(4, D[k])}%;background:${c}"></i></span></span>`).join('');
   },
@@ -175,7 +177,7 @@ const juego = {
     e.hidden = !panel; e.className = panel ?? ''; e.style.setProperty('--c', paneles.COLOR[panel] ?? '');
     if (!panel) return;
     const foco = document.activeElement?.id, c = e.querySelector('.cuerpo')?.scrollTop ?? 0, s = e.querySelector('.scroll')?.scrollLeft ?? 0;
-    e.innerHTML = enMoneda(panel === 'politica' ? paneles.politica(P, this) : panel === 'economia' ? paneles.economia(P, this.pestanaEco) : panel === 'avance' ? paneles.avance(P) : panel === 'ciencia' ? paneles.ciencia(P, this.selC) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, !!leer(), this.codigoAviso) : paneles[panel](P));
+    e.innerHTML = enMoneda(panel === 'politica' ? paneles.politica(P, this) : panel === 'economia' ? paneles.economia(P, this.pestanaEco, this.selRuta) : panel === 'avance' ? paneles.avance(P) : panel === 'ciencia' ? paneles.ciencia(P, this.selC) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, !!leer(), this.codigoAviso) : paneles[panel](P));
     e.querySelector('.cuerpo').scrollTop = c; const t = e.querySelector('.scroll'); if (t) t.scrollLeft = s;
     if (foco && e.querySelector(`#${CSS.escape(foco)}`)) $(foco).focus({ preventScroll: true });
   },
@@ -224,10 +226,10 @@ const juego = {
     const dl = (l) => `<dl>${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
     if (muro && !hito) h = fichaMuro(P, muro); else if (hito) h = `<h3>${HITOS[hito[0]](P)[0]}</h3><p>${HITOS[hito[0]](P)[1]}</p>`;
     else if (p && p.z) {
-      const de = p.z, V = de === ZONA.VIVIENDA, nombre = V ? [['', 'Casas en hilera', 'Bloque barato', 'Bloque alto y barato'], ['', 'Casas de pueblo', 'Finca de pisos', 'Finca alta'], ['', 'Chalet', 'Finca con terrazas', 'Torre con terrazas'], ['', 'Villa', 'Palacete', 'Torre de lujo']][p.e ?? 1][p.n] : de === ZONA.COMERCIO ? `«${cadenaDe(P, p.id) ? marca(P, cadenaDe(P, p.id)) : rotulo(p, P.anyo())}»` : de === ZONA.TALLER ? RAMOS[p.c ?? 0].taller : de === ZONA.HUERTA ? `Campo de ${['hortalizas', 'naranjos', 'chufa', 'arroz'][p.c ?? 0]}` : SERVICIOS[p.sv].nombre;
+      const de = p.z, V = de === ZONA.VIVIENDA, nombre = V ? [['', 'Casas en hilera', 'Bloque barato', 'Bloque alto y barato'], ['', 'Casas de pueblo', 'Finca de pisos', 'Finca alta'], ['', 'Chalet', 'Finca con terrazas', 'Torre con terrazas'], ['', 'Villa', 'Palacete', 'Torre de lujo']][p.e ?? 1][p.n] : de === ZONA.COMERCIO ? `«${cadenaDe(P, p.id) ? marca(P, cadenaDe(P, p.id)) : rotulo(p, P.anyo())}»` : de === ZONA.TALLER ? RAMOS[p.c ?? 0].taller : de === ZONA.OFICINA ? ['', 'Oficinas', 'Bloque de oficinas', 'Torre de oficinas'][p.n] : de === ZONA.HUERTA ? `Campo de ${['hortalizas', 'naranjos', 'chufa', 'arroz'][p.c ?? 0]}` : SERVICIOS[p.sv].nombre;
       const falta = [], agua = llega(P, p, 'agua'), luz = llega(P, p, 'luz'), fr = faltaRed(P, p);
       const fam = P.gente.familias.filter((q) => q.p === p.id && q.casa !== 'fuera');
-      h = `<h3>${p.n ? nombre : p.obra ? 'En obras' : 'Suelo sin construir'}</h3><p>${V ? `Aquí viven ${vecinosDe(p.e ?? 1)}.` : de === ZONA.COMERCIO ? `${['', 'Tienda de barrio', 'Comercio con pisos', 'Oficinas y comercio'][p.n] || 'Comercio'} en ${esc(P.red.tramos.get(p.t)?.nombre || 'calle nueva')}. Vende a los vecinos y da trabajo.` : de === ZONA.TALLER ? (p.n ? RAMOS[p.c ?? 0].texto : 'Vendrá el ramo que mejor lo tenga en tu ciudad.') : de === ZONA.HUERTA ? 'Da de comer y necesita tres jornaleros.' : SERVICIOS[p.sv].texto}</p>`;
+      h = `<h3>${p.n ? nombre : p.obra ? 'En obras' : 'Suelo sin construir'}</h3><p>${V ? `Aquí viven ${vecinosDe(p.e ?? 1)}.` : de === ZONA.COMERCIO ? `${['', 'Tienda de barrio', 'Comercio con pisos', 'Oficinas y comercio'][p.n] || 'Comercio'} en ${esc(P.red.tramos.get(p.t)?.nombre || 'calle nueva')}. Vende a los vecinos y da trabajo.` : de === ZONA.OFICINA ? 'Seguros, bancos y gente que hace informes. Da trabajo a titulados, sin humo ni ruido.' : de === ZONA.TALLER ? (p.n ? RAMOS[p.c ?? 0].texto : 'Vendrá el ramo que mejor lo tenga en tu ciudad.') : de === ZONA.HUERTA ? 'Da de comer y necesita tres jornaleros.' : SERVICIOS[p.sv].texto}</p>`;
       if (!p.n && !p.obra && fr) falta.push({ calle: 'No llega ninguna calle: los caminos no llevan agua ni luz', agua: 'No queda agua para más edificios', luz: 'No queda luz para más edificios' }[fr]);
       if (p.n && de !== ZONA.HUERTA) { if (agua < 0.97) falta.push(agua ? `Agua: solo le llega el ${num(agua * 100)} %` : 'No tiene agua'); if (luz < 0.97) falta.push(luz ? `Luz: solo le llega el ${num(luz * 100)} %` : 'No tiene luz'); }
       const cad = de === ZONA.COMERCIO && cadenaDe(P, p.id); if (cad) h += `<p class="real"><b>De ${MAGNATES[cad].persona}.</b> Tiene ${P.magnates[cad].l.length} ${P.magnates[cad].l.length === 1 ? 'local' : 'locales'} en la ciudad.</p>`;
@@ -331,7 +333,8 @@ const ACCIONES = {
   irA: (que, a) => {
     if (que === 'orden' || que === 'distritos' || que === 'futuro') { juego.pestana = que; if (juego.panel !== 'politica') juego.abrir('politica'); juego.pestana = que; return juego.paneles(); }
     juego.panel = null; juego.paneles(); juego.secciones(); juego.plegado = false;
-    if (que === 'rio') { juego.elegir('rio'); if (juego.P.rio.prot === null) juego.estudiar(); } else if (que === 'bici') { juego.elegir('calle', 'bici'); juego.plegar(); } else if (que === 'transporte') juego.elegir('bus', a); else if (que === 'luz') { const L = juego.P.red.mapa.linea ?? [-4830, -760]; juego.elegir('luz', 'enlace'); juego.vista.irA(L[0] + 900, L[1], 2600); }
+    if (que === 'trafico') return juego.abrir('trafico');
+    if (que === 'zona6') { juego.h.norma = { z: 6, d: 2, e: 1 }; juego.elegir('zona'); } else if (que === 'rio') { juego.elegir('rio'); if (juego.P.rio.prot === null) juego.estudiar(); } else if (que === 'bici') { juego.elegir('calle', 'bici'); juego.plegar(); } else if (que === 'transporte') juego.elegir('bus', a); else if (que === 'luz') { const L = juego.P.red.mapa.linea ?? [-4830, -760]; juego.elegir('luz', 'enlace'); juego.vista.irA(L[0] + 900, L[1], 2600); }
   },
   libre: () => { juego.P.libre = !juego.P.libre; juego.nuevas.clear(); juego.todo(); juego.herramientas(); juego.ventana(); },
   complejidad: (v) => { juego.P.ponComplejidad(+v); juego.nuevas.clear(); juego.todo(); juego.herramientas(); juego.ventana(); },
@@ -348,6 +351,10 @@ const ACCIONES = {
   playa: () => orden(C.playa(juego.P), 'obra'),
   tratado: (v) => orden(C.tratado(juego.P, v), 'campana'),
   reservar: (v) => orden(C.reservar(juego.P, v), 'toque'),
+  verRuta: (v) => { juego.selRuta = juego.selRuta === v ? null : v; juego.paneles(); },
+  abrirRuta: (v, d) => orden(abrirRuta(juego.P, v, d.k), 'campana'),
+  cerrarRuta: (v) => orden(cerrarRuta(juego.P, v), 'toque'),
+  tratoExpats: (v) => orden(tratoExpats(juego.P, +v), 'campana'),
   empresa: (v) => orden(traerEmpresa(juego.P, v), 'campana'),
   verTecnica: (v) => { juego.selC = v; juego.paneles(); if (innerWidth < 700) $('panel').querySelector('.tecnica')?.scrollIntoView({ block: 'nearest' }); },
   investigar: (v) => orden(juego.P.investigar(v), 'obra'),

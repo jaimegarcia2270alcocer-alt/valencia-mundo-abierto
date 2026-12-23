@@ -2,6 +2,7 @@
 import { DIVISIONES } from './pulso.js';
 import { MAGNATES, marca, abiertos } from './magnates.js';
 import { suerte } from './reparto.js';
+import { moscardon } from './satira.js';
 import { encuesta, TEMAS } from './opinion.js';
 
 export const SECCION = { empresa: 'Empresas', politica: 'Política', ciudad: 'Ciudad', gente: 'Gente' };
@@ -97,6 +98,6 @@ export function numero(P) {
   const cartas = CARTAS_DIRECTOR.filter(([si]) => si(P)), [, carta, firma] = cartas[Math.floor(suerte(P, `carta-${ahora}`) * cartas.length)], casas = Object.keys(MAGNATES).filter((k) => abiertos(P, k)), k = casas[ahora % Math.max(1, casas.length)], C = P.pulso.club;
   const h = P.historia, antes = h[h.length - 13] ?? h[0];
   const [tema, cuanto] = encuesta(P)[0] ?? [];
-  return { portada, otras, tono: comoTrata(P), dirige: dirige(P), lema: lema(P), dueno: DUENOS[P.cabecera.de].nombre, pregunta: cuanto > 18 ? encuesta(P).slice(0, 3).filter(([, v]) => v > 10).map(([k, v]) => [TEMAS[k].nombre, Math.round(v)]) : null, carta, firma, clima: CLIMA[P.mes() % 12], anuncio: k ? { nombre: marca(P, k), lema: MAGNATES[k].lema, color: MAGNATES[k].color } : null, club: C ? `La Unió Esportiva Patraix, ${C.puesto}.ª en ${DIVISIONES[C.div]}.` : 'El equipo del barrio busca portero. Y balón.',
+  return { moscardon: moscardon(P), portada, otras, tono: comoTrata(P), dirige: dirige(P), lema: lema(P), dueno: DUENOS[P.cabecera.de].nombre, pregunta: cuanto > 18 ? encuesta(P).slice(0, 3).filter(([, v]) => v > 10).map(([k, v]) => [TEMAS[k].nombre, Math.round(v)]) : null, carta, firma, clima: CLIMA[P.mes() % 12], anuncio: k ? { nombre: marca(P, k), lema: MAGNATES[k].lema, color: MAGNATES[k].color } : null, club: C ? `La Unió Esportiva Patraix, ${C.puesto}.ª en ${DIVISIONES[C.div]}.` : 'El equipo del barrio busca portero. Y balón.',
     comenta: P.gente.radio.slice(0, 4).map((r) => r.texto), cifras: [['Vecinos', N(P.pob), antes ? P.pob - antes[1] : 0, 1], ['Paro', `${N(P.paro)} %`, antes ? P.paro - antes[5] : 0, -1], ['Viaje perdido en atascos', `${N(P.trafico.atasco * 100)} %`, 0, 0], ['Apoyo al alcalde', `${N(P.confianza())} %`, antes ? P.confianza() - antes[4] : 0, 1]] };
 }

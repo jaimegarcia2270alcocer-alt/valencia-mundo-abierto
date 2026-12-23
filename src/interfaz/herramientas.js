@@ -17,8 +17,8 @@ import { TEMAS } from '../simulacion/catalogo.js';
 import { PRECIO_CABLE, PRECIO_POSTE, VANO } from '../simulacion/electrica.js';
 import { miniatura as foto } from './miniaturas.js';
 
-export const USOS = [[1, 'Casas'], [2, 'Comercios'], [3, 'Industria'], [4, 'Huerta'], [0, 'Quitar']], DENSIDAD = ['Baja', 'Media', 'Alta'];
-const ALTURAS = { 1: ['casas bajas', 'fincas de pisos', 'bloques altos'], 2: ['tiendas', 'tiendas con pisos', 'oficinas'], 3: ['talleres', 'naves', 'fábricas'] };
+export const USOS = [[1, 'Casas'], [2, 'Comercios'], [3, 'Industria'], [6, 'Oficinas'], [4, 'Huerta'], [0, 'Quitar']], DENSIDAD = ['Baja', 'Media', 'Alta'];
+const ALTURAS = { 1: ['casas bajas', 'fincas de pisos', 'bloques altos'], 2: ['tiendas', 'tiendas con pisos', 'oficinas'], 3: ['talleres', 'naves', 'fábricas'], 6: ['bajas', 'bloques', 'torres'] };
 
 const pide = (P, k) => { if (P.abierto(k)) return ''; const l = quienAbre(k); return l ? `Con ${pideLogro(l)}` : 'Más adelante'; }; // por qué está cerrado algo
 const plantas = (P, f) => Object.entries(SERVICIOS).filter(([, s]) => f(s)).map(([v, s]) => ({ v, foto: foto(v), t: s.nombre, s: `${pts(s.coste)} y ${pts(s.mes)} al mes`, no: pide(P, v) || (s.desde && P.anyo() < s.desde && !P.libre ? `Desde ${s.desde}` : '') || (s.pide && !P.hechos.includes(s.pide) ? 'Necesita un proyecto' : '') }));
@@ -34,8 +34,8 @@ export const CATALOGO = {
     ...NIVELES.map(([v, t, n]) => ({ v: `n${v}`, t, s: n, dibujo: `n${v}`, si: h.nivel === v && typeof h.opcion === 'number', no: v ? pide(P, 'niveles') : '' })), { v: 'paso1', t: 'Paso elevado', s: 'toca un cruce con avenida', dibujo: 'n1', no: pide(P, 'niveles') }, { v: 'paso-1', t: 'Paso subterráneo', s: 'toca un cruce con avenida', dibujo: 'n-1', no: pide(P, 'niveles') }, null,
     { v: 'semaforo', t: 'Semáforo', s: pts(PRECIO_CRUCE[1]), no: pide(P, 'semaforo') }, { v: 'rotonda', t: 'Rotonda', s: pts(PRECIO_CRUCE[2]), no: pide(P, 'rotonda') }, { v: 'peatonal', t: 'Peatonal', s: `${pts(PRECIO_PEATONAL * 100)} cada 100 m`, no: pide(P, 'peatonal') }, P.abierto('bici') && { v: 'bici', t: 'Carril bici', s: `${pts(PRECIO_BICI * 100)} cada 100 m` }, ...pago(P)].filter((o) => o !== false) },
   zona: { nombre: 'Zonas', icono: 'casas', color: '#3f9a3a', op: (P, h) => {
-    const N = h.norma; if (!P.abierto(`zona${N.z}`)) N.z = 1; while (N.d > 1 && !P.abierto(`d${N.d}`)) N.d--; if (!P.abierto('clases') || !P.abierto(`e${N.e}`)) N.e = 1; const { z, d, e } = N, filas = [USOS.map(([v, t]) => ({ v: `z${v}`, foto: v && foto(v === 4 ? 'z4' : `z${v}-1${v === 1 ? '-1' : ''}`), t, c: v ? COLOR_ZONA[v][1] : '#fff', s: v ? `${pts(PRECIO_ZONA[v])} la parcela` : 'solo suelo sin obras', si: v === z, no: pide(P, `zona${v}`) }))];
-    if (z > 0 && z < 4) filas.push([...DENSIDAD.map((t, i) => ({ v: `d${i + 1}`, foto: foto(`z${z}-${i + 1}${z === 1 ? `-${e}` : ''}`), t: `Densidad ${t.toLowerCase()}`, c: COLOR_ZONA[z][i], s: ALTURAS[z][i], si: d === i + 1, no: pide(P, `d${i + 1}`) })), ...pago(P)]);
+    const N = h.norma; if (!P.abierto(`zona${N.z}`)) N.z = 1; while (N.d > 1 && !P.abierto(`d${N.d}`)) N.d--; if (!P.abierto('clases') || !P.abierto(`e${N.e}`)) N.e = 1; const { z, d, e } = N, filas = [USOS.filter(([v]) => v !== 6 || P.abierto('zona6')).map(([v, t]) => ({ v: `z${v}`, foto: v && foto(v === 4 ? 'z4' : `z${v}-1${v === 1 ? '-1' : ''}`), t, c: v ? COLOR_ZONA[v][1] : '#fff', s: v ? `${pts(PRECIO_ZONA[v])} la parcela` : 'solo suelo sin obras', si: v === z, no: pide(P, `zona${v}`) }))];
+    if (z > 0 && z !== 4) filas.push([...DENSIDAD.map((t, i) => ({ v: `d${i + 1}`, foto: foto(`z${z}-${i + 1}${z === 1 ? `-${e}` : ''}`), t: `Densidad ${t.toLowerCase()}`, c: COLOR_ZONA[z][i], s: ALTURAS[z][i], si: d === i + 1, no: pide(P, `d${i + 1}`) })), ...pago(P)]);
     if (z === 1 && P.abierto('clases')) filas.push(CLASES_CASA.map((c, i) => ({ v: `e${i}`, foto: foto(`z1-${d}-${i}`), t: `Vivienda ${c.nombre.toLowerCase()}`, s: i === 3 ? 'pide jardín, servicios y silencio' : `viven ${vecinosDe(i)}`, si: e === i, no: pide(P, `e${i}`) })));
     return filas.flatMap((f, i) => (i ? [null, ...f] : f)); // null separa las filas
   } },

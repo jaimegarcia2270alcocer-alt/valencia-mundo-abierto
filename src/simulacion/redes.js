@@ -3,8 +3,8 @@ import { ZONA } from './red.js';
 import { SERVICIOS } from './economia.js';
 import { repartirLuz } from './electrica.js';
 
-export const GASTO = { agua: { casa: 0.15, 2: 0.12, 3: 0.35, 5: 0.2 }, luz: { casa: 0.12, 2: 0.35, 3: 1.1, 5: 0.5 } }; // por persona o puesto: m³ al día y kW
-const PUESTOS = { 2: [0, 10, 22, 44], 3: [0, 18, 36, 70] };
+export const GASTO = { agua: { casa: 0.15, 2: 0.12, 3: 0.35, 5: 0.2, 6: 0.08 }, luz: { casa: 0.12, 2: 0.35, 3: 1.1, 5: 0.5, 6: 0.4 } }; // por persona o puesto: m³ al día y kW
+const PUESTOS = { 2: [0, 10, 22, 44], 3: [0, 18, 36, 70], 6: [0, 28, 70, 150] };
 
 /** De 0 a 1: lo que rinde este mes una central que depende del sol, del viento o del río. */
 export function clima(P, de) {

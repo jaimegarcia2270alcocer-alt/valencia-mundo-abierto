@@ -8,7 +8,7 @@ export const TIPOS = [
   { nombre: 'Gran vía', medio: 15, capacidad: 1700, velocidad: 14, coste: 10, cuidado: 0.043 },
   { nombre: 'Carrer viejo', medio: 3.4, capacidad: 120, velocidad: 5.5, coste: 2, cuidado: 0.008 }, // las de la Ciutat Vella: lleva agua y luz, pero es estrecha
 ]; // coste y cuidado mensual, en miles de pesetas por metro
-export const ZONA = { LIBRE: 0, VIVIENDA: 1, COMERCIO: 2, TALLER: 3, HUERTA: 4, SERVICIO: 5 };
+export const ZONA = { LIBRE: 0, VIVIENDA: 1, COMERCIO: 2, TALLER: 3, HUERTA: 4, SERVICIO: 5, OFICINA: 6 };
 export const FRENTE = 26, FONDO = 26, FONDO_HUERTA = 44, ACERA = 2;
 const CELDA = 4, AGUA = 1, CALLE = 2, PARCELA = 3, HITO = 4, CAUCE = 5, MURO = 6, VIA = 7;
 export const BLOQUE = 900; // lado de cada terreno que se compra

@@ -12,7 +12,7 @@ import './plantas2.js';
 import './plantas3.js';
 
 const LADO = 520, PLANTA = 3.3;
-export const COLOR_ZONA = { 1: ['#9ad07a', '#5fae4b', '#2c7a34'], 2: ['#7fbbe4', '#2d86c4', '#15578a'], 3: ['#f0c75a', '#e0a11b', '#b87208'], 4: ['#a4692f', '#a4692f', '#a4692f'], 5: ['#9b59a8', '#9b59a8', '#9b59a8'] };
+export const COLOR_ZONA = { 1: ['#9ad07a', '#5fae4b', '#2c7a34'], 2: ['#7fbbe4', '#2d86c4', '#15578a'], 3: ['#f0c75a', '#e0a11b', '#b87208'], 4: ['#a4692f', '#a4692f', '#a4692f'], 5: ['#9b59a8', '#9b59a8', '#9b59a8'], 6: ['#74cfc6', '#2fa79c', '#14716a'] };
 const BORDE_CLASE = ['#7a5230', null, '#ffffff', '#f0c040'];
 const NAVES = ['d', 'h', 'i', 'k', 'n', 'o', 'p'];
 const azar = (n) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s); };
@@ -234,6 +234,15 @@ function comercio(o, p, k) {
   else { o.caja(-F, v, F, v + 20, 0, 4.4, '#d9d4c8', 'bajos', '#a99f8f', 'fir'); o.caja(-F + 2, v + 1, F - 2, v + 17, 4.4, 34, '#dfe3e0', 'oficina', '#a99f8f'); azotea(o, -F + 2, v + 1, F - 2, v + 17, 34, p.s); }
 }
 
+/** Oficinas: ladrillo y persiana, bloque de hormigón o torre de cristal. */
+function oficinas(o, p) {
+  const F = FRENTE / 2, v = -FONDO / 2, s = p.s % 3; o.suelo(-F, v, F, FONDO / 2, 0.14, '#b7b3a8');
+  if (p.n === 1) { const h = 14; o.caja(-F + 1, v + 2, F - 1, v + 17, 0, 3.8, '#cfc6b4', 'bajos', '#a99f8f'); o.caja(-F + 1, v + 2, F - 1, v + 17, 3.8, h, ['#d9c9ac', '#c9b095', '#cfd2cc'][s], 'oficina', '#a99f8f'); o.caja(-F + 0.7, v + 1.7, F - 0.7, v + 17.3, h, h + 0.8, '#efe9da', 'liso', '#a99f8f'); azotea(o, -F + 2, v + 3, F - 2, v + 16, h + 0.8, p.s); }
+  else if (p.n === 2) { const h = 32; o.caja(-F + 1, v + 1, F - 1, v + 19, 0, 4.4, '#8d9290', 'bajos', '#8d9290'); o.caja(-F + 2.4, v + 2, F - 2.4, v + 18, 4.4, h, ['#c3c8c4', '#b8a78f', '#d8d4c8'][s], 'oficina', '#8f8b80'); for (const u of [-F + 1.6, F - 2.4]) o.caja(u, v + 1.6, u + 0.8, v + 18.4, 4.4, h + 1.4, '#e6e1d3'); o.caja(-4, v + 6, 4, v + 13, h, h + 4, '#a7a79f'); azotea(o, -F + 3, v + 3, F - 3, v + 17, h, p.s); }
+  else { const h = 52 + s * 5, c = ['#7fa3ae', '#5f8791', '#93a9a6'][s]; o.caja(-F + 0.6, v + 1, F - 0.6, v + 22, 0, 5.4, '#7c8785', 'bajos', '#d5d2c6'); o.caja(-F + 2.6, v + 3, F - 2.6, v + 20, 5.4, h, c, 'oficina', '#6f7674');
+    for (const u of [-F + 2.2, -0.35, F - 2.9]) o.caja(u, v + 2.6, u + 0.7, v + 3, 5.4, h + 2, '#e9ece9'); for (const u of [-F + 2.2, -0.35, F - 2.9]) o.caja(u, v + 20, u + 0.7, v + 20.4, 5.4, h + 2, '#e9ece9'); o.caja(-F + 2.2, v + 2.6, F - 2.2, v + 20.4, h, h + 1, '#e9ece9', 'liso', '#9a9f9b'); o.caja(-5, v + 7, 5, v + 15, h + 1, h + 5.5, '#6e7a7c', 'liso', '#9a9f9b'); if (s) o.caja(-0.3, v + 10.7, 0.3, v + 11.3, h + 5.5, h + 15, '#b7bcb8'); }
+}
+
 function toldos(o, p, v, n, k) {
   const C = ['#b5402f', '#2f6b4f', '#d79b3a', '#33628c'], a = FRENTE / n;
   for (let i = 0; i < n; i++) {
@@ -398,6 +407,7 @@ export class Edificios {
     if (p.z === 1) this.red.tramos.get(p.t)?.tipo === 4 && p.e ? fincaVieja(o, p, p.n) : p.n === 1 ? casas(o, p, sitios) : finca(o, p, p.n, sitios);
     if (p.z === 2) comercio(o, p, this.rotulos?.get(p.id));
     if (p.z === 3) taller(o, p, sitios);
+    if (p.z === 6) oficinas(o, p);
     if (p.z === 4) huerta(o, p, sitios);
     if (p.z === 5) SERVICIO[p.sv](o, p, sitios);
   }
@@ -528,4 +538,4 @@ export function arboleda(red) {
 }
 
 /** Altura aproximada de lo construido, para poner avisos encima. */
-export const altura = (p) => (p.z === 5 ? 14 : p.z === 3 ? 14 : [0, 9, 21, 38][p.n]);
+export const altura = (p) => (p.z === 5 ? 14 : p.z === 3 ? 14 : p.z === 6 ? [0, 16, 34, 62][p.n] : [0, 9, 21, 38][p.n]);
