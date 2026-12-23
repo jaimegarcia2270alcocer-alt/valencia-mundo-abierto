@@ -12,6 +12,7 @@ import { RECADOS } from '../src/bilbao/simulacion/recados.js';
 import { FIJOS, SUCESOS } from '../src/bilbao/simulacion/sucesos.js';
 import { EDAD, INICIO, PROLOGO } from '../src/bilbao/simulacion/datos.js';
 import { lugar, pon, jugar } from './bilbao-robot.mjs';
+import { viajes } from '../src/bilbao/simulacion/viajes.js';
 const L = lugar(), T = L.T, S = [...L.solares.values()];
 const esquinas = (p, m = 0) => { const c = Math.cos(p.r), s = Math.sin(p.r), w = ANCHO[p.t] / 2 - m, f = FONDO[p.t] / 2 - m; return [[-w, -f], [w, -f], [w, f], [-w, f]].map(([u, v]) => [p.x + u * c - v * s, p.y + u * s + v * c]); };
 const pisa = (a, b) => { for (const q of [a, b]) for (let i = 0; i < 4; i++) { const n = [q[(i + 1) % 4][1] - q[i][1], q[i][0] - q[(i + 1) % 4][0]], P = (l) => l.map(([x, y]) => x * n[0] + y * n[1]), A = P(a), B = P(b); if (Math.max(...A) <= Math.min(...B) || Math.max(...B) <= Math.min(...A)) return false; } return true; };
@@ -84,6 +85,11 @@ test('Bilbao: las cartas se contestan según el carácter, los regalos se eligen
 test('Bilbao: apostar por América o por Europa da otra economía y otras noticias, y las rutas no son dinero gratis', () => {
   for (const s of [21, 22]) { const a = entera(s, 'america').P, e = entera(s, 'europa').P; assert.ok(M.colonia(a) > M.colonia(e) * 2.5); assert.ok(a.pib.s.comercio / a.pib.t > e.pib.s.comercio / e.pib.t); assert.ok(a.pib.s.hierro / a.pib.t < e.pib.s.hierro / e.pib.t); assert.ok(M.confianza(a, 'sur') > M.confianza(e, 'sur') + 5); const n = (P) => P.mundo.noticias.map((x) => x[0] + x[2]).join(); assert.notEqual(n(a), n(e), 'el mundo les pilla igual'); assert.ok(a.din < 2e6 && e.din < 2e6); }
   const P = entera(21, 'europa').P, r = P.mundo.rutas[0]; if (r) { const uno = M.rinde(P, { ...r, n: 1 }), seis = M.rinde(P, { ...r, n: 6 }); assert.ok(seis.bruto < uno.bruto * 5, 'llenar una ruta de barcos debe rendir menos'); assert.ok(uno.riesgo > 0); }
+});
+test('Bilbao: la lista de viajes cuadra con las rutas y no cambia la partida', () => {
+  const P = J.cargar(J.guardar(entera(21, 'europa').P), L); P.mundo.rutas = [{ k: 'cardiff', ida: 'mineral', n: 2, seguro: 1, dia: P.dia - 30, ult: 0 }, { k: 'habana', ida: 'hierro', n: 1, seguro: 1, dia: P.dia, ult: 0 }]; const antes = J.guardar(P), vistas = new Set();
+  for (let i = 0; i < 260; i++, P.dia++) { const l = viajes(P), m = l.filter((v) => v.propio); assert.equal(m.length, 3); assert.equal(new Set(l.map((v) => v.id)).size, l.length); for (const v of m) { vistas.add(v.fase); assert.ok(v.avance >= 0 && v.avance < 1 && v.llegada > P.dia && v.salida < v.llegada && M.CARGAS[v.carga] && v.ciudad, JSON.stringify(v)); } }
+  P.dia -= 260; assert.equal(J.guardar(P), antes); assert.equal(vistas.size, 4);
 });
 test('Bilbao: Madrid y las comarcas dan y quitan', () => {
   const P = jugar(8, 'listo', J.cuando(1896)).P; P.din = 5e6; P.infl = 120; for (const c of Object.values(P.comarcas)) Object.assign(c, { n: 1, q: 0 }); for (const [k, g] of Object.entries(N.GESTIONES)) { P.leyes = {}; P.infl = 120; const s = P.sospecha, r = Object.keys(g.rel).map((c) => P.comarcas[c].rel); assert.equal(N.gestionar(P, k), '', k); assert.ok(P.infl < 120 && P.sospecha >= Math.min(100, s)); assert.ok(Object.values(g.rel).some((v) => v < 0), `${k} no molesta a nadie`); void r; assert.ok(N.gestionar(P, k), 'dos veces no'); }
