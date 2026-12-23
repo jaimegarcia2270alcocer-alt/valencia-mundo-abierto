@@ -25,7 +25,7 @@ import { ficha, fichaMon, gana, moneda, paleta, PANELES, permisos, SELLO, VACANT
 import { miniatura } from './interfaz/miniaturas.js';
 import { pagina } from './interfaz/periodico.js';
 import { fotoSuceso, retratoDe } from './interfaz/fotos.js';
-import { DICEN, EMPRESARIOS, gesto } from './simulacion/empresarios.js';
+import { cartaDe, DICEN, EMPRESARIOS, gesto } from './simulacion/empresarios.js';
 import * as S from './interfaz/sonido.js';
 import { rescatarClics } from '../interfaz/clic.js';
 rescatarClics();
@@ -219,6 +219,6 @@ function mandos() {
 }
 async function arranca() {
   mapa = await (await fetch('./datos/berlin.json')).json(); const movil = matchMedia('(pointer: coarse)').matches; escena = new Escena($('mapa'), mapa, PRUEBA ? 'media' : lee('berlin-dibujo') ?? 'auto'); escena.ambiente.modo = lee('berlin-luz') ?? 'ciclo'; void movil; demo = J.crear(mapa, { lado: 0, semilla: 77, bots: true }); while (demo.mes < (PRUEBA ? 0 : 84)) J.avanzar(demo); demo.avisos = []; mandos(); portada(revisa()); escena.irA(-470, -640, innerWidth < 700 ? 760 : 560, 1.08); requestAnimationFrame(bucle);
-  if (PRUEBA) window.juego = { get P() { return P; }, J, U, escena, ACC, E, tic, todo, guardar, empieza, suceso, diario, foto: () => { escena.r.render(escena.escena, escena.camara); return $('mapa').toDataURL('image/jpeg', 0.8); } };
+  if (PRUEBA) window.juego = { get P() { return P; }, J, U, escena, ACC, E, tic, todo, guardar, empieza, suceso, diario, visita: (id) => { J.ponDecision(P, cartaDe(P, P.lados[P.lado], id)); P.decision = P.cola.pop(); suceso(); }, foto: () => { escena.r.render(escena.escena, escena.camara); return $('mapa').toDataURL('image/jpeg', 0.8); } };
 }
 arranca().catch((e) => { $('portada').innerHTML = `<div class="centro"><h2>No se ha podido abrir</h2><p>${esc(e.message)}</p></div>`; console.error(e); });

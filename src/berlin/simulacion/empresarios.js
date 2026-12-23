@@ -112,3 +112,6 @@ export const FIRMA_REAL = [
 export const reales = (P) => FIRMA_REAL.filter((f) => f.lado === P.lado && P.mes >= f.mes);
 export const queOpina = (h, k) => (h < 24 ? (k ? 'Escribe cartas con copia' : 'Está midiendo el camión') : h < 42 ? 'Molesto, y lo cuenta' : h < 62 ? 'Ni bien ni mal' : h < 78 ? 'Contento' : 'Habla bien del alcalde, incluso solo');
 export { mitad as activos };
+/** Una carta concreta, para probarla: k1, am-knauer, re-knauer. */
+export const cartaDe = (P, l, id) => { const [a, b] = id.split('-'); return a === 'am' ? amenaza(P, l, b) : a === 're' ? regala(P, l, b) : carta(P, PIDEN.find((q) => q.id === id).q, { ...PIDEN.find((q) => q.id === id), id: `em-${id}` }); };
+export { PIDEN };
