@@ -30,7 +30,7 @@ export class Verde {
     this.cuantos = L.length; this.ult = null;
   }
   cerca(c) {
-    for (const { m, tipo, x, z, n, f, baja } of this.trozos) { const d = Math.hypot(c.x - x, c.y * .8, c.z - z), g = f[d < (this.fino > 1 ? 520 : 330) ? tipo : `${tipo}-lejos`], tope = baja ? 1500 : 900; m.count = d > 2600 && baja ? 0 : Math.ceil(n * (d < tope ? 1 : Math.max(.34, 1 - (d - tope) / 1500))); if (m.geometry !== g) m.geometry = g; }
+    for (const { m, tipo, x, z, n, f, baja } of this.trozos) { const d = Math.hypot(c.x - x, c.y * .8, c.z - z), g = f[d < (this.fino > 1 ? 420 : 230) ? tipo : `${tipo}-lejos`], lejano = this.fino > 1 ? 1.5 : 1, tope = 620 * lejano; m.count = d > 1900 * lejano && baja ? 0 : Math.ceil(n * (d < tope ? 1 : Math.max(.24, 1 - (d - tope) / (1100 * lejano)))); if (m.geometry !== g) m.geometry = g; }
     this.hierba(c);
   }
   /** Hierba de verdad alrededor de quien mira, solo en Realista. */
