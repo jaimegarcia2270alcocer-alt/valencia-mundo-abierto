@@ -283,6 +283,7 @@ export function cuentas(P) {
   if (P.sectores.Oficinas) e.Oficinas = P.sectores.Oficinas * 0.9 * (I.comercio / 100) * cobro;
   if (P.expats?.n > 5) { e['Vecinos de fuera'] = P.expats.n * 0.11 * (I.vivienda / 9) * cobro; const t = P.pob * TRATO[P.expats.trato].coste * P.productividad(); if (t) g['Trato a los de fuera'] = t; }
   if (P.grandes?.gasto > 0.5) g['Grandes obras'] = P.grandes.gasto;
+  if (P.cuatro?.gasto > 0.5) g['El Plan'] = P.cuatro.gasto;
   if (P.albufera?.mia != null) { if (P.albufera.ingreso > 0.5) e['Barcas y pesca'] = P.albufera.ingreso; g['La Albufera'] = P.albufera.gasto; }
   if (P.vuelos?.coste > 0.5) g.Aerolíneas = P.vuelos.coste;
   e.Talleres = Math.max(0, P.valorTaller) * 0.95 * (I.taller / 100) * cobro;

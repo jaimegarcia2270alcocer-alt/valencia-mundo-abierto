@@ -1,0 +1,17 @@
+// La pestaña El Plan de Economía: qué se promete, cuánto se paga y cómo va.
+import { barra, num, pts } from './formato.js';
+import { APUESTAS, cuantas, cuota, hecho, metaDe, pegaPlan, quedan, TALLAS, titulo } from '../simulacion/plan.js';
+
+const FRUTO = { demandaV: 'viene más gente a vivir', demandaT: 'abren más talleres', calidad: 'barrios más agradables', compra: 'la compra, más barata', puerto: 'más sitio en el puerto', protestas: 'menos protestas', bus: 'más viajeros', coches: 'menos coches', gastoLuz: 'se gasta menos luz', ciencia: 'se investiga más deprisa', cosecha: 'mejores cosechas', ventas: 'las tiendas venden más' };
+const fruto = (A) => Object.keys(A.premio).map((c) => FRUTO[c]).join(' y ');
+export function plan(P) {
+  const T = P.cuatro, vivo = T.firmadas.length > 0, puede = vivo && T.firmadas.length < cuantas(P) && P.luna() - T.desde <= 6;
+  const firmadas = T.firmadas.map((a) => { const A = APUESTAS[a.k], h = hecho(P, a); return `<section class="ramo"><h4>${A.nombre}<b>${num(h * 100)} %</b></h4>${barra(h * 100, h >= 0.999 ? 'bien' : '')}<p>Se empezó en <b>${A.ver(a.foto)}</b>, ahora va por <b>${A.ver(A.mide(P))}</b> y se ha prometido <b>${A.ver(a.meta)}</b> ${A.que.replace(/^% /, '')}. Llevas pagados ${pts(a.pagado)}.</p><p class="nota">${A.pista}</p></section>`; }).join('');
+  const mesa = T.mano.filter((k) => !T.firmadas.some((a) => a.k === k)).map((k) => { const A = APUESTAS[k]; return `<section class="ramo"><h4>${A.nombre}<b>hoy: ${A.ver(A.mide(P))}</b></h4><p>${A.texto}</p><div class="fila">${TALLAS.map((t, q) => { const mal = pegaPlan(P, k, q); return `<button data-a="firmar" data-v="${k}" data-k="${q}" ${mal ? `disabled title="${mal}"` : `title="${t.texto}"`}>${t.nombre}: llegar a ${A.ver(metaDe(P, k, q))}. ${pts(cuota(P, q))} al mes</button>`; }).join('')}</div><p class="nota">Se mide en ${A.que.replace(/^% /, '')}. Si sale bien, para siempre: ${fruto(A)}. ${A.pista}</p></section>`; }).join('');
+  const premios = Object.entries(T.premios).filter(([k]) => APUESTAS[k]).map(([k, n]) => `<li><span>${APUESTAS[k].nombre}</span><b>${fruto(APUESTAS[k])}${n >= 4 ? ', mucho' : ''}</b></li>`).join('');
+  return `<p class="titular">${vivo ? `${titulo(P)}: quedan <b>${quedan(P)} meses</b>` : T.mano.length ? 'Hay cinco carpetas y un bolígrafo' : 'Hacienda está buscando las carpetas'}</p>
+  <p>${T.parado ? '<b class="mal">No hay dinero: el plan está parado, pero el tiempo corre.</b> ' : ''}${vivo ? `Este mes se han llevado ${pts(T.gasto)}. ${T.trampas ? 'Hay cuentas maquilladas: aunque se cumpla, lucirá la mitad.' : 'De momento, las cuentas son de verdad.'}` : `Un plan dura cuatro años. Puedes firmar ${cuantas(P) === 1 ? 'una apuesta' : 'dos apuestas'}. El precio sube si entra más dinero o si lo tienes guardado.`}</p>${firmadas}${!vivo || puede ? `${mesa ? `<h3>${puede ? 'Aún cabe otra' : 'Sobre la mesa'}</h3>${mesa}` : ''}` : ''}
+  ${T.bien + T.mal ? `<h3>Lo prometido hasta hoy</h3><p>Cumplido: <b class="bien">${T.bien}</b>. Sin cumplir: <b class="mal">${T.mal}</b>.</p>${premios ? `<ul class="cuentas">${premios}</ul>` : ''}` : ''}
+  ${vivo ? '<div class="fila"><button data-a="romperPlan">Romper el plan</button></div><p class="nota">Deja de costar. Los vecinos se enfadan y pierdes puntos de política.</p>' : ''}
+  <p class="nota">Real: España tuvo tres Planes de Desarrollo entre 1964 y 1975. Las apuestas, los números y las carpetas son del juego.</p>`;
+}

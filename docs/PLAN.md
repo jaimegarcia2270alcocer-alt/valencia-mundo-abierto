@@ -141,11 +141,18 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - Los modelos se dibujan a 36 m de fondo y `Obra.k` los encaja en la parcela de 26. Lo redondo, los coches y la gente usan `suelto()` para no aplastarse. La prueba de modelos comprueba la medida real.
 - Las barras (torres, tuberías, banderas) recibían la luz del revés y salían oscuras: corregido en `geometria.js`.
 - Los bots compran mejoras. En 480 meses acelerados el normal hizo 266, pero pasó 263 meses con dinero y sin nada en que gastarlo: faltan gastos grandes para ciudades ricas.
-- Queda: torre de la muralla que pisa la calzada (−143,1004) y tres edificios de partidas viejas junto a las vías.
+- Queda: tres edificios de partidas viejas junto a las vías.
 
 ## Berlín con los criterios de Valencia (casi hecho)
 
 - `docs/CRITERIOS.md` recoge todo lo que ha pedido el usuario. Manda en las dos ciudades.
 - Reparto nuevo de 24 personas con oficio y don; cada puesto vacante ofrece tres candidatos. Iconos de metal propios, miniaturas en la paleta, precio y edificio transparente antes de gastar, mejoras de edificios y cinco niveles de gráficos.
 - Monumentos con más detalle y plaza; el Palacio ya no pisa el río. `berlin-modelos.test.js` y `berlin-plano.test.js` vigilan piezas flotando y solares encima de calles, agua o monumentos.
-- Queda: fotos de archivo para los personajes de Berlín. Wikimedia limita mucho las búsquedas desde aquí; mientras, van dibujados.
+- Queda: fotos de archivo para los personajes de Berlín. Wikimedia limita mucho las búsquedas desde aquí; mientras, van dibujados con aspecto de foto antigua.
+
+## El Plan (hecho)
+
+- `plan.js`: cada cuatro años, cinco apuestas al azar de doce. El jugador elige una (dos desde 9.000 vecinos) y cuánto promete. Se paga cada mes según lo que entra y lo que hay guardado. A mitad pasa algo y al final se rinden cuentas. Lo cumplido da una ventaja para siempre, cada vez menor si se repite. Sin dinero se para; se puede romper.
+- En la partida se guarda como `cuatro`; `P.plan()` ya era otra cosa (los planes de ciudad).
+- Bot normal, 480 meses acelerados: de 263 meses rico y sin nada que hacer (semilla 57) a 3 (semilla 58). El avaricioso, que no firma planes, se queda en 144.
+- Con SALTO=6 los años corren seis veces más que la ciudad; no sirve para juzgar el ritmo histórico.

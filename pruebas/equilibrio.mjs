@@ -1,6 +1,7 @@
 // Mide el equilibrio: un jugador automático vive varios años y cuenta cómo va la economía.
 // Uso: npm run equilibrio               (todas las maneras de jugar, 1964-1984, y un resumen comparado)
 //      npm run equilibrio -- normal 57 120 [carpeta]   (una sola: manera, semilla, meses y dónde guardar partidas)
+import { APUESTAS, firmar, hecho, pegaPlan } from '../src/simulacion/plan.js';
 import { cortarCinta, empezarGrande, GRANDES, pararGrande } from '../src/simulacion/grandes.js';
 import { Medidor } from './medidor.js';
 import { abrirRuta, COMPANIAS, cuesta, pegaRuta, RUTAS } from '../src/simulacion/aerolineas.js';
@@ -94,7 +95,7 @@ function jugar() {
     if (!S.luz.da) pon('caseta');
     for (const [r, l] of [['agua', ['bombeo', 'deposito', 'pozo']], ['luz', ['fusion', 'nuclear', 'marina', 'gas', 'termosolar', 'termica', 'molino', 'incineradora', 'solar', 'subestacion', 'caseta'].filter((s) => SERVICIOS[s].coste < P.dinero * 0.7 || s === 'caseta')]]) if (S[r].pide > S[r].da * 0.8 && !L().some((p) => l.includes(p.sv) && p.obra)) for (const s of l) if (P.abierto(s) && pon(s)) break;
     if (D.vivienda > 10 && libres(1) < 6) zonas(1, 6); if (P.abierto('zona2') && D.comercio > 20 && libres(2) < 2) zonas(2, 2); if (P.abierto('zona3') && D.taller > 10 / (B.taller ?? 1) && libres(3) < 3 * (B.taller ?? 1)) zonas(3, 3 * (B.taller ?? 1)); if (P.abierto('zona6') && D.oficina > 15 && libres(6) < 2) zonas(6, 2);
-    if (P.abierto('albufera')) jugarLago(P, modo); if (P.abierto('grandes')) jugarGrandes(P, modo); if (P.abierto('mejoras')) jugarMejoras(P, modo);
+    if (P.abierto('albufera')) jugarLago(P, modo); if (P.abierto('grandes')) jugarGrandes(P, modo); if (P.abierto('plan')) for (const k of P.cuatro.mano) for (const q of modo === 'prudente' ? [0] : modo === 'avaricioso' ? [] : [2, 1, 0]) if (P.saldo > 40 && !pegaPlan(P, k, q) && P.dinero > (q ? 4000 * q : 900)) { firmar(P, k, q); break; } if (P.abierto('mejoras')) jugarMejoras(P, modo);
     if (P.abierto('aerolineas') && P.luna() % 4 === 0 && P.influencia > 40) for (const k in RUTAS) { const c = Object.keys(COMPANIAS).find((x) => cuesta(P, k, x) < Math.max(0, P.saldo) * 0.2 && !P.vuelos.rutas[k] && !pegaRuta(P, k, x)); if (c) { abrirRuta(P, k, c); break; } }
     if (P.abierto('expats') && P.expats.alquiler > 0.09 && P.expats.trato !== 2) tratoExpats(P, 2);
     if (!novato && P.capitulos.includes('compra') && D.huerta > 10 && P.despensa() < 0.5 && libres(4) < 4) zonas(4, 4);
@@ -114,7 +115,7 @@ function jugar() {
     if (P.abierto('proyectos')) for (const o of P.hechos.includes('plansur') && !P.hechos.includes('cesion') && P.madrid >= 40 ? ['cesion'] : ['jardin', ...Object.keys(PROYECTOS)]) if (o !== 'recalificar' && o !== 'via' && o !== 'salerurba' && !P.pega(o) && P.dinero > PROYECTOS[o].dinero * 1.2) { P.empezar(o); break; }
     if (P.abierto('fiestas')) { const f = Object.keys(FIESTAS).find((x) => !P.pegaFiesta(x)); if (f) P.fiesta(f); else if (P.puntos.sociedad > 25) P.verbena(); }
     if (novato) return;
-    if (P.abierto('proyectos') && P.puntos.desarrollo > 60) for (const k of ['barrios', 'industria', 'aire', 'tiendas', 'huerta']) if (P.dinero > P.precioPlan(k) * 1.5 + guarda && P.plan(k)) break;
+    if (P.abierto('proyectos') && P.puntos.desarrollo > 60) for (const k of ['barrios', 'industria', 'aire', 'tiendas', 'huerta']) if (P.dinero > P.precioPlan(k) * 1.5 + guarda && P.cuatro(k)) break;
     for (const { que } of P.lucha.promesas) { // cumple lo que promete
       if (que === 'salario' || que === 'alquiler') P.ley(que, Math.min(2, P.leyes[que] + 1)); if (que === 'libertad') P.ley('sindicatos', Math.min(2, P.leyes.sindicatos + 1)); if (que === 'campo') P.impuesto('huerta', P.impuestos.huerta - 1);
       if (que === 'barrio' && P.dinero > 500) for (const x of ['escuela', 'parque', 'ambulatorio']) if (P.abierto(x)) pon(x); if (que === 'bus' && P.dinero > 400 && P.abierto('bus') && P.lineas.length < 8) linea('bus'); if (que === 'compra') { zonas(4, 8); P.comercio.aranceles.campo = 0; for (const c of ['horta', 'ribera']) if (!C.invertir(P, c)) break; }
