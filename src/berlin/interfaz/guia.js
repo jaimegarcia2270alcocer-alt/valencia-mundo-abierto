@@ -6,7 +6,7 @@ const foco = (P) => P.lados[P.lado].foco;
 /** Los primeros pasos. ver: qué se enciende. hecho: cuándo se pasa al siguiente. */
 export const PASOS = [
   { id: 'hola', t: (P) => `Doctor Stumpf, secretario municipal. Le explico la situación: había una ciudad. Ahora hay ${P.lado ? 'la mitad de la mitad' : 'algo más de media mitad'}. El despacho tiene techo, lo que lo convierte en el mejor edificio del distrito.`, boton: 'Continúe' },
-  { id: 'limpiar', ver: ['limpiar'], senal: 'limpiar', t: () => 'Con el escombro se hacen casas: cada montón son ladrillos. Elija el pico y toque unas ruinas. O arrastre el dedo por varias. No hable con ellas, eso ya lo hago yo.', hecho: (P, l) => l.cola.length >= 3 || l.hechas.limpiar > 0 },
+  { id: 'limpiar', ver: ['limpiar'], senal: 'limpiar', t: () => 'Con el escombro se hacen casas: cada montón son ladrillos. Elija el pico y toque unas ruinas. O arrastre el dedo por varias. No hable con ellas, eso ya lo hago yo.', hecho: (P, l) => l.cola.length >= 2 || l.hechas.limpiar > 0 },
   { id: 'barrio', ver: ['barrio'], senal: 'barrio', t: () => 'Bien. Ahora no pretenderá señalar cada piedra. Elija el plano y toque un barrio: las cuadrillas trabajarán allí solas, primero lo que se puede salvar.', hecho: (P) => foco(P) >= 0 },
   { id: 'tiempo', ver: ['reloj'], senal: 'reloj', t: () => 'El tiempo está parado. Es cómodo, pero la gente insiste en comer. Póngalo en marcha.', hecho: (P) => P.mes > 0.4 },
   { id: 'reparar', ver: ['reparar'], senal: 'reparar', t: () => 'Las casas con agujeros se pueden arreglar: cuesta ladrillo y da techo enseguida. Con la llana, toque dos o tres.', hecho: (P, l) => l.hechas.reparar >= 3 || P.mes > 2.5 },
