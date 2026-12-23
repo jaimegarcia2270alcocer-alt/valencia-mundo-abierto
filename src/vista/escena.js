@@ -258,11 +258,11 @@ export class Escena {
     this.hierba.mover(P.red, t.x, -t.z, d, this.calidad.a.cine);
     if (this.edificios.sucios.size) this.sombrear = true;
     this.edificios.poner({ x: t.x, y: -t.z }, this.edificios.sucios.size > 40 ? 6 : 2);
-    this.edificios.detalle(this.camara.position); this.vida.mover(P, t.x, -t.z, corre ? Math.min(dt, 0.1) : 0, d, this.camara, this.ambiente.reloj); this.escenas.mover(P, t.x, -t.z, corre ? Math.min(dt, 0.1) : 0, d); this.escenas.castillo.mover(P, corre ? Math.min(dt, 0.1) : 0, NOCHE.value);
+    this.edificios.detalle(this.camara.position); this.vida.mover(P, t.x, -t.z, corre ? Math.min(dt, 0.1) : 0, d, this.camara, this.ambiente.reloj, this.transportes.pasos.cierra); this.escenas.mover(P, t.x, -t.z, corre ? Math.min(dt, 0.1) : 0, d); this.escenas.castillo.mover(P, corre ? Math.min(dt, 0.1) : 0, NOCHE.value);
     RELOJ.value = reloj % 7200; this.calles.noche(); this.calles.detalle(this.camara.position, this.calidad.a.alcance); this.terreno.mover(reloj); this.calles.semaforos(reloj);
     for (const k of ['agua', 'luz']) if (this[`avisos_${k}`]) this[`avisos_${k}`].visible = d < 1700;
-    this.transportes.mover(corre ? Math.min(dt, 0.1) : 0, d); this.marcha.mover(reloj, d);
-    this.coches.mover(P, corre ? Math.min(dt, 0.1) : 0, d, this.ambiente.reloj, t.x, -t.z, reloj);
+    this.transportes.mover(corre ? Math.min(dt, 0.1) : 0, d, reloj); this.marcha.mover(reloj, d);
+    this.coches.mover(P, corre ? Math.min(dt, 0.1) : 0, d, this.ambiente.reloj, t.x, -t.z, reloj, this.transportes.pasos);
     const c2 = P.crecida, antes = this.riada.bajada; this.riada.pintar(P, c2, dt, this.camara, t, d); if (!!antes !== !!c2) { this.riada.estado(P, relieve(P)); this.sombrear = true; this.r.toneMappingExposure = (this.calidad.a.cine ? 1.95 : 1.12) * (c2 ? 0.7 : 1); }
     if (c2) this.coches.grupo.visible = this.vida.grupo.visible = this.escenas.grupo.visible = false; else if (antes) this.coches.grupo.visible = this.vida.grupo.visible = this.escenas.grupo.visible = true;
     if (this.sombrear) { this.r.shadowMap.needsUpdate = true; this.sombrear = false; }

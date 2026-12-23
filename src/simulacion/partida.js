@@ -817,6 +817,7 @@ export class Partida {
     }
     for (const [id, x, y, r, f, t, z, n, o, p, q, obra, c, sv, dano, den, e, ...g] of d.p) red.parcelas.set(id, { id, x, y, r, f, t, z, n, o, p, q, obra, c, sv: sv || undefined, dano, d: den, e, g, s: (id * 7919) % 1000, v: 0.3 });
     red.siguiente = d.sig;
+    for (const h of P.hechos) if (SUELO[h] && h !== 'aeropuerto') for (const p of red.pisaVia(...SUELO[h])) red.parcelas.delete(p.id); // en las curvas quedaban edificios sobre la vía
     red.repasar([], false);
     P.asentar();
     if (!d.s.ciencia) { ponerAlDia(P, [['solar', 'p220', 2006], ['molino', 'p220', 1996], ['depuradora', 'v10000', 1985], ['desaladora', 'v20000', 1998]]); if (P.sedes.politecnica) P.ciencia.gente = 12; calcularBarrios(P); }

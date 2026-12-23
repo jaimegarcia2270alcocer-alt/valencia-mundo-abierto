@@ -287,11 +287,13 @@ export class Red {
     if (alto) { r.motivo = tipo === 0 || tipo === 4 ? 'Un camino no lleva puentes ni túneles: usa una calle' : pegaRampa(a.nivel, nivel, b.nivel, largo); if (!r.motivo && a.nodo && b.nodo && this.nodos.get(a.nodo).tramos.some((i) => { const t = this.tramos.get(i); return t.nivel === nivel && (t.a === b.nodo || t.b === b.nodo); })) r.motivo = 'Ahí ya hay una'; if (r.motivo) return r; r.huella = huella(pf, largo); }
     const n = Math.ceil(largo / 3), ux = (b.x - a.x) / largo, uy = (b.y - a.y) / largo;
     for (const p of [a, b]) if (!p.nodo && !p.nivel && [AGUA, CAUCE, HITO, MURO].includes(this.que(p.x, p.y))) { r.motivo = 'Una calle no puede acabar en el agua ni en un monumento'; return r; }
+    let porVia = 0;
     for (let i = 0; i <= n; i++) {
       const x = a.x + (b.x - a.x) * (i / n), y = a.y + (b.y - a.y) * (i / n), q = this.que(x, y), h = pf ? alturaEn(pf, largo * (i / n)) : 0, hondo = h <= -LIBRE;
       if (this.celda(x, y) < 0) { r.motivo = 'Fuera del mapa'; return r; }
       if (!this.abierto && !this.esMio(x, y)) { r.motivo = 'Ese terreno no es tuyo'; return r; }
       if (hondo) continue; // por debajo no estorba nada
+      porVia = q === VIA && Math.abs(h) <= 1 ? porVia + largo / n : 0; if (porVia > 44) { r.motivo = 'Va casi encima de la vía: crúzala más de frente, o pasa por arriba o por debajo'; return r; }
       if (q === VIA && Math.abs(h) > 1 && h < LIBRE + 1) { r.motivo = 'La rampa choca con la vía del tren'; return r; }
       if (q === 8 && h < LIBRE) { r.motivo = 'Hay un dique o una zanja: allana antes la tierra'; return r; }
       if (q === HITO) { r.motivo = 'Hay un monumento en medio'; return r; }

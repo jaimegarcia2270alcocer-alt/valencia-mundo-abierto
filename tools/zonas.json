@@ -23,5 +23,14 @@
       -0.308,
       39.513
     ]
+  },
+  "metropoli": {
+    "nombre": "Valencia entera, de la huerta norte a la Albufera",
+    "caja": [
+      -0.452,
+      39.262,
+      -0.262,
+      39.578
+    ]
   }
 }

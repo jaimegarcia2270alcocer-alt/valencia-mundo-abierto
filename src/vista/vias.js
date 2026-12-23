@@ -6,6 +6,7 @@ import { COLOR_LINEA } from './calles.js';
 import { Camino, curva, orto } from './trazos.js';
 import { Aeropuerto } from './aeropuerto.js';
 import { Puerto } from './puerto.js';
+import { Pasos } from './pasos.js';
 import { ANCHO_VIA, ESTACIONES, VIAS } from '../simulacion/vias.js';
 import { rutaLinea } from '../simulacion/trafico.js';
 
@@ -28,16 +29,16 @@ export class Transportes {
     this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     const crea = (s, n) => { const m = new THREE.InstancedMesh(s.malla(this.mat).geometry, this.mat, n); m.count = 0; m.frustumCulled = false; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); return m; };
     this.m = { loco: crea(locomotora(), 12), vagon: crea(mercancias(), 90), coche: crea(vagon(16, 2.7, '#2f5d86', '#e9e4d4', '#33424c'), 60), tranvia: crea(vagon(11, 2.4, '#f2efe6', '#c8342b', '#3b4a54'), 90) };
-    this.trenes = []; this.tranvias = [];
+    this.trenes = []; this.tranvias = []; this.pasos = new Pasos(); this.grupo.add(this.pasos.grupo);
   }
 
   /** Vías, estaciones, raíles, bocas y pista. Solo se rehace cuando cambia algo. */
   estado(P) {
     this.aeropuerto.estado(P); this.puerto.estado(P);
-    const h = P.hechos, lineas = P.lineas.map((l) => `${l.tipo ?? ''}${l.paradas.join('.')}x${l.buses}`).join('|'), sello = `${h.filter((k) => VIAS[k] || k === 'viajeros').join()}/${lineas}/${lineas.match(/metro|tranvia/) ? P.red.cambio : 0}/${P.enCurso && (VIAS[P.enCurso.id]) ? P.enCurso.id : ''}`;
+    const h = P.hechos, lineas = P.lineas.map((l) => `${l.tipo ?? ''}${l.paradas.join('.')}x${l.buses}`).join('|'), sello = `${h.filter((k) => VIAS[k] || k === 'viajeros').join()}/${lineas}/${lineas.match(/metro|tranvia/) || h.some((k) => VIAS[k]) ? P.red.cambio : 0}/${P.enCurso && (VIAS[P.enCurso.id]) ? P.enCurso.id : ''}`;
     if (sello === this.sello) return false; this.sello = sello;
     if (this.fijo) { this.grupo.remove(this.fijo); this.fijo.geometry.dispose(); }
-    const s = new Piezas(), { red } = P; this.trenes = []; this.tranvias = [];
+    const s = new Piezas(), { red } = P; const antes = new Map(this.trenes.map((t) => [t.id, t])); this.trenes = []; this.tranvias = [];
     this.caminos = {};
     for (const [k, pts] of Object.entries(VIAS)) {
       const obra = P.enCurso?.id === k; if (!h.includes(k) && !obra) continue;
@@ -50,9 +51,11 @@ export class Transportes {
       for (let d = 1; d < c.largo; d += 2.4) { const [x, y, g] = c.en(d), nx = -Math.sin(g), ny = Math.cos(g), ux = Math.cos(g) * 0.32, uy = Math.sin(g) * 0.32; s.tinte('#5a4a3a'); for (const q of [-CARRIL, CARRIL]) { const A = [x + nx * (q - 1.3), y + ny * (q - 1.3)], B = [x + nx * (q + 1.3), y + ny * (q + 1.3)]; s.cuadro([A[0] - ux, A[1] - uy, 0.4], [A[0] + ux, A[1] + uy, 0.4], [B[0] + ux, B[1] + uy, 0.4], [B[0] - ux, B[1] - uy, 0.4], [0, 0, 1]); } }
       for (const q of [-CARRIL, CARRIL]) for (const w of [-0.8, 0.8]) raya(s, l, q + w, 0.09, 0.52, '#d9d9d6');
       for (const [x, y, g] of ESTACIONES[k] ?? []) this.estacion(s, x, y, (g * Math.PI) / 180, k === 'trengrau' && y > -400);
-      const n = k === 'trengrau' ? 1 : 2; for (let i = 0; i < n; i++) this.trenes.push({ c, d: (c.largo * i) / n, sentido: i % 2 ? -1 : 1, carga: !h.includes('viajeros') || i % 2 === 0, espera: 0, n: k.length + i });
-      if (h.includes('viajeros') && n === 1) this.trenes.push({ c, d: c.largo * 0.6, sentido: -1, carga: false, espera: 0, n: 9 });
+      const n = k === 'trengrau' ? 1 : 2; for (let i = 0; i < n; i++) this.trenes.push({ id: `${k}${i}`, k, cola: 0, c, d: (c.largo * i) / n, sentido: i % 2 ? -1 : 1, carga: !h.includes('viajeros') || i % 2 === 0, espera: 0, n: k.length + i });
+      if (h.includes('viajeros') && n === 1) this.trenes.push({ id: `${k}v`, k, cola: 0, c, d: c.largo * 0.6, sentido: -1, carga: false, espera: 0, n: 9 });
     }
+    for (const t of this.trenes) { const o = antes.get(t.id); if (o) Object.assign(t, { d: o.d, sentido: o.sentido, espera: o.espera }); } // al tocar una calle los trenes no vuelven al principio
+    this.pasos.dibujar(P, s);
     P.lineas.forEach((l, i) => {
       if (l.tipo === 'tranvia') {
         const r = rutaLinea(P, l).map((n) => red.nodos.get(n)); if (r.length < 2) return;
@@ -81,15 +84,17 @@ export class Transportes {
     const u = m + 14; for (const v of [-m + 1.4, m - 1.4]) { o.caja(u - 9, v - 1.1, u + 9, v + 1.1, 0.2, 0.7, '#d8d2c2'); o.caja(u - 4, v - 1.1, u + 4, v + 1.1, 3.6, 3.8, color); for (const k of [-3.6, 3.6]) o.caja(u + k - 0.12, v - 0.12, u + k + 0.12, v + 0.12, 0.7, 3.6, '#4a4f52'); }
   }
 
-  mover(dt, distancia) {
+  mover(dt, distancia, reloj = 0) {
     this.grupo.visible = distancia < 5000; this.t += dt; this.aeropuerto.mover(this.t, distancia); this.puerto.mover(this.t, distancia);
     const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), n = { loco: 0, vagon: 0, coche: 0, tranvia: 0 }, C = this.color ??= new THREE.Color(), tam = Math.min(1.9, 1 + distancia / 1900);
     const pon = (k, x, y, h, g, color = '#ffffff', giro) => { const m = this.m[k], i = n[k]; if (i >= m.instanceMatrix.count) return; q.setFromAxisAngle(Y, g); if (giro) q.multiply(giro); m.setMatrixAt(i, M4.compose(v.set(x, h, -y), q, e.setScalar(tam))); m.setColorAt(i, C.set(color)); n[k]++; };
     const COL = ['#8a4b33', '#a08a5a', '#5d6b73', '#7b6a4c', '#94613a'], avanza = (t, vel, largo, parada) => { if (t.espera > 0) { t.espera -= dt; return; } t.d += vel * t.sentido * dt; if (t.d > t.c.largo - 4) { t.d = t.c.largo - 4; t.sentido = -1; t.espera = parada; } else if (t.d < 4) { t.d = 4; t.sentido = 1; t.espera = parada; } };
     for (const t of this.trenes) {
       avanza(t, 20, 0, 6); const lado = CARRIL * -t.sentido, piezas = t.carga ? 9 : 6, L = (t.carga ? 12.2 : 16.8) * tam;
+      t.cola = piezas * L;
       for (let k = 0; k < piezas; k++) { const d = t.d - t.sentido * k * L; if (d < 2 || d > t.c.largo - 2) continue; const [x, y, g] = t.c.en(d), nx = -Math.sin(g) * lado, ny = Math.cos(g) * lado, G = g + (t.sentido < 0 ? Math.PI : 0); pon(k ? (t.carga ? 'vagon' : 'coche') : 'loco', x + nx, y + ny, 0.5, G, k && t.carga ? COL[(k * 3 + t.n) % 5] : undefined); }
     }
+    this.pasos.mover(this.trenes, dt, reloj);
     for (const t of this.tranvias) { avanza(t, 9, 0, 4); for (let k = 0; k < 3; k++) { const d = t.d - t.sentido * k * 11.4 * tam; if (d < 1 || d > t.c.largo - 1) continue; const [x, y, g] = t.c.en(d), l = 1.7 * -t.sentido; pon('tranvia', x - Math.sin(g) * l, y + Math.cos(g) * l, 0.4, g + (t.sentido < 0 ? Math.PI : 0)); } }
     for (const [k, m] of Object.entries(this.m)) { m.count = n[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }

@@ -1,7 +1,7 @@
 // Calles a distinta altura: puentes, pasos elevados y túneles. Cada calle tiene un nivel y cada cruce también; las rampas salen solas.
 export const ALTO = 7, RAMPA = 48, LIBRE = 5; // metros por nivel, metros de rampa por nivel y altura que hace falta para pasar por debajo
 export const NIVELES = [[0, 'A pie de calle', 'cruza con todo'], [1, 'Elevada', 'pasa por encima'], [2, 'Muy elevada', 'por encima de otra elevada'], [-1, 'Túnel', 'pasa por debajo de todo']];
-export const PRECIO_NIVEL = (n) => (n > 0 ? 3 + n : n < 0 ? 8 : 1), CUIDADO_NIVEL = (n) => (n > 0 ? 2 : n < 0 ? 3 : 1);
+export const PRECIO_NIVEL = (n) => (n > 0 ? 1 + 3 * n : n < 0 ? 8 : 1), CUIDADO_NIVEL = (n) => (n > 0 ? 2 : n < 0 ? 3 : 1);
 
 /** Alturas de una calle: pares [metros desde el principio, altura]. */
 export function perfil(na, nivel, nb, largo) {

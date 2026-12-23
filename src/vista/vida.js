@@ -1,4 +1,5 @@
 // Coches aparcados y gente por las aceras. Solo existen cerca de donde se mira, así no cuesta más en una ciudad grande.
+import { pasosNivel } from '../simulacion/vias.js';
 import * as THREE from 'three';
 import { Piezas } from './geometria.js';
 import { TIPOS, ZONA } from '../simulacion/red.js';
@@ -30,12 +31,12 @@ export class Vida {
     const { red } = P, vecinos = new Map(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), uno = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
     for (const p of red.parcelas.values()) if (p.n && p.z !== ZONA.HUERTA && Math.abs(p.x - x) < RADIO + 60 && Math.abs(p.y - y) < RADIO + 60) vecinos.set(p.t, (vecinos.get(p.t) ?? 0) + 1);
     const hay = Math.min(1, P.pob / 400), motor = hay * Math.min(0.75, 0.08 + Math.max(0, (P.pibCap ?? 0) - 15000) / 60000 + Math.max(0, P.mes() - 0) / 700);
-    let n = 0; this.paseantes = []; const cuantos = Array(TIPOS_GENTE).fill(0), tope = GENTE * this.cuanta, pocos = Math.min(1, this.cuanta), T = Math.max(0, Math.min(1, (P.anyo() - 1966) / 45)), peso = [0.33, 0.33 - T * 0.2, 0.12, 0.09 - T * 0.03, 0.12 - T * 0.1, T * 0.18, 0.01 + T * 0.2], suma = peso.reduce((a, b) => a + b, 0); let canes = 0;
+    const pasos = pasosNivel(P); let n = 0; this.paseantes = []; const cuantos = Array(TIPOS_GENTE).fill(0), tope = GENTE * this.cuanta, pocos = Math.min(1, this.cuanta), T = Math.max(0, Math.min(1, (P.anyo() - 1966) / 45)), peso = [0.33, 0.33 - T * 0.2, 0.12, 0.09 - T * 0.03, 0.12 - T * 0.1, T * 0.18, 0.01 + T * 0.2], suma = peso.reduce((a, b) => a + b, 0); let canes = 0;
     for (const [id, casas] of vecinos) {
       const t = red.tramos.get(id); if (!t || !t.tipo || t.puente) continue;
       const a = red.nodos.get(t.a), b = red.nodos.get(t.b), ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, m = TIPOS[t.tipo].medio, lleno = Math.min(1, (casas * 26) / (t.largo * 2)), ra = 20;
       if (t.tipo < 3 && t.tipo && !t.peatonal) for (const l of [-1, 1]) for (let d = ra; d < t.largo - ra; d += 5.6) {
-        const s = id * 31 + d * 7 + l; if (azar(s) > motor * (0.4 + lleno) || n >= COCHES * pocos) continue;
+        const s = id * 31 + d * 7 + l; if (azar(s) > motor * (0.4 + lleno) || n >= COCHES * pocos || (t.pasos && pasos.some((p) => p.t === id && Math.abs(p.s - d) < 16))) continue;
         const k = l * (m - 1.05); M.compose(v.set(a.x + ux * d - uy * k, 0.28, -(a.y + uy * d + ux * k)), q.setFromAxisAngle(Y, Math.atan2(uy, ux) + (l > 0 ? Math.PI : 0) + (azar(s + 1) - 0.5) * 0.06), uno);
         this.coches.setMatrixAt(n, M); this.coches.setColorAt(n, c.set(CHAPA[Math.floor(azar(s + 2) * CHAPA.length)])); n++;
       }
@@ -45,13 +46,13 @@ export class Vida {
         const s = id * 17 + i; let z = azar(s + 6) * suma, k = 0; while (k < TIPOS_GENTE - 1 && z > peso[k]) z -= peso[k++]; if (cuantos[k] >= tope) continue;
         cuantos[k]++; c.set(ROPA[Math.floor(azar(s) * ROPA.length)]); const can = k !== 2 && k !== 3 && canes < PERROS * pocos && azar(s + 9) < 0.05; if (can) canes++;
         const lado = azar(s + 1) > 0.5 ? 1 : -1, ancho = t.peatonal ? lado * azar(s + 2) * (m - 1.4) : lado * (m + 0.55 + azar(s + 2) * 1.5), ini = t.peatonal ? 2 : 12;
-        this.paseantes.push({ k, can, id: s % 997, rgb: [c.r, c.g, c.b], a, ux, uy, ini, l: t.largo - ini * 2, w: ancho, d: azar(s + 3) * (t.largo - ini * 2), v: (k === 3 ? 0.7 : 1) * (0.9 + azar(s + 4) * 0.6) * (azar(s + 5) > 0.5 ? 1 : -1), e: 0.94 + azar(s + 7) * 0.12 });
+        this.paseantes.push({ t: id, k, can, id: s % 997, rgb: [c.r, c.g, c.b], a, ux, uy, ini, l: t.largo - ini * 2, w: ancho, d: azar(s + 3) * (t.largo - ini * 2), v: (k === 3 ? 0.7 : 1) * (0.9 + azar(s + 4) * 0.6) * (azar(s + 5) > 0.5 ? 1 : -1), e: 0.94 + azar(s + 7) * 0.12 });
       }
     }
     this.coches.count = n; this.coches.instanceMatrix.needsUpdate = this.coches.instanceColor.needsUpdate = true;
   }
 
-  mover(P, x, y, dt, distancia, camara, hora = null) {
+  mover(P, x, y, dt, distancia, camara, hora = null, cierra = null) {
     this.grupo.visible = distancia < 900; if (!this.grupo.visible) return;
     const s = this.sitio, clave = `${P.red.cambio}|${P.semana >> 3}|${Math.min(8, P.pob >> 6)}|${this.cuanta}`;
     if (!s || s.P !== P || s.clave !== clave || Math.hypot(s.x - x, s.y - y) > 110) { this.sitio = { P, x, y, clave }; this.repartir(P, x, y); }
@@ -63,7 +64,8 @@ export class Vida {
     const calle = marea(hora).calle;
     for (const g of this.paseantes) {
       if (g.id / 997 > calle) continue; // de madrugada casi todos están en casa
-      g.d += g.v * dt; if (g.d < 0 || g.d > g.l) { g.v = -g.v; g.d = Math.max(0, Math.min(g.l, g.d)); }
+      const espera = cierra?.get(g.t)?.some((p) => { const z = p.s - g.ini - g.d, M = p.M + 0.5; return p.cerrado && Math.abs(z) > M && Math.abs(z) < M + 2.5 && z * g.v > 0; }); // con la barrera bajada no se cruza
+      if (!espera) g.d += g.v * dt; if (g.d < 0 || g.d > g.l) { g.v = -g.v; g.d = Math.max(0, Math.min(g.l, g.d)); }
       const d = g.ini + g.d, giro = Math.atan2(g.uy, g.ux) + (g.v < 0 ? Math.PI : 0), X = g.a.x + g.ux * d - g.uy * g.w, Z = -(g.a.y + g.uy * d + g.ux * g.w); if (ojo && !vista.intersectsSphere((bola.center.set(X, 1, Z), bola))) continue; M.compose(v.set(X, 0.16, Z), q.setFromAxisAngle(Y, giro), e.setScalar(g.e * lejos));
       // de cerca, la figura con manos, zapatos y nariz; de lejos, la sencilla
       const D = ojo ? (ojo.x - X) ** 2 + ojo.y ** 2 + (ojo.z - Z) ** 2 : 1e9; pon(D < F ? this.cerca[g.k] : this.lejos[g.k], g);

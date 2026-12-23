@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Piezas } from './geometria.js';
 import { marea } from './horas.js';
 import { TIPOS } from '../simulacion/red.js';
+import { alto } from './pasos.js';
 import { alturaEn } from '../simulacion/niveles.js';
 import { capacidadDe, carga, flujo, rutaLinea } from '../simulacion/trafico.js';
 
@@ -70,7 +71,7 @@ export class Coches {
     this.autobuses = this.lineas.flatMap((l, k) => Array.from({ length: Math.min(8, l.n * 2) }, (_, i) => ({ camino: i % 2 ? [...l.c].reverse() : l.c, i: Math.floor((i / (l.n * 2)) * (l.c.length - 1)), d: 0, linea: k, vuelta: true, n: i })));
   }
 
-  mover(P, dt, distancia, hora = null, x = 0, y = 0, reloj = 0) {
+  mover(P, dt, distancia, hora = null, x = 0, y = 0, reloj = 0, pasos = null) {
     this.grupo.visible = distancia < 2600;
     if (!this.grupo.visible) return;
     const { red } = P, m = marea(hora), M4 = this.M4 ??= new THREE.Matrix4(), q = this.q ??= new THREE.Quaternion(), Y = this.Y ??= new THREE.Vector3(0, 1, 0), v = this.v ??= new THREE.Vector3(), e = this.e ??= new THREE.Vector3(), color = this.color ??= new THREE.Color(), cuenta = { coche: 0, camion: 0, bus: 0 };
@@ -99,6 +100,7 @@ export class Coches {
       for (const c of f) {
         const largo = c.clase === 2 ? 9 : 5.4; let ir = Math.max(1.6, (TIPOS[t.tipo].velocidad * (t.peatonal ? 0.35 : 1.35)) / lento), tope = hueco - largo * tam * 0.8;
         if (!pasa && c.d <= para + 1) tope = Math.min(tope, para);
+        if (pasos && t.pasos) tope = Math.min(tope, alto(pasos, t, s, c.d, hueco - largo * tam * 0.8));
         ir = Math.min(ir, Math.max(0, (tope - c.d) * 1.4)); c.v += Math.max(-9 * dt, Math.min(3.5 * dt, ir - c.v)); if (ir < 0.05) c.v = 0; c.d += c.v * dt; hueco = Math.min(c.d, t.largo);
         if (c.d < t.largo) continue;
         const o = this.sigue(red, c, t, fin, m); if (!o) { fuera.add(c); continue; } c.d = Math.min(c.d - t.largo, o[0].largo * 0.9); c.t = o[0].id; c.s = o[1];
@@ -106,15 +108,16 @@ export class Coches {
     }
     if (fuera.size) this.vivos = this.vivos.filter((c) => !fuera.has(c));
     for (const c of this.vivos) pinta(c, red.tramos.get(c.t), c.s, c.clase === 2 ? 'camion' : 'coche');
-    for (const b of this.autobuses ?? []) this.bus(red, b, dt, pinta);
+    for (const b of this.autobuses ?? []) this.bus(red, b, dt, pinta, pasos);
     for (const [k, M] of Object.entries(this.mallas)) { M.count = cuenta[k]; for (const a of [M.instanceMatrix, M.instanceColor]) if (a && M.count) { a.clearUpdateRanges(); a.addUpdateRange(0, M.count * a.itemSize); a.needsUpdate = true; } }
   }
 
   /** Los autobuses sí siguen su línea, de punta a punta y vuelta. */
-  bus(red, c, dt, pinta) {
+  bus(red, c, dt, pinta, pasos) {
     for (let i = 0; i < 6; i++) {
       const a = red.nodos.get(c.camino[c.i]), b = red.nodos.get(c.camino[c.i + 1]), t = a && b && red.tramos.get(a.tramos.find((k) => b.tramos.includes(k) && !red.tramos.get(k).alto) ?? a.tramos.find((k) => b.tramos.includes(k)));
       if (!t) { if (!a || c.camino.length < 2) return; c.camino = [...c.camino].reverse(); c.i = 0; c.d = 0; continue; }
+      const s = t.a === a.id ? 1 : -1; if (pasos && t.pasos && c.d + 5 > alto(pasos, t, s, c.d + 5) - 0.5) dt = 0;
       c.d += Math.max(1.6, (TIPOS[t.tipo].velocidad * (t.peatonal ? 0.35 : 1.2)) / (1 + 2.2 * Math.max(0, carga(t) - 0.55) ** 2)) * dt; dt = 0;
       if (c.d >= t.largo) { c.d -= t.largo; c.i++; continue; }
       return pinta(c, t, t.a === a.id ? 1 : -1, 'bus');

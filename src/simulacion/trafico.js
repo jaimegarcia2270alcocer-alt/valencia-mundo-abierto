@@ -1,4 +1,5 @@
 // Viajes con origen y destino. Cada uno busca la ruta más rápida con los atascos que hay en ese momento.
+import { pasosNivel } from './vias.js';
 import { TIPOS, ZONA } from './red.js';
 
 // plazas: viajes al día que caben en cada vehículo. radio: hasta dónde anda la gente. cuota: viajes en coche que quita como mucho. km y parada: lo que cuesta hacerlo. mes: por kilómetro. unidad: cada vehículo al mes.
@@ -14,7 +15,7 @@ export const flujo = (t) => t.flujo[0] + t.flujo[1] + t.flujo[2];
 export const carga = (t) => flujo(t) / capacidadDe(t);
 const FRENO = [1, 1.7, 3.2]; // calles normales, a 30 y solo para vecinos
 /** Segundos en recorrer un tramo: libre, y hasta cinco veces más con atasco. */
-export const tiempo = (t) => ((t.largo * (t.peatonal ? 7 : FRENO[t.calma ?? 0])) / TIPOS[t.tipo].velocidad) * (1 + Math.min(4, 0.8 * carga(t) ** 4)) + (t.cruce ?? 1) * (5 + Math.min(40, 14 * Math.max(0, carga(t) - 0.7)));
+export const tiempo = (t) => ((t.largo * (t.peatonal ? 7 : FRENO[t.calma ?? 0])) / TIPOS[t.tipo].velocidad) * (1 + Math.min(4, 0.8 * carga(t) ** 4)) + 9 * (t.pasos ?? 0) + (t.cruce ?? 1) * (5 + Math.min(40, 14 * Math.max(0, carga(t) - 0.7)));
 
 /** Gente a pie que cabe con holgura en las aceras de cada tipo de calle. En una peatonal cabe seis veces más. */
 const ACERAS = [90, 420, 900, 1500, 240];
@@ -78,7 +79,7 @@ export function calcularTrafico(P) {
     if (p.z === ZONA.HUERTA) suma(huerta, n, p.o);
   }
   if (P.sedera) { const [x, y] = red.mapa.hitos.fabrica; let m = null, d = 400; for (const n of red.nodos.values()) { const e = Math.hypot(n.x - x, n.y - y); if (e < d) { d = e; m = n.id; } } if (m) { suma(trabajo, m, P.sedera); suma(industria, m, P.sedera); } }
-  medirCruces(red);
+  medirCruces(red); pasosNivel(P); // en cada barrera se espera
   const M = malla(red), lista = (l) => [...l].map(([n, v]) => [M.i.get(n), v]).filter(([n]) => n !== undefined), salidas = lista(P.salidas()), nuevo = [0, 1, 2].map(() => new Float64Array(M.T.length)), pie = new Float64Array(M.T.length), va = new Float64Array(M.T.length);
   const enCoche = Float64Array.from(M.T, tiempo), aPie = Float64Array.from(M.T, paseo), hechas = new Map(), rutas = (o) => { let x = hechas.get(o); if (!x) hechas.set(o, x = alcanzar(M, o, enCoche)); return x; };
   const llega = new Float64Array(M.n), llegaPie = new Float64Array(M.n);
