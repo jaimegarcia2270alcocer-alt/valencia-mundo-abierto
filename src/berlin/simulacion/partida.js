@@ -93,7 +93,7 @@ export const gana = (l, q, v) => { l.din += v; l.flujo.in[q] = (l.flujo.in[q] ??
 export const gasta = (l, q, v) => { l.din -= v; l.flujo.out[q] = (l.flujo.out[q] ?? 0) + v; };
 
 function acabar(P, p, l) {
-  if (p.obra) { const o = p.obra; if (p.e) l.mat += p.e * LIMPIAR.da; p.k = o.k; p.obra = null; p.d = 0; p.e = 0; p.a = fecha(P.mes).a; (l.hechas[o.k] = (l.hechas[o.k] ?? 0) + 1); } else if (p.m === 1) { p.d = 3; p.k = ''; p.e = 0; p.m = 0; l.hechas.limpiar++; } else if (p.m === 2) { p.d = 0; p.e = 0; p.m = 0; l.hechas.reparar++; }
+  if (p.obra) { const o = p.obra; if (p.e) l.mat += p.e * LIMPIAR.da; p.k = o.k; p.obra = null; p.d = 0; p.e = 0; p.a = fecha(P.mes).a; (l.hechas[o.k] = (l.hechas[o.k] ?? 0) + 1); (P.hizo ??= {})[`${l.k}${o.k}`] = p.b; } else if (p.m === 1) { p.d = 3; p.k = ''; p.e = 0; p.m = 0; l.hechas.limpiar++; (P.hizo ??= {})[`${l.k}limpiar`] = p.b; } else if (p.m === 2) { p.d = 0; p.e = 0; p.m = 0; l.hechas.reparar++; (P.hizo ??= {})[`${l.k}reparar`] = p.b; }
   toca(P, p);
 }
 /** Las cuadrillas: primero lo que has pedido, en orden; lo que sobra va al barrio que tengas señalado. */

@@ -18,7 +18,7 @@ import { ficha, moneda, paleta, PANELES, permisos, SELLO } from './interfaz/pane
 import { pagina } from './interfaz/periodico.js';
 import * as S from './interfaz/sonido.js';
 
-const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo-berlin', RITMO = [0, 4.2, 1.8, 0.55], PRUEBA = new URLSearchParams(location.search).has('prueba');
+const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo-berlin', RITMO = [0, 6, 2.8, 0.7], PRUEBA = new URLSearchParams(location.search).has('prueba');
 const lee = (k) => { try { return localStorage.getItem(k); } catch { return null; } }, pon = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin sitio o sin permiso */ } };
 let P = null, mapa, escena, demo;
 const U = { ritmo: 0, antes: 2, panel: null, sel: null, util: 'mirar', pieza: null, zona: 1, tiempo: 0, ed: null, fotos: new Map(), visto: 0, dicho: '', consejo: -9, jugando: false, rapido: 0 };
