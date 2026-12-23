@@ -1,29 +1,33 @@
 // El doctor Ansgar Stumpf, secretario municipal: explica el juego de una cosa en una cosa y comenta lo que decides sin mover el bigote.
 // Es inventado, y cobra de los dos ayuntamientos.
 import { cuando } from '../simulacion/tiempo.js';
+import { GENTE_PERMISOS } from '../simulacion/catalogo.js';
 
-const foco = (P) => P.lados[P.lado].foco;
-/** Los primeros pasos. ver: qué se enciende. hecho: cuándo se pasa al siguiente. */
+const obras = (P, l, k) => (l.hechas[k] ?? 0) + l.cola.filter((id) => P.red.parcelas.get(id)?.obra?.k === k).length;
+/** Los primeros pasos, uno cada vez. ver: qué se enciende. senal: qué parpadea. hecho: cuándo se pasa al siguiente. */
 export const PASOS = [
-  { id: 'hola', t: (P) => `Doctor Stumpf, secretario municipal. Le explico la situación: había una ciudad. Ahora hay ${P.lado ? 'la mitad de la mitad' : 'algo más de media mitad'}. El despacho tiene techo, lo que lo convierte en el mejor edificio del distrito.`, boton: 'Continúe' },
-  { id: 'limpiar', ver: ['limpiar'], senal: 'limpiar', t: () => 'Con el escombro se hacen casas: cada montón son ladrillos. Elija el pico y toque unas ruinas. O arrastre el dedo por varias. No hable con ellas, eso ya lo hago yo.', hecho: (P, l) => l.cola.length >= 2 || l.hechas.limpiar > 0 },
-  { id: 'barrio', ver: ['barrio'], senal: 'barrio', t: () => 'Bien. Ahora no pretenderá señalar cada piedra. Elija el plano y toque un barrio: las cuadrillas trabajarán allí solas, primero lo que se puede salvar.', hecho: (P) => foco(P) >= 0 },
-  { id: 'tiempo', ver: ['reloj'], senal: 'reloj', t: () => 'El tiempo está parado. Es cómodo, pero la gente insiste en comer. Póngalo en marcha.', hecho: (P) => P.mes > 0.4 },
-  { id: 'reparar', ver: ['reparar'], senal: 'reparar', t: () => 'Las casas con agujeros se pueden arreglar: cuesta ladrillo y da techo enseguida. Con la llana, toque dos o tres.', hecho: (P, l) => l.hechas.reparar >= 3 || P.mes > 2.5 },
-  { id: 'comida', ver: ['construir'], senal: 'construir', t: () => 'En un solar o encima de unas ruinas ya puede levantar algo. Empiece por unos huertos o un comedor. Un pueblo con sopa protesta sentado.', hecho: (P, l) => l.cola.some((id) => P.red.parcelas.get(id)?.obra) || (l.hechas.huerto ?? 0) + (l.hechas.comedor ?? 0) > 0 || P.mes > 4 },
+  { id: 'hola', t: (P) => `Doctor Stumpf, secretario municipal. Dos años de cuadrillas y de mujeres con cubos han dejado la ciudad barrida. Tan barrida que no queda. Tenemos una calle, una fuente y a ${P.lado ? 'doscientas sesenta' : 'trescientas veinte'} personas mirándonos.`, boton: 'Continúe' },
+  { id: 'techo', ver: ['construir'], senal: 'construir', t: () => 'Duermen en tiendas. Toque Construir, elija barracones y toque un solar de la calle. Es una cosa muy fea con techo. Lo importante es el techo.', hecho: (P, l) => obras(P, l, 'barracon') >= 1 },
+  { id: 'tiempo', ver: ['reloj'], senal: 'reloj', t: () => 'Bien. Ahora el tiempo está parado. Es cómodo, pero así no se construye nada. Póngalo en marcha.', hecho: (P) => P.mes > 0.2 },
+  { id: 'recados', t: () => 'Arriba a la izquierda le apunto un recado cada vez. Cuando lo cumpla le daré otro. Es el método que uso con los concejales.', boton: 'Entendido' },
 ];
-/** Lo demás se abre con el tiempo, y cada cosa llega con una frase. */
+const calle = (P, l) => l.rec >= 4 || P.mes >= 4;
+/** Lo demás se abre según crece la ciudad, y cada cosa llega con una frase. si: cuándo. Una vez abierto no se cierra, porque todo lo que se mira aquí solo sube. */
 export const ABRE = [
-  { id: 'diario', desde: 1.1, t: 'Hay periódico. Cuenta lo que ha hecho usted como lo contaría su dueño. Los de enfrente cuentan lo mismo y no se parece en nada.' },
-  { id: 'economia', desde: 2.5, t: (P) => (P.lado ? 'Le abro la hoja del Plan. Lo que sale de las fábricas se reparte entre obras, tiendas y Moscú. Moscú no figura como opción, figura como suma.' : 'Le abro las cuentas. Aquí hay mercado: usted pone impuestos y permisos, y los inversores ponen excusas hasta que se fían.') },
-  { id: 'permisos', lado: 0, desde: 4, t: 'Ya puede conceder permisos. Pinte un solar para casas, tiendas o fábricas, y si a un inversor le salen las cuentas, construirá él. Si no le salen, vendrá a contárselo.' },
-  { id: 'enfrente', desde: 6, t: (P) => `Le presento la otra mitad. Tiene alcalde, planes y muy mala opinión de nosotros. Desde aquí puede ayudarle, molestarle o las dos cosas el mismo martes. ${P.lado ? 'Ellos tienen jamón. Tenga cuidado con el jamón.' : 'Ellos tienen un plan. Es siempre el mismo.'}` },
-  { id: 'ciudad', desde: 9, t: 'La hoja de barrios. Verde es habitable. Rojo es una opinión sobre 1945.' },
-  { id: 'despacho', desde: 13, t: 'Conviene que conozca a sus colaboradores. Son cuatro, trabajan para usted y cada uno ha medido ya su silla. La de usted.' },
-  { id: 'gente', desde: 16, t: 'He empezado a guardar cartas de algunas familias. No es mi departamento. No tiene departamento.' },
-  { id: 'mundo', desde: 22, t: 'Última hoja: el mundo. Lo que haga aquí mueve cosas allí. Hay unas agujas que indican hacia dónde. Yo las miraría de vez en cuando, sentado.' },
+  { id: 'diario', si: (P) => P.mes >= 1.5, t: 'Hay periódico. Cuenta lo que ha hecho usted como lo contaría su dueño. Los de enfrente cuentan lo mismo y no se parece en nada.' },
+  { id: 'calle', si: calle, t: 'La calle se nos queda corta. Con la herramienta Calle verá en el suelo las que figuran en el plano. Toque una que salga de la que ya tenemos.' },
+  { id: 'economia', si: (P) => P.mes >= 3, t: (P) => (P.lado ? 'Le abro la hoja del Plan. De cada diez ladrillos, unos cuantos se van a Moscú. Se llaman reparaciones y no reparan nada de aquí. A cambio llega trigo.' : 'Le abro las cuentas. De momento vivimos de lo que mandan los americanos: comida y unos cartones de tabaco. Agradézcalo por triplicado.') },
+  { id: 'barrio', si: (P, l) => l.rec >= 7 || P.mes >= 8, t: 'Las cuadrillas ya saben hacer una casa sin que usted mire. Elija Barrio y señale uno: con lo que sobre, irán llenando solares.' },
+  { id: 'monumentos', si: (P, l) => l.tope >= 1500, t: 'Los solares con valla y cartel son los monumentos. Estuvieron en pie y volverán a estarlo si usted quiere y los paga. Toque uno y mire lo que pide.' },
+  { id: 'enfrente', si: (P) => P.mes >= 8, t: (P) => `Le presento la otra mitad. Tiene alcalde, planes y muy mala opinión de nosotros. Desde aquí puede ayudarle, molestarle o las dos cosas el mismo martes. ${P.lado ? 'Ellos tienen jamón. Tenga cuidado con el jamón.' : 'Ellos tienen un plan. Es siempre el mismo.'}` },
+  { id: 'ciudad', si: (P, l) => l.tope >= 3000 || P.mes >= 14, t: 'La hoja de barrios. Lo verde está construido. Lo demás es una opinión sobre el futuro.' },
+  { id: 'permisos', lado: 0, si: (P, l) => l.tope >= GENTE_PERMISOS, t: 'Ya somos bastantes para que venga gente con dinero. Conceda permisos: pinte un solar para casas, tiendas o fábricas y, si a un inversor le salen las cuentas, construirá él. Si no, vendrá a contárselo.' },
+  { id: 'despacho', si: (P) => P.mes >= 15, t: 'Conviene que conozca a sus colaboradores. Son cuatro, trabajan para usted y cada uno ha medido ya su silla. La de usted.' },
+  { id: 'gente', si: (P) => P.mes >= 18, t: 'He empezado a guardar cartas de algunas familias. No es mi departamento. No tiene departamento.' },
+  { id: 'mundo', si: (P) => P.mes >= 24, t: 'Última hoja: el mundo. Lo que haga aquí mueve cosas allí. Hay unas agujas que indican hacia dónde. Yo las miraría de vez en cuando, sentado.' },
+  { id: 'derribar', si: (P) => P.mes >= 30, t: 'Le doy la bola de derribo. Los barracones no son para siempre, aunque lo parezcan. Avise antes a los de dentro.' },
 ];
-export const abierto = (P, id) => !!P.unida || P.mes >= (ABRE.find((q) => q.id === id)?.desde ?? 0);
+export const abierto = (P, id) => { if (P.unida) return true; const q = ABRE.find((a) => a.id === id); return !q || ((q.lado === undefined || q.lado === P.lado) && q.si(P, P.lados[P.lado])); };
 
 // Comentarios secos después de decidir. si: cuándo pega. Ninguno se dice tras un suceso con víctimas.
 const DICHOS = [
@@ -33,5 +37,7 @@ const DICHOS = [
 export function comenta(P, e, n) { const op = DICHOS.map((d, i) => [d, i]).filter(([d]) => d[0](e ?? {})), usados = (P.m.dichos ??= []); const libres = op.filter(([, i]) => !usados.includes(i)); const l = libres.length ? libres : op, [d, i] = l[n % l.length]; usados.push(i); if (usados.length > 14) usados.shift(); return typeof d[1] === 'function' ? d[1](P) : d[1]; }
 export const consejo = (P) => { // lo más urgente, dicho una sola vez por mes
   const l = P.unida ?? P.lados[P.lado]; if (P.unida) return P.unida.din < 5 && P.unida.deuda > 200 ? 'Debemos más de lo que valemos. Es la primera cosa que las dos mitades tienen en común.' : P.unida.costura < 25 && P.unida.cortes.some((c) => !c.ok) && P.unida.din > 25 ? 'Hay dinero y hay calles que terminan en la nada. Se lo digo por si le sugiere algo.' : '';
-  const f = (P.mes + 6) % 12, meses = l.com / (l.pob / 1000); if (meses < 0.35) return 'Queda comida para muy pocos días. Huertos, comedores o llevarse mejor con quien manda los camiones.'; if (f > 2 && f < 11 && f > 8.4 && l.car < (l.pob / 1000) * 0.9) return 'Viene el invierno y la carbonera está medio vacía. Un almacén más de carbón no sería un lujo.'; if (l.k === 0 && l.din < 1 && P.mes > cuando(1949)) return 'No hay dinero. He mirado también detrás del armario.'; if (l.mat < 6 && P.mes > 3) return 'Sin ladrillo no hay obra. Conviene mandar las cuadrillas a un barrio con ruinas.'; if (l.foco < 0 && l.ocio > 0.6 && P.A[l.k].e > 30) return 'Las cuadrillas juegan a las cartas. Señáleles un barrio antes de que alguien gane.'; return '';
+  const f = (P.mes + 6) % 12, meses = l.com / (l.pob / 1000), A = P.A[l.k], libres = A.dano[3] - A.obras; if (meses < 0.35) return 'Queda comida para muy pocos días. Huertos, comedores o llevarse mejor con quien manda los camiones.'; if (l.s.agua < 0.9) return P.mes < cuando(1954) && l.tope < 4200 ? 'No hay agua para todos. Otra bomba, y la cola cabrá en la calle.' : 'No hay agua para todos. A estas alturas ya no es una bomba: es una torre del agua.'; if (f > 8.4 && f < 11 && l.car < (l.pob / 1000) * 0.9) return 'Viene el invierno y la carbonera está medio vacía. Un almacén más de carbón no sería un lujo.';
+  if (libres < 3 && abierto(P, 'calle')) return 'No queda sitio. Abra otra calle: en el plano hay de sobra, y el plano no cobra.'; if (A.casa < l.pob * 0.6 && P.mes > 1.5) return 'Hay más gente que camas. Mientras no haya techo, no vendrá nadie más.'; if (l.k === 0 && l.din < 1 && P.mes > cuando(1949)) return 'No hay dinero. He mirado también detrás del armario.'; if (l.mat < 3 && P.mes > 2 && l.hechas.tejar) return 'Se ha acabado el ladrillo. Otro taller lo arregla, y mientras tanto podemos hablar de ladrillos.';
+  if (l.k === 1 && l.tel?.id === 'm-vagon' && l.mat > 4) return 'El vagón de Moscú sigue en la vía. Se puede cargar poco a poco, y luego llega trigo.'; if (l.foco < 0 && l.ocio > 0.6 && l.mat > 8 && abierto(P, 'barrio')) return 'Las cuadrillas juegan a las cartas. Señáleles un barrio antes de que alguien gane.'; return '';
 };

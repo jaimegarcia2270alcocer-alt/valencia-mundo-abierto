@@ -22,6 +22,8 @@ export const MONUMENTOS = {
   torre: { l: 1, nombre: 'Torre de televisión', gente: 60000, desde: 1965, m: 50, d: 0, h: 26, e: { ani: 7, bal: 3, pat: 3 }, ani: 1.6, sello: 'real', cartel: 'Se verá desde toda la ciudad, incluida la parte que no paga.', real: 'Se inauguró el 3 de octubre de 1969. Con sol, en la bola aparece el brillo de una cruz.' },
   catedral: { l: 1, nombre: 'Catedral', gente: 60000, desde: 1974, m: 40, d: 0, h: 28, e: { ani: 4, lib: 3 }, ani: 0.8, sello: 'real', cartel: 'El Estado no cree, pero ha pedido presupuesto.', real: 'La reconstrucción empezó en 1975, y la iglesia volvió a abrirse el 6 de junio de 1993.' },
 };
+/** Dónde está cada uno: [x, y, ancho, fondo, giro]. En el plano, «zoo» es el solar de la iglesia; el jardín está en el parque de al lado. */
+export const sitio = (mapa, k) => (k === 'memorial' ? mapa.hitos.zoo : k === 'zoo' ? [-850, -290, 84, 56, 25] : mapa.hitos[k]);
 const mia = (P, M, l) => l.k === 2 || M.l === l.k;
 export const recuperado = (P, k) => P.mon[k] === 1;
 export const costeMon = (P, k, l) => { const M = MONUMENTOS[k]; return { m: M.m, d: l.k === ESTE ? 0 : Math.round((M.d || M.m * 0.5) * Math.max(1, l.prd) * 10) / 10, h: M.h }; };

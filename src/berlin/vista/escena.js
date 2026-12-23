@@ -8,7 +8,11 @@ import { Edificios, ALTURA } from './edificios.js';
 import { Calidad } from './calidad.js';
 import { dentro, Terreno } from './terreno.js';
 import { Frontera } from './frontera.js';
-import { Hitos, NOMBRES } from './hitos.js';
+import { Hitos } from './hitos.js';
+import { MONUMENTOS, sitio } from '../simulacion/monumentos.js';
+import { TIPOS } from '../../simulacion/red.js';
+import { Piezas } from '../../vista/geometria.js';
+import { trazado } from './trazado.js';
 import { epoca, Vida } from './vida.js';
 import { asfaltado, color, conNieve, nieve, otono, pelado } from './texturas.js';
 
@@ -21,7 +25,7 @@ export class Escena {
     const relleno = new THREE.HemisphereLight('#c9def5', '#8d8470', 1.3); this.sol = new THREE.DirectionalLight('#ffe9c4', 3); this.sol.castShadow = true; this.sol.shadow.normalBias = 0.9; this.sol.shadow.bias = -0.0004; this.escena.add(relleno, this.sol, this.sol.target);
     this.terreno = new Terreno(mapa); this.calles = new Calles(); conNieve(this.calles.liso, false, 'calle'); this.calles.liso.color.set('#c6c9cc'); this.edificios = new Edificios(); this.frontera = new Frontera(mapa); this.hitos = new Hitos(mapa); this.vida = new Vida(); this.humo = new Humo();
     this.escena.add(this.terreno.grupo, this.calles.grupo, this.edificios.grupo, this.frontera.grupo, this.hitos.grupo, this.vida.grupo, this.humo.malla); this.ambiente = new Ambiente(this.escena, this.sol, relleno); this.ambiente.dura = 700; for (const o of this.escena.children) if (o.renderOrder === -9) o.visible = false;
-    this.rayo = new THREE.Raycaster(); this.plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); this.marcas = new THREE.Group(); this.escena.add(this.marcas); this.nubla = 0.7; this.sombrear = true; this.foco = { x: 0, y: 0 }; this.dibujo = new Calidad(this); this.dibujo.elegir(nivel);
+    this.rayo = new THREE.Raycaster(); this.plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); this.marcas = new THREE.Group(); this.escena.add(this.marcas); this.rayas = new THREE.Group(); this.escena.add(this.rayas); this.matRaya = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false }); this.nubla = 0.7; this.sombrear = true; this.foco = { x: 0, y: 0 }; this.dibujo = new Calidad(this); this.dibujo.elegir(nivel);
   }
   /** Lo que cambia en la escena con cada nivel de dibujo. */
   nivelado(n) { this.edificios.ver = n.ver; this.vida.cuanta = n.gente; if (this.P) this.vida.estado(this.P); this.escena.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); this.sombrear = true; this.talla(); }
@@ -36,11 +40,31 @@ export class Escena {
     const s = this.punto(cx, cy); if (!s || !this.P) return null; const O = this.rayo.ray.origin, D = this.rayo.ray.direction, R = this.P.red; let mejor = null, lejos = Infinity;
     for (let h = 40; h >= 0; h -= 4) { if (D.y >= -0.02) break; const k = (h - O.y) / D.y; if (k < 0) continue; const x = O.x + D.x * k, y = -(O.z + D.z * k), p = R.parcelaEn(x, y); if (p && ALTURA(p) >= h && k < lejos) { mejor = p; lejos = k; break; } } return mejor ?? R.parcelaEn(s.x, s.y);
   }
-  hito(cx, cy) { const s = this.punto(cx, cy); if (!s) return null; for (const [k, h] of Object.entries(this.mapa.hitos)) if (Math.hypot(h[0] - s.x, h[1] - s.y) < Math.max(h[2], h[3]) * 0.62) return NOMBRES[k]; return null; }
+  /** El monumento que se toca, en pie o vallado. */
+  hito(cx, cy) { const s = this.punto(cx, cy); if (!s) return null; for (const k of Object.keys(MONUMENTOS)) { const h = sitio(this.mapa, k), g = (h[4] * Math.PI) / 180, x = s.x - h[0], y = s.y - h[1]; if (Math.abs(x * Math.cos(g) + y * Math.sin(g)) < h[2] / 2 + 5 && Math.abs(-x * Math.sin(g) + y * Math.cos(g)) < h[3] / 2 + 5) return k; } return null; }
+  /** De las calles que se pueden abrir, la que está más cerca de donde se apunta. */
+  calleEn(cx, cy, ids) { const s = this.punto(cx, cy), Z = trazado(this.mapa); let m = null, d = 16; if (s) for (const id of ids ?? []) { const t = Z.tramos.get(id), q = Z.proyectar(t, s.x, s.y).d - TIPOS[t.tipo].medio; if (q < d) { d = q; m = id; } } return m; }
+  /** Las calles que se pueden abrir, pintadas en el suelo: claras las que se pueden pagar, apagadas las que no. */
+  fantasmas(lista, elegida = null) {
+    for (const o of [...this.rayas.children]) { this.rayas.remove(o); o.geometry.dispose(); } this.calleVista = null; if (!lista.length) return; const Z = trazado(this.mapa), s = new Piezas();
+    for (const { id, no } of lista) this.raya(s, Z.tramos.get(id), id === elegida ? '#ffffff' : no ? '#a0584a' : '#f2c64a', Z); const m = s.malla(this.matRaya); m.renderOrder = 5; m.frustumCulled = false; this.rayas.add(m);
+  }
+  raya(s, t, c, Z) { const A = Z.nodos.get(t.a), B = Z.nodos.get(t.b), ux = (B.x - A.x) / t.largo, uy = (B.y - A.y) / t.largo, m = TIPOS[t.tipo].medio, q = (a, b, l0, l1) => s.tinte(c).cuadro([A.x + ux * a - uy * l0, A.y + uy * a + ux * l0, 0.7], [A.x + ux * b - uy * l0, A.y + uy * b + ux * l0, 0.7], [A.x + ux * b - uy * l1, A.y + uy * b + ux * l1, 0.7], [A.x + ux * a - uy * l1, A.y + uy * a + ux * l1, 0.7], [0, 0, 1]); for (const l of [-m, m - 0.8]) q(0, t.largo, l, l + 0.8); for (let d = 4; d < t.largo - 6; d += 16) q(d, Math.min(d + 9, t.largo - 2), -0.7, 0.7); }
+  /** La que está debajo del ratón, más viva y con sus solares. */
+  fantasma(id) { if (this.calleVista) { this.rayas.remove(this.calleVista); this.calleVista.geometry.dispose(); this.calleVista = null; } if (!id) return; const Z = trazado(this.mapa), s = new Piezas(); this.raya(s, Z.tramos.get(id), '#ffffff', Z); s.tinte('#e9dca8'); for (const p of Z.deTramo.get(id)) { const c = Math.cos(p.r), q = Math.sin(p.r), P = (u, v) => [p.x + u * c - v * q, p.y + u * q + v * c, 0.6]; for (const [a, b] of [[[-12.6, -12.6], [12.6, -12]], [[-12.6, 12], [12.6, 12.6]], [[-12.6, -12], [-12, 12]], [[12, -12], [12.6, 12]]]) s.cuadro(P(a[0], a[1]), P(b[0], a[1]), P(b[0], b[1]), P(a[0], b[1]), [0, 0, 1]); } const m = this.calleVista = s.malla(this.matRaya); m.renderOrder = 6; m.frustumCulled = false; this.rayas.add(m); }
 
-  empezar(P) { this.P = P; this.terreno.fase = ''; this.frontera.clave = ''; this.hitos.fase = -1; this.calles.rehacer(P.red); this.terreno.orillas(P.red); this.terreno.rieles(P.red); this.edificios.zonas = (x, y) => this.terreno.parques.some((q) => dentro(q.a[0], x, y)) || Object.values(this.mapa.hitos).some((h) => Math.hypot(h[0] - x, h[1] - y) < Math.max(h[2], h[3]) * 0.72 + 12); this.edificios.repartir(P); this.vida.poner(P, this.frontera); this.decada = null; this.actualizar(P); this.terreno.plantar(P, this.calles.arboles, [], this.dibujo.a.plantas); }
+  empezar(P) {
+    this.P = P; this.terreno.fase = ''; this.frontera.clave = ''; this.hitos.fase = ''; this.decada = null; this.edificios.lonas = ''; this.fantasmas([]);
+    this.edificios.zonas = (x, y) => this.terreno.parques.some((q) => dentro(q.a[0], x, y)) || Object.values(this.mapa.hitos).some((h) => Math.hypot(h[0] - x, h[1] - y) < Math.max(h[2], h[3]) * 0.72 + 12); this.callejero = -1; this.edificios.repartir(P); this.actualizar(P); this.terreno.plantar(P, this.calles.arboles, [], this.dibujo.a.plantas);
+  }
+  /** Cuando se abre una calle: asfalto, muelles, vías, solares nuevos y por dónde pasa la gente. */
+  trazar(P) {
+    const primera = this.callejero < 0; this.callejero = P.red.cambio; this.trazo = performance.now(); this.calles.rehacer(P.red); const ultima = [...P.red.tramos.values()].at(-1), puentes = [...P.red.tramos.values()].filter((t) => t.puente).length; if (primera) this.terreno.fuentes(P.red); void ultima;
+    if (primera || puentes !== this.puentes) { this.puentes = puentes; this.terreno.orillas(P.red); } if (!primera) this.edificios.repartir(P, false); this.vias = ''; this.vida.poner(P, this.frontera); this.pintarCalles(1945.5 + P.mes / 12); this.replantar = 1; this.sombrear = true;
+  }
   actualizar(P) {
-    this.P = P; const a = 1945.5 + P.mes / 12; if (this.terreno.pintar(P)) { this.vida.pista = this.terreno.pista; this.replantar = 1; } const dec = a < 1949 ? 0 : a < 1953 ? 1 : a < 1956 ? 2 : a < 1963 ? 3 : 4; if (dec !== this.decada) { this.pintarCalles(a); if (this.decada !== null) for (const k of this.edificios.lista.keys()) this.edificios.sucios.add(k); this.decada = dec; }
+    this.P = P; const a = 1945.5 + P.mes / 12, prisa = this.callejero < 0 || P.red.tramos.size < 60 || performance.now() - this.trazo > 4000; if (P.red.cambio !== this.callejero && prisa) this.trazar(P); const tranvia = [0, 1].map((l) => P.A[l].tranvia > 0 || (!!P.unida && P.A[1 - l].tranvia > 0)); if (this.vias !== `${tranvia}`) { this.vias = `${tranvia}`; this.terreno.rieles(P.red, tranvia); }
+    this.edificios.tiendas(P); this.terreno.crecer(P.unida ? P.unida.pob : P.lados[0].pob + P.lados[1].pob); if (this.terreno.pintar(P)) { this.vida.pista = this.terreno.pista; this.replantar = 1; } const dec = a < 1949 ? 0 : a < 1953 ? 1 : a < 1956 ? 2 : a < 1963 ? 3 : 4; if (dec !== this.decada) { this.pintarCalles(a); if (this.decada !== null) for (const k of this.edificios.lista.keys()) this.edificios.sucios.add(k); this.decada = dec; }
     if (Math.floor(a / 2) !== this.bienio) { this.bienio = Math.floor(a / 2); this.replantar = 1; } if (this.frontera.estado(P)) { this.sombrear = true; if (this.vida.trafico.coche) this.vida.trafico = []; } if (this.hitos.estado(P)) this.sombrear = true;
     for (const id of P.cambios) { const p = P.red.parcelas.get(id); if (p) this.edificios.ensuciar(p); } P.cambios.clear(); this.vida.estado(P); color.value = Math.max(0.5, Math.min(0.92, 0.5 + (a - 1947) * 0.022)); epoca.v = Math.max(0, Math.min(0.85, (a - 1949) / 18));
     const m = (P.mes + 6) % 12, frio = m < 2.6 || m > 11.2; nieve.meta = frio ? (Math.floor(P.mes / 12) % 3 === 2 && a > 1950 ? 0.22 : 0.56) : 0; pelado.meta = m < 3.2 || m > 10.6 ? 1 : m > 9.4 ? (m - 9.4) * 0.75 : m < 4.6 ? 0.6 - (m - 3.2) * 0.4 : 0; otono.meta = m > 8.4 && m < 11.2 ? Math.min(1, (m - 8.4) * 0.6) : 0; asfaltado.value = Math.max(0, Math.min(1, (a - 1952) / 10)); this.nublar = frio ? 0.86 : m > 4 && m < 9 ? 0.26 : 0.55; this.humoCasas = frio;

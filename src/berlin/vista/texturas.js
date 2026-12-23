@@ -44,11 +44,6 @@ function medianera(g) {
 export const LAMINAS = {
 altbau: (g) => { revoco(g); cada(g, (i, j) => ventana(g, i, j)); chorretes(g, 12, 0.08); },
   trasera,
-  tocada: (g) => { revoco(g); cada(g, (i, j) => ventana(g, i, j, 1)); mugre(g, 14, 0.4); for (let i = 0; i < 10; i++) { const x = azar(i * 4.7) * T, y = azar(i * 6.1) * T, w = 14 + azar(i) * 38; g.fillStyle = '#8d6b5a'; g.beginPath(); for (let k = 0; k < 9; k++) { const a = k * 0.7, r = w * (0.35 + 0.35 * azar(i * 13 + k)); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7); } g.fill(); } for (let i = 0; i < 240; i++) { g.fillStyle = 'rgba(50,38,32,.75)'; const r = 1 + azar(i) * 2.6; g.beginPath(); g.arc(azar(i * 1.3) * T, azar(i * 2.7) * T, r, 0, 7); g.fill(); } },
-  ruina: (g) => { // muro quemado: ladrillo a la vista, restos de enlucido y ventanas sin nada detrás
-    g.fillStyle = '#a08a7a'; g.fillRect(0, 0, T, T); ladrillos(g, 0.34); for (let i = 0; i < 26; i++) { const x = azar(i * 3.7) * T, y = azar(i * 5.9) * T; g.fillStyle = ['#d9cdb8', '#cbbda6', '#c4b9a6'][i % 3]; g.beginPath(); for (let k = 0; k < 11; k++) { const a = k * 0.572, r = (26 + azar(i) * 58) * (0.6 + 0.6 * azar(i * 7 + k)); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); }
-    mugre(g, 22, 0.5, '24,18,15'); cada(g, (i, j) => { g.fillStyle = 'rgba(16,12,10,.62)'; g.beginPath(); g.moveTo(30, 34); g.quadraticCurveTo(40 + azar(i + j) * 40, -30, 98, 34); g.fill(); g.fillStyle = '#cfc4ae'; g.fillRect(30, 19, 68, 92); g.clearRect(37, 25, 54, 82); if (azar(i * 7 + j * 3) < 0.25) { g.fillStyle = '#2a211c'; g.fillRect(62, 25, 3, 82); g.fillRect(37, 54, 54, 3); } });
-  },
   bajos: (g) => cada(g, (i, j) => { // portales, cocheras y tabernas de esquina
     g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < L; y += 18) g.fillRect(0, y, L, 2); const k = (i + j) % 4;
     if (k === 0) { g.fillStyle = '#efe8da'; g.beginPath(); g.moveTo(24, L); g.lineTo(24, 46); g.quadraticCurveTo(64, 2, 104, 46); g.lineTo(104, L); g.fill(); g.fillStyle = '#4a3425'; g.beginPath(); g.moveTo(33, L); g.lineTo(33, 48); g.quadraticCurveTo(64, 14, 95, 48); g.lineTo(95, L); g.fill(); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(62.5, 26, 3, 102); }

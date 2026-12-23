@@ -1,7 +1,7 @@
 // Los primeros recados: uno cada vez, cortos, para aprender levantando la ciudad. Cada mitad tiene los suyos porque cada una vive de otra cosa.
 import { aviso, casas } from './partida.js';
 
-const hay = (k, n) => (P, l) => [l.hechas[k] ?? 0, n], gente = (n) => (P, l) => [Math.floor(l.tope), n], en = (k) => (P) => [P.mon[k] === 1 ? 1 : 0, 1];
+const hay = (k, n) => Object.assign((P, l) => [l.hechas[k] ?? 0, n], { k }), gente = (n) => (P, l) => [Math.floor(l.tope), n], en = (k) => (P) => [P.mon[k] === 1 ? 1 : 0, 1];
 // va: [lo hecho, lo que hace falta]. da: premio directo. fin: lo que se comenta al acabar, [Oeste, Este].
 export const RECADOS = [
   { id: 'techo', t: 'Levanta dos barracones', nota: 'La gente duerme en tiendas de campaña.', va: hay('barracon', 2), da: { mat: 4, din: 2 }, fin: ['Primera noche bajo techo. Un sargento apunta que el techo es prestado.', 'Primera noche bajo techo. El comandante pregunta si el techo figura en la lista.'] },
@@ -25,5 +25,5 @@ export const RECADOS = [
 ];
 const lista = (k) => RECADOS.filter((r) => r.lado === undefined || r.lado === k);
 /** El recado de ahora, con lo que lleva hecho, o null si ya no quedan. */
-export function recadoDe(P, l) { const r = P.unida ? null : lista(l.k)[l.rec]; if (!r) return null; const [va, n] = r.va(P, l); return { ...r, va: Math.min(va, n), n }; }
+export function recadoDe(P, l) { const r = P.unida ? null : lista(l.k)[l.rec]; if (!r) return null; const [va, n] = r.va(P, l); return { ...r, va: Math.min(va, n), n, pieza: r.va.k ?? '' }; }
 export function vivirRecados(P, l) { for (let r = recadoDe(P, l); r && r.va >= r.n; r = recadoDe(P, l)) { l.rec++; l.mat += r.da.mat ?? 0; if (!l.k) l.din += r.da.din ?? 0; else l.com += (0.02 * l.pob) / 1000; if (l.k === P.lado) aviso(P, 'recado', r.fin[l.k], { da: r.da }); } }

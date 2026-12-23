@@ -15,7 +15,7 @@ export class Frontera {
   /** De qué lado de la linde cae el Oeste: +1 si a la izquierda del recorrido. */
   signo(mapa, x, y, ux, uy) { if (this.sg) return this.sg; let v = 0; for (const p of mapa.parcelas) { const d = Math.hypot(p[0] - x, p[1] - y); if (d < 260) v += ((p[0] - x) * -uy + (p[1] - y) * ux > 0 ? 1 : -1) * (p[5] ? -1 : 1); } return (this.sg = v >= 0 ? 1 : -1); }
   estado(P) {
-    const muro = P.unida ? 'resto' : P.muro === 1 ? (P.mes - (P.m.muro ?? 0) < 14 ? 'alambre' : 'muro') : P.muro === 2 ? 'ventanilla' : 'raya', ab = P.unida ? P.unida.cortes.filter((c) => c.ok).length + (P.mes - P.unida.desde > 24 ? 'v' : '') : '', k = muro + ab; if (k === this.clave) return false; this.clave = k; this.modo = muro;
+    const muro = P.unida ? 'resto' : P.muro === 1 ? (P.mes - (P.m.muro ?? 0) < 14 ? 'alambre' : 'muro') : P.muro === 2 ? 'ventanilla' : 'raya', ab = P.unida ? P.unida.cortes.filter((c) => c.ok).length + (P.mes - P.unida.desde > 24 ? 'v' : '') : '', k = `${muro}${ab}${[...P.red.tramos.values()].filter((t) => t.cruza).length}`; if (k === this.clave) return false; this.clave = k; this.modo = muro;
     if (this.m) { this.grupo.remove(this.m); this.m.geometry.dispose(); } const s = new Piezas(), R = P.red, agua = (x, y) => { const c = R.celda(x, y); return c >= 0 && R.base[c] === 5; }; const e = this.sg, C = P.unida?.cortes ?? [], sigue = (x, y) => !(P.unida && C.some((c) => c.ok && Math.hypot(c.x - x, c.y - y) < 45));
     this.torres = []; let n = 0;
     for (const { x, y, ux, uy, L } of this.tr) { const N = Math.max(1, Math.round(L / 6)); for (let i = 0; i < N; i++, n++) {
