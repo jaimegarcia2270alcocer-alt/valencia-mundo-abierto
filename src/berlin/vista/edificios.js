@@ -150,6 +150,8 @@ export class Edificios {
   /** Los solares con tiendas de campaña: tres por calle inicial, hasta que hay barracones para todos. */
   tiendas(P) { const n = P.lados.map((l) => (P.mes > 14 || P.unida ? 0 : Math.max(0, 3 - (l.hechas.barracon ?? 0)))), k = n.join(); if (k === this.lonas) return; this.lonas = k; const antes = this.campos ?? []; this.campos = INICIO.flatMap((id, l) => { const L = [...P.red.parcelas.values()].filter((p) => p.t === id && p.l === l); return [3, 6, 1].slice(0, n[l]).map((i) => L[Math.floor((i / 10) * L.length)]?.id); }); for (const i of [...antes, ...this.campos]) { const p = P.red.parcelas.get(i); if (p) this.ensuciar(p); } }
   vedado(R, x, y) { for (const [a, b] of [[0, 0], [11, 0], [-11, 0], [0, 11], [0, -11]]) { const c = R.celda(x + a, y + b); if (c < 0 || R.base[c]) return true; } return this.zonas?.(x, y) ?? false; }
+  /** Lo construido cerca de un punto, con los patios de detrás: donde no crece hierba. */
+  ocupan(x, y) { const i = Math.floor(x / CUADRO), j = Math.floor(y / CUADRO), r = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = `${i + a},${j + b}`; for (const p of this.lista?.get(k) ?? []) if ((p.d < 2 || p.obra) && Math.abs(p.x - x) < 32 && Math.abs(p.y - y) < 32) r.push(p); for (const q of this.patios?.get(k) ?? []) if (q.de.d < 2 && Math.abs(q.x - x) < 32 && Math.abs(q.y - y) < 32) r.push(q); } return r; }
   ensuciar(p) { this.sucios.add(this.clave(p)); }
   /** Rehace unos pocos cuadros por fotograma, primero los que se están mirando. */
   poner(P, x, y, cuantos = 2) {

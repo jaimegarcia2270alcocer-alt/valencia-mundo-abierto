@@ -111,6 +111,10 @@ const CALLE = `
       float asf = vColor.r > .1 ? 0. : asfaltado; vec2 a = adoquin(vMundo.xz); float remiendo = smoothstep(.60, .64, ruido(vMundo.xz * .075 + 7.)) * (1. - asf); vec3 base = mix(vec3(.132, .121, .108), vec3(.110, .101, .089), asf);
       vec3 piedra = base * (.86 + .5 * ruido(vMundo.xz * .33) - .14 * ruido(vMundo.xz * .031)); piedra *= mix(1., mix(.6, 1.1, a.x) * (.86 + .28 * a.y), muy * (1. - asf) * (1. - remiendo)); piedra = mix(piedra, base * vec3(.72, .70, .67) * (.9 + .25 * ruido(vMundo.xz * 2.1)), remiendo * .75);
       if (tira) { float rod = smoothstep(.09, .0, abs(abs(vTira.y - .5) - .24)); piedra *= 1. - rod * .16; piedra *= mix(.6, 1., smoothstep(.0, .05, borde)); piedra = mix(piedra, vec3(.30, .29, .27), smoothstep(.013, .006, borde) * medio); }
+      #if defined(REALISTA) && REALISTA > 1
+      { float seco = clamp(nieve * 4., 0., 1.), ch = ruido(vMundo.xz * .11 + 21.) * .55 + ruido(vMundo.xz * .43) * .3 + ruido(vMundo.xz * 1.7) * .15, charco = smoothstep(.66, .71, ch + (tira ? .16 * (1. - smoothstep(.0, .10, borde)) : 0.)) * (1. - seco), mojado = (1. - seco) * .8; // acaba de llover
+        piedra *= 1. - .34 * mojado - .30 * charco; brillo = max(brillo, max(charco * .42, mojado * .08)); }
+      #endif
       diffuseColor.rgb = piedra; relieve *= .3; relieve += muy * (1. - asf) * a.x * .02;
     } else if (llano && vColor.r > .4 && vColor.r < .75 && vMundo.y < .2) { // acera: losas de granito en medio y mosaico menudo a los lados
       vec2 l = mat2(.88, .47, -.47, .88) * vMundo.xz, b = abs(fract(l * vec2(.9, 1.3)) - .5); float junta = smoothstep(.44, .49, max(b.x, b.y)); vec3 losa = vec3(.33, .315, .285) * (.8 + .36 * azar2(floor(l * vec2(.9, 1.3))) * muy + .22 * ruido(vMundo.xz * .5)); diffuseColor.rgb = losa * (1. - .45 * junta * muy); relieve *= .3;
