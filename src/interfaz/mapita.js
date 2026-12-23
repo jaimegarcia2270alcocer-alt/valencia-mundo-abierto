@@ -7,7 +7,7 @@ export class Mapita {
   constructor(lienzo, vista) {
     this.c = lienzo; this.v = vista; const d = Math.min(2, devicePixelRatio); lienzo.width = W * d; lienzo.height = H * d; this.g = lienzo.getContext('2d'); this.d = d;
     this.fondo = document.createElement('canvas'); this.fondo.width = lienzo.width; this.fondo.height = lienzo.height;
-    const ir = (e) => { const b = lienzo.getBoundingClientRect(), [x, y] = this.a((e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H), t = vista.control.target, c = vista.camara.position; c.x += x - t.x; c.z += -y - t.z; t.x = x; t.z = -y; };
+    const ir = (e) => { if (!this.k) return; const b = lienzo.getBoundingClientRect(), [x, y] = this.a((e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H), t = vista.control.target, c = vista.camara.position; c.x += x - t.x; c.z += -y - t.z; t.x = x; t.z = -y; };
     lienzo.addEventListener('pointerdown', (e) => { this.baja = true; lienzo.setPointerCapture?.(e.pointerId); ir(e); }); lienzo.addEventListener('pointermove', (e) => { if (this.baja) ir(e); }); for (const n of ['pointerup', 'pointercancel']) lienzo.addEventListener(n, () => { this.baja = false; });
   }
 
