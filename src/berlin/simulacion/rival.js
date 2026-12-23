@@ -1,7 +1,8 @@
 // La máquina que lleva la otra mitad. Juega con las mismas órdenes que el jugador, y con carácter: 0 duro, 1 gestor, 2 vanidoso.
 import { EDIFICIOS as E, PERMISOS, ESTE } from './catalogo.js';
 import { CARTAS } from './cartas.js';
-import { importar, abierto, aplicar, aviso, cartasDe, construir, coste, cuando, cuentas, demanda, fecha, jugar, noJuega, noticia, permiso, tiempo } from './partida.js';
+import { impide, precio, siguiente } from './mejoras.js';
+import { importar, mejorar, abierto, aplicar, aviso, cartasDe, construir, coste, cuando, cuentas, demanda, fecha, jugar, noJuega, noticia, permiso, tiempo } from './partida.js';
 
 export const CARACTER = ['duro', 'gestor', 'vanidoso'];
 const PESO = [{ ten: 0.25, pat: 0.5, ani: 0.6, otro: -0.7, miedo: -0.15, lib: 0.05 }, { ten: -0.25, pat: 0.4, ani: 1.3, otro: 0.1, miedo: -0.4, lib: 0.35 }, { ten: -0.05, pat: 0.9, ani: 0.9, otro: -0.2, miedo: -0.2, lib: 0.1 }];
@@ -34,6 +35,7 @@ export function mandar(P, l, dt) {
       if (l.k === ESTE) { const casa = 1.05 - (A.casa + Object.entries(en).reduce((s, [k, n]) => s + (E[k].casa ?? 0) * n, 0)) / pob; g.push([caro('panel') ? 'panel' : caro('palacio') && P.az() < 0.3 ? 'palacio' : 'pisos', mes > 20 ? casa * 1.6 : 0], ['veb', mes > 12 ? (l.paro * 2.5 + (l.plan?.k === 'hierro' ? 0.35 : 0.08)) - (l.faltan ?? 0) * 3 - (en.veb ?? 0) * 0.1 : 0], ['tienda', (1 - (A.tie + (en.tienda ?? 0) * 34000) / pob) * 0.9], ['guarderia', caro('guarderia') ? serv('guarderia', 30000) * 0.4 : 0], ['cultura', serv('cultura', 90000) * 0.5], ['comisaria', caro('comisaria') && (A.n.comisaria ?? 0) < [6, 1, 3][P.bots ? 1 : P.caracter] && !en.comisaria ? 0.5 : 0]); } else g.push(['social', mes > 40 ? (0.98 - A.casa / pob) * 1.1 : 0], ['radio', !A.onda && !en.radio && mes > 10 ? 0.6 : 0]);
       const T = l.tel?.id, quiere = { 'e-social': 'social', 'e-escuela': 'escuela', 'm-veb': 'veb', 'm-cultura': 'cultura', 'm-casas': g.find(([k]) => ['panel', 'palacio', 'pisos'].includes(k))?.[0] }[T]; for (const q of g) if (q[0] === quiere) q[1] += 0.6; g.sort((a, b) => b[1] - a[1]); for (const [k, v] of g.slice(0, 3)) { if (v < 0.12) break; const c = coste(P, k, null, l); if (l.k === ESTE ? l.mat < c.m : l.din < c.d + 6 || (mes < 36 && l.mat < c.m)) continue; const s = sitios(P, l); if (!s.length) break; s.sort((a, b) => a.d === b.d ? 0 : b.d - a.d); const n = Math.min(l.k === ESTE ? 3 : 2, Math.max(1, Math.floor(mes / 90))); for (let i = 0; i < n; i++) { const p = s[Math.floor(P.az() * Math.min(s.length, 60))]; if (p) construir(P, k, p.id, l); } break; }
     }
+    if (mes > 72 && obras < 6 && (l.mira = (l.mira ?? 0) + 1) % 6 === 0) for (const p of P.red.parcelas.values()) { const M = (l.k === 2 || p.l === l.k) && !p.rf && siguiente(p); if (M && l.mat > M.m * 3 && l.din > precio(P, M, l) * 3 + 10 && !impide(P, p, l)) { mejorar(P, p.id, l); break; } }
     if (l.k !== ESTE && mes > 30) { const D = demanda(P, l, A), hay = A.permisos; for (const z of [1, 2, 3, 4]) if (D[z] > 0.15 && hay[z] < 12 && abierto(P, PERMISOS[z].k, l)) { const s = sitios(P, l, 0); if (s.length < 20) break; for (let i = 0; i < 6; i++) permiso(P, z, s[Math.floor(P.az() * s.length)].id, l); } }
   }
   // cartas: responde si le has hecho algo, y si no, juega a lo suyo

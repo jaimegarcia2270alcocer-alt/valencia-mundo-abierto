@@ -11,6 +11,7 @@ import { unir, vivirUnida } from './union.js';
 import { DESPUES } from './despues.js';
 import { RAMAS, TRAMAS } from './ramas.js';
 import { cargo as cargoDe, formar, intrigar, nombra, rival as rivalDe } from './gabinete.js';
+import { factor, impide, precio, siguiente } from './mejoras.js';
 import { nacerPrensa, imprimir, apuntar } from './prensa.js';
 
 const TODOS = [...SUCESOS, ...RAMAS, ...DESPUES], SUELTOS = [...AZAR, ...TRAMAS];
@@ -55,11 +56,11 @@ export function contar(P) {
     const a = A[p.l], x = E[p.k], v = vale(p); a.total++; a.dano[p.d]++; a.e += p.e; if (p.z) a.permisos[p.z]++;
     const b = (a.barrios[p.b] ??= [0, 0, 0]); b[0]++; if (p.e) b[1]++; if (p.d === 0 && !p.obra) b[2]++;
     if (p.obra) { a.obras++; continue; } if (p.d === 3 || !x) continue;
-    if (x.casa) a.casa += x.casa * v; if (x.empleo) a.empleo += x.empleo * (p.k === 'altbau' ? v : p.d ? v * 0.8 : 1);
+    const f = factor(p); if (x.casa) a.casa += x.casa * v; if (x.empleo) a.empleo += x.empleo * (p.k === 'altbau' ? v : p.d ? v * 0.8 : p.k === 'industria' ? f : 1);
     if (p.d === 1 ? x.tienda : 0) a.tie += x.tienda * 0.5;
     if (p.d) { if (x.prod) a.prod += x.empleo * v * 0.7; continue; }
-    a.n[p.k] = (a.n[p.k] ?? 0) + 1; a.mes += x.mes ?? 0; a.car += x.carbon ?? 0; a.com += x.comida ?? 0; a.ahorra += x.ahorra ?? 0; a.tie += x.tienda ?? 0; a.vig += x.vigila ?? 0; a.hil += x.hilos ?? 0; a.onda += x.onda ?? 0; a.mano += x.mano ?? 0; a.pat += x.patron ?? 0; a.tur += x.turismo ?? 0; a.cap += x.capital ?? 0;
-    if (x.cabezas) a.cab += x.serv; if (x.salud) a.sal += x.serv; if (x.gusto) a.gus += x.serv ?? 6000; if (x.alegria) a.ale += (x.serv ?? 16000) * x.alegria; if (x.prod) a.prod += x.empleo; if (x.escaparate && p.fr < 220) a.esc++;
+    a.n[p.k] = (a.n[p.k] ?? 0) + 1; a.mes += x.mes ?? 0; a.car += (x.carbon ?? 0) * f; a.com += (x.comida ?? 0) * f; a.ahorra += (x.ahorra ?? 0) * f; a.tie += (x.tienda ?? 0) * f; a.vig += (x.vigila ?? 0) * f; a.hil += (x.hilos ?? 0) * f; a.onda += x.onda ?? 0; a.mano += (x.mano ?? 0) * f; a.pat += x.patron ?? 0; a.tur += x.turismo ?? 0; a.cap += x.capital ?? 0;
+    if (x.cabezas) a.cab += x.serv * f; if (x.salud) a.sal += x.serv * f; if (x.gusto) a.gus += (x.serv ?? 6000) * f; if (x.alegria) a.ale += (x.serv ?? 16000) * x.alegria * f; if (x.prod) a.prod += x.empleo * f; if (x.escaparate && p.fr < 220) a.esc++;
   }
   P.A = A; return A;
 }
@@ -87,13 +88,15 @@ export function ordenar(P, que, id, l) {
   l.cola.push(id); toca(P, p); return true;
 }
 export function permiso(P, z, id, l) { const p = P.red.parcelas.get(id); if (!p || dueno(P, p) !== l.k || l.k === ESTE || p.obra || p.d < 2 || p.z === z) return false; if (z && !abierto(P, PERMISOS[z].k, l) && l.k !== 2) return false; p.z = z; toca(P, p); return true; }
-export function derribar(P, id, l) { const p = P.red.parcelas.get(id); if (!p || dueno(P, p) !== l.k || p.obra || p.d === 3) return 'Ahí no hay nada que derribar.'; if (p.d === 2) return ordenar(P, 'limpiar', id, l) ? '' : 'Ya está pedido.'; if (p.k === 'altbau' && p.d === 0) l.ani -= 0.15; p.d = 2; p.e = 2; p.m = 0; p.z = 0; toca(P, p); return ''; }
+export function derribar(P, id, l) { const p = P.red.parcelas.get(id); if (!p || dueno(P, p) !== l.k || p.obra || p.rf || p.d === 3) return p?.rf ? 'Está en obras.' : 'Ahí no hay nada que derribar.'; if (p.d === 2) return ordenar(P, 'limpiar', id, l) ? '' : 'Ya está pedido.'; if (p.k === 'altbau' && p.d === 0) l.ani -= 0.15; p.d = 2; p.e = 2; p.m = 0; p.z = 0; p.mj = 0; p.rf = 0; toca(P, p); return ''; }
 
+/** Ampliar o modernizar: el edificio sigue abierto, a medias, hasta que acaban las cuadrillas. */
+export function mejorar(P, id, l) { const p = P.red.parcelas.get(id); if (!p || dueno(P, p) !== l.k) return 'Eso está al otro lado.'; const n = impide(P, p, l); if (n) return n; const M = siguiente(p); l.mat -= M.m; const d = precio(P, M, l); if (d) gasta(l, 'Mejoras', d); p.rf = M.h; l.cola.push(id); toca(P, p); return ''; }
 export const gana = (l, q, v) => { l.din += v; l.flujo.in[q] = (l.flujo.in[q] ?? 0) + v; };
 export const gasta = (l, q, v) => { l.din -= v; l.flujo.out[q] = (l.flujo.out[q] ?? 0) + v; };
 
 function acabar(P, p, l) {
-  if (p.obra) { const o = p.obra; if (p.e) l.mat += p.e * LIMPIAR.da; p.k = o.k; p.obra = null; p.d = 0; p.e = 0; p.a = fecha(P.mes).a; (l.hechas[o.k] = (l.hechas[o.k] ?? 0) + 1); (P.hizo ??= {})[`${l.k}${o.k}`] = p.b; } else if (p.m === 1) { p.d = 3; p.k = ''; p.e = 0; p.m = 0; l.hechas.limpiar++; (P.hizo ??= {})[`${l.k}limpiar`] = p.b; } else if (p.m === 2) { p.d = 0; p.e = 0; p.m = 0; l.hechas.reparar++; (P.hizo ??= {})[`${l.k}reparar`] = p.b; }
+  if (p.obra) { const o = p.obra; if (p.e) l.mat += p.e * LIMPIAR.da; p.k = o.k; p.obra = null; p.d = 0; p.e = 0; p.a = fecha(P.mes).a; p.mj = 0; p.rf = 0; (l.hechas[o.k] = (l.hechas[o.k] ?? 0) + 1); (P.hizo ??= {})[`${l.k}${o.k}`] = p.b; } else if (p.m === 1) { p.d = 3; p.k = ''; p.mj = 0; p.e = 0; p.m = 0; l.hechas.limpiar++; (P.hizo ??= {})[`${l.k}limpiar`] = p.b; } else if (p.m === 2) { p.d = 0; p.e = 0; p.m = 0; l.hechas.reparar++; (P.hizo ??= {})[`${l.k}reparar`] = p.b; }
   toca(P, p);
 }
 /** Las cuadrillas: primero lo que has pedido, en orden; lo que sobra va al barrio que tengas señalado. */
@@ -101,11 +104,12 @@ export function cuadrillas(P, l, dt) {
   let j = l.brig * dt * (P.mods?.obra ?? 1); const tope = 2.5 * dt; l.ocio = 0;
   const trabaja = (p) => {
     if (p.obra) { const v = Math.min(j, tope, p.obra.h); p.obra.h -= v; j -= v; if (p.obra.h < 0.001) { acabar(P, p, l); return true; } return false; }
+    if (p.rf) { const v = Math.min(j, tope, p.rf); p.rf -= v; j -= v; if (p.rf < 0.001) { p.rf = 0; p.mj = (p.mj ?? 0) + 1; l.hechas.mejoras = (l.hechas.mejoras ?? 0) + 1; toca(P, p); return true; } return false; }
     if (p.m === 1) { const v = Math.min(j, tope, p.e); p.e -= v; j -= v; l.mat += v * LIMPIAR.da; if (Math.floor(p.e) !== Math.floor(p.e + v)) toca(P, p); if (p.e < 0.001) { acabar(P, p, l); return true; } return false; }
     if (p.m === 2) { if (!p.rp) { if (l.mat < REPARAR.m && l.k === ESTE) return false; if (l.mat >= REPARAR.m) l.mat -= REPARAR.m; else if (P.mes > cuando(1948, 7) && l.din > 3) gasta(l, 'Obras', 2); else return false; p.rp = REPARAR.h; } const v = Math.min(j, tope, p.rp); p.rp -= v; j -= v; if (p.rp < 0.001) { p.rp = 0; acabar(P, p, l); return true; } return false; }
     return true;
   };
-  const queda = []; for (const id of l.cola) { const p = P.red.parcelas.get(id); if (!p || (!p.obra && !p.m)) continue; if (j <= 0.0001 || !trabaja(p)) queda.push(id); } l.cola = queda;
+  const queda = []; for (const id of l.cola) { const p = P.red.parcelas.get(id); if (!p || (!p.obra && !p.m && !p.rf)) continue; if (j <= 0.0001 || !trabaja(p)) queda.push(id); } l.cola = queda;
   if (j > 0.5 * dt && l.foco >= 0) {
     let n = Math.ceil(j / (2 * dt)) + 1; const cand = [];
     for (const p of P.red.parcelas.values()) if (dueno(P, p) === l.k && p.b === l.foco && !p.obra && !p.m && !p.z && (p.d === 1 || p.d === 2)) cand.push(p);
@@ -288,10 +292,10 @@ export function elegirBot(P, d) { return decidir(P, d, d.k, true); }
 
 // ---- guardar y cargar ----
 const FUERA = ['red', 'mapa', 'az', 'cambios', 'A', 'mods'];
-export function guardar(P) { const o = {}; for (const k in P) if (!FUERA.includes(k)) o[k] = P[k]; o.r = P.az.lee(); const ks = Object.keys(E); o.ps = [...P.red.parcelas.values()].map((p) => [p.k ? ks.indexOf(p.k) : -1, p.d, p.e, p.m, p.z, p.a, p.obra ? [ks.indexOf(p.obra.k), p.obra.h, p.obra.t, p.obra.q] : 0, p.rp ?? 0, p.pr ?? 0]); return JSON.stringify(o); }
+export function guardar(P) { const o = {}; for (const k in P) if (!FUERA.includes(k)) o[k] = P[k]; o.r = P.az.lee(); const ks = Object.keys(E); o.ps = [...P.red.parcelas.values()].map((p) => [p.k ? ks.indexOf(p.k) : -1, p.d, p.e, p.m, p.z, p.a, p.obra ? [ks.indexOf(p.obra.k), p.obra.h, p.obra.t, p.obra.q] : 0, p.rp ?? 0, p.pr ?? 0, p.mj ?? 0, p.rf ?? 0]); return JSON.stringify(o); }
 export function cargar(texto, mapa) {
   const o = JSON.parse(texto); if (o.v !== VERSION) throw new Error('Esta partida es de otra versión.'); const { ps, r, ...x } = o, red = plano(mapa), az = dado(1); az.pon(r); const P = { ...x, red, mapa, az, cambios: new Set() }, ks = Object.keys(E); let i = 0;
-  for (const p of red.parcelas.values()) { const [k, d, e, m, z, a, b, rp, pr] = ps[i++]; Object.assign(p, { k: k < 0 ? '' : ks[k], d, e, m, z, a, obra: b ? { k: ks[b[0]], h: b[1], t: b[2], q: b[3] } : null }); if (rp) p.rp = rp; if (pr) p.pr = pr; } contar(P); return P;
+  for (const p of red.parcelas.values()) { const [k, d, e, m, z, a, b, rp, pr, mj, rf] = ps[i++]; Object.assign(p, { k: k < 0 ? '' : ks[k], d, e, m, z, a, obra: b ? { k: ks[b[0]], h: b[1], t: b[2], q: b[3] } : null }); if (rp) p.rp = rp; if (pr) p.pr = pr; if (mj) p.mj = mj; if (rf) p.rf = rf; } contar(P); return P;
 }
 /** Comprar género fuera con divisas (Este) o traer mercancía barata (los demás). */
 export function importar(P, l) { const d = Math.round(10 * Math.max(1, l.prd)); if (l.din < d) return 'No hay dinero.'; if ((l.imp ?? -9) + 4 > P.mes) return 'Los barcos anteriores aún están llegando.'; l.imp = P.mes; gasta(l, 'Naranjas y café', d); l.bonos.push({ bie: 0.2 * l.prd, ani: 3, hasta: P.mes + 7, por: 'Naranjas' }); noticia(P, l.k, 'Llegan naranjas. Se forma una cola de gente contenta, que es un tipo de cola que no figuraba en los modelos.', 'inventado', 2, { titulo: 'Hay naranjas' }); return ''; }
