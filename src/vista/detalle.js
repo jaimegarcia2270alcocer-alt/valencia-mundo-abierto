@@ -47,6 +47,20 @@ const REAL = `
         for (int i = 0; i < 2; i++) { vec2 gp = (i == 0 ? pr * .9 : ps * 2.6), ce = floor(gp); float a1 = azar2(ce + 7.), a2 = azar2(ce + 19.); vec2 dd = fract(gp) - .5 - (vec2(a1, a2) - .5) * .5; float rr = .10 + .16 * fract(a1 * 7.3), pie = step(i == 0 ? .86 : .68, a2) * (1. - smoothstep(rr * .75, rr, length(dd * vec2(1., 1.25)))) * terroso * (i == 0 ? fino1 : fino2);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.44, .40, .33) * (.6 + .7 * a1), pie * .8); relieve += pie * (i == 0 ? .10 : .04); }
       }
+      { // tierra de verdad: seca y húmeda, terrones, rodadas y piedras sueltas
+        float hay = smoothstep(.20, .40, 1. - diffuseColor.b / max(diffuseColor.r, .004)) * smoothstep(1.02, .90, diffuseColor.g / max(diffuseColor.r, .004));
+        if (hay > .01) {
+          float ve = 1. - smoothstep(380., 1500., lejos), hu = ruido(pr * .055 + 21.) * .55 + ruido(ps * .21 + 4.) * .3 + ruido(pr * .8) * .15, te = ruido(ps * 1.9 + 31.), t2 = mix(.5, ruido(pr * 6.3 + 13.), cabe.x);
+          vec3 seca2 = diffuseColor.rgb * vec3(1.16, 1.12, 1.04), moja = diffuseColor.rgb * vec3(.62, .55, .47);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(moja, seca2, smoothstep(.36, .62, hu)), hay * ve * .8);
+          float terron = smoothstep(.48, .72, te * .55 + t2 * .45); diffuseColor.rgb *= 1. + hay * fino1 * (terron - .4) * .30; relieve += hay * fino1 * terron * .05;
+          float via = (ps.x + (ruido(pr * .035) - .5) * 26.) / 34., ro = abs(fract(via) - .5) * 34., paso_ = smoothstep(.50, .20, abs(ro - .85)) * smoothstep(.50, .66, ruido(vec2(floor(via) * 7.3, ps.y * .018))); // rodadas de carro
+          diffuseColor.rgb *= 1. - hay * ve * paso_ * .26; relieve -= hay * fino1 * paso_ * .05;
+          vec2 ce = floor(pr * 1.7), en = fract(pr * 1.7) - .5; float az3 = azar2(ce + 17.), ra_ = .10 + .16 * fract(az3 * 57.); vec2 des = vec2(fract(az3 * 13.), fract(az3 * 29.)) * .5 - .25;
+          float pie = step(.80, az3) * smoothstep(ra_, ra_ * .6, length((en - des) * vec2(1., 1.35))) * fino1; // piedras
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .32, .26) * (.65 + .7 * fract(az3 * 91.)), hay * pie * .85); relieve += hay * pie * .09;
+        }
+      }
       #if REALISTA > 1
       { // suelo vivo: corros de hierba alta con su lado en sombra, calvas de tierra y piedra suelta
         float alto_ = max(diffuseColor.r, diffuseColor.g), tierra = smoothstep(.22, .42, 1. - diffuseColor.b / max(alto_, .004)), campo_ = tierra * smoothstep(.78, .98, diffuseColor.g / max(diffuseColor.r, .004)), G = ruido(pr * .031 + 3.) * .5 + ruido(ps * .13) * .3 + ruido(pr * .55) * .2, m1 = ruido(ps * .9 + 11.), m2 = ruido(pr * 2.3 + 4.), medio = 1. - smoothstep(260., 1100., lejos), mata2 = smoothstep(.44, .66, m1 * .6 + m2 * .4);

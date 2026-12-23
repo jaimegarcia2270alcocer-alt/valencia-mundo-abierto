@@ -180,6 +180,7 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - El modo «Realista» lleva sol bajo y cálido, sombras frías, bruma dorada, el fondo algo desenfocado, más contraste y noches de verdad. Todo en `cine.js` y `ambiente.js`; solo con `pleno`.
 - Calles y avenidas con árboles en su alcorque. Las casas tienen patio trasero con tapia, trastero, pila, macetas y a veces parra (`trasera` en `edificios.js`). Piscinas con borde y tumbonas.
 - Tierra en «Altos» y «Realista»: arcilla y polvo, sendas con rodadas, piedras y bultos con su lado en sombra (`detalle.js`). El suelo de los solares acaba en un borde irregular (`matSolar`). Los surcos ya no crecen detrás de las casas.
+- La tierra tiene zonas secas y húmedas, terrones, piedras y rodadas de carro (`REAL` en `detalle.js`, Alta y Realista).
 - Coches, camiones y tranvía modelados que cambian con la época (`vehiculos.js`). `clic.js` salva los clics que caían justo al redibujar un botón.
 - Medido a 300 m en la ciudad de 1973, triángulos por cuadro: Media 3,3 M, Alta 4,5 M, Realista 6,4 M. La fluidez en un ordenador con tarjeta gráfica está sin medir.
 - Bilbao 1876 está en el menú; su plan largo está en `docs/BILBAO.md`.

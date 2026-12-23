@@ -70,6 +70,7 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 - **Bilbao no entra en ninguna guerra.** La Guerra Civil pasa fuera.
 - Con Franco puede quedar a su aire, irse de España hasta que muera, o unirse a Francia un tiempo.
 - «La Suiza del sur»: reserva de oro propia, para guardar o vender cuando hay guerra en Europa.
+- **Los astilleros y los barcos de la ría son de lo más importante.** Mucho detalle.
 - **Comercio marítimo y relaciones con el mundo, extensos**: rutas de barcos, cartas y regalos a ciudades de fuera, delegaciones vascas. Mucho peso en Sudamérica, en Norteamérica a tope y también en Europa. Todo cambia con la historia mundial.
 
 ## Berlín (dicho por el usuario)
