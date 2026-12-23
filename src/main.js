@@ -279,7 +279,7 @@ const juego = {
   todo() { this.barra(); this.secciones(); this.avisos(); this.guia(); this.paneles(); this.cartel(); },
 
   semana() {
-    if (!this.P.avanzar()) return;
+    if (this.P.suceso || !this.P.avanzarPoco()) return; // cada fotograma, un trozo de la semana
     const { P } = this;
     if (P.semana % 4 === 0) { this.presentar(); this.vista.avisar(P); if (['agua', 'luz'].includes(this.h.activa)) { this.vista.calles.verRed(P, this.h.activa); this.herramientas(); } }
     this.barra(); this.avisos(); if (P.semana % 4 === 0) this.radio();
@@ -502,7 +502,7 @@ function fotograma(ahora) {
   if (juego.corre && !juego.capas.length) juego.agua(dt);
   if (juego.corre && juego.vel && !P.crecida && !P.suceso && !P.novedad && !juego.panel && !juego.capas.length && !$('cartel').innerHTML) {
     acumulado += dt;
-    if (acumulado >= RITMO[juego.vel]) { acumulado = 0; juego.semana(); if (P.cambiadas.size || vista.hechos !== P.hechos.join()) vista.actualizar(P); }
+    if (acumulado >= RITMO[juego.vel] || P.trozo) { if (!P.trozo) acumulado = 0; juego.semana(); if (P.cambiadas.size || vista.hechos !== P.hechos.join()) vista.actualizar(P); }
   }
   if (juego.corre) moverCamara(dt);
   else { const { camara, control } = vista, t = control.target, g = dt * 0.022, c = Math.cos(g), q = Math.sin(g), x = camara.position.x - t.x, z = camara.position.z - t.z; camara.position.x = t.x + x * c - z * q; camara.position.z = t.z + x * q + z * c; } // en el menú la cámara da vueltas despacio

@@ -656,12 +656,16 @@ export class Partida {
   avanzar() {
     if (this.crecida) this.finCrecida(); // sin pantalla delante, el agua pasa de golpe
     if (this.suceso) return false;
-    this.semana++;
-    repartirNormas(this);
-    if (this.semana % 2 === 0) calcularTrafico(this);
-    calcularBarrios(this);
-    contar(this);
-    crecer(this);
+    while (!this.avanzarPoco());
+    return true;
+  }
+
+  /** Una semana en trozos: en pantalla se hace uno por fotograma, para que no dé tirones. Devuelve true al acabarla. */
+  avanzarPoco() {
+    const n = this.trozo ?? 0; this.trozo = n + 1;
+    if (n === 0) { this.semana++; repartirNormas(this); if (this.semana % 2 === 0) { calcularTrafico(this); return false; } this.trozo = 2; }
+    if (n <= 1) { calcularBarrios(this); return false; }
+    contar(this); crecer(this); this.trozo = 0;
     if (this.semana % SEMANAS === 0) this.cerrarMes();
     return true;
   }
@@ -814,6 +818,7 @@ export class Partida {
 
   // ---- guardar y cargar ----
   guardar() {
+    while (this.trozo) this.avanzarPoco(); // nunca se guarda media semana
     const r1 = (v) => Math.round(v * 100) / 100, { red } = this, s = {};
     for (const k of ['semilla', 'cuna', 'vuelos', 'albufera', 'grandes', 'expats', 'opinion', 'cabecera', 'semana', 'avance', 'compas', 'inercia', 'empuje', 'planes', 'decada', 'puntos', 'gastado', 'logros', 'quieto', 'pib', 'pibCap', 'sueldo', 'alquiler', 'chabolas', 'sinCasa', 'apoyo', 'justo', 'ultimaVotacion', 'ultimaVerbena', 'dinero', 'saldo', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'libre', 'oposicion', 'intervenida', 'rescates', 'tropiezos', 'golpe', 'gente', 'pulso', 'memoria', 'portadas', 'magnates', 'ultimoMagnate', 'carta', 'prensa', 'regalo', 'marca', 'cola', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta', 'importa', 'comercio', 'empresas', 'distritos', 'cuadros', 'orden', 'futuro', 'complejidad', 'moneda', 'burbuja', 'quemado', 'lucha', 'capitulos', 'ultimoCapitulo', 'uso', 'vida', 'ventas']) s[k] = this[k];
     s.acera = 1; s.lejos = 1; s.ciencia = this.ciencia; s.estaciones = this.estaciones; s.tendido = this.tendido; s.rio = this.rio; s.tierra = this.tierra; s.terrenos = [...red.terrenos]; s.muralla = [...red.muralla];
