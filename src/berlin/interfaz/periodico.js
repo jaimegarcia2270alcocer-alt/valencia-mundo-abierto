@@ -1,0 +1,11 @@
+// El periódico, a toda página. Lo que decides sale en portada contado por los tuyos, y al lado, por los otros.
+import { esc, mesDe } from './util.js';
+
+export function pagina(P, ed, { foto, puede } = {}) {
+  const este = ed.casa === 1, [cab, lema] = ed.cab, g = ed.portada.grave;
+  return `<article class="diario ${este ? 'este' : ''} ${g ? 'grave' : ''}"><header><p class="linea"><span>Núm. ${ed.n}</span><span>${esc(mesDe(ed.mes))}</span><span>${este ? '15 peniques' : P.mes < 35 ? 'Un cigarrillo' : '20 peniques'}</span></p><h1>${esc(cab)}</h1><p class="lema">${esc(lema)}</p></header>
+  <div class="cuerpo"><section class="principal"><h2>${esc(ed.portada.t)}</h2>${foto ? `<figure><img src="${foto}" alt="">${g ? '' : `<figcaption>${este ? 'Una mirada al frente. El frente es hacia la izquierda.' : 'La ciudad, ayer. No se aprecian mejoras respecto a anteayer.'}</figcaption>`}</figure>` : ''}<p>${esc(ed.portada.x)}</p>${ed.vieja && !g ? '<p class="tachon">Esta portada se cambió a última hora.</p>' : ''}</section>
+  <aside>${ed.enfrente ? `<div class="recuadro"><h4>Al otro lado, el mismo día</h4><b>${esc(ed.enfrente.cab)}</b><p>«${esc(ed.enfrente.t)}»</p></div>` : ''}${ed.editorial && !g ? `<div><h4>Editorial</h4><p>${esc(ed.editorial)}</p></div>` : ''}<div><h4>El tiempo</h4><p>${esc(ed.tiempo)}</p></div>${este && ed.cifras ? `<div><h4>La cifra</h4><p>El <b>${ed.cifras[0]} %</b> de la población se declara satisfecho.${ed.cifras[0] - ed.cifras[1] > 7 ? ' El resto no ha sido localizado.' : ''}</p></div>` : ''}</aside>
+  <section class="breves"><h4>Breves</h4><ul>${ed.breves.map((b) => `<li>${esc(b)}</li>`).join('')}</ul></section>${ed.carta ? `<section class="carta"><h4>Cartas</h4><p>${esc(ed.carta)}</p></section>` : ''}${ed.anuncio ? `<section class="anuncio"><p>${esc(ed.anuncio)}</p></section>` : ''}${ed.fe && !g ? `<p class="fe">${esc(ed.fe)}</p>` : ''}</div></article>
+  <div class="pie">${puede ? `<button data-a="retocar" ${puede === 'no' ? 'disabled' : ''}>${este ? 'Corregir la portada' : 'Llamar al dueño'} <small>½ hilo${este ? ', y una mentira más' : ', y un favor que se cobrará'}</small></button>` : ''}<button data-a="edicion" data-v="-1">Anterior</button><button data-a="edicion" data-v="1">Siguiente</button><button class="fuerte" data-a="cerrar">Doblar y seguir</button></div>`;
+}
