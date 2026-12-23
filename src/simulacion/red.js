@@ -360,7 +360,9 @@ export class Red {
   /** Dónde van las farolas de una calle: metros desde el principio y lado. */
   farolas(t) {
     if (!t.tipo || t.tipo === 4 || t.puente || t.alto || t.peatonal) return []; const l = [], ra = this.despeje(t, t.a), rb = this.despeje(t, t.b);
-    for (let d = ra + 9, k = 0; d < t.largo - rb - 6; d += t.tipo === 1 ? 42 : 34, k++) l.push([d, k % 2 ? 1 : -1]); return l;
+    for (let d = ra + 9, k = 0; d < t.largo - rb - 6; d += t.tipo === 1 ? 42 : 34, k++) l.push([d, k % 2 ? 1 : -1]);
+    const A = this.nodos.get(t.a), B = this.nodos.get(t.b), ux = (B.x - A.x) / t.largo, uy = (B.y - A.y) / t.largo, junto = [...new Set([...A.tramos, ...B.tramos])].map((i) => this.tramos.get(i)).filter((q) => q && q !== t && !q.alto);
+    return l.filter(([d, q]) => { const w = q * (TIPOS[t.tipo].medio + 0.75), x = A.x + ux * d - uy * w, y = A.y + uy * d + ux * w; return !junto.some((o) => this.proyectar(o, x, y).d < TIPOS[o.tipo].medio); }); // en las esquinas muy cerradas, ninguna en mitad de la calle de al lado
   }
 
   conAltos() { for (const t of this.tramos.values()) if (t.alto) return true; return false; }
@@ -481,8 +483,9 @@ export class Red {
       const l = -(p.x - A.x) * uy + (p.y - A.y) * ux, falta = TIPOS[t.tipo].medio + ACERA + (p.f ? FONDO + FONDO_HUERTA / 2 : FONDO / 2) - Math.abs(l); if (falta < 0.3) continue;
       if (!p.n && !p.obra && !p.z) { this.parcelas.delete(p.id); continue; } // un solar vacío se vuelve a trazar luego en su sitio
       const lista = this.porParcela.get(this.lugar(p.x, p.y)); if (lista) lista.splice(lista.indexOf(p), 1); const x0 = p.x, y0 = p.y;
-      for (let d = falta; d > 0.2; d -= 0.5) {
-        p.x = Math.round((x0 - uy * d * Math.sign(l)) * 10) / 10; p.y = Math.round((y0 + ux * d * Math.sign(l)) * 10) / 10;
+      const pasos = []; for (let d = falta; d > 0.2; d -= 0.5) for (const w of [0, 1.5, -1.5, 3, -3]) pasos.push([d, w]); // si detrás no cabe, un poco hacia un lado
+      for (const [d, w] of pasos) {
+        p.x = Math.round((x0 - uy * d * Math.sign(l) + ux * w) * 10) / 10; p.y = Math.round((y0 + ux * d * Math.sign(l) + uy * w) * 10) / 10;
         for (const q of this.vecinas(p)) if (!q.n && !q.obra && !q.z && this.pega(p, q)) { this.parcelas.delete(q.id); const w = this.porParcela.get(this.lugar(q.x, q.y)); w.splice(w.indexOf(q), 1); }
         if (this.rect(this.base, p.x, p.y, p.r, FRENTE - 6, (p.f ? FONDO_HUERTA : FONDO) - 6, (v) => (v ? null : v)) && !this.pisaCalle(p) && !this.choca(p)) { n++; break; }
         p.x = x0; p.y = y0;

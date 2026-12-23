@@ -79,11 +79,18 @@ export class Transportes {
   }
 
   parada(s, n, tipo, color, red) {
-    const calles = n.tramos.map((i) => red.tramos.get(i)).filter((t) => !t.alto).sort((a, b) => (b.tipo > 0) - (a.tipo > 0) || (b.largo - red.despeje(b, n.id)) - (a.largo - red.despeje(a, n.id))), t = calles[0]; if (!t) return; // en la calle con más acera libre
-    const q = red.nodos.get(t.a === n.id ? t.b : t.a), r = Math.atan2(q.y - n.y, q.x - n.x), m = TIPOS[t.tipo].medio, lejos = Math.max(5, red.despeje(t, n.id)) + 3, o = orto(s, n.x, n.y, r), luz = red.farolas(t).map(([d, q]) => (t.a === n.id ? [d, q] : [t.largo - d, -q])); // las farolas, vistas desde este cruce
-    const hueco = (l, medio) => { for (let u = lejos + medio; u < t.largo - medio - 6; u += 1.5) if (!luz.some(([d, q]) => l.includes(q) && Math.abs(d - u) < medio + 0.8) && l.every((q) => [-medio, 0, medio].every((k) => { const p = red.parcelaEn(...o.en(u + k, q * (m + 1.9))); return !p || !p.n; }))) return u; return Math.min(lejos + medio, t.largo * 0.6); };
-    if (tipo === 'metro') { const u = hueco([1], 5), v = m + 1; o.caja(u - 4, v - 0.8, u + 4, v + 0.8, 0.1, 0.3, '#2a2c2f'); for (const k of [-0.8, 0.8]) o.caja(u - 4, v + k - 0.1, u + 4, v + k + 0.1, 0.3, 1.5, color); o.caja(u - 4.2, v - 0.9, u - 3.9, v + 0.9, 0.3, 1.5, color); o.caja(u + 4.4, v - 0.2, u + 4.8, v + 0.2, 0, 5, '#3a3d40'); o.caja(u + 3.4, v - 0.3, u + 5.8, v + 0.3, 5, 7.2, '#ffffff'); o.caja(u + 3.8, v - 0.35, u + 5.4, v + 0.35, 5.5, 6.7, color); return; }
-    const u = hueco([1, -1], 9.5); for (const v of [-m - 1, m + 1]) { o.caja(u - 9, v - 0.9, u + 9, v + 0.9, 0.2, 0.7, '#d8d2c2'); o.caja(u - 4, v - 0.9, u + 4, v + 0.9, 3.6, 3.8, color); for (const k of [-3.6, 3.6]) o.caja(u + k - 0.12, v - 0.12, u + k + 0.12, v + 0.12, 0.7, 3.6, '#4a4f52'); }
+    const calles = n.tramos.map((i) => red.tramos.get(i)).filter((t) => !t.alto).sort((a, b) => (b.tipo > 0) - (a.tipo > 0) || (b.largo - red.despeje(b, n.id)) - (a.largo - red.despeje(a, n.id))); if (!calles.length) return;
+    const medio = tipo === 'metro' ? 5 : 9.5; let sitio = null, peor = null; // en la calle con más acera libre; si no cabe, en la siguiente
+    for (const [muestras, fondos] of [[[-1, -0.6, -0.2, 0.2, 0.6, 1], [0.4, 2.1]], [[-1, 0, 1], [1.9]]]) for (const t of sitio ? [] : calles) {
+      const q = red.nodos.get(t.a === n.id ? t.b : t.a), r = Math.atan2(q.y - n.y, q.x - n.x), m = TIPOS[t.tipo].medio, lejos = Math.max(5, red.despeje(t, n.id)) + 3, o = orto(s, n.x, n.y, r), luz = red.farolas(t).map(([d, q]) => (t.a === n.id ? [d, q] : [t.largo - d, -q])); // las farolas, vistas desde este cruce
+      peor ??= { o, m, l: 1, u: Math.min(lejos + medio, t.largo * 0.6) };
+      const libre = (u, q) => !luz.some(([d, k]) => k === q && Math.abs(d - u) < medio + 0.8) && muestras.every((k) => fondos.every((w) => { const P = o.en(u + k * medio, q * (m + w)), p = red.parcelaEn(...P); return red.base[red.celda(...P)] !== 7 /* vía de tren */ && (!p || !(p.n || p.obra)); }));
+      for (let u = lejos + medio; u < t.largo - medio - 6 && !sitio; u += 1.5) for (const l of tipo === 'metro' ? [1, -1] : [0]) if (l ? libre(u, l) : libre(u, 1) && libre(u, -1)) { sitio = { o, m, l, u }; break; }
+      if (sitio) break;
+    }
+    const { o, m, l, u } = sitio ?? peor;
+    if (tipo === 'metro') { const v = (l || 1) * (m + 1); o.caja(u - 4, v - 0.8, u + 4, v + 0.8, 0.1, 0.3, '#2a2c2f'); for (const k of [-0.8, 0.8]) o.caja(u - 4, v + k - 0.1, u + 4, v + k + 0.1, 0.3, 1.5, color); o.caja(u - 4.2, v - 0.9, u - 3.9, v + 0.9, 0.3, 1.5, color); o.caja(u + 4.4, v - 0.2, u + 4.8, v + 0.2, 0, 5, '#3a3d40'); o.caja(u + 3.4, v - 0.3, u + 5.8, v + 0.3, 5, 7.2, '#ffffff'); o.caja(u + 3.8, v - 0.35, u + 5.4, v + 0.35, 5.5, 6.7, color); return; }
+    for (const v of [-m - 1, m + 1]) { o.caja(u - 9, v - 0.9, u + 9, v + 0.9, 0.2, 0.7, '#d8d2c2'); o.caja(u - 4, v - 0.9, u + 4, v + 0.9, 3.6, 3.8, color); for (const k of [-3.6, 3.6]) o.caja(u + k - 0.12, v - 0.12, u + k + 0.12, v + 0.12, 0.7, 3.6, '#4a4f52'); }
   }
 
   mover(dt, distancia, reloj = 0) {

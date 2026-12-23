@@ -65,7 +65,8 @@ export class Vida {
     for (const g of this.paseantes) {
       if (g.id / 997 > calle) continue; // de madrugada casi todos están en casa
       const espera = cierra?.get(g.t)?.some((p) => { const z = p.s + g.w * p.cot - g.ini - g.d, M = 7 / Math.max(0.24, p.seno); return p.cerrado && Math.abs(z) > M && Math.abs(z) < M + 2.5 && z * g.v > 0; }); // con la barrera bajada no se cruza
-      const corre = !espera && cierra?.get(g.t)?.some((p) => p.cerrado && Math.abs(p.s + g.w * p.cot - g.ini - g.d) < 7 / Math.max(0.24, p.seno)); // si ya estaba cruzando, a correr
+      const pilla = espera ? null : cierra?.get(g.t)?.find((p) => p.cerrado && Math.abs(p.s + g.w * p.cot - g.ini - g.d) < 7 / Math.max(0.24, p.seno)), corre = !!pilla; // si ya estaba cruzando, a correr
+      if (pilla) { const c = pilla.s + g.w * pilla.cot - g.ini, M = 7 / Math.max(0.24, pilla.seno); let h = c > g.d ? -1 : 1; if (c + h * M < 0 || c + h * M > g.l) h = -h; g.v = Math.abs(g.v) * h; } // por el lado más corto que tenga salida
       if (corre) for (const p of cierra.get(g.t)) p.pisa = true;
       if (!espera) g.d += g.v * (corre ? 3.5 : 1) * dt; if (g.d < 0 || g.d > g.l) { g.v = -g.v; g.d = Math.max(0, Math.min(g.l, g.d)); }
       const d = g.ini + g.d, giro = Math.atan2(g.uy, g.ux) + (g.v < 0 ? Math.PI : 0), X = g.a.x + g.ux * d - g.uy * g.w, Z = -(g.a.y + g.uy * d + g.ux * g.w); if (ojo && !vista.intersectsSphere((bola.center.set(X, 1, Z), bola))) continue; M.compose(v.set(X, 0.16, Z), q.setFromAxisAngle(Y, giro), e.setScalar(g.e * lejos));

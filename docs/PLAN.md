@@ -160,3 +160,8 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 ## Más historia real (hecho)
 
 - `historia2.js`: IVAM y Canal 9 (1989), doblete del Valencia (2004), plaza del Ayuntamiento peatonal (2020) y Capital Verde (2022). Fuentes en `docs/DATOS.md`.
+
+## Choques visuales (repaso)
+
+- Bocas de metro y paradas buscan sitio en todas las calles del cruce y en los dos lados; no pisan edificios, farolas ni vías. Las farolas no salen en mitad de la calle de al lado. Quien está cruzando cuando baja la barrera sale por el lado más corto. El inspector ya no se engaña al colocar el tren encima de otro paso.
+- Queda: al ensanchar un camino, unas pocas casas encajonadas entre dos calles (13 de 1.621 en la ciudad de 2003) no pueden apartarse y rozan la acera.
