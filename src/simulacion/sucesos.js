@@ -58,7 +58,7 @@ export const FECHAS = [
       { t: 'Apoyar que pidan más', e: { catalunya: 12, euskadi: 12, madrid: -12, tension: P.autonomia === 'concierto' ? 22 : 10 } }, { t: 'Ofrecerte de mediador', e: { influencia: -20, madrid: 7, catalunya: 5, euskadi: 5, tension: -12 } }, { t: 'Decir que lo tuyo es distinto', e: { catalunya: -12, euskadi: -10, madrid: 4 } }] }) },
   { mes: mes(1981, 2), id: '23f', de: 'orden', tipo: 'real', titulo: 'Tanques en la calle', con: (P) => ({
     texto: `23 de febrero de 1981: guardias civiles armados entran en el Congreso. En la historia real, los tanques salieron por las calles de Valencia. ${P.tension > 45 ? 'La tensión por las autonomías, que tú has ayudado a subir, es una de sus excusas.' : 'Aquí también se oyen motores.'}`, op: [
-      { t: 'Salir por la radio a defender la democracia', e: { vecinos: 16, europa: 14, influencia: 15, empresa: 3 } }, { t: 'Esperar en casa a ver quién gana', e: { vecinos: -14, europa: -9, influencia: -20 } }] }) },
+      { t: 'Salir por la radio a defender la democracia', e: { vecinos: 16, europa: 14, influencia: 15, empresa: 3 } }, { t: 'Esperar en casa a ver quién gana', e: { vecinos: -14, europa: -9, influencia: -20, madrid: 6 } }] }) },
 ];
 
 // el lema de la falla sale de lo que pasa en la ciudad; si no pasa nada, de lo de siempre

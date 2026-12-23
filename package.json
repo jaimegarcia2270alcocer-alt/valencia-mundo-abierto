@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "robot": "node pruebas/robot.mjs",
     "inspector": "node pruebas/inspector.mjs",
+    "diversion": "node pruebas/diversion.mjs",
     "equilibrio": "node pruebas/equilibrio.mjs",
     "test": "node --test \"pruebas/*.test.js\""
   },

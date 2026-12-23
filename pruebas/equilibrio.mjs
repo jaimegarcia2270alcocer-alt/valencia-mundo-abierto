@@ -1,6 +1,7 @@
 // Mide el equilibrio: un jugador automático vive varios años y cuenta cómo va la economía.
 // Uso: npm run equilibrio               (todas las maneras de jugar, 1964-1984, y un resumen comparado)
 //      npm run equilibrio -- normal 57 120 [carpeta]   (una sola: manera, semilla, meses y dónde guardar partidas)
+import { Medidor } from './medidor.js';
 import { abrirRuta, COMPANIAS, cuesta, pegaRuta, RUTAS } from '../src/simulacion/aerolineas.js';
 import * as L from '../src/simulacion/albufera.js';
 import { tratoExpats } from '../src/simulacion/expats.js';
@@ -43,7 +44,7 @@ if (!modo) {
 } else jugar();
 
 function jugar() {
-  const mapa = JSON.parse(readFileSync(new URL('../public/datos/valencia.json', import.meta.url))), P = Partida.nueva(mapa, +semilla), [mx, my] = mapa.casco, sucesos = [], tarde = [], capitulos = [], filas = [], B = JUGADORES[modo], novato = !!B.novato, marcas = {}, pulso = [], sinDar = { quieto: 0, peor: 0, ricos: 0, solas: 0 }; let ultimo = 0;
+  const mapa = JSON.parse(readFileSync(new URL('../public/datos/valencia.json', import.meta.url))), P = Partida.nueva(mapa, +semilla), [mx, my] = mapa.casco, sucesos = [], tarde = [], capitulos = [], filas = [], B = JUGADORES[modo], novato = !!B.novato, marcas = {}, pulso = [], sinDar = { quieto: 0, peor: 0, ricos: 0, solas: 0 }, med = new Medidor(); let ultimo = 0;
   const L = () => [...P.red.parcelas.values()], cerca = (a, b) => Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my), tipo = (p) => P.red.tramos.get(p.t).tipo, mio = (p) => P.red.esMio(p.x, p.y);
   const zonas = (z, n) => { const f = z === 4 ? 1 : 0; for (const p of L().filter((q) => (!q.z || (q.z === 4 && !f)) && (z === 4 || (q.f === f && tipo(q))) && mio(q)).sort(cerca).slice(0, n)) P.zonificar(p, z, P.abierto('d3') && P.pob > 4000 ? 3 : P.abierto('d2') ? 2 : 1, z === 1 ? (P.abierto('e2') ? [0, 1, 2, 1][p.id % 4] : p.id % 3 ? 1 : 0) : 1); };
   const pon = (sv) => { const p = L().filter((q) => !P.pegaServicio(q, sv)).sort((a, b) => (a.z - b.z) || (P.pob > 1500 ? a.da - b.da : 0) || cerca(a, b))[0]; if (p) return P.servicio(p, sv); const v = P.abierto(sv) && SERVICIOS[sv].coste >= 1500 && P.dinero > SERVICIOS[sv].coste * 1.2 && L().filter((q) => q.n && q.n < 3 && !q.f && mio(q) && tipo(q) && q.z !== 5 && !q.obra).sort((a, b) => a.o - b.o)[0]; if (!v) return; P.demolerParcela(v); return !P.pegaServicio(v, sv) && P.servicio(v, sv); }; // sin sitio, tira lo más vacío
@@ -52,11 +53,12 @@ function jugar() {
     if (P.suceso) {
       const f = P.fichaSuceso(), puede = f.op.map((o, n) => [o, n]).filter(([o]) => !o.no), nota = ([o]) => (B.azar ? P.azar() : Object.entries(B.gusta).reduce((a, [k, v]) => a + v * (k === 'promesa' ? (o.e.promesa ? 1 : 0) : +(o.e[k] ?? 0)), 0) - ((o.e.dinero ?? 0) < -Math.max(0, P.dinero * 0.4) ? 50 : 0));
       if (puede.length < 2) sinDar.solas++; const i = puede.sort((a, b) => nota(b) - nota(a))[0][1];
-      sucesos.push(`${P.luna()}:${f.id}`); if (f.mes) tarde.push([P.mes() - f.mes, f.id]); P.responder(i); ultimo = P.luna();
+      med.suceso(f); sucesos.push(`${P.luna()}:${f.id}`); if (f.mes) tarde.push([P.mes() - f.mes, f.id]); P.responder(i); ultimo = P.luna();
     }
     if (P.novedad?.startsWith?.('cap:')) capitulos.push(`${P.luna()}:${P.novedad.slice(4)}`);
     if (P.novedad) ultimo = P.luna(); P.novedad = null; P.avanzar(); if (P.dinero < 0) rojo++; min = Math.min(min, P.dinero);
     if (P.semana % 4 === 1) { turno(); if (process.env.PRISA && P.luna() > 60) for (const k in P.gastado) P.gastado[k] += DECADAS[P.decada].meta[k] / +process.env.PRISA; } // PRISA=30: cada década en 30 meses de gasto
+    if (P.semana % 4 === 0) med.mes(P);
     if (P.semana % 4 === 0) { const q = P.luna() - ultimo; sinDar.peor = Math.max(sinDar.peor, q); if (q > 5) sinDar.quieto++; if (P.dinero > 40 * Math.max(200, P.gasto ?? 0) && P.dinero > 30000) sinDar.ricos++; for (const m of [100, 1000, 3000, 10000, 30000]) if (P.pob >= m) marcas[m] ??= P.anyo(); }
     if (process.env.SALTO && P.semana % 4 === 0 && P.luna() > 60) P.avance = Math.min(P.tope(), P.avance + +process.env.SALTO); // SALTO=5: la historia corre seis veces más, para ver partidas largas
     if (P.luna() % 12 === 0 && P.semana % 4 === 0) { const V = P.vida; filas.push([P.luna(), P.anyo(), P.pob, R(P.dinero), R(P.saldo), R(P.paro), R(P.pib), R(P.exporta), R(P.importa), R(P.despensa() * 100), P.alquiler.toFixed(2), R(V.mediana * 1000), R(V.real * 1000), R(V.coste), V.gini.toFixed(2), R(V.ahogo), R(P.lucha.malestar), R(P.confianza()), R(P.madrid), R(P.trafico.atasco * 100), R(P.orden?.crimen ?? 0), R(P.futuro?.soberania ?? 0)]); if (carpeta) writeFileSync(`${carpeta}/${modo[0]}q${P.luna()}.txt`, P.guardar()); }
@@ -65,6 +67,7 @@ function jugar() {
   console.log(`== ${modo}, semilla ${semilla} · históricos ${tarde.length}, retraso medio ${R(tarde.reduce((a, b) => a + b[0], 0) / Math.max(1, tarde.length))} meses, peor ${tarde.sort((a, b) => b[0] - a[0])[0]} · semanas en rojo ${rojo}, caja mínima ${R(min)}`); console.log([cab, ...filas].map((f) => f.map((v) => String(v).padStart(8)).join('')).join('\n'));
   const u = (o) => Object.entries(o).filter(([, v]) => v > 0.5).map(([a, v]) => `${a} ${R(v)}`).join(', '); console.log(`entra: ${u(P.entradas)}\nsale: ${u(P.gastos)}\ncapítulos: ${capitulos.join(' ')}\nsucesos: ${sucesos.join(' ')}\nhechos: ${P.hechos.join(' ')} · empresas: ${P.empresas.join(' ')} · promesas ${P.lucha.cumplidas} cumplidas, ${P.lucha.rotas} rotas · uso ${u(P.uso)}\n`);
 
+  if (process.env.DIVERSION) return console.log(med.informe(modo));
   const V = P.vida, e = Object.entries(marcas).map(([k, v]) => `${k}→${v}`).join(' ');
   console.log(`# ${modo.padEnd(11)} ${P.anyo()} ${P.tropiezos.length ? `tropiezos: ${P.tropiezos.map(([m, t]) => `${t} ${Math.floor(m / 12)}`).join(', ')}` : 'sin tropiezos'} · pob ${P.pob} (${e}) · caja ${R(P.dinero)}, saldo ${R(P.saldo)}, rojo ${rojo} sem., mínima ${R(min)}\n#   paro ${R(P.paro)} %, real ${R(V.real * 235)} €, Gini ${V.gini.toFixed(2)}, ahogo ${R(V.ahogo)} %, malestar ${R(P.lucha.malestar)}, apoyo ${R(P.confianza())}, Madrid ${R(P.madrid)}, crimen ${R(P.orden?.crimen ?? 0)}, atasco ${R(P.trafico.atasco * 100)} %, a pie ${P.trafico.andando}\n#   sucesos ${sucesos.length}, distintos ${new Set(sucesos.map((x) => x.split(':')[1])).size}, sin elección real ${sinDar.solas}; meses sin novedad: ${sinDar.quieto} (racha ${sinDar.peor}); meses forrado sin saber en qué gastar: ${sinDar.ricos}`);
   { const A = P.albufera; console.log(A.mia === null ? '#   la Albufera, sin comprar' : `#   Albufera desde el mes ${A.mia}: agua ${R(A.agua)}, ${A.barcas} barcas, ${A.gente} visitas, entra ${R(A.ingreso)} y cuesta ${R(A.gasto)}, turismo ${R(A.turismo)}; ${Object.entries(A.voz).map(([k, v]) => `${k} ${R(v)}`).join(', ')}; obras ${A.obras.join(' ') || 'ninguna'}`); }
@@ -84,9 +87,9 @@ function jugar() {
     if (!B.azar && !novato && P.saldo < -20 && P.luna() % 3 === 0) { const l = Object.keys(P.impuestos).sort((a, b) => P.impuestos[a] - P.impuestos[b])[0]; P.impuesto(l, P.impuestos[l] + 1); }
     if (P.dinero < (B.colchon ?? 0) && P.luna() > 30) return;
     if (B.pie && P.abierto('peatonal') && P.luna() % 6 === 0 && P.dinero > 2500) { const t = [...P.red.tramos.values()].filter((q) => q.tipo === 1 && !q.peatonal && !q.alto).sort((a, b) => b.pie - a.pie)[0]; if (t) P.peatonal(t); }
-    const guarda = P.abierto('proyectos') && !P.enCurso && P.puntos.desarrollo > 30 ? 1300 : 0;
+    const sinSuelo = () => L().filter((p) => !p.z && !p.f && tipo(p) && mio(p)).length < 10, urge = D.vivienda > 60 && libres(1) < 3, guarda = !urge && P.abierto('proyectos') && !P.enCurso && P.puntos.desarrollo > 30 ? 1300 : 0; // si faltan casas, primero las calles
     if (P.dinero > 500 + guarda) {
-      if (L().filter((p) => !p.z && !p.f && tipo(p) && mio(p)).length < 10) calle();
+      for (let i = P.dinero > 8000 && P.pob > 6000 ? 4 : urge ? 2 : 1; i && sinSuelo(); i--) calle();
       if (P.luna() % Math.ceil((P.pob > 2500 ? 3 : 8) / (B.servicios ?? 1)) === 0 && P.saldo > 40 && P.dinero > 900) { const l = Object.keys(SERVICIOS).filter((s) => !SERVICIOS[s].grupo && P.abierto(s) && SERVICIOS[s].coste < P.dinero * 0.6 && (SERVICIOS[s].mes < P.saldo * 0.6 || SERVICIOS[s].gana) && (P.sedes[s] ?? 0) < (['escuela', 'parque', 'ambulatorio', 'mercado'].includes(s) ? 99 : 1 + P.pob / 15000)); if (l.length) pon(l[k++ % l.length]); }
       const t = P.peorTramo(); if (P.trafico.peor > 0.9 && t.tipo < 3 && P.abierto('calle2')) P.mejorar(t, t.tipo + 1);
     }
