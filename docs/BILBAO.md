@@ -57,6 +57,16 @@ Hasta 1936 los hechos reales pasan en su fecha, y lo que cambia es cómo llegan 
 - **La historia depende de la partida.** En 1882, sin capital, los altos hornos se fundan en el pueblo de al lado. La huelga de 1890 pega según jornales y barracones. Los costes y premios van en proporción al PIB.
 - **Peso de Bilbao:** PIB como parte del de España y PIB por habitante frente a España, Reino Unido y Francia.
 
+### Lista de viajes (para dibujar la ría)
+
+`viajes(P)` en `src/bilbao/simulacion/viajes.js` devuelve los viajes en marcha. Solo lee la partida: se puede llamar en cada fotograma y no hay nada que guardar. Cada viaje lleva:
+
+- `id` (no cambia mientras el barco siga en la ruta), `propio` (1 de la villa, 0 si viene a por mineral);
+- `ciudad` y `k` (su clave en `mundo.js`), `tipo` (`goleta`, `vapor`, `fragata`, `vaporOceano`) y `carga` (clave de `CARGAS`: la de ida al salir, la de vuelta al entrar);
+- `fase` (`puerto`, `sale`, `mar`, `entra`) y `avance` de 0 a 1 dentro de ella; `salida` y `llegada`, en días de partida.
+
+Los barcos de mineral traen además `barco`, el de `P.barcos`, que ya dice en qué metro de la ría está.
+
 **Escala.** Bilbao está hecho a escala: un vecino del juego cuenta por 25 personas, y una peseta y una tonelada, por 25. El PIB que se compara con España es el del juego multiplicado por 25.
 
 ### Influencia
