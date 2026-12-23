@@ -19,12 +19,13 @@ const TEJADO = ['#7d5145', '#6e483f', '#875848', '#5a5a60', '#745248', '#65493f'
 /** Casas con medianera de ladrillo; las demás de posguerra la llevan de hormigón. */
 const LADRILLERO = new Set(['altbau', 'casita', 'obrador']);
 /** Una pieza de obra en coordenadas del solar: u a lo largo de la calle, v hacia dentro (la calle queda en −13). */
+const VENTANAS = new Set(['altbau', 'trasera', 'bajos', 'moderna', 'balcon', 'panel']), VIVIENDA = new Set(['altbau', 'casita', 'privada', 'pisos', 'social', 'panel', 'palacio']);
 class Taller {
   constructor(capas, p) { this.c = capas; this.p = p; this.k = Math.cos(p.r); this.s = Math.sin(p.r); this.m = p.s + p.id * 0.37; }
   de(capa, color) { return (this.c[capa] ??= new Piezas()).tinte(color); }
   en(u, v, h) { const { p, k, s } = this; return [p.x + u * k - v * s, p.y + u * s + v * k, h]; }
   no(u, v, h) { return [u * this.k - v * this.s, u * this.s + v * this.k, h]; }
-  cara(capa, color, a, b, h0, h1, piso = 3.8, bah = 3.25, v0 = 0, h2 = h1) { if (capa === 'sorda' && this.p.a >= 1946 && this.p.d < 2 && !LADRILLERO.has(this.p.k)) capa = 'hormigon'; // pared de a hasta b vista desde la derecha del recorrido
+  cara(capa, color, a, b, h0, h1, piso = 3.8, bah = 3.25, v0 = 0, h2 = h1) { if (this.cierre && VENTANAS.has(capa)) capa = this.cierre; if (capa === 'sorda' && this.p.a >= 1946 && this.p.d < 2 && !LADRILLERO.has(this.p.k)) capa = 'hormigon'; // pared de a hasta b vista desde la derecha del recorrido
     const du = b[0] - a[0], dv = b[1] - a[1], l = Math.hypot(du, dv), U = Math.max(1, Math.round(l / bah)) / 4, V = (h) => v0 + (h - h0) / (piso * 4), o = Math.floor(azar(this.m + a[0]) * 4) / 4;
     this.de(capa, color).cuadro(this.en(...a, h0), this.en(...b, h0), this.en(...b, h2), this.en(...a, h1), this.no(dv / l, -du / l, 0), [[o, v0], [o + U, v0], [o + U, V(h2)], [o, V(h1)]]);
   }
@@ -152,6 +153,11 @@ export class Edificios {
   vedado(R, x, y) { for (const [a, b] of [[0, 0], [11, 0], [-11, 0], [0, 11], [0, -11]]) { const c = R.celda(x + a, y + b); if (c < 0 || R.base[c]) return true; } return this.zonas?.(x, y) ?? false; }
   /** Lo construido cerca de un punto, con los patios de detrás: donde no crece hierba. */
   ocupan(x, y) { const i = Math.floor(x / CUADRO), j = Math.floor(y / CUADRO), r = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = `${i + a},${j + b}`; for (const p of this.lista?.get(k) ?? []) if ((p.d < 2 || p.obra) && Math.abs(p.x - x) < 32 && Math.abs(p.y - y) < 32) r.push(p); for (const q of this.patios?.get(k) ?? []) if (q.de.d < 2 && Math.abs(q.x - x) < 32 && Math.abs(q.y - y) < 32) r.push(q); } return r; }
+  /** Qué casas están vacías: las que dejó quien se fue, con las persianas echadas, y las de la linde del Este, tapiadas desde el otoño de 1961. */
+  cierre(p) { return !VIVIENDA.has(p.k) || p.obra || p.d ? '' : this.tapiadas?.has(p.id) ? 'tapiada' : azar(p.id * 1.93 + 4) < (this.huecas?.[p.l] ?? 0) ? 'cerrada' : ''; }
+  cerrar(P, linde) {
+    const H = P.lados.map((l) => (P.unida ? 0 : Math.round(Math.min(0.22, (l.vec.vacias / Math.max(1, l.pob)) * 3) * 25) / 25)), T = !P.unida && P.muro === 1 && P.mes > 194 ? linde().filter((p) => p.l === 1 && VIVIENDA.has(p.k)) : [], k = `${H}|${T.map((p) => p.id)}`; if (k === this.cerrado) return; const de = () => new Map([...P.red.parcelas.values()].map((p) => [p.id, this.cierre(p)])), antes = this.cerrado === undefined ? null : de(); this.cerrado = k; this.huecas = H; this.tapiadas = new Set(T.map((p) => p.id)); if (antes) for (const [id, c] of de()) if (c !== antes.get(id)) this.ensuciar(P.red.parcelas.get(id));
+  }
   ensuciar(p) { this.sucios.add(this.clave(p)); }
   /** Rehace unos pocos cuadros por fotograma, primero los que se están mirando. */
   poner(P, x, y, cuantos = 2) {
@@ -160,7 +166,7 @@ export class Edificios {
   }
   rehacer(P, k) {
     const lista = this.lista.get(k) ?? [], C = {}, D = {}, anyo = 1945 + (P.mes + 6) / 12, x = { anyo, luces: [], arboles: [], humos: [], este: 0 };
-    for (const p of lista) { if (p.tapa) continue; x.este = p.l; const t = new Taller(C, p), F = new Taller(D, p); if (p.obra) andamio(t, F, p, x); else if (p.d === 3 || !p.k) (this.campos?.includes(p.id) ? campamento : solar)(t, F, p, x); else if (p.d === 2) derribo(t, F, p); else { x.cartel = null; TIPOS[p.k]?.(t, F, p, x); if (!p.d) mural(t, p, x); if (p.d < 2) detallar(p.k, obraDe(p, t, F), p, t, x); } }
+    for (const p of lista) { if (p.tapa) continue; x.este = p.l; const t = new Taller(C, p), F = new Taller(D, p); t.cierre = this.cierre(p); if (p.obra) andamio(t, F, p, x); else if (p.d === 3 || !p.k) (this.campos?.includes(p.id) ? campamento : solar)(t, F, p, x); else if (p.d === 2) derribo(t, F, p); else { x.cartel = null; TIPOS[p.k]?.(t, F, p, x); if (!p.d) mural(t, p, x); if (p.d < 2) detallar(p.k, obraDe(p, t, F), p, t, x); } }
     for (const q of this.patios.get(k) ?? []) { x.este = q.de.l; patio(new Taller(C, q), new Taller(D, q), q, x); }
     const v = this.cuadros.get(k); if (v) for (const m of v.m) { this.grupo.remove(m); m.geometry.dispose(); }
     const m = [C, D].map((c, i) => { const q = fundirCapas(c, this.capa, this.mat); if (q) { q.castShadow = q.receiveShadow = true; q.userData.fino = i; q.geometry.computeBoundingSphere(); this.grupo.add(q); } return q; }).filter(Boolean);

@@ -1,9 +1,9 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'node:fs';
-import * as J from '../src/berlin/simulacion/partida.js'; import { EDIFICIOS } from '../src/berlin/simulacion/catalogo.js'; import { CARTAS } from '../src/berlin/simulacion/cartas.js'; import { SUCESOS, AZAR } from '../src/berlin/simulacion/sucesos.js'; import { RAMAS, TRAMAS } from '../src/berlin/simulacion/ramas.js'; import { DESPUES } from '../src/berlin/simulacion/despues.js'; import { MUNDOS, coser, fabrica } from '../src/berlin/simulacion/union.js'; import { formar, maniobra, inspeccion } from '../src/berlin/simulacion/gabinete.js'; import { retocar } from '../src/berlin/simulacion/prensa.js'; import { TITULARES } from '../src/berlin/simulacion/titulares.js';
+import * as J from '../src/berlin/simulacion/partida.js'; import { EDIFICIOS } from '../src/berlin/simulacion/catalogo.js'; import { CARTAS } from '../src/berlin/simulacion/cartas.js'; import { SUCESOS, AZAR } from '../src/berlin/simulacion/sucesos.js'; import { RAMAS, TRAMAS } from '../src/berlin/simulacion/ramas.js'; import { TRAS } from '../src/berlin/simulacion/linde.js'; import * as E from '../src/berlin/simulacion/enfrente.js'; import { DESPUES } from '../src/berlin/simulacion/despues.js'; import { MUNDOS, coser, fabrica } from '../src/berlin/simulacion/union.js'; import { formar, maniobra, inspeccion } from '../src/berlin/simulacion/gabinete.js'; import { retocar } from '../src/berlin/simulacion/prensa.js'; import { TITULARES } from '../src/berlin/simulacion/titulares.js';
 import { recadoDe } from '../src/berlin/simulacion/recados.js'; import { MONUMENTOS, sitio } from '../src/berlin/simulacion/monumentos.js';
 const mapa = JSON.parse(readFileSync(new URL('../public/datos/berlin.json', import.meta.url)));
 const corre = (P, hasta) => { while (P.mes < hasta) J.avanzar(P); return P; };
-const TODOS = [...SUCESOS, ...AZAR, ...RAMAS, ...TRAMAS, ...DESPUES];
+const TODOS = [...SUCESOS, ...AZAR, ...RAMAS, ...TRAMAS, ...DESPUES, ...TRAS];
 const numeros = (o, r = '') => { for (const [k, v] of Object.entries(o)) { if (typeof v === 'number') assert.ok(Number.isFinite(v), `${r}${k} = ${v}`); else if (v && typeof v === 'object' && !['red', 'mapa', 'az', 'cambios'].includes(k)) numeros(v, `${r}${k}.`); } };
 
 test('Berlín: el plano tiene dos lados, calles enlazadas y solares fuera del agua y de los parques', () => {
@@ -62,3 +62,15 @@ test('Berlín: el despacho se puede manejar, tiene consecuencias y sus nombres s
 test('Berlín: retocar la portada la cambia y cuesta credibilidad', () => { const P = corre(J.crear(mapa, { lado: 1, semilla: 9, bots: true }), 40), l = P.lados[1]; l.hilos = 5; P.prensa.ed.at(-1).portada.grave = false; const m = l.mentira; assert.ok(retocar(P)); assert.ok(l.mentira > m); assert.equal(retocar(P), ''); });
 test('Berlín: tras la unión se cosen calles y se decide qué hacer con las fábricas', () => { const P = corre(J.crear(mapa, { lado: 0, semilla: 13, bots: true }), J.cuando(1990, 2)), u = P.unida; P.bots = false; u.din = 200; const i = u.cortes.findIndex((c) => !c.ok && !c.q); assert.ok(u.cortes.length > 6); if (i >= 0) assert.equal(coser(P, i), ''); const f = [...P.red.parcelas.values()].find((p) => p.k === 'veb' && !p.obra); assert.equal(fabrica(P, f.id, 'bailar'), ''); assert.equal(f.k, 'club'); });
 test('Berlín: ninguna carta ni suceso con víctimas mejora el ánimo de quien reprime', () => { const s = (id) => TODOS.find((q) => q.id === id); assert.ok(s('muro-e').op[0].e.ani < 0); assert.ok(s('junio').op[1].e.ani < 0); assert.ok(s('vecina').op[1].e.ani < 0); assert.ok(s('praga').op[1].e.ani < 0); });
+
+const hastaMes = (lado, semilla, hasta) => corre(J.crear(mapa, { lado, semilla, bots: true }), hasta);
+test('Berlín: contar la verdad, mentir o callar acaba en ciudades distintas', () => {
+  const R = [0, 1, 2].map((contar) => { const P = J.crear(mapa, { lado: 1, semilla: 11, bots: true }); while (P.mes < 180) { const V = P.lados[1].vec; V.contar = contar; J.avanzar(P); } const V = P.lados[1].vec; return { fe: V.fe, ido: Object.values(V.ido).reduce((a, b) => a + b, 0), pob: Math.round(P.lados[1].pob) }; });
+  assert.ok(R[1].fe > R[2].fe + 15, `mentir gasta la confianza: ${JSON.stringify(R)}`); assert.equal(new Set(R.map((r) => Math.round(r.ido / 1000))).size, 3, JSON.stringify(R)); assert.ok(R.every((r) => r.ido > 100), JSON.stringify(R));
+});
+test('Berlín: antes del Muro se cruza y después casi nadie', () => {
+  for (const lado of [0, 1]) { const P = J.crear(mapa, { lado, semilla: 3, bots: true }); let antes = 0, luego = 0, n = 0, k = 0; while (P.mes < J.cuando(1975)) { J.avanzar(P); const v = P.lados[1].vec.van / P.lados[1].pob; if (P.muro === 1) { if (P.mes < P.m.muro + 2) continue; luego += v; k++; } else if (P.mes > 100) { antes += v; n++; } } assert.ok(k > 100 && n > 50); assert.ok(luego / k < (antes / n) * 0.01, `lado ${lado}: ${antes / n} al mes antes, ${luego / k} después`); }
+});
+test('Berlín: las cartas del otro lado llegan bien escritas y se repiten poco', () => {
+  for (const lado of [0, 1]) { const S = hastaMes(lado, 5, J.cuando(1975)).lados[lado].vec.sobres; assert.ok(S.length > 25, `${S.length}`); for (const c of S) assert.doesNotMatch(E.limpia(c), /undefined|NaN|[[\]{}]/, c.t); const T = S.map((c) => E.limpia(c)); assert.ok(new Set(T).size > T.length * 0.75, `${new Set(T).size} de ${T.length}`); }
+});

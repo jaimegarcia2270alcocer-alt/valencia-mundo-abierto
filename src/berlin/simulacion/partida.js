@@ -15,10 +15,12 @@ import { factor, impide, precio, siguiente } from './mejoras.js';
 import { costeMon, faltaMon, MONUMENTOS, rentaMon } from './monumentos.js';
 import { vivirRecados } from './recados.js';
 import { nacerPrensa, imprimir, apuntar } from './prensa.js';
+import { acogida, cerrar, mandarEnfrente, nacerVecino, vivirEnfrente } from './enfrente.js';
+import { TRAS } from './linde.js';
 
-const TODOS = [...SUCESOS, ...RAMAS, ...DESPUES], SUELTOS = [...AZAR, ...TRAMAS];
+const TODOS = [...SUCESOS, ...RAMAS, ...DESPUES, ...TRAS.filter((s) => s.mes !== undefined)], SUELTOS = [...AZAR, ...TRAMAS, ...TRAS.filter((s) => s.mes === undefined)];
 
-export const VERSION = 2;
+export const VERSION = 3;
 export { cuando, fecha };
 const FRIO = [1.2, 1.1, 0.6, 0.2, 0.05, 0.04, 0.04, 0.04, 0.05, 0.25, 0.6, 1]; // de enero a diciembre
 export const HABIL = [1, 0.58, 0, 0]; // lo que se puede usar: entero, a medio cerrar, derribado y solar
@@ -27,7 +29,7 @@ export const ELECCIONES = [cuando(1946, 10, 20), cuando(1948, 12, 5), cuando(195
 
 const lado = (k) => ({
   k, pob: k ? 260 : 320, tope: k ? 260 : 320, com: k ? 0.24 : 0.3, car: 0.15, mat: k ? 11 : 9, din: k ? 2 : 8, brig: 4, hilos: 2, ani: 46, pat: 50, lib: k ? 44 : 60, miedo: k ? 20 : 10, prd: 0.42, conf: 30, tasa: 20, turno: 1, foco: -1, cola: [],
-  rep: k ? [35, 25, 40, 0] : null, plan: null, prog: null, rec: 0, dado: 0, obrado: 0, vig: 0, deuda: 0, fugas: 0, muertos: 0, mentira: 0, nivel: 20, s: { com: 0.85, cal: 0.9, tec: 0.1, agua: 1, tra: 0.6, bie: 0.05, ser: 0 }, cartas: {}, flujo: { in: {}, out: {} }, hechas: {}, tel: null, bonos: [], mandato: 0,
+  rep: k ? [35, 25, 40, 0] : null, plan: null, prog: null, rec: 0, dado: 0, obrado: 0, vig: 0, deuda: 0, fugas: 0, muertos: 0, mentira: 0, nivel: 20, s: { com: 0.85, cal: 0.9, tec: 0.1, agua: 1, tra: 0.6, bie: 0.05, ser: 0 }, cartas: {}, flujo: { in: {}, out: {} }, hechas: {}, tel: null, bonos: [], mandato: 0, vec: nacerVecino(),
 });
 /** La única calle que existe el primer día en cada mitad: Winterfeldtstraße y Brunnenstraße. */
 export const INICIO = [373, 519];
@@ -141,10 +143,10 @@ function abasto(P, l, A, dt) {
 function trabajo(P, l, A, dt) {
   const mano = l.pob * ((l.k === ESTE ? 0.5 : 0.45) + 0.05 * Math.min(1, A.mano / l.pob)), puestos = A.empleo + l.brig * 8 + l.pob * (l.k === ESTE ? 0.13 : 0.11), oc = Math.min(mano, puestos); l.paro = lim(1 - puestos / mano, 0, 1); l.faltan = lim(1 - mano / puestos, 0, 0.6); l.ocup = oc; l.mano = mano;
   const cab = lim(A.cab / l.pob, 0, 1), inv = l.k === ESTE ? 0.0009 + 0.0009 * (l.plan?.k === 'hierro' ? 1 : 0.35) + P.ref * 0.00001 : 0.0012 + l.conf * 0.00004;
-  if (P.mes > 30) l.prd += l.prd * inv * (0.6 + 0.6 * cab) * dt * (l.k === ESTE ? 1 - l.miedo / 260 : 1) * (P.mes > cuando(1973, 10) ? 0.55 : 1) * (l.prd > 3 ? 0.6 : 1); else l.prd += 0.0025 * dt;
+  if (P.mes > 30) l.prd += l.prd * inv * (1 - l.vec.falta) * (0.6 + 0.6 * cab) * dt * (l.k === ESTE ? 1 - l.miedo / 260 : 1) * (P.mes > cuando(1973, 10) ? 0.55 : 1) * (l.prd > 3 ? 0.6 : 1); else l.prd += 0.0025 * dt;
   return { mano, puestos, cab };
 }
-export function salida(P, l, A) { const f = (A.prod / 1000) * (1 - (l.faltan ?? 0)) * l.prd * (1 - lim(0.5 - l.ani / 100, 0, 0.3)) * (1 + bono(l, 'prod')); return { f, obra: 4 * Math.sqrt((f * l.rep[0]) / 100), tiendas: (f * l.rep[1]) / 100, moscu: (f * l.rep[2]) / 100, div: (f * l.rep[3]) / 100 }; }
+export function salida(P, l, A) { const f = (A.prod / 1000) * (1 - (l.vec?.falta ?? 0) * 0.5) * (1 - (l.faltan ?? 0)) * l.prd * (1 - lim(0.5 - l.ani / 100, 0, 0.3)) * (1 + bono(l, 'prod')); return { f, obra: 4 * Math.sqrt((f * l.rep[0]) / 100), tiendas: (f * l.rep[1]) / 100, moscu: (f * l.rep[2]) / 100, div: (f * l.rep[3]) / 100 }; }
 export const cuota = (P) => { const a = P.mes / 12; return P.lados[ESTE].f0 ? P.lados[ESTE].f0 * (a < 9 ? 0.36 : a < 20 ? 0.27 : 0.21) : 0; };
 /** Lo que Moscú se lleva de cada carga de material como reparación de guerra. Acabó con el año 1953. */
 export const reparacion = (P) => (P.mes < cuando(1948) ? 0.25 : P.mes < cuando(1954) ? 0.12 : 0);
@@ -164,27 +166,27 @@ function paso(P, l, dt) {
     const s = salida(P, l, A); l.sale = s; l.f0 = l.f0 ? l.f0 + (s.f - l.f0) * 0.04 * dt : s.f; const bruto = (s.obra * (l.plan?.k === 'casas' ? 1.25 : 1) + (P.mes < 36 ? 3 : 2.6) + A.ladrillo + R.ladrillo) * (1 - (l.pufo ?? 0) / 90); l.toma = bruto * reparacion(P); l.entra = bruto - l.toma; l.mat = Math.min(60 + 640 * talla(l), l.mat + l.entra * dt); gana(l, 'Exportación', s.div * 0.055 * dt);
     const pide = cuota(P), cumple = pide && A.prod ? s.moscu / pide : 1; l.cumple = cumple; l.pat += (A.prod ? lim((cumple - 1) * 1.6, -1.6, 0.7) : 0) * dt + Math.min(0.3, A.pat * 0.03) * dt;
     const gen = (s.tiendas * (l.plan?.k === 'pan' ? 1.3 : 1) * 6) / (pob / 1000) + bono(l, 'bie'), red = lim(A.tie / pob, 0, 1); l.genero = gen; l.reda = red; l.bie = gen * (0.3 + 0.7 * red); l.cola_ = lim(1 - l.bie / (0.25 + o.bie * 0.6), 0, 1);
-    if (l.deuda) gasta(l, 'Intereses', l.deuda * 0.006 * dt);
+    if (l.deuda) gasta(l, 'Intereses', l.deuda * 0.006 * dt); l.mat = Math.max(0, l.mat - acogida(l) * dt);
   } else { // mercado: tú pones reglas, permisos y servicios
     const imp = impuestos(l) * (P.mes >= cuando(1948, 6, 20) ? 1 : 0.55); l.entra = (P.mes < 36 ? 2.6 : 2) + A.ladrillo; l.mat = Math.min(60 + 640 * talla(l), l.mat + l.entra * dt);
     gana(l, 'Impuestos', imp * dt); gana(l, 'Ayuda americana', ayudas(P, l) * dt); if (conMarshall(P)) gana(l, 'Plan Marshall', ayudas(P, l) * 0.55 * dt); gasta(l, 'Servicios', A.mes * (0.55 + l.prd * 0.45) * dt); gasta(l, 'Se pierde por el camino', imp * (l.pufo / 260) * dt); gasta(l, 'Oficinas y cartillas', (0.35 + 0.13 * Math.sqrt(pob / 1000)) * (0.6 + 0.6 * l.prd) * dt); if (l.deuda) gasta(l, 'Intereses', l.deuda * 0.006 * dt);
-    const cajon = 60 * talla(l) + 20; if (l.din > cajon) l.din -= (l.din - cajon) * 0.03 * dt; // lo que sobra también se pierde por los cajones
+    const aco = acogida(l); if (aco > 0.01) gasta(l, 'Alojar a los que llegan y mirar enfrente', aco * dt); const cajon = 60 * talla(l) + 20; if (l.din > cajon) l.din -= (l.din - cajon) * 0.03 * dt; // lo que sobra también se pierde por los cajones
     const metaC = 42 + (l.pat - 50) * 0.25 - (l.tasa - 20) * 1.3 - (P.ten - 30) * 0.35 + (P.bloqueo ? -14 : 0) + (P.mes > 36 ? 8 : -8) + R.conf + bono(l, 'conf'); l.conf += (lim(metaC, 3, 98) - l.conf) * 0.08 * dt;
     l.bie = lim(A.tie / pob, 0, 1.15) * l.prd * (P.mes < 36 ? 0.45 : 1) * (P.bloqueo ? 0.55 : 1) * (1 - (l.tasa - 20) * 0.006); l.cola_ = P.mes < 36 ? 0.6 : 0;
     inversores(P, l, A, dt);
   }
   if (l.din < 0) { l.deuda += -l.din; l.din = 0; if (l.deuda > (150 + 100 * l.prd) * talla(l)) { l.deuda *= 0.6; l.pat -= 14; l.ani -= 8; P.hitos.quiebra = (P.hitos.quiebra ?? 0) + 1; noticia(P, l.k, 'Los acreedores perdonan una parte y cobran el resto en disgustos.', 'inventado', 3); } } else if (l.deuda && l.din > 40) { const v = Math.min(l.deuda, (l.din - 40) * 0.1 * dt); l.deuda -= v; l.din -= v; }
-  const S = l.s; S.tec = lim(A.buena / pob, 0, 1.1); S.tra = lim(1 - l.paro * 2.2, 0, 1); S.ser = 0.35 * cab + 0.35 * lim(A.sal / pob, 0, 1) + 0.15 * lim(A.gus / pob, 0, 1.2) + 0.15 * lim(A.ale / pob, 0, 1.2);
+  const S = l.s; S.tec = lim(A.buena / pob, 0, 1.1); S.tra = lim(1 - l.paro * 2.2, 0, 1); S.ser = 0.35 * cab + 0.35 * lim(A.sal / pob, 0, 1) + 0.15 * lim(A.gus / pob, 0, 1.2) + 0.15 * lim(A.ale / pob, 0, 1.2); S.ser *= 1 - l.vec.falta * 0.4;
   const norma = 0.35 + 0.65 * Math.max(l.bie, o.bie); S.bie = lim(l.bie / norma, 0, 1);
   const luce = lim(0.3 + 0.35 * l.prd, 0.4, 1), abs = 100 * (0.2 * luce * lim((S.com - 0.55) / 0.45, 0, 1) + 0.12 * S.cal + 0.19 * lim((S.tec - 0.12) / 0.86, 0, 1) + 0.05 * S.agua + 0.1 * luce * S.tra + 0.22 * lim(l.bie / 2.2, 0, 1) + 0.14 * luce * S.ser); l.nivel += (abs - l.nivel) * Math.min(1, 0.25 * dt);
   // seguridad del Estado: saber más cuesta que la gente hable menos
   l.vig = l.k === ESTE ? A.vig : 0; const metaM = l.k === ESTE ? 14 + l.vig * 8 + bono(l, 'miedo') : 7 + bono(l, 'miedo'), metaL = l.k === ESTE ? 46 - l.vig * 4.5 + P.ref * 0.4 - (P.muro === 1 ? 8 : 0) + bono(l, 'lib') : 72 - Math.max(0, P.ten - 50) * 0.2 + bono(l, 'lib');
   l.miedo += (lim(metaM, 0, 100) - l.miedo) * 0.06 * dt; l.lib += (lim(metaL, 0, 100) - l.lib) * 0.05 * dt;
-  const compara = lim((l.nivel - o.nivel) * 0.22, -10, 8) * (P.muro === 1 && o.k ? 0.5 : 1), metaA = 14 - Math.min(17, P.mes * 0.034) + l.nivel * 0.68 + (S.com < 0.9 ? -(0.9 - S.com) * 45 : 0) - (1 - S.agua) * 14 + R.ani + (A.tranvia ? 1.5 : 0) + 10 * lim(1 - P.mes / 48, 0, 1) + compara + (l.lib - 50) * 0.14 - l.miedo * 0.12 - (l.turno === 2 ? 3 : 0) - (P.ten > 70 ? 4 : 0) + bono(l, 'ani');
+  const compara = lim((l.nivel - o.nivel) * 0.22, -10, 8) * (P.muro === 1 && o.k ? 0.5 : 1), metaA = 14 - Math.min(17, P.mes * 0.034) + l.nivel * 0.68 + (S.com < 0.9 ? -(0.9 - S.com) * 45 : 0) - (1 - S.agua) * 14 + R.ani + (A.tranvia ? 1.5 : 0) - lim(l.vec.acoge / pob - 0.004, 0, 0.1) * 160 + 10 * lim(1 - P.mes / 48, 0, 1) + compara + (l.lib - 50) * 0.14 - l.miedo * 0.12 - (l.turno === 2 ? 3 : 0) - (P.ten > 70 ? 4 : 0) + bono(l, 'ani');
   l.ani += (lim(metaA, 2, 96) - l.ani) * 0.12 * dt; l.metaA = metaA;
   l.hilos = Math.min(12, l.hilos + (0.16 + Math.min(1.2, A.hil) * 0.22 + l.vig * 0.03) * dt); l.pat = lim(l.pat + (50 - l.pat) * 0.012 * dt, 0, 100); l.ani = lim(l.ani, 0, 100); l.conf = lim(l.conf, 0, 100);
   // vuelve gente del campo y del frente mientras haya cama, agua y sopa; las tiendas de campaña duran unos años
-  const cama = A.casa * 1.04 + 420 * lim(1 - P.mes / 54, 0, 1), hueco = cama - l.pob, tira = lim(0.25 + l.ani / 60, 0.2, 1.3) * (S.com < 0.6 ? 0.3 : 1) * (0.35 + 0.65 * S.agua) * (1 - lim(l.paro - 0.3, 0, 0.4)); l.camas = Math.round(hueco); l.pob = Math.max(120, l.pob + (hueco > 0 ? Math.min(hueco * 0.55, l.pob * 0.3 + 90) * tira : hueco * 0.08) * dt);
+  const cama = A.casa * 1.04 - l.vec.vacias + 420 * lim(1 - P.mes / 54, 0, 1), hueco = cama - l.pob, tira = lim(0.25 + l.ani / 60, 0.2, 1.3) * (S.com < 0.6 ? 0.3 : 1) * (0.35 + 0.65 * S.agua) * (1 - lim(l.paro - 0.3, 0, 0.4)); l.camas = Math.round(hueco); l.pob = Math.max(120, l.pob + (hueco > 0 ? Math.min(hueco * 0.55, l.pob * 0.3 + 90) * tira : hueco * 0.08) * dt);
 }
 /** Inversores: solo donde hay permiso, y con ganas según confianza, impuestos y lo que falte. */
 export function demanda(P, l, A) { const pob = l.pob; return { 1: lim(0.45 + (l.ani - 45) * 0.008 - l.paro, 0, 1), 2: lim(1.05 - A.tie / pob, 0.03, 1), 3: lim(l.paro * 3 + 0.12, 0.05, 1), 4: P.mes > cuando(1956) ? lim(l.paro * 2 + l.prd * 0.14, 0, 1) : 0 }; }
@@ -199,12 +201,8 @@ function inversores(P, l, A, dt) {
 }
 export { inversores, abasto, trabajo };
 
-/** Gente que se marcha de un lado a otro. Con la ciudad abierta basta un billete de tren. */
-function marchas(P, dt) {
-  const [w, e] = P.lados, tira = (l) => l.nivel * 0.55 + l.lib * 0.3 + l.ani * 0.25 - l.miedo * 0.15, dif = tira(w) - tira(e), paso = P.muro === 1 ? 0.004 : P.muro === 2 ? 0.45 : 1, cal = 1 + P.activos.reduce((s, a) => s + (a.fuga ?? 0), 0);
-  const v = (dif > 0 ? e : w).pob * lim(Math.abs(dif) - 4, 0, 40) * 0.00012 * paso * cal * dt;
-  if (dif > 0) { e.pob -= v; w.pob += v * 0.25; e.fugas += v; } else { w.pob -= v; e.pob += v * 0.6; w.fugas += v; } P.marcha = ((dif > 0 ? 1 : -1) * v) / dt; P.tira = [tira(w), tira(e)];
-}
+/** Gente que se marcha de un lado a otro: decide lo que cree, no lo que es. Neto por mes, positivo hacia el Oeste. */
+function marchas(P, dt) { for (const l of P.lados) vivirEnfrente(P, l, dt); P.marcha = P.lados[1].vec.van - P.lados[0].vec.van; }
 
 // ---- consecuencias ----
 export function aplicar(P, k, e, sub = '') {
@@ -214,18 +212,20 @@ export function aplicar(P, k, e, sub = '') {
   if (e.pob) l.pob *= 1 + e.pob / 100; if (e.prd) l.prd *= 1 + e.prd / 100; if (e.deuda) { l.deuda += e.deuda * talla(l); l.din += e.deuda * talla(l); } if (e.mentira) l.mentira = Math.max(0, (l.mentira ?? 0) + e.mentira); if (e.costura && P.unida) P.unida.costura = lim(P.unida.costura + e.costura, 0, 100); if (e.mando && P.unida) P.unida.mando = lim(P.unida.mando + e.mando, 0, 100); if (e.alq && P.unida) P.unida.alq = lim(P.unida.alq + e.alq, 0, 100);
   for (const [q, n] of [['ten', 100], ['des', 100], ['ref', 100]]) if (e[q]) P[q] = lim(P[q] + (q !== 'ten' && e[q] > 0 ? e[q] * (1 - P[q] / 115) : e[q]), 0, n); if (e.bal) P.bal = lim(P.bal + e.bal * (e.bal * P.bal > 0 ? 1 - Math.abs(P.bal) / 110 : 1), -100, 100);
   if (e.pufo) l.pufo = lim((l.pufo ?? 0) + e.pufo, 0, 45); if (e.jefe && l.gab) for (const [q, v] of Object.entries(e.jefe)) { const g = l.gab[q === 'rival' ? (P.m.golpista && l.gab[P.m.golpista] ? P.m.golpista : rivalDe(l)) : q]; if (g) { if (v.pod) g.pod = lim(g.pod + v.pod, 0, 100); if (v.lea) g.lea = lim(g.lea + v.lea, 0, 100); if (v.visto) g.visto = 1; } }
-  if (e.muro !== undefined) { P.muro = e.muro; P.m.muro = P.mes; } if (e.bono) l.bonos.push({ ...e.bono, hasta: P.mes + (e.bono.dura ?? 12), por: e.bono.por ?? sub }); if (e.m) Object.assign(P.m, e.m); if (e.eco) P.ecos.push({ mes: P.mes + e.eco[0], id: e.eco[1], k }); if (e.rep && l.rep) l.rep = e.rep; if (e.otro && !P.unida) aplicar(P, 1 - k, e.otro, sub); if (e.obra) regalo(P, k, e.obra); void o;
+  if (e.muro !== undefined) { P.muro = e.muro; P.m.muro = P.mes; if (e.muro === 1) cerrar(P); } if (e.bono) l.bonos.push({ ...e.bono, hasta: P.mes + (e.bono.dura ?? 12), por: e.bono.por ?? sub }); if (e.m) Object.assign(P.m, e.m); if (e.eco) P.ecos.push({ mes: P.mes + e.eco[0], id: e.eco[1], k }); if (e.rep && l.rep) l.rep = e.rep; if (e.otro && !P.unida) aplicar(P, 1 - k, e.otro, sub); if (e.obra) regalo(P, k, e.obra); void o;
 }
 function regalo(P, k, [q, n]) { const c = [...P.red.parcelas.values()].filter((p) => p.d >= 2 && !p.obra && !p.m && (k === 2 || p.l === k)).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)); for (const p of c.slice(0, Math.max(1, Math.round(n * talla(P.unida ?? P.lados[k]))))) { p.k = q; p.d = 0; p.e = 0; p.z = 0; p.a = fecha(P.mes).a; toca(P, p); } }
 export function noticia(P, k, t, tipo = 'inventado', peso = 1, extra) { P.noticias.push({ mes: P.mes, k, t, tipo, peso, ...extra }); if (P.noticias.length > 260) P.noticias.splice(0, 60); }
 export function aviso(P, clase, t, extra) { P.avisos.push({ clase, t, mes: P.mes, ...extra }); if (P.avisos.length > 40) P.avisos.shift(); }
 
 // ---- cartas entre los dos lados ----
+/** Lo que una carta mueve en la cabeza de los de enfrente. */
+const CREEN = { emisora: 6, escaparate: 8, concierto: 5, paquetes: 5, cartilla: 4, escuela: 3, dinero: 2 };
 export const cartasDe = (P, l) => (P.unida ? [] : CARTAS.filter((c) => (c.lado === undefined || c.lado === l.k) && P.mes >= cuando(c.desde ?? 1945) && (!c.hasta || P.mes < cuando(c.hasta)) && (!c.si || c.si(P, l))));
 export const costeCarta = (c, l) => ({ hilos: c.hilos ?? 0, din: Math.round((c.din ?? 0) * talla(l) * 10) / 10, com: c.com ?? 0 });
 export function noJuega(P, c, l) { const x = costeCarta(c, l); if ((l.cartas[c.id] ?? -99) + (c.espera ?? 12) > P.mes) return `Hay que esperar ${Math.ceil(l.cartas[c.id] + (c.espera ?? 12) - P.mes)} meses.`; if (l.hilos < x.hilos) return 'Faltan hilos de los que tirar.'; if (x.din && l.din < x.din) return 'No hay dinero.'; if (x.com && l.com < (x.com * l.pob) / 1e6) return 'No hay comida de sobra.'; return ''; }
 export function jugar(P, id, l) {
-  const c = CARTAS.find((q) => q.id === id); if (!c || noJuega(P, c, l)) return null; const x = costeCarta(c, l), o = P.lados[1 - l.k]; l.hilos -= x.hilos; if (x.din) gasta(l, 'Al otro lado', x.din); if (x.com) l.com -= (x.com * l.pob) / 1e6; l.cartas[id] = P.mes; l.jugadas = (l.jugadas ?? 0) + 1;
+  const c = CARTAS.find((q) => q.id === id); if (!c || noJuega(P, c, l)) return null; const x = costeCarta(c, l), o = P.lados[1 - l.k]; l.hilos -= x.hilos; if (x.din) gasta(l, 'Al otro lado', x.din); if (x.com) l.com -= (x.com * l.pob) / 1e6; l.cartas[id] = P.mes; l.jugadas = (l.jugadas ?? 0) + 1; if (CREEN[id] && o.vec.cree) for (const g in o.vec.cree) o.vec.cree[g] = lim(o.vec.cree[g] + CREEN[id], 0, 100);
   const pilla = P.az() < lim((c.riesgo ?? 0) * (0.7 + (o.vig ?? 0) * 0.12 + (P.muro === 1 ? 0.2 : 0)), 0, 0.92), e = pilla ? c.mal : c.bien, tx = (pilla ? c.sale[1] : c.sale[0]); aplicar(P, l.k, e, c.nombre); if (c.dura && !pilla) P.activos.push({ id, l: l.k, hasta: P.mes + c.dura, fuga: c.fuga ?? 0, cada: c.cada });
   noticia(P, l.k, tx, 'inventado', 2, { carta: id }); if (l.k !== P.lado) aviso(P, 'otro', c.visto?.[pilla ? 1 : 0] ?? tx, { carta: id, pilla }); o.recibe = { id, mes: P.mes, pilla, l: l.k }; return { pilla, t: tx };
 }
@@ -307,7 +307,7 @@ export function avanzar(P) {
     for (const a of P.activos) if (a.cada) { aplicar(P, a.l, Object.fromEntries(Object.entries(a.cada).map(([q, v]) => [q, typeof v === 'number' ? v * dt : Object.fromEntries(Object.entries(v).map(([w, z]) => [w, z * dt]))]))); } P.activos = P.activos.filter((a) => a.hasta > P.mes);
     P.ten = lim(P.ten + ((P.muro === 1 ? 24 : 30) - P.des * 0.25 - P.ten + 8) * 0.02 * dt, 0, 100); const [w, e] = P.lados; P.bal = lim(P.bal + (lim((e.nivel + e.ani - w.nivel - w.ani) * 0.012, -0.3, 0.3) - P.bal * 0.007) * dt, -100, 100); P.des = lim(P.des + ((P.mes > cuando(1969) ? 42 : 28) - P.des) * 0.02 * dt + (P.mes > cuando(1960) ? (40 - P.ten) * 0.003 * dt : 0), 0, 100); P.ref = lim(P.ref - P.ref * 0.007 * dt, 0, 100);
     if (e.pat < 12 && !(P.m.cese1 > P.mes)) { P.m.cese1 = P.mes + 48; tropiezo(P, 1); } if (w.pat < 12 && !(P.m.cese0 > P.mes)) { P.m.cese0 = P.mes + 48; tropiezo(P, 0); }
-    for (const l of P.lados) if (l.k !== P.lado || P.bots) mandar(P, l, dt);
+    for (const l of P.lados) if (l.k !== P.lado || P.bots) { mandar(P, l, dt); if (P.tic % 8 === 0) mandarEnfrente(P, l, P.bots && l.k === P.lado ? P.semilla % 3 : P.caracter); }
   }
   historia(P); vivirFamilias(P, dt); imprimir(P);
   if (P.m.unirse && !P.cola.length) { delete P.m.unirse; unir(P); }

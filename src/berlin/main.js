@@ -14,10 +14,12 @@ import { coser, fabrica, MUNDOS, politica } from './simulacion/union.js';
 import { inspeccion, maniobra } from './simulacion/gabinete.js';
 import { retocar } from './simulacion/prensa.js';
 import { GENTE } from './simulacion/familias.js';
+import { manejar } from './simulacion/enfrente.js';
+import { FIRMAS } from './simulacion/sobres.js';
 import { esc, escudo, icono, lim, MESES, num, tono } from './interfaz/util.js';
 import { cara, stumpf } from './interfaz/caras.js';
 import { ABRE, abierto, comenta, consejo, PASOS } from './interfaz/guia.js';
-import { ficha, fichaMon, gana, moneda, paleta, PANELES, permisos, SELLO, VACANTE } from './interfaz/paneles.js';
+import { ficha, fichaMon, gana, moneda, paleta, PANELES, permisos, SELLO, VACANTE, HOJA } from './interfaz/paneles.js';
 import { miniatura } from './interfaz/miniaturas.js';
 import { pagina } from './interfaz/periodico.js';
 import * as S from './interfaz/sonido.js';
@@ -90,7 +92,7 @@ function guia() {
 }
 const CL = { recado: 'bien', monumento: 'bien', bien: 'bien', mal: 'mal', otro: 'otro', eco: 'eco', barrio: '', telegrama: 'telegrama' };
 function recoge() {
-  for (const a of P.avisos.splice(0)) { if (a.clase === 'periodico') { kiosco(); continue; } if (a.clase === 'vida') { if (!abierto(P, 'gente')) continue; aviso(a.t, 'vida', cara(GENTE[a.q].nombre, { lado: P.unida ? 2 : GENTE[a.q].l })); continue; } aviso(a.t, CL[a.clase] ?? '', a.clase === 'recado' && a.da ? `<em class="premio">${a.da.mat ? `${icono('ladrillo')}+${a.da.mat}` : ''}${a.da.din && !P.lado ? ` ${icono(P.mes < J.cuando(1948, 6, 20) ? 'cigarro' : 'dinero')}+${a.da.din}` : ''}</em>` : a.clase === 'telegrama' ? icono('sobre') : a.clase === 'otro' ? icono('hilos') : ''); if (a.clase === 'telegrama') S.suena('timbre'); else if (a.clase === 'recado') S.suena('bien'); }
+  for (const a of P.avisos.splice(0)) { if (a.clase === 'periodico') { kiosco(); continue; } if (a.clase === 'carta') { const f = FIRMAS[a.q]; aviso(`${f.nombre}: «${a.t.length > 120 ? `${a.t.slice(0, a.t.lastIndexOf(' ', 112))}…` : a.t}»`, 'vida', cara(f.nombre, { lado: f.l, edad: J.fecha(P.mes).a - f.nace })); continue; } if (a.clase === 'vida') { if (!abierto(P, 'gente')) continue; aviso(a.t, 'vida', cara(GENTE[a.q].nombre, { lado: P.unida ? 2 : GENTE[a.q].l })); continue; } aviso(a.t, CL[a.clase] ?? '', a.clase === 'recado' && a.da ? `<em class="premio">${a.da.mat ? `${icono('ladrillo')}+${a.da.mat}` : ''}${a.da.din && !P.lado ? ` ${icono(P.mes < J.cuando(1948, 6, 20) ? 'cigarro' : 'dinero')}+${a.da.din}` : ''}</em>` : a.clase === 'telegrama' ? icono('sobre') : a.clase === 'otro' ? icono('hilos') : ''); if (a.clase === 'telegrama') S.suena('timbre'); else if (a.clase === 'recado') S.suena('bien'); }
   novedades();
 }
 /** Lo que se acaba de desbloquear para construir, dicho una vez. */
@@ -129,6 +131,7 @@ const ACC = {
   tasa: (v) => { const l = mio(); l.tasa = ajusta(l.tasa, +v.split(':')[1], 8, 34); }, turno: (v) => { mio().turno = +v; }, foco: (v) => { mio().foco = +v; }, 'ir-barrio': (v) => { const a = P.mapa.barrios[v][2].flat(2), xs = a.filter((_, i) => i % 2 === 0), ys = a.filter((_, i) => i % 2); void xs; void ys; const L = [...P.red.parcelas.values()].filter((p) => p.b === +v); escena.viaja(L.reduce((s, p) => s + p.x, 0) / L.length, L.reduce((s, p) => s + p.y, 0) / L.length, 620); if (innerWidth < 900) U.panel = null; },
   reparto: (v) => { const [i, d] = v.split(':').map(Number), r = P.lados[1].rep, q = d * 5; if (r[i] + q < 0) return; const o = [0, 1, 2, 3].filter((j) => j !== i).sort((a, b) => r[b] - r[a]); let falta = q; for (const j of d > 0 ? o : [o[0]]) { const t = Math.min(falta, r[j]); r[j] -= d > 0 ? t : falta; falta -= d > 0 ? t : falta; if (!falta) break; } r[i] += q - falta; },
   importar: () => { if (mal(J.importar(P, mio()))) S.suena('bien'); }, carta: (v) => { const r = J.jugar(P, v, P.lados[P.lado]); if (!r) return; S.suena('sello'); aviso(r.t, r.pilla ? 'mal' : 'otro', icono('hilos')); if (r.pilla && !PASOS[pasoGuia()]) habla('Le han pillado. Diremos que era un ensayo.', '', 8000); }, maniobra: (v) => { const [c, q] = v.split(':'), t = maniobra(P, c, q, mio()); if (t) { S.suena('sello'); aviso(t, 'eco'); } }, vacante: (v) => { VACANTE.c = v; }, nombrar: (v) => { const t = maniobra(P, VACANTE.c, 'cesar', mio(), +v); VACANTE.c = ''; if (t) { S.suena('sello'); aviso(t, 'eco'); } }, inspeccion: () => { const t = inspeccion(P, mio()); if (t) { S.suena('sello'); recoge(); } },
+  vecino: (v) => { const [k, x] = v.split(':'); if (mal(manejar(P, P.lados[P.lado], k, x))) S.suena('sello'); }, hoja: (v) => { HOJA[v] = HOJA[v] ? 0 : 1; },
   politica: (v) => { const [k, q] = v.split(':'); politica(P, k, q); }, coser: (v) => { if (mal(coser(P, +v))) S.suena('pico'); }, 'ver-corte': (v) => { const c = P.unida.cortes[v]; escena.viaja(c.x, c.y, 230); if (innerWidth < 900) U.panel = null; },
   cargar: () => { if (mal(J.entregar(P, mio()))) { S.suena('pico'); aviso('Cargado. El maquinista ha firmado por la mitad.', 'bien'); } }, recuperar: () => { if (mal(J.recuperar(P, U.mon, mio()))) { S.suena('sello'); aviso(`Empiezan las obras: ${MONUMENTOS[U.mon].nombre}.`, 'bien'); } refresca(); verFicha(); },
   levantar: () => { const s = U.sel; ACC.util('construir'); if (U.dedo && s) aguarda(P.red.parcelas.get(s)); else U.sel = s; }, derribar: () => { if (mal(J.derribar(P, U.sel, mio()))) S.suena('pico'); refresca(); }, fabrica: (v) => { if (mal(fabrica(P, U.sel, v))) S.suena('sello'); refresca(); },
