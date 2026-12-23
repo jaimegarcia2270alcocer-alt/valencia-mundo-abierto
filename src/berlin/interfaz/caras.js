@@ -2,7 +2,7 @@
 import { persona } from '../simulacion/personas.js';
 
 const cifra = (t) => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (n) => { const s = Math.sin((h % 9973) * 0.13 + n * 78.2) * 43758.5453; return s - Math.floor(s); }; };
-const MUJER = /^(Elfriede|Wilhelmine|Gisela|Ottilie|Ilse|Lieselotte|Waltraud|Rosa|Irmgard|Traudel|Hilde|Lotte|Marta|Sevgi|Deniz|Jana)/;
+const MUJER = /^(Elfriede|Wilhelmine|Gisela|Ottilie|Ilse|Lieselotte|Waltraud|Rosa|Irmgard|Traudel|Hilde|Lotte|Marta|Gerda|Hertha|Ruth|Erna|Doctora|Sevgi|Deniz|Jana)/;
 /** Bigotes de la época del káiser, de foca o de manillar. Ninguno pequeño y cuadrado. */
 const BIGOTE = ['M28 57c4-5 10-4 12-1 2-3 8-4 12 1 3 4 7 3 9-1-1 8-9 10-14 7-3-2-5-3-7-3s-4 1-7 3c-5 3-13 1-14-7 2 4 6 5 9 1z', 'M27 56c5-3 10-4 13-1 3-3 8-2 13 1 2 4 1 9-1 12-3-4-8-6-12-6s-9 2-12 6c-2-3-3-8-1-12z', 'M30 58c3-3 8-4 10-2 2-2 7-1 10 2 4 2 8 0 10-3 0 5-5 8-10 7-4-1-7-2-10-2s-6 1-10 2c-5 1-10-2-10-7 2 3 6 5 10 3z'];
 const FOTOS = import.meta.glob('./caras/*.webp', { eager: true, query: '?inline', import: 'default' });

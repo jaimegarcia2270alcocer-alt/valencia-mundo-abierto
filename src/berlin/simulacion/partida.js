@@ -17,10 +17,14 @@ import { vivirRecados } from './recados.js';
 import { nacerPrensa, imprimir, apuntar } from './prensa.js';
 import { acogida, cerrar, mandarEnfrente, nacerVecino, vivirEnfrente } from './enfrente.js';
 import { TRAS } from './linde.js';
+import { tratar, vivirEmpresarios } from './empresarios.js';
+import { llegan } from './figuras.js';
 
 const TODOS = [...SUCESOS, ...RAMAS, ...DESPUES, ...TRAS.filter((s) => s.mes !== undefined)], SUELTOS = [...AZAR, ...TRAMAS, ...TRAS.filter((s) => s.mes === undefined)];
 
-export const VERSION = 3;
+export const VERSION = 4;
+/** Las que se pueden abrir: la 3 no tenía empresarios ni hemeroteca, y se les hace sitio al vuelo. */
+export const LEE = [3, 4];
 export { cuando, fecha };
 const FRIO = [1.2, 1.1, 0.6, 0.2, 0.05, 0.04, 0.04, 0.04, 0.05, 0.25, 0.6, 1]; // de enero a diciembre
 export const HABIL = [1, 0.58, 0, 0]; // lo que se puede usar: entero, a medio cerrar, derribado y solar
@@ -209,6 +213,7 @@ export function aplicar(P, k, e, sub = '') {
   if (!e) return; const l = k === 2 || P.unida ? P.unida : P.lados[k], o = P.unida ?? P.lados[1 - k];
   if (e.din) (e.din > 0 ? gana : gasta)(l, 'Decisiones', Math.abs(e.din) * (P.mes > 200 ? Math.max(1, l.prd * 0.7) : 1) * talla(l)); if (e.mat) l.mat = Math.max(0, l.mat + e.mat * talla(l)); if (e.com) l.com = Math.max(0, l.com + (e.com * l.pob) / 1e6); if (e.car) l.car = Math.max(0, l.car + (e.car * l.pob) / 1e6);
   for (const q of ['ani', 'pat', 'lib', 'miedo', 'conf', 'hilos']) if (e[q] && l[q] !== undefined) l[q] = lim(l[q] + e[q], 0, q === 'hilos' ? 12 : 100);
+  if (e.emp && !P.unida) tratar(l, e.emp);
   if (e.pob) l.pob *= 1 + e.pob / 100; if (e.prd) l.prd *= 1 + e.prd / 100; if (e.deuda) { l.deuda += e.deuda * talla(l); l.din += e.deuda * talla(l); } if (e.mentira) l.mentira = Math.max(0, (l.mentira ?? 0) + e.mentira); if (e.costura && P.unida) P.unida.costura = lim(P.unida.costura + e.costura, 0, 100); if (e.mando && P.unida) P.unida.mando = lim(P.unida.mando + e.mando, 0, 100); if (e.alq && P.unida) P.unida.alq = lim(P.unida.alq + e.alq, 0, 100);
   for (const [q, n] of [['ten', 100], ['des', 100], ['ref', 100]]) if (e[q]) P[q] = lim(P[q] + (q !== 'ten' && e[q] > 0 ? e[q] * (1 - P[q] / 115) : e[q]), 0, n); if (e.bal) P.bal = lim(P.bal + e.bal * (e.bal * P.bal > 0 ? 1 - Math.abs(P.bal) / 110 : 1), -100, 100);
   if (e.pufo) l.pufo = lim((l.pufo ?? 0) + e.pufo, 0, 45); if (e.jefe && l.gab) for (const [q, v] of Object.entries(e.jefe)) { const g = l.gab[q === 'rival' ? (P.m.golpista && l.gab[P.m.golpista] ? P.m.golpista : rivalDe(l)) : q]; if (g) { if (v.pod) g.pod = lim(g.pod + v.pod, 0, 100); if (v.lea) g.lea = lim(g.lea + v.lea, 0, 100); if (v.visto) g.visto = 1; } }
@@ -232,7 +237,7 @@ export function jugar(P, id, l) {
 
 // ---- sucesos con fecha, ecos y azar ----
 const cabe = (P, s) => (s.lado === undefined || s.lado === P.lado || P.unida) && (!s.si || s.si(P));
-export function ponDecision(P, s, k = P.lado) { const K = P.unida ? 2 : k, N = (t) => nombra(P, t, K), op = s.op.filter((o) => !o.si || o.si(P)); P.cola.push({ id: s.id, k: P.unida ? 2 : k, de: s.de, tipo: s.tipo, titulo: s.titulo, texto: N(typeof s.texto === 'function' ? s.texto(P) : s.texto), op: op.map((o) => ({ t: N(o.t), n: N(o.n ?? ''), e: o.e, d: o.d && N(o.d), i: s.op.indexOf(o) })), foto: s.foto, clase: s.clase }); }
+export function ponDecision(P, s, k = P.lado) { const K = P.unida ? 2 : k, N = (t) => nombra(P, t, K), op = s.op.filter((o) => !o.si || o.si(P)); P.cola.push({ id: s.id, k: P.unida ? 2 : k, de: s.de, tipo: s.tipo, titulo: s.titulo, texto: N(typeof s.texto === 'function' ? s.texto(P) : s.texto), op: op.map((o) => ({ t: N(o.t), n: N(o.n ?? ''), e: o.e, d: o.d && N(o.d), i: s.op.indexOf(o) })), foto: s.foto, clase: s.clase, cara: s.cara }); }
 function historia(P) {
   for (const s of TODOS) {
     if (P.vistos[s.id] || P.mes < s.mes) continue; P.vistos[s.id] = 1; if (P.mes > s.mes + 14 || (s.si && !s.si(P))) continue;
@@ -246,7 +251,7 @@ function historia(P) {
     if (c.length) { const s = c[Math.floor(P.az() * c.length)]; P.vistos[s.id] = 1; ponDecision(P, s); } else for (const s of SUELTOS) if (s.vuelve && P.vistos[s.id]) delete P.vistos[s.id];
   }
 }
-export function elegir(P, i) { const d = P.decision; if (!d) return null; const o = d.op[i]; if (!o) return null; P.decision = null; aplicar(P, d.k, o.e, d.titulo); (P.elegido ??= []).push([d.id, o.i ?? i, Math.round(P.mes)]); apuntar(P, d.id, o.i ?? i, d.k, d.titulo, o.t); delete P.m.golpista; if (o.d) noticia(P, d.k, o.d, 'inventado', 2, { titulo: d.titulo }); if (P.m.unirse) { delete P.m.unirse; unir(P); } return o; }
+export function elegir(P, i) { const d = P.decision; if (!d) return null; const o = d.op[i]; if (!o) return null; P.decision = null; aplicar(P, d.k, o.e, d.titulo); (P.elegido ??= []).push([d.id, o.i ?? i, Math.round(P.mes)]); apuntar(P, d.id, o.i ?? i, d.k, d.titulo, o.t, d.tipo); delete P.m.golpista; if (o.d) noticia(P, d.k, o.d, 'inventado', 2, { titulo: d.titulo }); if (P.m.unirse) { delete P.m.unirse; unir(P); } return o; }
 
 // ---- Washington y Moscú llaman: un encargo con plazo ----
 const casas = (l) => CASAS.reduce((n, k) => n + (l.hechas[k] ?? 0), 0) + (l.hechas.privada ?? 0) + (l.hechas.palacio ?? 0), n_ = (a, f, k = 0.25) => (l) => Math.max(a, Math.round(k * f(l)));
@@ -302,7 +307,8 @@ export function avanzar(P) {
   const dt = duracion(P.mes); P.mes = Math.round((P.mes + dt) * 100) / 100; P.tic++; contar(P);
   for (const l of P.unida ? [P.unida] : P.lados) l.flujo = Math.floor(P.mes) !== Math.floor(P.mes - dt) ? ((l.ayer = l.flujo), { in: {}, out: {} }) : l.flujo;
   if (P.unida) { vivirUnida(P, dt); intrigar(P, P.unida, dt); } else {
-    for (const l of P.lados) { cuadrillas(P, l, dt); paso(P, l, dt); patron(P, l); intrigar(P, l, dt); }
+    for (const l of P.lados) { cuadrillas(P, l, dt); paso(P, l, dt); patron(P, l); intrigar(P, l, dt); vivirEmpresarios(P, l, dt); }
+    for (const f of llegan(P)) aviso(P, 'figura', `${f.puesto}: ${f.n}`, { fig: f.k });
     marchas(P, dt); planes(P); programas(P); urnas(P); for (const l of P.lados) vivirRecados(P, l);
     for (const a of P.activos) if (a.cada) { aplicar(P, a.l, Object.fromEntries(Object.entries(a.cada).map(([q, v]) => [q, typeof v === 'number' ? v * dt : Object.fromEntries(Object.entries(v).map(([w, z]) => [w, z * dt]))]))); } P.activos = P.activos.filter((a) => a.hasta > P.mes);
     P.ten = lim(P.ten + ((P.muro === 1 ? 24 : 30) - P.des * 0.25 - P.ten + 8) * 0.02 * dt, 0, 100); const [w, e] = P.lados; P.bal = lim(P.bal + (lim((e.nivel + e.ani - w.nivel - w.ani) * 0.012, -0.3, 0.3) - P.bal * 0.007) * dt, -100, 100); P.des = lim(P.des + ((P.mes > cuando(1969) ? 42 : 28) - P.des) * 0.02 * dt + (P.mes > cuando(1960) ? (40 - P.ten) * 0.003 * dt : 0), 0, 100); P.ref = lim(P.ref - P.ref * 0.007 * dt, 0, 100);
@@ -321,7 +327,7 @@ export function elegirBot(P, d) { return decidir(P, d, d.k, true); }
 const FUERA = ['red', 'mapa', 'az', 'cambios', 'A', 'mods'];
 export function guardar(P) { const o = {}; for (const k in P) if (!FUERA.includes(k)) o[k] = P[k]; o.r = P.az.lee(); const ks = Object.keys(E); o.cs = [...P.red.tramos.keys()]; o.ps = [...P.red.parcelas.values()].map((p) => [p.k ? ks.indexOf(p.k) : -1, p.d, p.e, p.m, p.z, p.a, p.obra ? [ks.indexOf(p.obra.k), p.obra.h, p.obra.t, p.obra.q] : 0, p.pr ?? 0, p.mj ?? 0, p.rf ?? 0]); return JSON.stringify(o); }
 export function cargar(texto, mapa) {
-  const o = JSON.parse(texto); if (o.v !== VERSION) throw new Error('Esta partida es de otra versión.'); const { ps, cs, r, ...x } = o, red = vacia(mapa), az = dado(1); az.pon(r); const P = { ...x, red, mapa, az, cambios: new Set() }, ks = Object.keys(E); let i = 0; cs.forEach((id, n) => abrir(red, mapa, id, n < cs.length - 1));
+  const o = JSON.parse(texto); if (!LEE.includes(o.v)) throw new Error('Esta partida es de otra versión.'); const { ps, cs, r, ...x } = o, red = vacia(mapa), az = dado(1); az.pon(r); const P = { ...x, v: VERSION, red, mapa, az, cambios: new Set() }, ks = Object.keys(E); let i = 0; cs.forEach((id, n) => abrir(red, mapa, id, n < cs.length - 1));
   for (const p of red.parcelas.values()) { const [k, d, e, m, z, a, b, pr, mj, rf] = ps[i++]; Object.assign(p, { k: k < 0 ? '' : ks[k], d, e, m, z, a, obra: b ? { k: ks[b[0]], h: b[1], t: b[2], q: b[3] } : null }); if (pr) p.pr = pr; if (mj) p.mj = mj; if (rf) p.rf = rf; } contar(P); return P;
 }
 /** Comprar género fuera con divisas (Este) o traer mercancía barata (los demás). */

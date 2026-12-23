@@ -2,12 +2,13 @@
 import { fecha, cuando } from './tiempo.js';
 import { TITULARES } from './titulares.js';
 import { nombra } from './gabinete.js';
+import { balance, cuenta, EPOCAS, toca, verdadDe } from './hemeroteca.js';
 import { ANUNCIOS2, BREVES2, CARTAS2, CUERPO, EDITORIAL, OBRAS, TIEMPO, VACIAS } from './relleno.js';
 
 export const CABECERA = { 0: ['El Mirador de Berlín', 'Independiente de casi todo'], 1: ['La Nueva Aurora', 'Órgano central de lo que se puede decir'], libros: ['El Berlinés', 'Diario de las dos mitades, a partes discutidas'], moscu: ['Capital', 'Diario de la Unión, edición de Berlín'], comuna: ['La Asamblea', 'Aprobado por mayoría simple a las 3:40'], libre: ['La Gaceta Libre', 'De ningún país desde 1989'], washington: ['The Berlin Mirador', 'Ahora con cupones'], confe: ['El Pasillo', 'Dos redacciones, una cafetera'], quiebra: ['El Acreedor', 'Se vende este periódico, razón en portada'] };
 export const nacerPrensa = () => ({ n: 0, sig: 1, notas: [], ed: [], usadas: {} });
 /** Cada decisión deja una nota para la edición siguiente. */
-export function apuntar(P, id, i, k, titulo, eleccion) { P.prensa.notas.push({ id, i, k, titulo, eleccion, mes: P.mes }); }
+export function apuntar(P, id, i, k, titulo, eleccion, tipo) { P.prensa.notas.push({ id, i, k, titulo, eleccion, tipo, mes: P.mes }); }
 
 const m = (P) => (P.unida ? P.unida : P.lados[P.lado]);
 const A = (P, k) => P.lados[k];
@@ -62,20 +63,26 @@ function deObra(P, R, o, casa) { const T = OBRAS[o.k], b = P.mapa.barrios[P.hizo
 export function imprimir(P) {
   const R = P.prensa; if (P.mes < R.sig || P.decision || P.cola.length) return; R.sig = P.mes + cada(P); R.n++; const casa = P.unida ? 2 : P.lado, l = m(P), notas = R.notas.splice(0).filter((n) => n.titulo), fuerte = (n) => (GRAVE.includes(n.id) ? 9 : TITULARES[`${n.id}:${n.i}`] ? 4 : 2) + (n.k === casa ? 1 : 0); notas.sort((a, b) => fuerte(b) - fuerte(a) || b.mes - a.mes);
   const vistas = (R.portadas ??= []), nuevo = (t) => t && !vistas.includes(t), otras = P.noticias.filter((x) => x.mes > P.mes - cada(P) && !notas.some((n) => n.titulo === x.titulo)), ed = { n: R.n, mes: P.mes, casa, cab: CABECERA[P.unida ? P.unida.mundo : P.lado], tiempo: helada(P) ? 'Veinte bajo cero. Compartan estufa.' : pon(P, casa, TIEMPO, 't'), breves: [] }, p = notas[0], hechas = obras(P, R);
-  if (p) { ed.portada = { t: titular(P, p, casa), x: cuerpo(P, p, casa), id: p.id, grave: GRAVE.includes(p.id) }; if (!P.unida) ed.enfrente = { cab: CABECERA[1 - P.lado][0], t: titular(P, p, 1 - casa) }; }
+  const nueva = P.unida ? null : cambia(P, R), hecho = nueva ? null : toca(P, (R.hechos ??= []), cada(P)), de = (h, k) => ({ ...cuenta(P, h, k), id: `h-${h.id}`, foto: h.foto, real: h.v, grave: !!h.grave });
+  if (nueva) { ed.especial = { nombre: nueva.q.nombre, antes: nueva.antes, ahora: nueva.ahora, desde: nueva.desde }; const w = (k) => ({ t: nueva.q.t[k], x: nueva.q.x[k] }); ed.portada = { ...w(casa), id: `epoca-${nueva.q.id}`, grave: !!nueva.q.grave, real: nueva.q.inventada ? 'Nunca pasó: el Este cerró la linde el 13 de agosto de 1961.' : '' }; ed.enfrente = { cab: CABECERA[1 - P.lado][0], ...w(1 - casa) }; if (p) notas.unshift(p); }
+  else if (hecho && (!p || fuerte(p) < 9)) { R.hechos.push(hecho.id); if (!p || fuerte(p) < 5 || hecho.grave) { ed.portada = de(hecho, casa); ed.enfrente = { cab: CABECERA[1 - P.lado][0], ...de(hecho, 1 - casa) }; if (p) notas.unshift(p); } else ed.recorte = de(hecho, casa); }
+  if (ed.portada) { /* ya hay noticia del día */ }
+  else if (p) { const v = verdadDe(p.id, p.i, p.tipo); ed.portada = { t: titular(P, p, casa), x: cuerpo(P, p, casa), id: p.id, grave: GRAVE.includes(p.id), real: v?.[0] ?? '', otra: v?.[1] ?? 0 }; if (!P.unida) ed.enfrente = { cab: CABECERA[1 - P.lado][0], t: titular(P, p, 1 - casa), x: GRAVE.includes(p.id) ? '' : pon(P, 1 - casa, CUERPO, 'z') }; }
   else {
     const x = otras.findLast((q) => nuevo(partir(P, q, casa).t)); let o = null; const candidata = hechas.find((q) => { o = deObra(P, R, q, casa); return o && nuevo(o.t); });
-    if (candidata && (!x || !(x.peso > 2)) && P.az() < 0.7) { ed.portada = o; hechas.splice(hechas.indexOf(candidata), 1); if (!P.unida) { const e = deObra(P, R, candidata, 1 - casa); if (e) ed.enfrente = { cab: CABECERA[1 - P.lado][0], t: e.t }; } R.cuenta = { ...R.cuenta, [`${candidata.l}${candidata.k}`]: (R.cuenta?.[`${candidata.l}${candidata.k}`] ?? 0) + 1 }; }
+    if (candidata && (!x || !(x.peso > 2)) && P.az() < 0.7) { ed.portada = o; hechas.splice(hechas.indexOf(candidata), 1); if (!P.unida) { const e = deObra(P, R, candidata, 1 - casa); if (e) ed.enfrente = { cab: CABECERA[1 - P.lado][0], t: e.t, x: e.x }; } R.cuenta = { ...R.cuenta, [`${candidata.l}${candidata.k}`]: (R.cuenta?.[`${candidata.l}${candidata.k}`] ?? 0) + 1 }; }
     else if (x) { otras.splice(otras.indexOf(x), 1); ed.portada = partir(P, x, casa); } else { const v = saca(P, casa, VACIAS, 'v'), b = barrioDe(P, casa); ed.portada = { t: llena(P, v[2], casa, b), x: llena(P, v[3], casa, b) }; }
-    if (!ed.enfrente && !P.unida) { const v = saca(P, 1 - casa, VACIAS, 'w'); ed.enfrente = { cab: CABECERA[1 - P.lado][0], t: llena(P, v[2], 1 - casa) }; }
+    if (!ed.enfrente && !P.unida) { const v = saca(P, 1 - casa, VACIAS, 'w'); ed.enfrente = { cab: CABECERA[1 - P.lado][0], t: llena(P, v[2], 1 - casa), x: llena(P, v[3], 1 - casa) }; }
   }
   vistas.push(ed.portada.t); if (vistas.length > 40) vistas.shift();
   for (const n of notas.slice(1, 4)) ed.breves.push(titular(P, n, casa)); for (const x of otras.slice(-2)) if (ed.breves.length < 4 && !(R.dichas ??= []).includes(x.t)) { R.dichas.push(x.t); if (R.dichas.length > 30) R.dichas.shift(); ed.breves.push(x.titulo ? `${x.titulo}. ${x.t}` : x.t); }
   for (const o of hechas.slice(0, 2)) if (ed.breves.length < 4) { const x = deObra(P, R, o, casa); if (x && !ed.breves.includes(x.t)) { ed.breves.push(`${x.t}.`); R.cuenta = { ...R.cuenta, [`${o.l}${o.k}`]: (R.cuenta?.[`${o.l}${o.k}`] ?? 0) + 1 }; } } while (ed.breves.length < 4) ed.breves.push(pon(P, casa, MAS, 'm'));
   if (!ed.portada.grave) { ed.carta = pon(P, casa, CARTAS_D, 'c'); ed.anuncio = pon(P, casa, ANUNCIOS, 'a'); } ed.fe = fe(P, R, casa); ed.editorial = pon(P, casa, EDITORIAL, 'e'); ed.cifras = [casa === 1 ? Math.round(l.ani * (1 + l.pufo / 60) + l.mentira * 1.5) : Math.round(l.ani), Math.round(l.ani)];
-  ed.portada.t = seco(ed.portada.t); ed.portada.x = seco(ed.portada.x); if (ed.enfrente) ed.enfrente.t = seco(ed.enfrente.t); ed.breves = ed.breves.map(seco);
+  ed.portada.t = seco(ed.portada.t); ed.portada.x = seco(ed.portada.x); if (ed.enfrente) { ed.enfrente.t = seco(ed.enfrente.t); ed.enfrente.x = seco(ed.enfrente.x); } ed.breves = ed.breves.map(seco);
   R.ed.push(ed); if (R.ed.length > 16) R.ed.shift(); P.avisos.push({ clase: 'periodico', t: ed.portada.t, mes: P.mes });
 }
+/** ¿Ha cambiado la época? Devuelve la nueva y cómo estaba la ciudad entonces y ahora. */
+function cambia(P, R) { const q = EPOCAS.findLast((e) => e.t && P.mes >= e.mes && (!e.si || e.si(P))); if (!R.epoca) { R.epoca = P.mes > 60 && q ? q.id : 'posguerra'; R.foto = balance(P); R.desde = P.mes; if (R.epoca !== 'posguerra') return null; } if (!q || q.id === R.epoca || P.mes > q.mes + 14) { if (q && q.id !== R.epoca) R.epoca = q.id; return null; } const r = { q, antes: R.foto, ahora: balance(P), desde: R.desde }; R.epoca = q.id; R.foto = r.ahora; R.desde = P.mes; return r; }
 function fe(P, R, casa) { const v = R.ed[R.ed.length - 3]; if (!v || P.az() > 0.5 || v.portada.grave) return null; const t = corto(v.portada.t); return casa === 1 ? `Fe de erratas: donde el número ${v.n} decía «${t}», debe decir lo mismo, pero con más convicción.` : `Fe de erratas: el número ${v.n} titulaba «${t}». Era cierto. Pedimos disculpas a los afectados.`; }
 /** Meter mano en la portada: en el Este se corrige; en el Oeste se llama al dueño. */
 export function retocar(P) { const ed = P.prensa.ed.at(-1), l = m(P); if (!ed || ed.retoque || ed.portada.grave || l.hilos < 0.5) return ''; l.hilos -= 0.5; ed.retoque = 1; const viejo = ed.portada.t; ed.vieja = viejo; if (l.k === 1) { ed.portada.t = 'Todo según lo previsto'; ed.portada.x = 'El hueco de la noticia anterior se debe a un exceso de satisfacción en la imprenta.'; l.mentira += 0.6; l.pat += 1; l.ani += 1.2; l.lib -= 0.8; } else { ed.portada.t = 'Un perro salva a otro perro'; ed.portada.x = 'La redacción ha considerado que esto era más importante. La redacción acaba de colgar el teléfono.'; l.conf = Math.min(100, l.conf + 1); l.ani += 1.2; l.lib -= 1; l.pufo = Math.min(45, (l.pufo ?? 0) + 1.2); } return viejo; }
