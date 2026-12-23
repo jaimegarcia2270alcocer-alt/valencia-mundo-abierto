@@ -9,6 +9,7 @@ import { DONES, persona } from '../simulacion/personas.js';
 import { impide, MEJORAS, precio, siguiente } from '../simulacion/mejoras.js';
 import { TONOS } from '../simulacion/cartas.js';
 import { GENTE, edad } from '../simulacion/familias.js';
+import { propio } from './propios.js';
 import { acogida, CONTAR, costeLuce, costeOido, GRUPOS, limpia, oficial, ritmoFuga, sospecha, TEMAS, verdad } from '../simulacion/enfrente.js';
 import { FIRMAS } from '../simulacion/sobres.js';
 import { agujas, costeCorte, FABRICA, MUNDOS } from '../simulacion/union.js';
@@ -91,10 +92,10 @@ function costura(P) {
 }
 function cuentasU(P) { const u = P.unida; return `<div class="dos"><div>${flujo(u)}</div><div><dl class="datos">${dato('En caja', `${num(u.din, 1)} <small>millones</small>`)}${dato('Deuda', num(u.deuda), u.deuda > 250 ? 'mal' : '')}${dato('Sin trabajo', `${num((u.paro ?? 0) * 100)} %`)}</dl><h4>Impuestos</h4>${paso('tasa', '1', `${num(u.tasa)} %`, u.tasa < 34, u.tasa > 8)}${linea('Confianza de los inversores', u.conf)}${turnos(u)}</div></div>${vida(P, u)}`; }
 export const PANELES = {
-  economia: { nombre: (P) => (P.unida ? 'Cuentas' : P.lado ? 'El Plan' : 'Mercado'), icono: (P) => (P.lado && !P.unida ? 'plan' : 'mercado'), cuerpo: (P) => (P.unida ? cuentasU(P) : P.lado ? plan(P) : mercado(P)) },
-  ciudad: { nombre: () => 'Barrios', icono: () => 'barrio', cuerpo: barrios },
-  enfrente: { nombre: (P) => (P.unida ? 'Las dos mitades' : 'El otro lado'), icono: (P) => (P.unida ? 'aguja' : 'balanza'), cuerpo: (P) => (P.unida ? costura(P) : enfrente(P)) },
-  despacho: { nombre: () => 'Despacho', icono: () => 'despacho', cuerpo: despacho }, gente: { nombre: () => 'Familias', icono: () => 'gente', cuerpo: gente }, mundo: { nombre: () => 'El mundo', icono: () => 'mundo', cuerpo: mundo },
+  economia: { nombre: (P) => (P.unida ? 'Cuentas' : P.lado ? 'El Plan' : 'Mercado'), icono: (P) => propio(P, 'economia'), cuerpo: (P) => (P.unida ? cuentasU(P) : P.lado ? plan(P) : mercado(P)) },
+  ciudad: { nombre: () => 'Barrios', icono: (P) => propio(P, 'ciudad'), cuerpo: barrios },
+  enfrente: { nombre: (P) => (P.unida ? 'Las dos mitades' : 'El otro lado'), icono: (P) => propio(P, 'enfrente'), cuerpo: (P) => (P.unida ? costura(P) : enfrente(P)) },
+  despacho: { nombre: () => 'Despacho', icono: (P) => propio(P, 'despacho'), cuerpo: despacho }, gente: { nombre: () => 'Familias', icono: (P) => propio(P, 'gente'), cuerpo: gente }, mundo: { nombre: () => 'El mundo', icono: (P) => propio(P, 'mundo'), cuerpo: mundo },
 };
 
 // ---- la ficha de un solar ----
