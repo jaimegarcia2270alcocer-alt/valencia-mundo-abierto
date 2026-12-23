@@ -14,6 +14,7 @@ export class Cine {
     this.foto = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, stencilBuffer: true, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) });
     this.sombra = [new THREE.WebGLRenderTarget(W >> 1, H >> 1, { depthBuffer: false }), new THREE.WebGLRenderTarget(W >> 1, H >> 1, { depthBuffer: false })];
     this.luces = [1, 2, 3, 4, 5].map((n) => lienzo(W >> n, H >> n)); this.brillos = this.luces.slice(0, 4).map((t) => lienzo(t.width, t.height));
+    this.viva = viva; if (!viva) this.velos = [2, 3].map((n) => lienzo(W >> n, H >> n)); // la foto desenfocada
     const prof = { value: this.foto.depthTexture }, inv = { value: camara.projectionMatrixInverse }, px = { value: new THREE.Vector2(1 / W, 1 / H) }, mat = (uniforms, fragmentShader, mas) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...mas });
     // sombra de contacto a dos escalas: rincones y molduras, y el hueco grande entre edificios
     this.mAo = mat({ prof, inv, px, foco: { value: 1 } }, `varying vec2 uv2; uniform float foco; uniform vec2 px; ${PROF}
@@ -36,7 +37,7 @@ export class Cine {
       void main() { gl_FragColor = vec4(t(0., 0.) * .25 + (t(-1., -1.) + t(1., -1.) + t(-1., 1.) + t(1., 1.)) * .125 + (t(-2., 0.) + t(2., 0.) + t(0., 2.) + t(0., -2.)) * .0625, 1.); }`);
     this.mSube = mat({ foto: { value: null }, base: { value: null }, px: { value: new THREE.Vector2() } }, `varying vec2 uv2; uniform sampler2D foto, base; uniform vec2 px; vec3 t(float a, float b) { return texture2D(foto, uv2 + vec2(a, b) * px).rgb; }
       void main() { gl_FragColor = vec4(texture2D(base, uv2).rgb + (t(0., 0.) * 4. + (t(-1., 0.) + t(1., 0.) + t(0., 1.) + t(0., -1.)) * 2. + t(-1., -1.) + t(1., -1.) + t(-1., 1.) + t(1., 1.)) / 16. * .85, 1.); }`);
-    this.mFin = mat({ foto: { value: this.foto.texture }, ao: { value: this.sombra[1].texture }, brillo: { value: this.brillos[0].texture }, prof, inv, mundo: { value: camara.matrixWorld }, px, aire: { value: new THREE.Color() }, sol: { value: new THREE.Color() }, de: ambiente.u.de, noche, grano: { value: 0 } }, `varying vec2 uv2; uniform sampler2D foto, ao, brillo; uniform mat4 mundo; uniform vec3 aire, sol, de; uniform vec2 px; uniform float noche, grano; ${PROF}
+    this.mFin = mat({ foto: { value: this.foto.texture }, ao: { value: this.sombra[1].texture }, brillo: { value: this.brillos[0].texture }, prof, inv, mundo: { value: camara.matrixWorld }, px, aire: { value: new THREE.Color() }, sol: { value: new THREE.Color() }, de: ambiente.u.de, noche, grano: { value: 0 }, velo: { value: this.velos?.[1].texture ?? null }, corto: { value: this.velos?.[0].texture ?? null }, enfoque: { value: 300 } }, `varying vec2 uv2; uniform float enfoque; uniform sampler2D foto, ao, brillo, velo, corto; uniform mat4 mundo; uniform vec3 aire, sol, de; uniform vec2 px; uniform float noche, grano; ${PROF}
       float az(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       void main() {
         vec3 c = texture2D(foto, uv2).rgb;
@@ -44,11 +45,14 @@ export class Cine {
         vec3 v = (texture2D(foto, uv2 + vec2(px.x, 0.)).rgb + texture2D(foto, uv2 - vec2(px.x, 0.)).rgb + texture2D(foto, uv2 + vec2(0., px.y)).rgb + texture2D(foto, uv2 - vec2(0., px.y)).rgb) * .25;
         c = max(c + clamp((c - v) * .32, -.12, .12), 0.);
         float d = texture2D(prof, uv2).x; vec3 p = punto(uv2);
+        ${viva ? '' : `{ // enfoque: nítido donde miras; el fondo se ablanda, como en una foto. Con el mapa entero a la vista no se desenfoca
+          float q = (d < 1. ? length(p) : 1e5) / enfoque, b = smoothstep(1.7, 5.5, q) * .9 * (1. - smoothstep(500., 1300., enfoque));
+          c = mix(c, texture2D(corto, uv2).rgb, smoothstep(.0, .45, b)); c = mix(c, texture2D(velo, uv2).rgb, smoothstep(.4, 1., b)); }`}
         if (d < 1.) {
           float s = texture2D(ao, uv2).x; c *= mix(vec3(.15, .16, .23), vec3(1.), pow(s, 1.3));
           // bruma: más espesa cerca del suelo y dorada hacia el sol
           vec3 w = (mundo * vec4(p, 1.)).xyz, o = mundo[3].xyz, r = w - o; float L = length(r), medio = max(20., (w.y + o.y) * .5);
-          float f = 1. - exp(-max(0., L - 350.) * mix(${viva ? '.000062' : '.000105'}, .00014, noche) * mix(1.25, .55, clamp(medio / 900., 0., 1.))); f = min(f${viva ? ' * .5' : ''}, .72);
+          float f = 1. - exp(-max(0., L - ${viva ? '350.' : '160.'}) * mix(${viva ? '.000062' : '.000135'}, .00014, noche) * mix(1.25, .55, clamp(medio / 900., 0., 1.))); f = min(f${viva ? ' * .5' : ''}, .72);
           float g = pow(max(dot(r / L, normalize(de)), 0.), 5.); c = mix(c, aire + sol * (g * .55${viva ? '' : ' + .10'}), f);
         }
         c += texture2D(brillo, uv2).rgb * mix(.05, .10, noche);
@@ -57,7 +61,8 @@ export class Cine {
         #include <colorspace_fragment>
         // revelado: menos color chillón, verdes de verdad, luces cálidas y sombras frías
         c = gl_FragColor.rgb; float l = dot(c, vec3(.2126, .7152, .0722)); float verde = clamp((c.g - max(c.r, c.b)) * 5., 0., 1.);
-        c = mix(vec3(l), c, ${viva ? 'mix(1.16, .98, verde)' : 'mix(1.10, .80, verde)'}); c.r += verde * ${viva ? '.03' : '.018'}; c = mix(c, c * c * (3. - 2. * c), ${viva ? '.52' : '.78'});
+        c = mix(vec3(l), c, ${viva ? 'mix(1.16, .98, verde)' : 'mix(1.26, .96, verde)'}); c.r += verde * ${viva ? '.03' : '.018'}; c = mix(c, c * c * (3. - 2. * c), ${viva ? '.52' : '.92'});
+        ${viva ? '' : 'float ca = clamp((c.r - c.b) * 4., 0., 1.); c = mix(c, vec3(dot(c, vec3(.3, .55, .15))) * vec3(.80, .88, 1.04), noche * .5 * (1. - ca));'}
         c *= mix(vec3(.95, .985, 1.05), vec3(1.0, 1.0, .985), smoothstep(.1, .75, l));
         vec2 q = uv2 - .5; c *= 1. - dot(q, q) * ${viva ? '.22' : '.42'}; c += (az(gl_FragCoord.xy + grano) - .5) * ${viva ? '.008' : '.022'};
         gl_FragColor = vec4(c, 1.);
@@ -75,11 +80,12 @@ export class Cine {
     this.pasa(this.mAo, this.sombra[0]); const A = this.mAlisa.uniforms, [a, b] = this.sombra;
     A.ao.value = a.texture; A.paso.value.set(1 / a.width, 0); this.pasa(this.mAlisa, b); A.ao.value = b.texture; A.paso.value.set(0, 1 / a.height); this.pasa(this.mAlisa, a); this.mFin.uniforms.ao.value = a.texture;
     let de = this.foto; const B = this.mBaja.uniforms, S = this.mSube.uniforms;
+    if (this.velos) { for (const t of this.velos) { B.foto.value = de.texture; B.px.value.set(1.6 / t.width / 2, 1.6 / t.height / 2); B.corte.value = 0; this.pasa(this.mBaja, t); de = t; } de = this.foto; this.mFin.uniforms.enfoque.value = camara.position.distanceTo(vista.control.target); }
     this.luces.forEach((t, i) => { B.foto.value = de.texture; B.px.value.set(1 / de.width, 1 / de.height); B.corte.value = i ? 0 : 0.95; this.pasa(this.mBaja, t); de = t; });
     for (let i = this.brillos.length - 1; i >= 0; i--) { S.foto.value = de.texture; S.px.value.set(1 / de.width, 1 / de.height); S.base.value = this.luces[i].texture; this.pasa(this.mSube, this.brillos[i]); de = this.brillos[i]; }
     const F = this.mFin.uniforms, am = vista.ambiente; F.aire.value.copy(escena.fog.color).lerp(am.u.bajo.value, 0.5); { const n = noche.value; F.aire.value.r *= 0.62 + 0.2 * n; F.aire.value.g *= 0.80 + 0.1 * n; } F.sol.value.copy(am.sol.color).multiplyScalar(0.5 * (1 - noche.value)); F.grano.value = (F.grano.value + 7.3) % 97;
     this.pasa(this.mFin, null); r.shadowMap.autoUpdate = s;
   }
 
-  dispose() { this.foto.depthTexture.dispose(); for (const t of [this.foto, ...this.sombra, ...this.luces, ...this.brillos]) t.dispose(); for (const m of [this.mAo, this.mAlisa, this.mBaja, this.mSube, this.mFin]) m.dispose(); this.cuadro.geometry.dispose(); }
+  dispose() { this.foto.depthTexture.dispose(); for (const t of [this.foto, ...this.sombra, ...this.luces, ...this.brillos, ...(this.velos ?? [])]) t.dispose(); for (const m of [this.mAo, this.mAlisa, this.mBaja, this.mSube, this.mFin]) m.dispose(); this.cuadro.geometry.dispose(); }
 }

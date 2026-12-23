@@ -25,28 +25,31 @@ const marco = (t, cuerpo, clase = '') => `<article class="ventana ${clase}" role
 
 export function pausa(P, aviso) {
   return marco('Pausa', `<div class="cuerpo lista"><p class="nota">${esc(P.nombre)} · ${P.fecha()} · ${num(P.pob)} vecinos</p>
-  <button data-a="ventana" data-v="atras" class="fuerte">Seguir jugando</button><button data-a="guardarPausa">Guardar</button><button data-a="ventana" data-v="opciones">Opciones</button><button data-a="ventana" data-v="ayuda">Cómo se juega</button><button data-a="salir">Salir al menú principal</button><p class="nota" role="status">${aviso ?? ''}</p></div>`, 'estrecha');
+  <button data-a="ventana" data-v="atras" class="fuerte">Seguir jugando</button><button data-a="guardarPausa">Guardar</button><button data-a="ventana" data-v="opciones">Opciones</button><button data-a="pantalla">Pantalla completa</button><button data-a="ventana" data-v="ayuda">Cómo se juega</button><button data-a="salir">Salir al menú principal</button><p class="nota" role="status">${aviso ?? ''}</p></div>`, 'estrecha');
 }
 
 const paso = (k, n, nombres, i, ayuda) => `<div class="ajuste"><span><b>${n}</b>${ayuda ? `<small>${ayuda}</small>` : ''}</span><span class="paso"><button data-a="ajuste" data-k="${k}" data-v="-1" ${i <= 0 ? 'disabled' : ''} aria-label="Bajar ${n.toLowerCase()}">${icono('menos')}</button><output>${nombres[i]}<i>${nombres.map((_, j) => `<u class="${j <= i ? 'si' : ''}"></u>`).join('')}</i></output><button data-a="ajuste" data-k="${k}" data-v="1" ${i >= nombres.length - 1 ? 'disabled' : ''} aria-label="Subir ${n.toLowerCase()}">${icono('mas')}</button></span></div>`;
 const elige = (k, n, op, v, ayuda) => `<div class="ajuste"><span><b>${n}</b>${ayuda ? `<small>${ayuda}</small>` : ''}</span><span class="elige">${op.map(([x, t]) => `<button data-a="elige" data-k="${k}" data-v="${x}" aria-pressed="${String(x) === String(v)}">${t}</button>`).join('')}</span></div>`;
 
-export function opciones(c, escalones, pestana, volumen, complejidad) {
+export function opciones(c, escalones, pestana, volumen, complejidad, talla = 'auto') {
   const i = (k) => { let m = 0; escalones[k].forEach((v, j) => { if (Math.abs(+v - +c.a[k]) < Math.abs(+escalones[k][m] - +c.a[k])) m = j; }); return m; }, P = { graficos: 'Gráficos', sonido: 'Sonido', controles: 'Controles', ...(complejidad === undefined ? {} : { juego: 'Juego' }) };
   const cuerpo = pestana === 'graficos' ? `
     <div class="niveles5">${Object.entries(NIVEL).map(([k, n]) => `<button data-a="graficos" data-v="${k}" aria-pressed="${c.elegida === k}">${n}</button>`).join('')}</div>
     <p class="nota">${c.elegida === 'auto' ? `Se adapta a tu equipo: ahora van en ${NIVEL[c.nivel]?.toLowerCase() ?? 'propios'}, a ${Math.round(c.pixel() / Math.min(devicePixelRatio, c.a.pixel) * 100)} % de nitidez.` : c.elegida === 'propia' ? 'Ajustes a tu medida.' : c.elegida === 'realista' ? 'Para ordenadores con tarjeta gráfica dedicada. En un portátil sin ella irá a tirones.' : 'Puedes retocar cualquier ajuste suelto.'} <span id="ritmo"></span></p>
     ${AJUSTES.map(([k, n, l, a]) => paso(k, n, l, i(k), a)).join('')}
+    ${elige('talla', 'Tamaño de los mandos', [['auto', 'Automático'], ['chico', 'Pequeño'], ['normal', 'Normal'], ['grande', 'Grande']], talla, 'Más pequeños dejan más sitio al mapa.')}
     ${elige('luz', 'Hora del día', [['ciclo', 'Va pasando'], ['dia', 'Día'], ['tarde', 'Tarde'], ['noche', 'Noche']], c.luz)}
     ${c.luz === 'ciclo' ? elige('dia', 'Un día dura', [['12', '12 minutos'], ['24', '24 minutos'], ['60', 'Una hora']], c.dia) : ''}
     ${elige('fps', 'Imágenes por segundo', [[60, 'Fluido'], [30, 'Ahorro']], c.fps, 'En ahorro calienta menos y dura más la batería.')}
     ${elige('contador', 'Enseñar el contador', [[true, 'Sí'], [false, 'No']], c.contador)}`
-    : pestana === 'sonido' ? `${paso('volumen', 'Volumen', ['Apagado', 'Muy bajo', 'Bajo', 'Medio', 'Alto', 'Máximo'], volumen, 'Pájaros, obras, campanas y petardos.')}` : pestana === 'juego' ? `<h3>Complejidad de la economía</h3><p class="nota">Se puede cambiar cuando quieras, sin empezar de nuevo.</p><div class="lista-elige">${COMPLEJIDAD.map(([n, x], i) => `<button id="oc-${i}" data-a="complejidad" data-v="${i}" aria-pressed="${complejidad === i}"><b>${n}</b><small>${x}</small></button>`).join('')}</div>` : CONTROLES;
+    : pestana === 'sonido' ? `${paso('volumen', 'Volumen', ['Apagado', 'Muy bajo', 'Bajo', 'Medio', 'Alto', 'Máximo'], volumen, 'Cambia con lo que miras: las calles de casas son tranquilas y las fábricas se oyen.')}` : pestana === 'juego' ? `<h3>Complejidad de la economía</h3><p class="nota">Se puede cambiar cuando quieras, sin empezar de nuevo.</p><div class="lista-elige">${COMPLEJIDAD.map(([n, x], i) => `<button id="oc-${i}" data-a="complejidad" data-v="${i}" aria-pressed="${complejidad === i}"><b>${n}</b><small>${x}</small></button>`).join('')}</div>` : CONTROLES;
   return marco('Opciones', `<div class="pestanas" role="tablist">${Object.entries(P).map(([k, n]) => `<button role="tab" data-a="opcionesDe" data-v="${k}" aria-selected="${k === pestana}">${n}</button>`).join('')}</div><div class="cuerpo">${cuerpo}</div>`);
 }
 
 const t = (...l) => l.map((x) => `<kbd>${x}</kbd>`).join(' ');
-const CONTROLES = `<div class="controles"><h3>Ratón y teclado</h3><dl><dt>Mover el mapa</dt><dd>Arrastrar, ${t('W', 'A', 'S', 'D')}</dd><dt>Acercar y alejar</dt><dd>Rueda</dd><dt>Girar</dt><dd>Botón derecho, ${t('Q', 'E')}</dd><dt>Parar el tiempo</dt><dd>${t('Espacio')}</dd><dt>Velocidad</dt><dd>${t('1', '2', '3')}</dd><dt>Soltar la herramienta o menú</dt><dd>${t('Esc')}</dd></dl><h3>Con los dedos</h3><dl><dt>Mover o dibujar</dt><dd>Un dedo</dd><dt>Acercar y girar</dt><dd>Dos dedos</dd></dl></div>`;
+const CONTROLES = `<div class="controles"><h3>Ratón y teclado</h3><dl><dt>Mover el mapa</dt><dd>Arrastrar, ${t('W', 'A', 'S', 'D')}</dd><dt>Acercar y alejar</dt><dd>Rueda</dd><dt>Girar</dt><dd>Botón derecho, ${t('Q', 'E')}</dd><dt>Parar el tiempo</dt><dd>${t('Espacio')}</dd><dt>Velocidad</dt><dd>${t('1', '2', '3')}</dd><dt>Pantalla completa</dt><dd>${t('F')}</dd><dt>Esconder los mandos</dt><dd>${t('H')}</dd><dt>Cambiar de pestaña en un menú</dt><dd>${t('↑', '↓')}</dd><dt>Soltar la herramienta o menú</dt><dd>${t('Esc')}</dd></dl><h3>Con los dedos</h3><dl><dt>Mover o dibujar</dt><dd>Un dedo</dd><dt>Acercar y girar</dt><dd>Dos dedos</dd></dl></div>`;
+
+export const pantalla = () => marco('Pantalla completa', `<div class="cuerpo ayuda"><p>El visor donde está abierto el juego no da permiso para ocupar toda la pantalla. Se arregla así:</p><ol><li><b>Abre el juego en su propia pestaña.</b> Pega su enlace en el navegador, fuera de la conversación.</li><li><b>Pulsa ${t('F11')}.</b> Desaparecen las barras del navegador. Con la misma tecla se vuelve.</li><li><b>Pulsa ${t('H')} para esconder los mandos</b> y ver solo la ciudad.</li></ol><p class="nota">Si faltan mandos por el tamaño, cámbialo en Opciones, Gráficos.</p></div>`, 'estrecha');
 
 export const ayuda = () => marco('Cómo se juega', `<div class="cuerpo ayuda"><ol>
   <li><b>Abre calles.</b> El agua y la luz van por debajo. Los caminos de tierra no llevan nada.</li>

@@ -40,7 +40,7 @@ export class Transportes {
     if (sello === this.sello) return false; this.sello = sello;
     if (this.fijo) { this.grupo.remove(this.fijo); this.fijo.geometry.dispose(); }
     const s = new Piezas(), { red } = P; const antes = new Map(this.trenes.map((t) => [t.id, t])); this.trenes = []; this.tranvias = [];
-    this.caminos = {};
+    this.caminos = {}; this.sitios = []; // bocas y paradas: ahí no va un árbol
     for (const [k, pts] of Object.entries(VIAS)) {
       const obra = P.enCurso?.id === k; if (!h.includes(k) && !obra) continue;
       const l = curva(pts), c = new Camino(l), M = ANCHO_VIA / 2; this.caminos[k] = c;
@@ -88,7 +88,7 @@ export class Transportes {
       for (let u = lejos + medio; u < t.largo - medio - 6 && !sitio; u += 1.5) for (const l of tipo === 'metro' ? [1, -1] : [0]) if (l ? libre(u, l) : libre(u, 1) && libre(u, -1)) { sitio = { o, m, l, u }; break; }
       if (sitio) break;
     }
-    const { o, m, l, u } = sitio ?? peor;
+    const { o, m, l, u } = sitio ?? peor; for (const k of tipo === 'metro' ? [l || 1] : [1, -1]) this.sitios.push([...o.en(u, k * (m + 1)), medio + 2.5]);
     if (tipo === 'metro') { const v = (l || 1) * (m + 1); o.caja(u - 4, v - 0.8, u + 4, v + 0.8, 0.1, 0.3, '#2a2c2f'); for (const k of [-0.8, 0.8]) o.caja(u - 4, v + k - 0.1, u + 4, v + k + 0.1, 0.3, 1.5, color); o.caja(u - 4.2, v - 0.9, u - 3.9, v + 0.9, 0.3, 1.5, color); o.caja(u + 4.4, v - 0.2, u + 4.8, v + 0.2, 0, 5, '#3a3d40'); o.caja(u + 3.4, v - 0.3, u + 5.8, v + 0.3, 5, 7.2, '#ffffff'); o.caja(u + 3.8, v - 0.35, u + 5.4, v + 0.35, 5.5, 6.7, color); return; }
     for (const v of [-m - 1, m + 1]) { o.caja(u - 9, v - 0.9, u + 9, v + 0.9, 0.2, 0.7, '#d8d2c2'); o.caja(u - 4, v - 0.9, u + 4, v + 0.9, 3.6, 3.8, color); for (const k of [-3.6, 3.6]) o.caja(u + k - 0.12, v - 0.12, u + k + 0.12, v + 0.12, 0.7, 3.6, '#4a4f52'); }
   }

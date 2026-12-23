@@ -19,7 +19,7 @@ export const enMoneda = (t) => (moneda === 'eur' ? t.replace(/(\d[\d.]*)(?: mill
 export const conPrecio = (t) => t.replace(/\((\+?)([\d.]+)\)/, (_, s, n) => `(${s}${pts(+n.replaceAll('.', ''))})`);
 
 const D = {
-  menos: '<path d="M5 12h14"/>', mas: '<path d="M5 12h14M12 5v14"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  ampliar: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', encoger: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', menos: '<path d="M5 12h14"/>', mas: '<path d="M5 12h14M12 5v14"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   gente: '<path d="M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 010 6.300M18 14.300c2.300.8 3.500 2.800 3.500 5.700"/>', dinero: '<path d="M12 3a9 9 0 100 18 9 9 0 000-18zM9.500 17V7h3.500a3 3 0 010 6H9.500M7.500 10h8"/>', maletin: '<path d="M3 8h18v11H3zM9 8V5h6v3M3 13h18"/>', corazon: '<path d="M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0112 7a4.500 4.500 0 019 1.500c0 3-2 6.500-9 11.500z"/>', toro: '<path d="M4 21h16M6 21V10M18 21V10M10 21v-6h4v6M4 10h16L12 4z"/>',
   mirar: '<path d="M5 3l14 9-6 1.5L10 20z"/>',
   calle: '<path d="M8 3L4 21M16 3l4 18M12 4v3m0 4v3m0 4v3"/>',
