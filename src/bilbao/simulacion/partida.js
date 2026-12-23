@@ -5,6 +5,7 @@ import { BARRIOS } from './plano.js';
 import { ENCARGOS, VIEJOS } from './encargos.js';
 import { FIJOS, mirarSucesos, SUCESOS } from './sucesos.js';
 import { editar } from './prensa.js';
+import { recorta, recorteDeFuera } from './recortes.js';
 import { voz } from './vecinos.js';
 import { capital, caro, cerrarPib, digno, efecto, escala, ley, mercado, nivel, redondo, tensar } from './economia.js';
 import { COMARCAS, cupo, mesPais } from './pais.js';
@@ -45,6 +46,8 @@ export function cargar(t, L) {
 
 export const aviso = (P, t, c = '') => { P.avisos.push({ t, c }); if (P.avisos.length > 30) P.avisos.shift(); };
 export const hecho = (P, t, peso = 1, sitio = null, tipo = 'inventado', pq = '') => P.hechos.push({ dia: P.dia, t, peso, sitio, tipo, n: P.hechos.length, ...(pq ? { pq } : {}) });
+/** Guarda un recorte ya redactado y lo une al último hecho. */
+const archiva = (P, r) => { if (!r) return; (P.recortes ??= []).push(r); P.hechos.at(-1).r = r.id; };
 export const hay = (P, k) => P.abre.includes(k);
 export const desbloquea = (P, ...l) => { for (const k of l) if (BARRIOS[k]) { if (!P.barrios.includes(k)) { P.barrios.push(k); P.calles.push(`${k}0`); P.cambios.push('calles'); } } else if (!hay(P, k)) P.abre.push(k); };
 export const casas = (P, k = null) => Object.entries(P.casas).filter(([, c]) => !k || c.k === k);
@@ -162,7 +165,7 @@ function cuentaMundo(P) {
     if (n.que === 'carta') aviso(P, `Carta de ${c.nombre}.`, 'carta'); else if (n.que === 'viaje') { aviso(P, `Vuelve la delegación de ${c.nombre}. ${n.q.r}`, n.q.como === 'mal' ? 'mal' : 'bien'); hecho(P, `La delegación de ${c.nombre} ${{ bien: 'vuelve por la puerta grande', regular: 'vuelve, que ya es algo', mal: 'vuelve de noche y sin hacer ruido' }[n.q.como]}`, 3, null, 'inventado', n.q.r); }
     else if (n.que === 'averia') aviso(P, n.grave ? `Se pierde un barco en la ruta de ${c.nombre}. La tripulación está a salvo.${n.seguro ? ' El seguro paga y suspira.' : ' No había seguro.'}` : `Avería en la ruta de ${c.nombre}.${n.seguro ? ' Paga el seguro.' : ' Paga la villa.'}`, 'mal');
     else if (n.que === 'indiano') { aviso(P, `Vuelve un emigrante de ${c.nombre} con ${letra(n.v)} pesetas, un sombrero y un loro.`, 'bien'); hecho(P, `Un indiano vuelve de ${c.nombre} y quiere una casa con palmera`, 2, null, 'basado', 'La colonia de allí ha crecido, y alguno vuelve con lo ganado.'); }
-    else { aviso(P, `${n.h.t}. ${n.si ? n.h.si : n.h.no}`, n.h.grave ? '' : n.si ? 'otro' : 'mal'); hecho(P, n.h.t, 4, null, n.h.tipo, `${n.h.x} ${n.si ? n.h.si : n.h.no}`.trim()); P.hechos.at(-1).mundo = n.h.id; }
+    else { aviso(P, `${n.h.t}. ${n.si ? n.h.si : n.h.no}`, n.h.grave ? '' : n.si ? 'otro' : 'mal'); hecho(P, n.h.t, 4, null, n.h.tipo, `${n.h.x} ${n.si ? n.h.si : n.h.no}`.trim()); P.hechos.at(-1).mundo = n.h.id; archiva(P, recorteDeFuera(P, n.h, n.si)); }
   }
 }
 function mes(P) {
@@ -195,10 +198,10 @@ export function suceso(P, s = P.decision && SUCESOS.find((q) => q.id === P.decis
   }) };
 }
 export function elegir(P, i) {
-  const s = suceso(P), o = s?.op[i]; if (!o) return null; if (o.no) return { no: o.no }; P.decision = null; P.ultimo = P.dia; const e = o.ef; P.din += o.din - o.cuesta; P.gastado = (P.gastado ?? 0) + o.cuesta * 0.5; if (e.hace) e.hace(P);
+  const s = suceso(P), o = s?.op[i]; if (!o) return null; if (o.no) return { no: o.no }; const rec = recorta(P, s, i, o); P.decision = null; P.ultimo = P.dia; const e = o.ef; P.din += o.din - o.cuesta; P.gastado = (P.gastado ?? 0) + o.cuesta * 0.5; if (e.hace) e.hace(P);
   for (const k of ['animo', 'salud', 'sospecha', 'tension']) if (e[k]) P[k] = lim(P[k] + e[k]); if (e.clima) P.inv.clima = lim(P.inv.clima + e.clima); P.infl = lim(P.infl + (e.infl ?? 0) - o.infl, 0, 120); if (e.inv) { const v = P.pib.t * e.inv; P.inv.bolsa = Math.max(0, P.inv.bolsa + v); P.inv.loc = Math.max(0, P.inv.loc + v); }
   for (const [k, v, meses] of e.dura ?? []) P.efectos.push({ k, v, hasta: P.dia + meses * MES }); for (const [k, v] of Object.entries(e.rel ?? {})) P.comarcas[k].rel = lim(P.comarcas[k].rel + v); if (e.jornal) P.tasas.jornal = Math.min(JORNAL, Math.round((P.tasas.jornal + e.jornal) * 100) / 100); if (e.arbitrio) P.tasas.arbitrio = lim(Math.round((P.tasas.arbitrio + e.arbitrio) * 100) / 100, 0.1, 1.5); if (e.abre) desbloquea(P, ...e.abre); if (e.marca) P.m[e.marca] = P.dia;
-  hecho(P, o.d ?? s.titulo, s.peso ?? 3, null, s.tipo, s.porque); P.hechos.at(-1).s = s.titulo; if (s.id === 'huelga') P.m.fin = 1; if (s.fin) P.m[`fin${s.fin}`] = P.dia; return { d: o.d, fin: s.fin };
+  hecho(P, o.d ?? s.titulo, s.peso ?? 3, null, s.tipo, s.porque); P.hechos.at(-1).s = s.titulo; archiva(P, rec); if (s.id === 'huelga') P.m.fin = 1; if (s.fin) P.m[`fin${s.fin}`] = P.dia; return { d: o.d, fin: s.fin };
 }
 const JORNAL = 6;
 export function ajustar(P, k, d) { const T = { arbitrio: [0.1, 1.5], consumos: [0, 3], jornal: [1.75, JORNAL] }[k]; if (T) P.tasas[k] = Math.round(lim(P.tasas[k] + d, ...T) * 100) / 100; }
