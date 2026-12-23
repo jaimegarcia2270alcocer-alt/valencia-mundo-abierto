@@ -265,3 +265,11 @@ img.pinta { object-fit: contain; }
 .cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 4px 0 8px; } .cifras div { padding: 6px 8px; background: #0d0f0b; border: 1px solid #000; box-shadow: inset 0 1px 6px #000; text-align: center; } .cifras b { display: block; font: 600 22px 'Barlow Condensed', sans-serif; color: var(--oro); } .cifras small { color: #b9b59f; }
 .planes.tres { grid-template-columns: repeat(3, 1fr); } .planes.tres .tipo p { min-height: 2.6em; }
 @media (max-width: 700px) { .cifras { grid-template-columns: 1fr 1fr; } .planes.tres { grid-template-columns: 1fr; } .planes.tres .tipo p { min-height: 0; } }
+
+/* el periódico: qué preocupa y quién lo hace */
+.diaria .encuesta { margin: 10px 0; padding: 8px 0; border-block: 1px solid #0005; }
+.diaria .encuesta dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 18px; margin: 4px 0 0; }
+.diaria .encuesta dt { font-weight: 700; } .diaria .encuesta dd { margin: 3px 0 0; }
+.diaria .mancheta { margin: 12px 0 0; padding-top: 8px; border-top: 3px double #0006; font-style: italic; font-size: .92em; }
+.pide { padding: 10px 12px; border-left: 4px solid var(--oro, #e0b040); background: #0004; }
+@media (max-width: 600px) { .diaria .encuesta dl { grid-template-columns: 1fr; } }

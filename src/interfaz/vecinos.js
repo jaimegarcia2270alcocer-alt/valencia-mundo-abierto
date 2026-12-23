@@ -1,15 +1,18 @@
 // Las familias que sigues, lo que se comenta y la portada de cada década.
 import { CASAS, CURROS, FAMILIAS, quienEs } from '../simulacion/familias.js';
 import { DIVISIONES } from '../simulacion/pulso.js';
+import { encuesta, TEMAS } from '../simulacion/opinion.js';
 import { NIVELES } from '../simulacion/trabajo.js';
-import { esc } from './formato.js';
+import { barra, esc, num } from './formato.js';
 
 const animo = (v) => (v > 68 ? ['bien', 'Contentos'] : v > 48 ? ['', 'Tirando'] : v > 30 ? ['ojo', 'Cansados'] : ['mal', 'Hartos']);
 const LEMA = { tirada: 'Les tiraste la casa', beca: 'Les pagaste los estudios', preso: 'No llamaste cuando se lo llevaron', libre: 'Llamaste y lo soltaron', salvada: 'Les salvaste el campo', silencio: 'No contestaste a su carta', papeles: 'Les arreglaste los papeles', barro: 'Se les llenó la casa de barro' };
 
 export function vecinos(P) {
   const l = P.gente.familias, C = P.pulso.club, radio = P.gente.radio.slice(0, 12), M = P.pulso.moda;
-  return `${l.length ? `<p class="nota">Son familias inventadas. Viven en tu ciudad de verdad: si sube el alquiler, falta trabajo o les tiras la casa, lo notan ellas.</p>` : '<p>Todavía no conoces a nadie. Cuando haya vecinos, algunos te contarán su vida.</p>'}
+  const pide = P.opinion.pide, top = encuesta(P).filter(([, v]) => v > 8).slice(0, 5);
+  return `${top.length ? `<h3>Lo que preocupa</h3>${pide ? `<p class="pide"><b>La ciudad pide: ${TEMAS[pide.que].nombre.toLowerCase()}.</b> ${TEMAS[pide.que].arregla} Si baja de ${num(pide.meta)}, lo agradecerán: vecinos +6, política +8 y sociedad +6.</p>` : ''}<ul class="cuentas">${top.map(([k, v]) => `<li><span>${TEMAS[k].nombre}</span>${barra(v, v > 50 ? 'mal' : '')}<b>${num(v)}</b></li>`).join('')}</ul><p class="nota">Cada ciudad tiene sus manías. En otra partida se quejarán de otras cosas.</p><h3>Familias</h3>` : ''}
+  ${l.length ? `<p class="nota">Son familias inventadas. Viven en tu ciudad de verdad: si sube el alquiler, falta trabajo o les tiras la casa, lo notan ellas.</p>` : '<p>Todavía no conoces a nadie. Cuando haya vecinos, algunos te contarán su vida.</p>'}
   ${l.map((f) => { const F = FAMILIAS[f.id], [n, nace] = quienEs(f), [c, t] = animo(f.animo), antes = F.gente.slice(0, f.gen).map(([x]) => x), marcas = Object.keys(LEMA).filter((k) => f.marcas[k]);
     return `<section class="familia"><h4>${F.nombre}<b class="${c}">${t}</b></h4><p><b>${n}</b>, ${P.anyo() - nace} años. ${antes.length ? `Antes, ${antes.join(' y ')}.` : F.de}</p>
     <dl><dt>${CASAS[f.casa]}</dt><dd>${f.p && f.casa !== 'fuera' ? `<button data-a="irFamilia" data-v="${f.id}">Ver dónde</button>` : ''}</dd><dt>${CURROS[f.curro]}</dt><dd>${NIVELES[f.nivel].nombre}</dd><dt>Ahorros</dt><dd>${f.ahorro < 8 ? 'Nada' : f.ahorro < 35 ? 'Algo en una lata' : f.ahorro < 75 ? 'En el banco' : 'Bastantes'}</dd></dl>

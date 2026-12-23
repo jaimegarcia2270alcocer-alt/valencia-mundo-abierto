@@ -9,13 +9,15 @@ const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'ag
 
 export function periodico(P) {
   const N = numero(P), A = N.anuncio, [a, b, ...resto] = N.otras, pieza = (n) => `<section><small>${SECCION[n.seccion]}</small><h3>${esc(n.titular)}</h3><p>${esc(n.texto)}</p></section>`;
-  return `<article class="suceso decada diaria" role="dialog" aria-modal="true" aria-labelledby="t-diario"><div class="cabecera"><b>La Voz de la Zona</b><span>Patraix, ${MES[P.mes() % 12]} de ${P.anyo()} · Diario inventado · ${esc(N.clima)}</span></div>
+  return `<article class="suceso decada diaria" role="dialog" aria-modal="true" aria-labelledby="t-diario"><div class="cabecera"><b>La Voz de la Zona</b><span>Patraix, ${MES[P.mes() % 12]} de ${P.anyo()} · Diario inventado · ${esc(N.clima)}</span><span>«${esc(N.lema)}»</span></div>
   <h2 id="t-diario">${esc(N.portada.titular)}</h2><p class="entrada">${esc(N.portada.texto)}</p>
   <div class="hoja"><div class="foto" role="img" aria-label="Foto de tu ciudad"></div><table><tbody>${N.cifras.map(([n, v, d, s]) => `<tr><th>${n}</th><td>${v}</td><td class="${d * s > 0 ? 'sube' : d * s < 0 ? 'baja' : ''}">${Math.abs(d) < 0.5 ? '=' : `${d > 0 ? '+' : '−'}${num(Math.abs(d))}`}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">Comparado con hace un año</td></tr></tfoot></table></div>
+  ${N.pregunta?.length ? `<section class="encuesta"><h3>¿Qué le preocupa?</h3><dl>${N.pregunta.map(([n, v]) => `<div><dt>${n}</dt><dd>${barra(v, v > 50 ? 'mal' : '')}</dd></div>`).join('')}</dl></section>` : ''}
   <div class="columnas3"><div>${a ? pieza(a) : '<section><h3>Sin más novedades</h3><p>La redacción ha salido a buscarlas.</p></section>'}${resto[0] ? pieza(resto[0]) : ''}</div>
   <div>${b ? pieza(b) : ''}<section><small>Cartas al director</small><p><i>«${esc(N.carta)}»</i></p><p class="firma">${esc(N.firma)}</p></section></div>
   <div>${A ? `<div class="anuncio" style="--k:${A.color}"><small>Anuncio</small><b>${esc(A.nombre)}</b><span>${esc(A.lema)}</span></div>` : ''}<section><small>Deportes</small><p>${esc(N.club)}</p></section></div></div>
   ${N.comenta.length || resto.length > 1 ? `<div class="breves">${resto.length > 1 ? `<section><h3>Breves</h3><ul>${resto.slice(1, 5).map((n) => `<li><b>${Math.floor(n.mes / 12)}</b> ${esc(n.titular)}</li>`).join('')}</ul></section>` : ''}${N.comenta.length ? `<section><h3>Se oye en la calle</h3><ul>${N.comenta.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}</div>` : ''}
+  <p class="mancheta">Dirige ${esc(N.dirige[0])}. ${esc(N.dirige[2])} El periódico es de ${esc(N.dueno)}. ${N.tono}.</p>
   <div class="pie"><button data-a="cerrarPortada" class="fuerte">Doblar el periódico</button></div></article>`;
 }
 

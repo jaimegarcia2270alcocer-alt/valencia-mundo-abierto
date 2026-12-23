@@ -76,7 +76,7 @@
 ## Politécnica, luz y servicios (hecho)
 
 - **Gran riada**: el agua se calcula por casillas (`agua.js`), con diques, canales y balsas (`riadas.js`, `vista/riada.js`).
-- **Ciencia** (`ciencia.js`): investigadores que se atraen con sueldo, titulados y calidad de vida, y 31 técnicas en cinco filas. Las centrales y plantas nuevas se investigan; no salen con logros.
+- **Ciencia** (`ciencia.js`): investigadores que se atraen con sueldo, titulados y calidad de vida, y 30 técnicas en cinco filas. Las centrales y plantas nuevas se investigan; no salen con logros.
 - **Red nacional** (`electrica.js`, `vista/tendido.js`): la línea pasa a 2,3 km al oeste. Con terreno propio, postes y una subestación de enlace se compra la luz que falta y se vende la que sobra.
 - **Catálogo** (`catalogo.js`, modelos en `vista/plantas3.js`): 31 edificios más, por pestañas. `m` es un efecto en toda la ciudad y `tope`, cuántos cuentan.
 - **Teletrabajo**: `teletrabajo()` en `trafico.js`, desde 2010.

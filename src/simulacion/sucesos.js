@@ -1,6 +1,7 @@
 // Sucesos. «tipo»: real (pasó, con su fecha), basado (inspirado en algo que pasaba) o inventado.
 // Las personas de los sucesos inventados no existen: nunca se atribuye nada falso a personas reales, salvo el encargo
 // de Franco que abre la partida, que es la broma de la que parte esta realidad alternativa y se avisa como tal.
+import { suerte } from './reparto.js';
 import { caudal } from './agua.js';
 import { SACOS } from './riadas.js';
 const mes = (a, m) => a * 12 + m - 1;
@@ -78,8 +79,21 @@ const LEMAS = [
   [() => true, 'La hucha', 'Tú, de ninot, muy gordo y muy parecido, dentro de una hucha.'],
   [() => true, 'Dominó', 'Manolo y tres más arreglan el mundo en un bar. La ficha que falta la tiene el Gobierno.'],
 ];
+/** Años en que las fallas se tuercen. [cuándo puede, título, texto, opciones(c)]. c: lo que cuestan unas fallas buenas. */
+const FIESTA = { ventas: 1.25, turismo: 80 }, percance = [
+  [() => true, 'Llueve la noche de la cremà', 'Marzo. Llueve a cántaros y las fallas no prenden. Los bomberos han venido a apagarlas y se han quedado a ayudar a encenderlas.', (c) => [{ t: 'Aplazarla al día siguiente', e: { dinero: -c * 0.4, vecinos: 6, comercio: 5 } }, { t: 'Gasolina y fe', e: { vecinos: 4, comercio: 3, madrid: -2 } }]],
+  [() => true, 'Se pierde una banda de música', 'Marzo. Una banda de otro pueblo se equivocó de calle el día 15 y sigue tocando. Los vecinos les bajan bocadillos. No saben volver y ya no quieren.', (c) => [{ t: 'Contratarlos todo el año', e: { dinero: -c * 0.3, vecinos: 8, comercio: 3 } }, { t: 'Acompañarlos a la estación, tocando', e: { vecinos: 5, comercio: 5 } }]],
+  [() => true, 'Han robado el ninot indultado', 'Marzo. Falta el ninot que iba a salvarse. En su sitio hay un señor muy quieto. Lleva así desde el martes y nadie se atreve a preguntarle.', (c) => [{ t: 'Indultar al señor', e: { vecinos: 8, influencia: 3 } }, { t: 'Buscar al ladrón', e: { dinero: -c * 0.2, crimen: -4, comercio: 3 } }]],
+  [(P) => P.trafico.atasco > 0.12, 'Una falla que no cabe en la plaza', 'Marzo. Un artista midió la plaza en palmos y la falla en metros. Para plantarla hay que cortar cuatro calles o serrar a una sirena.', (c) => [{ t: 'Cortar las calles', e: { comercio: 9, vecinos: 4, mod: ['Calles cortadas por fallas', 1, { coches: 1.3, ventas: 1.35, turismo: 130 }] } }, { t: 'Serrar la sirena', e: { vecinos: -4, comercio: 3 } }]],
+  [(P) => P.vida.ahogo > 14, 'Fallas de cartón y poco más', 'Marzo. No hay dinero para monumentos. Una comisión ha plantado una silla vacía con un cartel: «Aquí iba la falla». Hay cola para verla.', (c) => [{ t: 'Pagar tú las que faltan', e: { dinero: -c, vecinos: 9, comercio: 7 } }, { t: 'Premiar a la silla', e: { dinero: -c * 0.1, vecinos: 7, influencia: -2 } }]],
+  [(P) => P.orden.crimen < 30, 'Mascletà con eco', 'Marzo. La mascletà ha roto noventa y dos cristales, dos noviazgos y el récord. El pirotécnico pide perdón con las manos, porque de momento nadie oye.', (c) => [{ t: 'Pagar los cristales y repetirla', e: { dinero: -c * 0.5, vecinos: 8, comercio: 7 } }, { t: 'Medir el ruido', e: { vecinos: 2, huerta: -3 } }]],
+  [(P) => P.anyo() >= 1986, 'Vienen a ver las fallas de media Europa', 'Marzo. No queda una cama libre. Hay turistas durmiendo en una falla. Se les ha avisado de lo que pasa el día 19.', (c) => [{ t: 'Abrir colegios y pabellones', e: { dinero: -c * 0.6, comercio: 11, europa: 4, mod: ['Fallas llenas', 2, { ventas: 1.4, turismo: 180, coches: 1.2 }] } }, { t: 'Que reserven otro año', e: { vecinos: 5, comercio: -2 } }]],
+  [(P) => P.anyo() >= 1980 && P.corrupcion > 10, 'Tú, en una falla y con un sobre', 'Marzo. La falla del barrio te saca de tamaño natural, con un sobre en cada bolsillo y otro asomando. El parecido es tan bueno que te han saludado.', (c) => [{ t: 'Hacerte una foto con él', e: { vecinos: 8, corrupcion: -3, comercio: 4 } }, { t: 'Pedir que lo quemen primero', e: { vecinos: 3, comercio: 4 } }, { t: 'Que le quiten los sobres', e: { vecinos: -9, corrupcion: 3 } }]],
+];
 export const fallas = (P) => {
-  const l = LEMAS.filter(([si]) => si(P)), [, lema, dibujo] = l[(P.anyo() * 7 + Math.floor(P.luna() / 12) * 3) % l.length], c = Math.round(Math.max(300, P.pob * 0.03 * P.productividad()) / 10) * 10;
+  const raro = suerte(P, `falla-${P.anyo()}`), lista = percance.filter(([si]) => si(P));
+  if (P.cuna && raro > 0.5 && P.memoria.fallas) { const coste = Math.round(Math.max(300, P.pob * 0.03 * P.productividad())), [, titulo, texto, op] = lista[Math.floor((raro - 0.5) * 2 * lista.length)]; return { id: 'fallas', de: 'orden', tipo: 'inventado', titulo, texto, op: op(coste).map((o) => { const e = { ...o.e }; if (e.dinero) e.dinero = Math.round(e.dinero / 10) * 10; e.mod ??= ['Fallas', 1, FIESTA]; return { t: e.dinero ? `${o.t} (${(-e.dinero).toLocaleString('es', { useGrouping: 'always' })})` : o.t, e }; }) }; }
+  const l = LEMAS.filter(([si]) => si(P)), [, lema, dibujo] = l[P.cuna ? Math.floor(suerte(P, `lema-${P.anyo()}`) * l.length) : (P.anyo() * 7 + Math.floor(P.luna() / 12) * 3) % l.length], c = Math.round(Math.max(300, P.pob * 0.03 * P.productividad()) / 10) * 10;
   return { id: 'fallas', de: 'orden', tipo: 'basado', titulo: `Fallas: «${lema}»`, texto: `Marzo. ${dibujo}${P.leyes.prensa ? '' : ' El censor la ha mirado dos veces y no ha entendido nada.'}`, op: [
     { t: 'Fallas por todo lo alto', e: { dinero: -c, comercio: 9, vecinos: 6, mod: ['Fallas grandes', 2, { ventas: 1.35, turismo: 120, coches: 1.15 }] } },
     { t: 'Reírte e indultar el ninot', e: { dinero: -Math.round(c * 0.027) * 10, comercio: 3, vecinos: 5, madrid: -3, mod: ['Fallas', 1, { ventas: 1.2, turismo: 50 }] } },

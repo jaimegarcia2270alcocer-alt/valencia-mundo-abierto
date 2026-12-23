@@ -24,7 +24,7 @@ export const VARIAS = {
 /** Una sola vez por partida. [desde, hasta, texto, condición sobre la familia y la partida] */
 export const ESTAMPAS = [
   [1964, 1970, (f) => `Llega el butano a ${f.C}. ${f.N} ha encendido y apagado la cocina hasta gastar media bombona.`],
-  [1964, 1969, (f) => `${f.N} ha ido a ver el mar por primera vez. Ha dicho que está bien, pero que sobra agua.`, (F) => F.id === 'cano'],
+  [1964, 1969, (f) => `${f.N} ha ido a ver el mar por primera vez. Ha dicho que está bien, pero que sobra agua.`, (F) => F.papel === 'llegada'],
   [1965, 1972, (f) => `Hay nevera en casa de ${f.N}. Dentro, medio limón y mucho orgullo.`, (F) => F.ahorro > 20],
   [1965, 1974, (f) => `Ha venido un matrimonio alemán a preguntar por la playa. ${f.N} los ha invitado a comer. Siguen ahí.`],
   [1968, 1975, (f) => `${f.N} tiene un disco que no se puede tener. Lo escuchan ocho, con una manta en la puerta.`, (F) => F.nivel > 0],
@@ -47,7 +47,7 @@ export const ESTAMPAS = [
   [2002, 2004, (f) => `${f.N} ha guardado una peseta en un marco. Al lado, el tique de un café de ahora.`, (F, P) => P.moneda === 'euro'],
   [2003, 2008, (f) => `El banco le ha ofrecido a ${f.N} una hipoteca, un coche y un televisor. Había entrado a por cambio.`],
   [2005, 2010, (f) => `${f.N} ha volado a Londres por doce euros. El bocadillo costaba catorce.`],
-  [2009, 2014, (f) => `En la mesa de ${f.N} hay un hueco los domingos. Hablan por videollamada con Berlín, y se corta justo al reír.`, (F) => F.id !== 'quispe'],
+  [2009, 2014, (f) => `En la mesa de ${f.N} hay un hueco los domingos. Hablan por videollamada con Berlín, y se corta justo al reír.`, (F) => !['fuera', 'expat'].includes(F.papel)],
   [2009, 2015, (f) => `${f.N} ha apuntado a la abuela al grupo de mensajes de la familia. Ya ha expulsado a dos.`],
   [2011, 2014, (f) => `${f.N} ha dormido una noche en la plaza, en una tienda prestada. Ha vuelto con sueño y con ideas.`],
   [2016, 2023, (f) => `${f.N} ha bajado a comprar pan y le han hablado en inglés en el horno de toda la vida.`],
