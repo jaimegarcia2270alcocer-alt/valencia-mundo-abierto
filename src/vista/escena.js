@@ -107,17 +107,18 @@ export class Escena {
     const h = P.hechos.join() + Object.keys(P.grandes.obras);
     this.monumentos.estado(P);
     const ch = Math.min(70, Math.ceil((P.chabolas[0] + P.chabolas[1]) / 5));
-    if (todo || this.version !== P.red.cambio || this.hechos !== h || Math.abs(ch - this.nch) > 1 || (!ch && this.nch)) {
-      this.version = P.red.cambio; this.hechos = h; this.nch = ch;
-      this.calles.rehacer(P.red, pasosNivel(P)); this.murallas.rehacer(P.red); this.terreno.estado(P.hechos);
-      this.edificios.repartir(P.red, [...arboleda(P.red), ...sitiosChabolas(P.red, ch), ...this.calles.arboles, ...this.murallas.arboles, ...this.terreno.arboles(P.hechos, P.red)]);
+    this.transportes.estado(P); const paradas = this.transportes.sitios ?? [], donde = paradas.map((q) => `${Math.round(q[0])},${Math.round(q[1])}`).join();
+    if (todo || this.donde !== donde || this.version !== P.red.cambio || this.hechos !== h || Math.abs(ch - this.nch) > 1 || (!ch && this.nch)) {
+      this.donde = donde; this.version = P.red.cambio; this.hechos = h; this.nch = ch;
+      this.calles.rehacer(P.red, pasosNivel(P), Object.values(P.estaciones ?? {}).flat()); this.murallas.rehacer(P.red); this.terreno.estado(P.hechos);
+      this.edificios.repartir(P.red, [...arboleda(P.red), ...sitiosChabolas(P.red, ch), ...this.calles.arboles.filter((a) => !paradas.some(([x, y, r]) => Math.hypot(a.x - x, a.y - y) < r)), ...this.murallas.arboles, ...this.terreno.arboles(P.hechos, P.red)]);
       this.coches.buses(P);
       if (todo) for (const k of [...this.edificios.lista.keys(), ...this.edificios.extra.keys()]) this.edificios.sucios.add(k);
     }
     this.edificios.rotulos = new Map(Object.entries(P.magnates).flatMap(([k, m]) => m.l.map((id) => [id, MAGNATES[k].color])));
     for (const id of P.cambiadas) { const p = P.red.parcelas.get(id); if (p) this.edificios.ensuciar(p); }
     P.cambiadas.clear(); this.sombrear = true;
-    this.transportes.estado(P); this.marcha.estado(P); this.riada.estado(P, relieve(P)); this.tendido.estado(P); if (!this.grandes) this.escena.add((this.grandes = new Grandes(this.mapa)).grupo); this.grandes.estado(P); this.lago ??= this.nuevoLago(P); this.lago.estado(P, this.terreno.lago); sembrarArroz(P.semana / 4);
+    this.marcha.estado(P); this.riada.estado(P, relieve(P)); this.tendido.estado(P); if (!this.grandes) this.escena.add((this.grandes = new Grandes(this.mapa)).grupo); this.grandes.estado(P); this.lago ??= this.nuevoLago(P); this.lago.estado(P, this.terreno.lago); sembrarArroz(P.semana / 4);
     this.humo.poner([...P.red.parcelas.values()].filter((p) => p.n && !p.dano && (p.z === 3 || p.z === 5) && !(p.sv === 'caseta' && P.carbon.t <= 0)).flatMap((p) => this.edificios.bocas(p)));
   }
 
@@ -257,6 +258,7 @@ export class Escena {
 
   pintar(P, dt, reloj, corre) {
     if (this.dedos.d.size || this.dedos.zoom || this.dedos.va.x || this.dedos.va.z) this.dedos.paso(Math.max(0.004, dt));
+    this.control.dampingFactor = 1 - Math.exp(-Math.max(0.004, dt) * 30); // con el ratón se para casi al soltar, igual a 30 que a 144 imágenes por segundo
     this.control.update();
     const t = this.control.target, [x0, y0, x1, y1] = this.mapa.limite, x = THREE.MathUtils.clamp(t.x, x0 + 200, x1 - 100), z = THREE.MathUtils.clamp(t.z, -y1 + 100, -y0 - 100);
     if (x !== t.x || z !== t.z || t.y) { this.camara.position.x += x - t.x; this.camara.position.z += z - t.z; this.camara.position.y -= t.y; t.set(x, 0, z); }

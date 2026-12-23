@@ -61,3 +61,30 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 - Un catálogo con todos los edificios numerados para que el autor los corrija de un vistazo.
 - Capturas a menudo, con textos cortos.
 - **Nivel gráfico de referencia (dicho por el usuario):** el de un juego de ciudades moderno: azoteas llenas, ventanas con fondo, sol bajo, colores sobrios. Las paredes laterales nunca lisas ni a chorretones. El modo «Realista» tiene que notarse mucho frente a Altos.
+
+## Bilbao (dicho por el usuario)
+
+- Empieza en 1876. El alcalde es el jugador y luego su familia: en los 60 muere el padre y vuelve el hijo.
+- Los sucesos reales ocurren en su fecha, pero llegan distintos según el PIB, la inversión y lo que haya decidido el jugador.
+- Bilbao puede pesar mucho en España: ayudar a otras comarcas, influir en Madrid. Se mide por PIB y se compara con el PIB real de la época. No es la capital.
+- **Bilbao no entra en ninguna guerra.** La Guerra Civil pasa fuera.
+- Con Franco puede quedar a su aire, irse de España hasta que muera, o unirse a Francia un tiempo.
+- «La Suiza del sur»: reserva de oro propia, para guardar o vender cuando hay guerra en Europa.
+- **Los astilleros y los barcos de la ría son de lo más importante.** Mucho detalle.
+- **Comercio marítimo y relaciones con el mundo, extensos**: rutas de barcos, cartas y regalos a ciudades de fuera, delegaciones vascas. Mucho peso en Sudamérica, en Norteamérica a tope y también en Europa. Todo cambia con la historia mundial.
+
+## Berlín (dicho por el usuario)
+
+- **Se empieza de cero**: todo destruido, escombros ya retirados, y nada construido. Los monumentos y lo demás se desbloquean más adelante.
+- Llega dinero de fuera según el lado: americanos y Plan Marshall en el Oeste, soviéticos en el Este.
+- **Cartas del otro lado**: se sabe a medias cómo viven. La calle dice una cosa y el gobierno puede hacer creer otra. Si la gente cree que allí se vive mejor, se va, hasta que en 1961 se levanta el Muro justo en el límite.
+
+## Mandos, sonido y cámara (dicho por el usuario, 23-12-2026)
+
+- El sonido cambia según la zona: en una calle de casas no puede ser fuerte.
+- Pestañas grandes. Los menús tienen que ser ágiles: el botón de hacer algo, siempre a la vista, y si no se puede, decir cómo se consigue.
+- Que se pueda jugar a pantalla completa.
+- La cámara no debe seguir sola al soltar.
+- Lo prometido sale como tarea pendiente. Cumplirlo o no lo decide quien juega.
+- Los árboles tienen que verse bien, con copa llena.
+- Valencia se dio por lista el 23-12-2026 («está muy bien»). Después: optimizarla un poco más y retomar Bilbao y Berlín.
