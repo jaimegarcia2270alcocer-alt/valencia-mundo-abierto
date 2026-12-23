@@ -84,6 +84,10 @@ export const nieve = { value: 0 }, pelado = { value: 0 }, otono = { value: 0 }, 
 const ADOQUIN = `
 vec2 adoquin(vec2 p) { p = mat2(.88, .47, -.47, .88) * p; vec2 q = vec2(p.x / 1.5, p.y / .135); float lado = fract(q.x) * 2. - 1.; q.y -= (1. - lado * lado) * 3.4; float fila = floor(q.y), x = q.x * 11. + mod(fila, 2.) * .5; vec2 d = abs(vec2(fract(x), fract(q.y)) - .5);
   return vec2(1. - smoothstep(.30, .48, max(d.x, d.y)), azar2(vec2(floor(x), fila))); }`;
+/** Hierba de cerca: mechones, briznas y calvas de tierra. En los caminos, que son más claros, casi no crece. */
+const PRADO = `
+  { float pr_ = 1. - smoothstep(60., 420., lejos), pc = 1. - smoothstep(12., 110., lejos), verde = smoothstep(.02, -.035, diffuseColor.r - diffuseColor.g * 1.06); vec2 q = vMundo.xz; float mata = ruido(q * .21 + 4.) * .6 + ruido(q * .74) * .4, briz = ruido(q * vec2(5.3, 7.9)) * .5 + ruido(q * vec2(13., 9.) + 7.) * .5;
+    diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.80, .74, .66), vec3(.80, 1.10, .62), smoothstep(.34, .62, mata)), (.35 + .35 * pr_) * (.35 + .65 * verde)); diffuseColor.rgb *= mix(1., .62 + .76 * briz, pc * (.4 + .6 * verde)); }`;
 const CALLE = `
   if (vColor.b > .9 && vColor.r < .02) discard;
   { bool llano = abs(vNormalM.y) > .9 && vMundo.y < .29; bool tira = abs(vTira.x - .5) < .501 && abs(vTira.y - .5) < .501; float muy = 1. - smoothstep(25., 120., lejos), medio = 1. - smoothstep(120., 900., lejos), borde = min(vTira.y, 1. - vTira.y);
@@ -101,13 +105,13 @@ export function conNieve(m, huecos = false, clave = '') {
   m.onBeforeCompile = (s, r) => {
     antes?.call(m, s, r); s.uniforms.nieve = nieve; s.uniforms.viveza = color; s.uniforms.asfaltado = asfaltado; if (huecos) s.fragmentShader = s.fragmentShader.replace('diffuseColor.rgb *= tx.rgb;', 'if (tx.a < .5) discard; diffuseColor.rgb *= tx.rgb;');
     // el revoco de Berlín está sucio, pero no a rayas como la madera
-    s.fragmentShader = s.fragmentShader.replace('diffuseColor.r > diffuseColor.b * 1.7', 'false').replace('g3 = ruido(pr * 31.)', 'g3 = ruido(pr * 13.)');
+    s.fragmentShader = s.fragmentShader.replace('diffuseColor.r > diffuseColor.b * 1.7', 'false').replace('ruido(pr * 31.)', 'ruido(pr * 13.)');
     if (calle) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vTira;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTira = uv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float nieve, viveza, asfaltado;${calle ? 'varying vec2 vTira;' : ''}`).replace('void main() {', `${calle ? ADOQUIN : ''}\nvoid main() {`).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
-      ${calle ? CALLE : ''}
+      ${calle ? CALLE : ''}${clave === 'suelo' || clave === 'lejos' ? PRADO : ''}
       diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33, .52, .15))) * vec3(1.03, 1., .95), diffuseColor.rgb, viveza);
       if (nieve > .01) { float a = smoothstep(.35, .8, abs(vNormalM.y)), fina = 1. - smoothstep(150., 900., lejos), r = ruido(vMundo.xz * .045) * .34 + ruido(vMundo.xz * .31 + 3.) * .34 + mix(.5, ruido(vMundo.xz * 1.9), fina) * .32, hay = clamp(nieve * 1.45 + (r - .5) * 2.1, 0., 1.); vec3 blanca = vec3(.70, .745, .81) * (.93 + .12 * ruido(vMundo.xz * .12) + fina * .07 * (ruido(vMundo.xz * 3.7) - .5));
-        ${calle ? `if (vMundo.y < .5) { bool tr = abs(vTira.x - .5) < .501 && abs(vTira.y - .5) < .501; float c = vColor.r < .2 || vMundo.y > .27 ? 1. : 0., v = abs(vTira.y - .5), rod = tr ? smoothstep(.055, .02, abs(v - .16)) + smoothstep(.055, .02, abs(v - .32)) : .55; rod *= .75 + .5 * ruido(vMundo.xz * .7); hay *= mix(.78, 1. - .92 * clamp(rod, 0., 1.), c); blanca = mix(blanca, vec3(.50, .52, .55), c * .55); if (vMundo.y > .27) hay *= .5; }` : ''}
+        ${calle ? `if (vMundo.y < .5) { bool tr = abs(vTira.x - .5) < .501 && abs(vTira.y - .5) < .501; float c = vColor.r < .2 || vMundo.y > .27 ? 1. : 0., v = abs(vTira.y - .5), rod = tr ? smoothstep(.055, .02, abs(v - .16)) + smoothstep(.055, .02, abs(v - .32)) : .55; rod *= .75 + .5 * ruido(vMundo.xz * .7); hay *= mix(.78, 1. - .92 * clamp(rod, 0., 1.), c); blanca = mix(blanca, vec3(.50, .52, .55), c * .55); hay *= 1. - .5 * c; if (vMundo.y > .27) hay *= .6; }` : ''}
         diffuseColor.rgb = mix(diffuseColor.rgb, blanca, a * hay * .92); relieve = mix(relieve, fina * r * .12, a * hay); }`);
   };
   m.customProgramCacheKey = () => `${k ? k() : ''}-nieve${huecos}${clave}`; return m;

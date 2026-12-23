@@ -16,7 +16,7 @@ export function patios(mapa, vedado) {
   for (const p of Z.parcelas.values()) pon(C, p);
   for (const p of Z.parcelas.values()) for (const [u, v] of [[0, 25], [0, 46], [-13, 36]]) {
     const c = Math.cos(p.r), s = Math.sin(p.r), x = p.x + u * c - v * s, y = p.y + u * s + v * c; if (x < x0 || x > x1 || y < y0 || y > y1 || cerca(C, x, y) < 23.5 || cerca(U, x, y) < 20.5 || alBorde(Z, x, y) < 10 || vedado(Z, x, y)) continue;
-    const q = { x, y, r: p.r, id: ++id, s: p.s, de: p.id }; pon(U, q); (R.get(p.id) ?? R.set(p.id, []).get(p.id)).push(q);
+    const q = { x, y, r: p.r, id: ++id, s: p.s, de: p.id, lejos: v > 30 }; pon(U, q); (R.get(p.id) ?? R.set(p.id, []).get(p.id)).push(q);
   }
   return R;
 }

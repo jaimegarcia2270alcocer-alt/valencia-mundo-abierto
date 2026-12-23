@@ -105,7 +105,7 @@ export class Terreno {
   pintar(P) {
     const anyo = 1945 + (P.mes + 6) / 12, vuela = P.mon.tempelhof === 1, fase = anyo < 1949.2 ? 0 : anyo < 1956 ? 1 : 2, clave = `${fase}${vuela}`; if (this.fase === clave) return false; this.fase = clave;
     const { lienzo: c, mapa } = this, g = c.getContext('2d'), [x0, , , y1] = mapa.limite, k = c.width / (mapa.limite[2] - x0), X = (x) => (x - x0) * k, Y = (y) => (y1 - y) * k; const camino = (l) => { g.beginPath(); for (const a of l) { a.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.closePath(); } };
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = ['#7b7a56', '#7a7b57', '#737a54'][fase]; g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = ['#75794f', '#737a50', '#6c774c'][fase]; g.fillRect(0, 0, c.width, c.height);
     for (let i = 0; i < 3600; i++) { const x = azar(i) * c.width, y = azar(i * 2.3) * c.height, r = (10 + azar(i * 5) * 46) * k; g.globalAlpha = 0.17; g.fillStyle = ['#667046', '#8f8562', '#707a4a', '#93845f', '#5f6a42', '#857d59'][i % 6]; g.beginPath(); g.ellipse(x, y, r, r * 0.6, azar(i) * 3, 0, 7); g.fill(); }
     // el plano, marcado en el suelo: rodadas de tierra por donde irá cada calle
     const Z = trazado(mapa); g.lineCap = 'round'; for (const [ancho, tono, alfa] of [[1.5, '#96875f', 0.32], [0.9, '#a3926b', 0.3]]) { g.strokeStyle = tono; g.globalAlpha = alfa; for (const t of Z.tramos.values()) { const A = Z.nodos.get(t.a), B = Z.nodos.get(t.b); g.lineWidth = TIPOS[t.tipo].medio * ancho * k; g.beginPath(); g.moveTo(X(A.x), Y(A.y)); g.lineTo(X(B.x), Y(B.y)); g.stroke(); } } g.globalAlpha = 1; g.lineCap = 'butt';

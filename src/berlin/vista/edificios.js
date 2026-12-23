@@ -110,11 +110,13 @@ function nave(t, F, p, x, c, tono) {
   t.bloque(-13, 7, 2, 12.6, 0.1, 13.6, 'fabrica', c, { piso: 4.5, bah: 3.7 }); const h = 34 + azar(t.m) * 10; for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, b = a + Math.PI / 4, R = 1.7, r = 1.1, C = Math.cos, S = Math.sin; t.agua('sorda', '#8f6455', [7 + R * C(a), 10 + R * S(a), 0.1], [7 + R * C(b), 10 + R * S(b), 0.1], [7 + r * C(b), 10 + r * S(b), h], [7 + r * C(a), 10 + r * S(a), h]); } if (!roto && !p.obra) x.humos.push(t.en(7, 10, h));
 }
 /** Lo que no llega a hacer manzana: detrás solo hay campo. */
+/** Edificios que ya traen su patio puesto: detrás no llevan garajes. */
+const SUELTO = new Set(['tejar', 'mercado', 'carbonera', 'comedor', 'escuela', 'guarderia', 'hospital', 'cocheras', 'social', 'panel']);
 const BAJOS = new Set(['barracon', 'bomba', 'huerto', 'parque', 'deposito']);
 /** Lo que hay detrás de las casas: cobertizos, casas traseras, huertos y árboles. Con el solar vacío no hay patio. */
 function patio(t, F, q, x) {
   const n = azar(t.m * 3.7), v = q.de; if (v.obra || v.d > 1 || !v.k || BAJOS.has(v.k)) return;
-  if (n < 0.34) { const H = 11 + azar(t.m) * 5; t.bloque(-9, -5, 9, 5, 0.1, H, ['trasera', 'sorda', 'trasera', 'sorda'], x.este ? '#8f8778' : elige(['#a2937e', '#b3a48a', '#9c9486'], t.m), { cSorda: '#857a6f', techo: null }); t.tejado(-9, -5, 9, 5, H, elige(TEJADO, t.m), 2.4); } else if (n < 0.55) { t.bloque(-9, -4, 9, 2, 0.1, 4, 'fabrica', '#8a6a5c', { piso: 4, bah: 4, cTecho: '#55504d' }); if (x.anyo > 1960 && F) for (let i = 0; i < 3; i++) F.bloque(-7 + i * 5, 4, -5.2 + i * 5, 8, 0.4, 1.5, 'liso', elige(['#a8423a', '#d6d2c4', '#3f6f94', '#c9b46a'], t.m + i)); }
+  if (n < 0.34 && !q.lejos && (v.k === 'altbau' || (v.k === 'casita' && x.anyo > 1949))) { const H = v.k === 'altbau' ? 11 + azar(t.m) * 5 : 6.4, c = elige(['#b5a68c', '#c0b196', '#aba392', '#b9a58a'], t.m); t.bloque(-9, -5, 9, 5, 0.1, H, ['trasera', 'sorda', 'trasera', 'sorda'], c, { cSorda: '#a89b88', techo: null }); t.tejado(-9, -5, 9, 5, H, elige(TEJADO, t.m), 2.4); } else if (n < 0.55 && !q.lejos && !SUELTO.has(v.k)) { t.bloque(-9, -4, 9, 2, 0.1, 4, 'fabrica', '#8a6a5c', { piso: 4, bah: 4, cTecho: '#55504d' }); if (x.anyo > 1960 && F) for (let i = 0; i < 3; i++) F.bloque(-7 + i * 5, 4, -5.2 + i * 5, 8, 0.4, 1.5, 'liso', elige(['#a8423a', '#d6d2c4', '#3f6f94', '#c9b46a'], t.m + i)); }
   else if (n < 0.68 && x.anyo < 1956) t.tapa('huerto', '#ffffff', -9, -9, 9, 9, 0.18, 0.07); else { t.tapa('liso', x.anyo < 1949 ? '#6f6a55' : '#68743f', -9.5, -9.5, 9.5, 9.5, 0.12); if (x.anyo > 1946) for (const [u, w] of [[-5, -4], [5, 3], [-3, 6]].slice(0, 1 + Math.floor(n * 10) % 3)) x.arboles.push([...t.en(u, w, 0.1), 7 + azar(t.m + u) * 4]); for (let i = 0; i < 4; i++) x.arboles.push([...t.en(-8.5 + azar(t.m + i * 3) * 17, i % 2 ? 8.6 : -8.6, 0.1), 1.6 + azar(t.m * 2 + i) * 1.4, 'mata']);
     if (F) { F.tapa('liso', '#a0947e', -9.5, -0.9, 9.5, 0.9, 0.16); F.tapa('liso', '#a0947e', -0.8, 0.9, 0.8, 9.5, 0.15); F.bloque(6, -8.4, 9, -5.8, 0.1, 2.3, 'liso', '#7a6248', { techo: 'liso', cTecho: '#4c4844' }); for (let i = 0; i < 3; i++) F.bloque(-8.6 + i * 1.1, 1.4, -7.8 + i * 1.1, 2.2, 0.1, 1.2, 'liso', '#6d7274', { techo: 'liso', cTecho: '#4c5052' }); } }
 }
@@ -165,6 +167,8 @@ export class Edificios {
   arboles() { return [...this.cuadros.values()].flatMap((c) => c.arboles); }
   humos() { return [...this.cuadros.values()].flatMap((c) => c.humos); }
 }
+/** Cambia el material de una maqueta por el de los edificios. Ese material lee en el color un cuarto número, la lámina de fachada; lo que no lo trae (los rótulos de luz) no se puede dibujar con él, así que se esconde. */
+export function vestir(g, M, orden = 0) { g.traverse((o) => { if (!o.isMesh) return; if (o.geometry.attributes.color?.itemSize === 4) o.material = M; else o.visible = false; o.renderOrder = orden; }); return g; }
 /** Dibuja un edificio suelto en las dos capas: C la que se ve siempre y D la que solo se ve de cerca. */
 export function trazar(p, C, D, x) { const t = new Taller(C, p), F = new Taller(D, p); x.cartel = null; if (p.d === 2) derribo(t, F, p); else { TIPOS[p.k]?.(t, F, p, x); if (p.d < 2) detallar(p.k, obraDe(p, t, F), p, t, x); } return [t, F]; }
 export const ALTURA = (p) => (p.obra ? 18 : p.d === 3 ? 3 : p.d === 2 ? 4 : { oficinas: 50, panel: 34, palacio: 32, social: 26, radio: 64, parque: 8, huerto: 4, comedor: 8, guarderia: 9, ...ALTO_NUEVO }[p.k] ?? 25); void CAPAS;

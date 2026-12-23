@@ -4,7 +4,7 @@ import { MapControls } from 'three/addons/controls/MapControls.js';
 import { Ambiente, Humo } from '../../vista/ambiente.js';
 import { Calles } from '../../vista/calles.js';
 import { Dedos } from '../../vista/dedos.js';
-import { Edificios, ALTURA } from './edificios.js';
+import { Edificios, ALTURA, vestir } from './edificios.js';
 import { Calidad } from './calidad.js';
 import { dentro, Terreno } from './terreno.js';
 import { Frontera } from './frontera.js';
@@ -77,7 +77,7 @@ export class Escena {
   /** El edificio que se va a poner, medio transparente, donde está el ratón. Rojo si no cabe. Sin nada, lo quita. */
   muestra(k, p, no, a = 1950) {
     const q = k && p ? `${k}${no ? 1 : 0}` : ''; if (this.previo && this.previo.clave !== q) { this.escena.remove(this.previo.g); this.previo.g.traverse((o) => o.geometry?.dispose()); this.previo = null; } if (!q) return;
-    if (!this.previo) { const M = ((this.matMuestra ??= {})[+!!no] ??= this.edificios.velo(!!no)), g = this.edificios.maqueta({ k, l: this.P.lado, a }, a); g.traverse((o) => { if (o.material) o.material = M; o.renderOrder = 6; }); this.escena.add(g); this.previo = { clave: q, g }; }
+    if (!this.previo) { const M = ((this.matMuestra ??= {})[+!!no] ??= this.edificios.velo(!!no)), g = this.edificios.maqueta({ k, l: this.P.lado, a }, a); vestir(g, M, 6); this.escena.add(g); this.previo = { clave: q, g }; }
     this.previo.g.position.set(p.x, 0.4, -p.y); this.previo.g.rotation.y = p.r;
   }
   elegir(p) { if (this.anillo) { this.escena.remove(this.anillo); this.anillo.geometry.dispose(); this.anillo = null; } if (!p) return; const s = new THREE.EdgesGeometry(new THREE.BoxGeometry(26, ALTURA(p), 26)); this.anillo = new THREE.LineSegments(s, this.matAnillo ??= new THREE.LineBasicMaterial({ color: '#ffdf8a', depthTest: false, transparent: true, opacity: 0.9 })); this.anillo.position.set(p.x, ALTURA(p) / 2, -p.y); this.anillo.rotation.y = p.r; this.anillo.renderOrder = 7; this.escena.add(this.anillo); }
