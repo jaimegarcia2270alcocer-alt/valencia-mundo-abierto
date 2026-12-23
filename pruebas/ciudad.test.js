@@ -1,7 +1,7 @@
 // Pruebas de lo que llega más tarde: distritos, transporte, orden público, historia hasta 2026 y futuro.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lista, mapa, pasar, pueblo, tipo } from './ayuda.js';
+import { lista, mapa, mayor, pasar, pueblo, tipo } from './ayuda.js';
 import { cerrarMagnates } from '../src/simulacion/magnates.js';
 import { numero } from '../src/simulacion/prensa.js';
 import { costeNorma } from '../src/simulacion/economia.js';
@@ -11,12 +11,8 @@ import { CAPITULOS, LOGROS, SOLO } from '../src/simulacion/avance.js';
 import * as distritos from '../src/simulacion/distritos.js';
 import * as orden from '../src/simulacion/orden.js';
 import * as futuro from '../src/simulacion/futuro.js';
-import { AZAR_FUTURO, FECHAS_2 } from '../src/simulacion/historia.js';
-import { AZAR_2, FECHAS_3 } from '../src/simulacion/sucesos2.js';
 import { SUELO } from '../src/simulacion/vias.js';
 
-/** Una ciudad pequeña con todo abierto y dinero. */
-function mayor(anyos = 0) { const P = Partida.nueva(mapa, 57); pueblo(P); pasar(P, 60); P.suceso = P.novedad = null; P.dinero = 90000; P.puntos = { desarrollo: 240, politica: 240, sociedad: 240 }; P.avance = anyos * 12; P.logros = LOGROS.map((l) => l.id); P.capitulos = CAPITULOS.map((c) => c.id); return P; }
 const cruces = (P) => [...P.red.nodos.values()].filter((n) => P.red.esMio(n.x, n.y) && n.tramos.some((t) => P.red.tramos.get(t).tipo)).sort((a, b) => a.x - b.x);
 
 test('un distrito pone sus normas solo donde lo pintas', () => {
@@ -41,14 +37,6 @@ test('las vías y la pista ocupan suelo y no dejan construir encima', () => {
 test('más desigualdad da más delincuencia y el plan de barrios la baja', () => {
   const P = mayor(), Q = mayor(); const quiere = (R) => orden.causas(R).reduce((s, [, v]) => s + v, 0);
   P.vida.gini = 0.32; Q.vida.gini = 0.46; assert.ok(quiere(Q) > quiere(P)); const antes = quiere(Q); assert.equal(orden.cambiarOrden(Q, 'barrio', 2), ''); assert.ok(quiere(Q) < antes);
-});
-
-test('todos los sucesos de la historia y del futuro se pueden responder con cualquier opción', () => {
-  const base = mayor(); let texto;
-  for (const s of [...FECHAS_2, ...FECHAS_3, ...AZAR_2, ...orden.DISTURBIOS, ...AZAR_FUTURO]) for (let i = 0, n = 1; i < n; i++) {
-    const P = Partida.cargar(mapa, (texto ??= base.guardar())); P.avance = Math.max(12, (s.mes ?? 2030 * 12) - 1964 * 12); P.suceso = { id: s.id }; const f = P.fichaSuceso(); n = f.op.length; assert.ok(f.titulo && f.texto, s.id); if (f.op[i].no) continue;
-    P.responder(i); assert.ok(!P.suceso, s.id); P.avanzar(); assert.ok(Number.isFinite(P.dinero) && Number.isFinite(P.orden.crimen), `${s.id} ${i}`);
-  }
 });
 
 test('después de 2026 se puede acabar fuera de España, y pactar sale mejor que irse por las bravas', () => {

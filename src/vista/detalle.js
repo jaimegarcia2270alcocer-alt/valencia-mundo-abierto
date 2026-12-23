@@ -1,4 +1,5 @@
 // Realismo barato: manchas, suciedad, cristales, sombras de nubes y luces de noche, calculadas en la tarjeta gráfica sin texturas grandes.
+import { Color } from 'three';
 import { CAMPOS } from './huerta.js';
 
 /** Datos comunes a todos los materiales: el reloj, cuánto es de noche y cuánto tapan las nubes. */
@@ -6,6 +7,10 @@ export const reloj = { value: 0 }, noche = { value: 0 }, nubes = { value: 1 };
 /** Modo realista: relieve, reflejos del cielo y suelo con grano. «vivos» son los materiales que hay que rehacer al cambiar. */
 export const realista = { si: false }, cielo = { alto: { value: null }, bajo: { value: null }, luz: { value: null }, de: { value: null } };
 const vivos = new Set();
+/** El arrozal cambia con el año: agua en invierno, barro en primavera, verde en verano y oro en septiembre. a: la mata; b: entre mata y mata. */
+export const arroz = { a: { value: new Color('#86a05e') }, b: { value: new Color('#7f9f96') } };
+const ANYO = [['#7e979d', '#6f8b93'], ['#87939a', '#7b8a88'], ['#8b7a5b', '#7a6a4d'], ['#93805c', '#826f4e'], ['#7c958c', '#6d8d92'], ['#6f9a55', '#6c8f7a'], ['#5f9738', '#5b8c42'], ['#6b9b38', '#5f8d38'], ['#c0a54a', '#a99044'], ['#a6925f', '#8f7c50'], ['#7d8f8b', '#6f8789'], ['#7a959d', '#6b8993']].map((l) => l.map((c) => new Color(c)));
+export function sembrarArroz(u) { const m = ((u % 12) + 12) % 12, i = Math.floor(m), t = m - i; for (const [k, n] of [['a', 0], ['b', 1]]) arroz[k].value.copy(ANYO[i][n]).lerp(ANYO[(i + 1) % 12][n], t); }
 export function ponRealista(si) { if (realista.si === si) return; realista.si = si; for (const m of vivos) { marca(m); m.needsUpdate = true; } }
 const marca = (m) => { m.defines ??= {}; if (realista.si) m.defines.REALISTA = 1; else delete m.defines.REALISTA; };
 
@@ -106,7 +111,7 @@ export function conDetalle(m, forma, ligera = false, mas = null) {
   const pila = !!mas?.capas, suelo = forma === 'huerta', uv = pila || (suelo && mas);
   vivos.add(m); marca(m); m.addEventListener('dispose', () => vivos.delete(m));
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { reloj, noche, nubes, cAlto: cielo.alto, cBajo: cielo.bajo, cLuz: cielo.luz, cDe: cielo.de }); for (const [k, t] of Object.entries(mas ?? {})) s.uniforms[k] = { value: t };
+    Object.assign(s.uniforms, { reloj, noche, nubes, cAlto: cielo.alto, cBajo: cielo.bajo, cLuz: cielo.luz, cDe: cielo.de, arrozA: arroz.a, arrozB: arroz.b }); for (const [k, t] of Object.entries(mas ?? {})) s.uniforms[k] = { value: t };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vMundo; varying float vPared; varying vec3 vNormalM; ${uv ? 'varying vec3 vUvc;' : ''}`)
       .replace('#include <color_vertex>', ligera ? 'vColor = vec4(color.rgb * color.rgb, 1.);' : '#include <color_vertex>')
       .replace('#include <project_vertex>', `#include <project_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.)).xyz; vPared = 1. - abs(normal.y); vNormalM = mat3(modelMatrix) * normal; ${pila ? 'vUvc = vec3(uv, floor(color.a * 255. + .5));' : uv ? 'vUvc = vec3(uv, 0.);' : ''}`);

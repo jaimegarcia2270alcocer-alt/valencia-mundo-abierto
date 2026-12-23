@@ -12,7 +12,12 @@ const TIPOS = [0, 0, 1, 2, 2, 2, 3, 3, 4, 5, 5, 0, 1, 6, 2, 4];
 const COLOR = ['#7d9049', '#5d7a3c', '#7d8549', '#9a7c55', '#bda768', '#8b9f4c', '#9b9560', '#86a05e'], SURCO = ['#5e6f35', '#465e2c', '#6d7a40', '#83643f', '#ab9450', '#6d8a38', '#8c8850', '#7f9f96'];
 const vec = (c) => { const k = new THREE.Color(c); return `vec3(${[k.r, k.g, k.b].map((v) => v.toFixed(4)).join()})`; };
 
+/** Dónde acaba el arrozal por el oeste: más allá, naranjos y huerta. Es la misma cuenta en la tarjeta gráfica. */
+const suave = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const esArrozal = (x, y) => y < -2150 + 160 * Math.sin(x * 0.002) && x > -2700 + 2100 * suave(-11000, -6500, y) - 9000 * suave(-5600, -4300, y) + 120 * Math.sin(y * 0.004);
+
 export const CAMPOS = `
+uniform vec3 arrozA, arrozB;
 uint mezclaH(uint a, uint b) { uint h = a * 374761393u + b * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; return h ^ (h >> 16); }
 const vec3 CULTIVO[8] = vec3[8](${COLOR.map(vec).join()});
 const vec3 SURCO[8] = vec3[8](${SURCO.map(vec).join()});
@@ -24,12 +29,13 @@ vec3 campos(vec2 p, float lejos) { // p en metros del mapa (este, norte)
   if ((h & 1u) == 1u) r = r.yx;
   float w = ${M}. / float(5u + (h >> 1) % 5u); float c = floor(r.x / w); uint hc = mezclaH(h, uint(c));
   float l = ${M}. / float(3u + hc % 4u); float f = floor(r.y / l); uint hp = mezclaH(hc, uint(f));
-  int t = p.y < -2150. + 160. * sin(p.x * .002) ? (hp % 9u == 0u ? 0 : 7) : TIPO[hp % 16u];
+  bool arrozal = p.y < -2150. + 160. * sin(p.x * .002) && p.x > -2700. + 2100. * smoothstep(-11000., -6500., p.y) - 9000. * smoothstep(-5600., -4300., p.y) + 120. * sin(p.y * .004);
+  int t = arrozal ? (hp % 9u == 0u && p.y > -5600. ? 0 : 7) : TIPO[hp % 16u];
   float x = r.x - c * w, y = r.y - f * l, borde = min(min(x, w - x), min(y, l - y)), px = max(lejos * .0011, .05);
   float paso = t == 2 ? 5.5 : t == 7 ? 9. : t == 4 ? 1.3 : 2.4, raya = .5 + .5 * cos(x / paso * 6.2832);
   if (t == 2) raya *= .5 + .5 * cos(y / 5.5 * 6.2832);
   float ver = 1. - smoothstep(paso * .16, paso * .55, px);
-  vec3 col = mix(SURCO[t], CULTIVO[t], mix(.62, raya, ver * .85)) * (.86 + float((hp >> 8) & 255u) / 255. * .3);
+  vec3 col = mix(t == 7 ? arrozB : SURCO[t], t == 7 ? arrozA : CULTIVO[t], mix(.62, raya, ver * .85)) * (.86 + float((hp >> 8) & 255u) / 255. * .3);
   col = mix(vec3(.105, .15, .045), col, smoothstep(.7 - px, 1.5 + px, borde)); // lindes con hierba
   bool acequia = (h >> 5) % 3u == 0u;
   col = mix(acequia ? vec3(.10, .17, .15) : vec3(.42, .33, .20), col, smoothstep(2. - px, 2.8 + px, camino));
@@ -85,7 +91,7 @@ export class Huerta {
     const limpio = (P) => libre(P) && [[2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6]].every(([a, b]) => !red.que(P[0] + a, P[1] + b)); // ni en la acera ni pegado a una casa
     const cerca = [];
     for (let i = Math.floor((u - R) / M); i <= Math.floor((u + R) / M); i++) for (let j = Math.floor((v - R) / M); j <= Math.floor((v + R) / M); j++) for (const f of parcelas(i, j)) {
-      const m = f.en(f.w / 2, f.l / 2), d = Math.hypot(m[0] - x, m[1] - y); if (d < R && m[1] > -2150 + 160 * Math.sin(m[0] * 0.002) + 40) cerca.push([d, f]);
+      const m = f.en(f.w / 2, f.l / 2), d = Math.hypot(m[0] - x, m[1] - y); if (d < R && !esArrozal(m[0], m[1] - 40)) cerca.push([d, f]);
     }
     for (const [, f] of cerca.sort((A, B) => A[0] - B[0])) {
       if (f.t === 2) {

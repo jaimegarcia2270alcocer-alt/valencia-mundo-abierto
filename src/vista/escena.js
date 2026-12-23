@@ -15,7 +15,8 @@ import { Vida } from './vida.js';
 import { Escenas } from './escenas.js';
 import { Ambiente, Humo } from './ambiente.js';
 import { Calidad } from './calidad.js';
-import { noche as NOCHE, reloj as RELOJ } from './detalle.js';
+import { noche as NOCHE, reloj as RELOJ, sembrarArroz } from './detalle.js';
+import { Lago } from './lago.js';
 import { Hierba, Huerta } from './huerta.js';
 import { Coches } from './coches.js';
 import { Transportes } from './vias.js';
@@ -38,7 +39,7 @@ function signo(fondo, camino) {
 
 export class Escena {
   constructor(lienzo, mapa, modelos) {
-    this.lienzo = lienzo; this.mapa = mapa;
+    this.lienzo = lienzo; this.mapa = mapa; this.modelosPino = modelos;
     this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, stencil: true, powerPreference: 'high-performance' });
     this.r.shadowMap.enabled = true; this.r.shadowMap.autoUpdate = false; this.sombrear = true; // las sombras solo se rehacen cuando algo cambia
     this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.12;
@@ -112,7 +113,7 @@ export class Escena {
     this.edificios.rotulos = new Map(Object.entries(P.magnates).flatMap(([k, m]) => m.l.map((id) => [id, MAGNATES[k].color])));
     for (const id of P.cambiadas) { const p = P.red.parcelas.get(id); if (p) this.edificios.ensuciar(p); }
     P.cambiadas.clear(); this.sombrear = true;
-    this.transportes.estado(P); this.marcha.estado(P); this.riada.estado(P, relieve(P)); this.tendido.estado(P);
+    this.transportes.estado(P); this.marcha.estado(P); this.riada.estado(P, relieve(P)); this.tendido.estado(P); this.lago ??= this.nuevoLago(P); this.lago.estado(P, this.terreno.lago); sembrarArroz(P.semana / 4);
     const c = Math.cos, s = Math.sin; // de dónde sale humo: talleres con chimenea y centrales
     this.humo.poner([...P.red.parcelas.values()].filter((p) => p.n && !p.dano && (p.z === 3 || ['termica', 'incineradora'].includes(p.sv))).map((p) => (p.sv === 'incineradora' ? [p.x + 8 * c(p.r) - 8 * s(p.r), p.y + 8 * s(p.r) + 8 * c(p.r), 32] : p.sv ? [p.x + 9.4 * c(p.r) + 6 * s(p.r), p.y + 9.4 * s(p.r) - 6 * c(p.r), 34] : this.edificios.boca(p))).filter(Boolean));
   }
@@ -173,8 +174,8 @@ export class Escena {
     const pon = (s, k, op) => { if (!s.pos.length) return; this[k] = s.malla(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); this[k].renderOrder = 2; this.escena.add(this[k]); };
     pon(l, 'linde', 0.8);
     if (!construir) return;
-    const s = new Piezas(), v = new Piezas(), enVenta = venta ? red.enVenta() : new Set(), R = 9;
-    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
+    const s = new Piezas(), v = new Piezas(), enVenta = venta ? red.enVenta() : new Set(), [i0, j0] = red.bloque(x0 + 1, y0 + 1), [i1, j1] = red.bloque(x1 - 1, y1 - 1);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
       const k = `${i},${j}`; if (red.terrenos.has(k)) continue;
       const x = Math.max(x0, mx + (i - 0.5) * B), y = Math.max(y0, my + (j - 0.5) * B), X = Math.min(x1, mx + (i + 0.5) * B), Y = Math.min(y1, my + (j + 0.5) * B);
       if (X <= x || Y <= y) continue;
@@ -243,6 +244,8 @@ export class Escena {
     s.cuadro([a.x - nx, a.y - ny, 1.2], [b.x - nx, b.y - ny, 1.2], [b.x + nx, b.y + ny, 1.2], [a.x + nx, a.y + ny, 1.2], [0, 0, 1]);
   }
 
+  nuevoLago(P) { const l = new Lago(this.mapa, P.red, this.modelosPino, this.edificios.matArbol); l.plantas = this.plantasLago ?? 1; this.escena.add(l.grupo); return l; }
+
   pintar(P, dt, reloj, corre) {
     if (this.dedos.d.size || this.dedos.zoom || this.dedos.va.x || this.dedos.va.z) this.dedos.paso(Math.max(0.004, dt));
     this.control.update();
@@ -256,6 +259,7 @@ export class Escena {
     const D = this.ambiente.de, ps = this.sol.target.position, movido = Math.hypot(ps.x - X, ps.z - Z); // la caja de sombras tiene margen: se mueve a saltos
     if (movido > c.right * 0.1 || this.ambiente.cambio) { this.sol.target.position.set(X, 0, Z); this.sol.position.set(X + D.x, D.y, Z + D.z); this.sombrear = true; this.ambiente.cambio = false; }
     if (this.huerta.mover(P.red, t.x, -t.z, d)) this.sombrear = true;
+    if (this.lago?.mover(P, t.x, -t.z, corre ? Math.min(dt, 0.1) : 0, d, NOCHE.value)) this.sombrear = true;
     this.hierba.mover(P.red, t.x, -t.z, d, this.calidad.a.cine);
     if (this.edificios.sucios.size) this.sombrear = true;
     this.edificios.poner({ x: t.x, y: -t.z }, this.edificios.sucios.size > 40 ? 6 : 2);

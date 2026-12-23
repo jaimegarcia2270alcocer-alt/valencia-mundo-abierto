@@ -10,7 +10,7 @@ const azar = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Mat
 
 /** Vista aérea pintada de lo que no es huerta: tierra de ciudad, playa y muelles. */
 function pintar(mapa) {
-  const [x0, y0, x1, y1] = mapa.limite, W = 4096, k = W / (x1 - x0), H = Math.round((y1 - y0) * k);
+  const [x0, y0, x1, y1] = mapa.nucleo, W = 4096, k = W / (x1 - x0), H = Math.round((y1 - y0) * k);
   const c = document.createElement('canvas'), g = c.getContext('2d');
   c.width = W; c.height = H;
   const X = (x) => (x - x0) * k, Y = (y) => (y1 - y) * k;
@@ -41,6 +41,25 @@ function pintar(mapa) {
   return { pintura, recorte };
 }
 
+/** Lo de fuera de la ciudad, con menos detalle: pinar, dunas, playa y la tierra de los pueblos. */
+function pintarFuera(mapa, [x0, y0, x1, y1], W) {
+  const k = W / (x1 - x0), H = Math.round((y1 - y0) * k), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W; c.height = H;
+  const X = (x) => (x - x0) * k, Y = (y) => (y1 - y) * k, traza = (pols) => { const p = new Path2D(); for (const pol of pols ?? []) for (const a of pol) { for (let i = 0; i < a.length; i += 2) if (i) p.lineTo(X(a[i]), Y(a[i + 1])); else p.moveTo(X(a[i]), Y(a[i + 1])); p.closePath(); } return p; };
+  const playa = traza(mapa.playa), pinar = traza(mapa.pinar); g.lineJoin = 'round';
+  g.save(); g.beginPath(); g.rect(0, Y(-9900), W, H); g.clip(); g.strokeStyle = '#a7a56c'; g.lineWidth = 760 * k; g.stroke(playa); g.restore(); // malladas y dunas, hasta el pinar
+  g.strokeStyle = '#b9ac7a'; g.lineWidth = 210 * k; g.stroke(playa); g.strokeStyle = '#d9c796'; g.lineWidth = 70 * k; g.stroke(playa);
+  g.fillStyle = '#4c5f34'; g.fill(pinar, 'evenodd'); g.save(); g.clip(pinar, 'evenodd');
+  const caja = (pols) => pols.reduce((r, [a]) => { for (let i = 0; i < a.length; i += 2) { r[0] = Math.min(r[0], a[i]); r[1] = Math.min(r[1], a[i + 1]); r[2] = Math.max(r[2], a[i]); r[3] = Math.max(r[3], a[i + 1]); } return r; }, [1e9, 1e9, -1e9, -1e9]);
+  if (mapa.pinar?.length && y0 < -9000) { const [a, b, d, e] = caja(mapa.pinar); for (let n = 0; n < 9000; n++) { g.globalAlpha = 0.35; g.fillStyle = ['#3b4f2a', '#586b3a', '#66733f', '#8a8353'][n % 4]; g.beginPath(); g.arc(X(a + azar(n + 0.2) * (d - a)), Y(b + azar(n * 3 + 0.7) * (e - b)), (6 + azar(n * 5) * 16) * k, 0, 7); g.fill(); } }
+  g.restore(); g.globalAlpha = 1;
+  g.fillStyle = '#86a552'; g.fill(traza(mapa.golf), 'evenodd'); if (mapa.golf?.length && y0 < -9000) { g.save(); g.clip(traza(mapa.golf)); for (let n = 0; n < 60; n++) { const [a, b, d, e] = caja(mapa.golf); g.globalAlpha = 0.6; g.fillStyle = n % 5 ? '#97b75c' : '#e0cf9c'; g.beginPath(); g.ellipse(X(a + azar(n + 9) * (d - a)), Y(b + azar(n * 7) * (e - b)), (n % 5 ? 70 : 14) * k, (n % 5 ? 26 : 9) * k, azar(n) * 3, 0, 7); g.fill(); } g.restore(); g.globalAlpha = 1; }
+  g.fillStyle = '#e6d5a6'; g.fill(playa);
+  for (const [nombre, x, y, , r] of mapa.pueblos ?? []) { const R = r * 1.02 * k, d = g.createRadialGradient(X(x), Y(y), R * 0.7, X(x), Y(y), R), col = nombre === 'El Palmar' ? '176,160,118' : '188,172,138'; d.addColorStop(0, `rgba(${col},.95)`); d.addColorStop(1, `rgba(${col},0)`); g.fillStyle = d; g.beginPath(); g.arc(X(x), Y(y), R, 0, 7); g.fill(); }
+  const m = document.createElement('canvas'), f = m.getContext('2d'); m.width = W / 2; m.height = H / 2; f.fillStyle = '#000'; f.fillRect(0, 0, m.width, m.height); f.filter = 'brightness(0) invert(1)'; f.drawImage(c, 0, 0, m.width, m.height);
+  g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#b3a673'; g.fillRect(0, 0, W, H);
+  const pintura = new THREE.CanvasTexture(c), recorte = new THREE.CanvasTexture(m); pintura.colorSpace = THREE.SRGBColorSpace; pintura.anisotropy = 4; return { pintura, recorte };
+}
+
 /** Cinta que sigue una línea suavizada. */
 function cinta(puntos, ancho, h, color, piezas = new Piezas(), desvio = 0) {
   const curva = new THREE.CatmullRomCurve3(puntos.map(([x, y]) => new THREE.Vector3(x, y, 0))), P = curva.getPoints(150);
@@ -56,7 +75,7 @@ function cinta(puntos, ancho, h, color, piezas = new Piezas(), desvio = 0) {
 export class Terreno {
   constructor(mapa) {
     this.mapa = mapa; this.grupo = new THREE.Group();
-    const [x0, y0, x1, y1] = mapa.limite, F = 5000;
+    const [x0, y0, x1, y1] = mapa.nucleo, [, a0, b1, c1] = mapa.limite, F = 6000;
     const forma = (a) => pares(a).map(([x, y]) => new THREE.Vector2(x, y));
     const hoyos = [...mapa.cauce, ...mapa.nuevo].map((p) => new THREE.Path(forma(p[0])));
     const suelo = new THREE.Shape([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map((p) => new THREE.Vector2(...p)));
@@ -65,11 +84,19 @@ export class Terreno {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) - x0) / (x1 - x0), (pos.getY(i) - y0) / (y1 - y0));
     g.rotateX(-Math.PI / 2);
     this.poner(g, conHoyos(conDetalle(new THREE.MeshLambertMaterial(), 'huerta', false, pintar(mapa)))).receiveShadow = true;
+    // al sur, la Albufera; al norte, l'Horta
+    for (const [caja, W] of [[[x0, a0, b1, y0], 2048], [[x0, y1, b1, c1], 1024]]) {
+      const [p, q, r, s] = caja, forma2 = [[p, q], [r, q], [r, s], [p, s]].map((v) => new THREE.Vector2(...v)), marco = new THREE.Shape(forma2), lagos = q < -9000 ? mapa.lago ?? [] : [];
+      marco.holes = lagos.map((l) => new THREE.Path(forma(l[0]))); const malla = new THREE.ShapeGeometry([marco, ...lagos.flatMap((l) => l.slice(1).map((a) => new THREE.Shape(forma(a))))]), U = malla.attributes.uv, N = malla.attributes.position; // las matas del lago son islas
+      for (let i = 0; i < U.count; i++) U.setXY(i, (N.getX(i) - p) / (r - p), (N.getY(i) - q) / (s - q)); malla.rotateX(-Math.PI / 2);
+      this.poner(malla, conHoyos(conDetalle(new THREE.MeshLambertMaterial(), 'huerta', false, pintarFuera(mapa, caja, W)))).receiveShadow = true;
+    }
+    const orillaEn = (y) => { let m = b1; for (const [a] of mapa.mar) for (let i = 0; i < a.length; i += 2) if (Math.abs(a[i + 1] - y) < 60) m = Math.min(m, a[i]); return m; }, sur = orillaEn(a0), norte = orillaEn(c1);
     // horizonte: tierra hacia el interior y mar al este
     const lejos = new Piezas();
     lejos.tinte('#93a359');
-    for (const q of [[x0 - F, y0 - F, x0, y1 + F], [x0, y1, 4060, y1 + F], [x0, y0 - F, 3000, y0]]) lejos.tapa([[[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]]], -0.5);
-    lejos.tinte('#81914c').cuadro([x0, y0, -0.5], [x0, y1, -0.5], [x0, y1, 0], [x0, y0, 0], [-1, 0, 0]);
+    for (const q of [[x0 - F, a0 - F, x0, c1 + F], [x0, c1, norte, c1 + F], [x0, a0 - F, sur, a0]]) lejos.tapa([[[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]]], -0.5);
+    lejos.tinte('#81914c').cuadro([x0, a0, -0.5], [x0, c1, -0.5], [x0, c1, 0], [x0, a0, 0], [-1, 0, 0]);
     this.grupo.add(lejos.malla(conDetalle(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 'huerta')));
     this.ondas = ondas();
     const agua = (color, rep) => {
@@ -85,13 +112,8 @@ export class Terreno {
     };
     const mar = agua('#2f7f9b', 1);
     plano(mapa.mar, 0.35, mar, 1 / 90);
-    plano([[[x1, y0 - F, x1 + F, y0 - F, x1 + F, y1 + F, x1, y1 + F]], [[3000, y0 - F, x1, y0 - F, x1, y0, 3000, y0]], [[4060, y1, x1, y1, x1, y1 + F, 4060, y1 + F]]], 0.35, mar, 1 / 90);
-    // la Albufera, más cerca que en la realidad para que se vea
-    const orilla = (r, rx, ry) => Array.from({ length: 60 }, (_, i) => { const a = (i / 60) * 6.2832, k = r * (1 + 0.09 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 7)); return [900 + rx * k * Math.cos(a), -7150 + ry * k * Math.sin(a)]; });
-    const lago = new Piezas(); lago.tapa([orilla(1, 1900, 1150)], 0.2, 1 / 90); this.grupo.add(lago.malla(agua('#4f8d94', 1)));
-    const marjal = new Piezas(); marjal.tinte('#8fae5a').tapa([orilla(1.45, 1900, 1150)], -0.3);
-    for (let i = 0; i < 260; i++) { const a = azar(i) * 6.28, k = 1.06 + azar(i * 3) * 0.32, x = 900 + 1900 * k * Math.cos(a), y = -7150 + 1150 * k * Math.sin(a); if (y > y0 - 130) continue; marjal.tinte(['#7fa59c', '#9bb865', '#a9b45c'][i % 3]).tapa([[[x, y], [x + 120, y - 15], [x + 130, y + 45], [x + 8, y + 60]]], -0.15); }
-    this.grupo.add(marjal.malla(new THREE.MeshLambertMaterial({ vertexColors: true })));
+    plano([[[b1, a0 - F, b1 + F, a0 - F, b1 + F, c1 + F, b1, c1 + F]], [[sur, a0 - F, b1, a0 - F, b1, a0, sur, a0]], [[norte, c1, b1, c1, b1, c1 + F, norte, c1 + F]]], 0.35, mar, 1 / 90);
+    this.lago = agua('#5f8f8b', 1); if (mapa.lago) plano(mapa.lago, -0.45, this.lago, 1 / 70); // el color del lago dice cómo está el agua
     // paredes y fondo de los dos cauces
     const muros = new Piezas();
     for (const p of [...mapa.cauce, ...mapa.nuevo]) muros.tinte('#c9b791').paredes([pares(p[0])], -HONDO, 0);

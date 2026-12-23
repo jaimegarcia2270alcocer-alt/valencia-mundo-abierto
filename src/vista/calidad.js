@@ -47,7 +47,7 @@ export class Calidad {
     r.setPixelRatio(this.pixel());
     if (antes?.sombras !== a.sombras) { sol.castShadow = a.sombras > 0; const n = Math.min(r.capabilities.maxTextureSize, SOMBRA[a.sombras] || 512); sol.shadow.mapSize.set(n, n); sol.shadow.map?.dispose(); sol.shadow.map = null; this.v.sombrear = true; }
     this.a.cine = !!a.cine; r.toneMapping = a.cine ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = a.cine ? 1.95 : 1.12; ponRealista(this.a.cine); this.v.frondoso(this.a.cine);
-    edificios.alcance = a.alcance; huerta.radio = SIEMBRA[a.plantas]; vida.cuanta = a.gente; if (this.v.coches) this.v.coches.tope = [120, 180, 260, 330, 450][ESCALONES.gente.indexOf(a.gente)] ?? 260; vida.fino = a.alcance < 0.5 ? 0 : 25 + a.alcance * 55; if (this.v.escenas) this.v.escenas.cuanta = a.gente; this.v.ambiente.modo = this.luz; this.v.ambiente.dura = this.dia * 60;
+    edificios.alcance = a.alcance; huerta.radio = SIEMBRA[a.plantas]; this.v.plantasLago = [0, 0.6, 1, 1.3][a.plantas]; if (this.v.lago) this.v.lago.plantas = this.v.plantasLago; vida.cuanta = a.gente; if (this.v.coches) this.v.coches.tope = [120, 180, 260, 330, 450][ESCALONES.gente.indexOf(a.gente)] ?? 260; vida.fino = a.alcance < 0.5 ? 0 : 25 + a.alcance * 55; if (this.v.escenas) this.v.escenas.cuanta = a.gente; this.v.ambiente.modo = this.luz; this.v.ambiente.dura = this.dia * 60;
     this.mezcla?.dispose(); this.mezcla = null;
   }
 

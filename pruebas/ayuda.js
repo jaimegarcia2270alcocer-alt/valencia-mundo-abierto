@@ -1,6 +1,7 @@
 // Lo que comparten las pruebas: el mapa, pasar semanas y levantar un pueblo.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { CAPITULOS, LOGROS, SOLO } from '../src/simulacion/avance.js';
 import { Partida } from '../src/simulacion/partida.js';
 
 export const mapa = JSON.parse(readFileSync(new URL('../public/datos/valencia.json', import.meta.url)));
@@ -21,3 +22,6 @@ export function pueblo(P, d = 1, e = 1) {
   l.forEach((p, i) => P.zonificar(p, 1, typeof d === 'function' ? d(i) : d, e));
   return l;
 }
+
+/** Una ciudad pequeña con todo abierto y dinero. */
+export function mayor(anyos = 0) { const P = Partida.nueva(mapa, 57); pueblo(P); pasar(P, 60); P.suceso = P.novedad = null; P.dinero = 90000; P.puntos = { desarrollo: 240, politica: 240, sociedad: 240 }; P.avance = anyos * 12; P.logros = LOGROS.map((l) => l.id); P.capitulos = CAPITULOS.map((c) => c.id); return P; }

@@ -1,5 +1,6 @@
 // La red de calles y las parcelas que nacen a sus lados. Coordenadas del mapa en metros: x este, y norte.
 import { ANCHO_VIA } from './vias.js';
+import { casasPueblos } from './pueblos.js';
 import { ALTO, LIBRE, PRECIO_NIVEL, alturaEn, huella, nivelEn, pegaRampa, perfil } from './niveles.js';
 export const TIPOS = [
   { nombre: 'Camino', medio: 4, capacidad: 120, velocidad: 7.5, coste: 0.6, cuidado: 0.0035 },
@@ -35,15 +36,14 @@ function trocear(pts) {
   return l;
 }
 
+const BASES = new WeakMap();
 export class Red {
   constructor(mapa) {
     this.mapa = mapa;
     [this.x0, this.y0, this.x1, this.y1] = mapa.limite;
     this.ancho = Math.ceil((this.x1 - this.x0) / CELDA);
     this.alto = Math.ceil((this.y1 - this.y0) / CELDA);
-    this.base = new Uint8Array(this.ancho * this.alto);
-    for (const [lista, valor] of [[mapa.mar, AGUA], [mapa.nuevo, AGUA], [mapa.cauce, CAUCE]]) for (const p of lista) this.rellenar(p, valor);
-    for (const [x, y, a, b, g] of Object.values(mapa.hitos)) this.rect(this.base, x, y, (g * Math.PI) / 180, a + 8, b + 8, () => HITO);
+    this.pintarBase(mapa);
     const { lienzos = [], puertas = [] } = mapa.muralla ?? {};
     this.lienzos = lienzos.map(([nombre, pts], i) => ({ i, nombre, pts, trozos: trocear(pts) })); this.puertas = puertas;
     this.recinto = lienzos.flatMap(([, pts]) => pts.slice(0, -1).flat()); // el polígono de la Ciutat Vella
@@ -52,6 +52,17 @@ export class Red {
     this.nodos = new Map(); this.tramos = new Map(); this.parcelas = new Map();
     this.siguiente = 1; this.cambio = 0;
     this.terrenos = new Set(['0,0']); this.abierto = false; // «abierto» permite construir fuera de lo tuyo al preparar la partida
+  }
+
+  /** Agua, monumentos y pueblos: lo que no cambia nunca. Se calcula una vez por mapa. */
+  pintarBase(mapa) {
+    const ya = BASES.get(mapa); if (ya) { this.base = ya.base.slice(); this.pueblos = ya.pueblos; return; }
+    this.base = new Uint8Array(this.ancho * this.alto);
+    for (const [lista, valor] of [[mapa.mar, AGUA], [mapa.lago ?? [], AGUA], [mapa.nuevo, AGUA], [mapa.cauce, CAUCE]]) for (const p of lista) this.rellenar(p, valor);
+    for (const [x, y, a, b, g] of Object.values(mapa.hitos)) this.rect(this.base, x, y, (g * Math.PI) / 180, a + 8, b + 8, () => HITO);
+    this.pueblos = casasPueblos(mapa, (x, y) => this.base[this.celda(x, y)] === 0); // cada casa de los pueblos, con su sitio reservado
+    for (const c of this.pueblos.flat()) this.rect(this.base, c.x, c.y, c.r, c.a - 1, c.b - 1, () => HITO);
+    BASES.set(mapa, { base: this.base.slice(), pueblos: this.pueblos });
   }
 
   /** Metros hasta el agua del Turia: por el cauce viejo o, si ya se ha desviado, por el nuevo. */
@@ -141,6 +152,15 @@ export class Red {
 
   /** Los terrenos que ocupa la Ciutat Vella: se compran de una vez. */
   get vella() { return this._vella ??= [...new Set(this.lienzos.flatMap((l) => l.pts.map(([x, y]) => this.bloque(x, y).join())))]; }
+
+  /** El lago, la Devesa y sus pueblos: también van en un solo lote. */
+  get albufera() {
+    if (this._albufera) return this._albufera; const l = new Set(), { lago = [], pinar = [], pueblos = [] } = this.mapa;
+    if (lago.length) { const G = [...lago.filter((p) => p[0].length > 200), ...pinar], ys = G.flatMap((p) => p[0].filter((_, i) => i % 2)), xs = G.flatMap((p) => p[0].filter((_, i) => !(i % 2))), [i0, j0] = this.bloque(Math.min(...xs), Math.min(...ys)), [i1, j1] = this.bloque(Math.max(...xs), Math.max(...ys)), [mx, my] = this.mapa.casco;
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { let n = 0; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const x = mx + (i + a / 7) * BLOQUE, y = my + (j + b / 7) * BLOQUE; n += G.some((p) => dentroDe(p[0], x, y)); } if (n > 3) l.add(`${i},${j}`); }
+      for (const [k, x, y] of pueblos) if (k === 'El Palmar' || k === 'El Saler' || k === 'El Perellonet') l.add(this.bloque(x, y).join()); }
+    return (this._albufera = [...l]);
+  }
 
   /** Terrenos que tocan a los tuyos y tienen tierra dentro del mapa. */
   enVenta() {
@@ -277,6 +297,18 @@ export class Red {
     return null;
   }
 
+  /** Parte un camino largo en trozos que se pueden construir, sin que ninguno acabe en el agua. */
+  trozos(puntos, paso = 800) {
+    const l = []; let a = puntos[0];
+    for (let i = 1; i < puntos.length; i++) {
+      const p = puntos[i - 1], b = puntos[i], L = Math.hypot(b[0] - p[0], b[1] - p[1]), m = Math.ceil(L / paso), en = (d) => [p[0] + ((b[0] - p[0]) * d) / L, p[1] + ((b[1] - p[1]) * d) / L];
+      const seco = (d) => [-24, 0, 24].every((k) => { const q = this.base[this.celda(...en(d + k))]; return q !== AGUA && q !== CAUCE; });
+      for (let j = 1; j <= m; j++) { let q = b; if (j < m) { let d = (L * j) / m; for (let k = 0; k < 40 && !seco(d); k++) d = (L * j) / m + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 12; q = en(d); } l.push([a, q]); a = q; }
+    }
+    return l;
+  }
+  cruzaAgua(a, b) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0; d <= L; d += 6) if (this.base[this.celda(a[0] + ((b[0] - a[0]) * d) / L, a[1] + ((b[1] - a[1]) * d) / L)] === AGUA) return true; return false; }
+
   /** Estudia una calle sin construirla: precio, puentes y si se puede. */
   estudiar(ax, ay, bx, by, tipo, nivel = 0, na = 0, nb = 0) { // na y nb: a qué nivel empieza y acaba si no se engancha a nada
     const a = this.ajustar(ax, ay, 24, na || nivel), b = this.ajustar(bx, by, 24, nb || nivel), largo = Math.hypot(b.x - a.x, b.y - a.y), T = TIPOS[tipo];
@@ -299,6 +331,7 @@ export class Red {
       if (q === HITO) { r.motivo = 'Hay un monumento en medio'; return r; }
       if (q === MURO) { r.motivo = 'La muralla está en medio: entra por una puerta o derriba ese trozo'; return r; }
       if (q === AGUA && h > LIBRE - 1) { r.puente += largo / n; continue; }
+      if (q === AGUA && this.abierto) { r.puente += largo / n; continue; } // los caminos que ya existían cruzan canales y golas por puentes
       if (q === AGUA) { r.motivo = 'No se puede construir sobre el agua'; return r; }
       if (q === CAUCE) r.puente += largo / n;
     }
@@ -386,7 +419,8 @@ export class Red {
   }
 
   pisaCauce(A, B) {
-    for (let i = 1; i < 12; i++) { const c = this.celda(A.x + ((B.x - A.x) * i) / 12, A.y + ((B.y - A.y) * i) / 12); if (c >= 0 && this.base[c] === CAUCE) return true; }
+    const L = Math.hypot(B.x - A.x, B.y - A.y); let moja = 0; // por una acequia estrecha la calle pasa sin más
+    for (let d = 6; d < L; d += 6) { const c = this.celda(A.x + ((B.x - A.x) * d) / L, A.y + ((B.y - A.y) * d) / L), q = c < 0 ? 0 : this.base[c]; if (q === CAUCE) return true; moja = q === AGUA ? moja + 6 : 0; if (moja > 40) return true; }
     return false;
   }
 

@@ -10,6 +10,7 @@ import { llega, faltaRed } from './simulacion/redes.js';
 import { quienVive, vecinosDe } from './simulacion/trabajo.js';
 import { RAMOS } from './simulacion/industria.js';
 import * as C from './simulacion/comercio.js';
+import { cambiarLago, comprarLago, empezarObra, ponerBarca } from './simulacion/albufera.js';
 import { abrirRuta, cerrarRuta } from './simulacion/aerolineas.js';
 import { tratoExpats } from './simulacion/expats.js';
 import { traerEmpresa } from './simulacion/empresas.js';
@@ -356,6 +357,9 @@ const ACCIONES = {
   reservar: (v) => orden(C.reservar(juego.P, v), 'toque'),
   verRuta: (v) => { juego.selRuta = juego.selRuta === v ? null : v; juego.paneles(); },
   abrirRuta: (v, d) => orden(abrirRuta(juego.P, v, d.k), 'campana'),
+  comprarLago: () => { const r = orden(comprarLago(juego.P), 'campana'); juego.todo(); return r; },
+  lagoObra: (v) => orden(empezarObra(juego.P, v), 'campana'), lagoBarca: (v) => orden(ponerBarca(juego.P, +v), 'toque'), lagoAjuste: (v, d) => orden(cambiarLago(juego.P, d.k, d.k === 'compuertas' ? v : +v), 'toque'),
+  irLago: () => { juego.panel = null; juego.paneles(); juego.secciones(); juego.vista.irA(3700, -14200, 2600); },
   cerrarRuta: (v) => orden(cerrarRuta(juego.P, v), 'toque'),
   tratoExpats: (v) => orden(tratoExpats(juego.P, +v), 'campana'),
   empresa: (v) => orden(traerEmpresa(juego.P, v), 'campana'),

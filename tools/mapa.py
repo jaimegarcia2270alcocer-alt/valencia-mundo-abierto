@@ -1,6 +1,6 @@
 """Convierte data/raw/valencia/ en el mapa ligero del juego: public/datos/valencia.json.
 
-Uso: python3 tools/descargar.py valencia && python3 tools/mapa.py
+Uso: python3 tools/descargar.py valencia && python3 tools/descargar.py metropoli water land land_use && python3 tools/mapa.py
 Coordenadas en metros enteros (x hacia el este, y hacia el norte) desde el origen de tools/zonas.json.
 """
 import json
@@ -16,11 +16,24 @@ CRUDO = RAIZ / "data" / "raw" / "valencia"
 Z = json.loads((RAIZ / "tools" / "zonas.json").read_text())["valencia"]
 OX, OY = Z["origen"]
 KX, KY = 111320 * math.cos(math.radians(OY)), 110950
-MARCO = box(*Z["limite"])
+MARCO = box(*Z["nucleo"]) # la ciudad: lo de siempre, con todo su detalle
+ENTERO = box(*Z["limite"]) # el término municipal y sus vecinos, hasta la Albufera
 
 # Con lo que empieza la partida: una plaza y los caminos que salen de ella, sobre trazados reales y simplificados.
 # Tipo: 0 camino, 1 calle.
 CASCO = [-2040, -430, 210]
+# Más allá de la ciudad: el Camí Reial sigue, y otro camino baja junto al mar hasta la Devesa. Trazados aproximados.
+LEJOS = [
+    ("Camí Reial", 0, [(-2290, -5190), (-2560, -6300), (-2930, -7750), (-3300, -9500), (-3700, -11500), (-4150, -13500), (-4500, -15800), (-4800, -18990)]),
+    ("Camí Reial", 0, [(-250, 4590), (-60, 5400), (260, 6600), (520, 7600), (760, 8590)]),
+    ("Camí de Pinedo", 0, [(-2290, -5190), (-1300, -5420), (-200, -5560), (900, -5420), (1900, -5250), (2560, -5330)]),
+    ("Camí del Saler", 0, [(2560, -5330), (2700, -6400), (2790, -7500), (3090, -8700), (3170, -9330), (3400, -10300), (3760, -11600), (4180, -12780), (4640, -13700), (5010, -14700), (5330, -15650), (5760, -16700), (6020, -17230), (5960, -17570)]),
+    ("Camí del Palmar", 0, [(5010, -14700), (4930, -15450), (5060, -16000), (5260, -16700), (5180, -17250), (4800, -17300), (4460, -17190)]),
+]
+# Pueblos que existen cuando empieza la partida: nombre, x, y, casas, radio. El Palmar, El Saler, Pinedo y el Perellonet son de la Valencia real.
+PUEBLOS = [("El Palmar", 4320, -17190, 70, 190), ("El Saler", 3010, -9200, 80, 190), ("Pinedo", 2430, -5080, 70, 170), ("El Perellonet", 6060, -17640, 36, 130), ("Castellar", 380, -5330, 80, 180), ("Forn d'Alcedo", -780, -5240, 40, 130),
+           ("Alfafar", -1950, -5700, 120, 230), ("Catarroja", -3080, -7060, 130, 250), ("Albal", -3420, -8250, 80, 200), ("Silla", -3860, -11400, 120, 240), ("Sollana", -4300, -18200, 50, 170),
+           ("Alboraia", 1500, 5050, 90, 200), ("Tavernes Blanques", -420, 5150, 60, 150), ("Carpesa", -880, 5650, 40, 130), ("Borbotó", -1950, 5480, 34, 120), ("Benifaraig", -1520, 7000, 34, 120), ("Massarrojos", -3040, 8060, 50, 150), ("Meliana", 480, 7000, 80, 190)]
 CALLES = [
     ("Plaça de Patraix", 1, [(-2035, -420), (-2165, -440)]),
     ("Camí de la Sedera", 0, [(-2035, -420), (-2020, -565)]),
@@ -57,8 +70,8 @@ def metros(g):
     return shapely.transform(shapely.force_2d(g), lambda c: (c - (OX, OY)) * (KX, KY))
 
 
-def leer(tipo):
-    for f in json.loads((CRUDO / f"{tipo}.geojson").read_text())["features"]:
+def leer(tipo, zona="valencia"):
+    for f in json.loads((CRUDO.parent / zona / f"{tipo}.geojson").read_text())["features"]:
         yield metros(shape(f["geometry"])), f["properties"]
 
 
@@ -91,6 +104,20 @@ nuevo = shapely.Polygon(max(getattr(nuevo, "geoms", [nuevo]), key=lambda q: q.ar
 
 # Monumentos en su sitio y con su orientación real
 hitos = {}
+# De la huerta norte a la Albufera: el mar entero, el lago, la Devesa y las playas
+grandes = [(g.buffer(0), p) for g, p in leer("water", "metropoli") if g.geom_type in ("Polygon", "MultiPolygon")]
+costa = unary_union([g for g, p in grandes if p["subtype"] in ("ocean", "physical")]).intersection(ENTERO)
+mar = unary_union([mar, costa.difference(MARCO)]).buffer(1).buffer(-1).simplify(5)
+lago = unary_union([g for g, p in grandes if nombre(p) in ("l'Albufera", "Port de Silla", "Port del Saler", "Gola del Pujol", "Estany del Pujol", "Gola del Perellonet") or (p["subtype"] == "water" and 1e4 < g.area < 6e4 and g.bounds[1] < -13000)])
+canales = unary_union([g.buffer(9) for g, p in leer("water", "metropoli") if "LineString" in g.geom_type and nombre(p) in ("Carrera del Saler", "Séquia Dreta Nova", "Carrera Nova de la Reina", "Carrera Antiga de la Reina", "Séquia del Port")])
+gola2 = shapely.LineString([(5050, -16985), (5450, -17250), (5900, -17400)]).buffer(16) # el canal de la gola del Perellonet: trazado aproximado
+lago = unary_union([lago, canales, gola2]).intersection(ENTERO.buffer(-8)).difference(mar.buffer(-6)).buffer(3, join_style="mitre").buffer(-3, join_style="mitre").simplify(6).buffer(0)
+lago = shapely.set_precision(unary_union([shapely.Polygon(q.exterior, [i for i in q.interiors if shapely.Polygon(i).area > 2000]) for q in getattr(shapely.set_precision(lago, 1), "geoms", [lago]) if q.area > 4000]), 1) # esquinas en metros enteros, sin cruces
+suelos = [(g.buffer(0), p) for g, p in leer("land", "metropoli") if g.geom_type in ("Polygon", "MultiPolygon")]
+pinar = unary_union([g for g, p in suelos if p.get("class") in ("forest", "wood") and g.bounds[0] > 2500 and g.bounds[1] > -18800 and g.bounds[3] < -8000]).intersection(ENTERO).difference(lago).simplify(9)
+playa = unary_union([g for g, p in suelos if p.get("class") == "beach"]).buffer(4).intersection(ENTERO).simplify(6)
+golf = unary_union([g.buffer(0) for g, p in leer("land_use", "metropoli") if nombre(p) == "Golf Parador de El Saler"]).simplify(12)
+marjal = unary_union([g for g, p in suelos if p.get("class") == "wetland"]).buffer(25).buffer(-25).intersection(ENTERO).difference(lago).simplify(18)
 BUSCA = {"Mercat Central": "mercado"}
 for g, p in leer("building"):
     k = BUSCA.get(nombre(p))
@@ -136,9 +163,10 @@ print(len(muralla["calles"]), "calles viejas")
 
 salida = {
     "muralla": muralla,
-    "limite": Z["limite"], "mar": anillos(mar.simplify(5)), "cauce": anillos(cauce), "nuevo": anillos(nuevo),
+    "limite": Z["limite"], "nucleo": Z["nucleo"], "mar": anillos(mar), "cauce": anillos(cauce), "nuevo": anillos(nuevo),
     "calles": CALLES, "eje": EJE, "casco": CASCO,
-    "hitos": hitos,
+    "hitos": hitos, "lejos": LEJOS, "pueblos": PUEBLOS,
+    "lago": anillos(lago, 4000), "pinar": anillos(pinar, 9000), "playa": anillos(playa, 3000), "marjal": anillos(marjal, 60000), "golf": anillos(golf),
 }
 destino = RAIZ / "public" / "datos" / "valencia.json"
 destino.parent.mkdir(parents=True, exist_ok=True)

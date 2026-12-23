@@ -23,10 +23,11 @@ async function mirar({ fotos }) {
   const K = (x, y) => (Math.floor(x * 2) + 80000) * 200000 + Math.floor(y * 2) + 80000; // casillas de medio metro;
 
   // 1. De quién es cada metro del suelo
-  const calzada = new Map(), via = new Map(), parcela = new Map();
+  const calzada = new Map(), tierra = new Map(), via = new Map(), parcela = new Map();
   const franja = (m, a, b, w, id, desde = 0, hasta = Infinity) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; for (let d = Math.max(0, desde); d <= Math.min(L, hasta); d += 0.35) for (let l = -w; l <= w; l += 0.35) m.set(K(a[0] + ux * d - uy * l, a[1] + uy * d + ux * l), id); };
   const islas = [...red.nodos.values()].filter((n) => n.c === 2 && n.tramos.length > 2).map((n) => [n.x, n.y, red.radioRotonda(n) - 6.5]);
   for (const t of red.tramos.values()) if (t.tipo) { const a = red.nodos.get(t.a), b = red.nodos.get(t.b); for (const [u, v] of t.alto ? t.huella : [[0, t.largo]]) franja(calzada, [a.x, a.y], [b.x, b.y], TIPOS[t.tipo].medio - 0.6, t, u, v); }
+  for (const t of red.tramos.values()) if (!t.tipo) { const a = red.nodos.get(t.a), b = red.nodos.get(t.b); franja(tierra, [a.x, a.y], [b.x, b.y], 3.2, t.id); } // por los caminos de tierra también se circula
   const trazas = Object.keys(VIAS).filter((k) => P.hechos.includes(k)).map((k) => [k, curva(VIAS[k])]);
   for (const [k, l] of trazas) for (let i = 1; i < l.length; i++) franja(via, l[i - 1], l[i], 4.4, k);
   for (const p of red.parcelas.values()) { const c = Math.cos(p.r), s = Math.sin(p.r), h = (p.f ? 44 : 26) / 2 + 0.6; for (let u = -13.6; u <= 13.6; u += 0.35) for (let v = -h; v <= h; v += 0.35) { const k = K(p.x + u * c - v * s, p.y + u * s + v * c); if (p.n || p.obra) parcela.set(k, p); } }
@@ -50,7 +51,7 @@ async function mirar({ fotos }) {
   const M4 = V.camara.matrixWorld.clone(), T = V.transportes, nada = new Set([...(T.pasos ? [T.pasos.brazos, T.pasos.focos] : [])]);
   const capa = (nombre, g) => g?.traverseVisible?.((m) => { if (m.isMesh && !nada.has(m)) malla(nombre, m); });
   capa('edificios', E.grupo); for (const m of V.calles.mallas) malla('farolas y señales', m); if (V.calles.puentes) malla('puentes', V.calles.puentes);
-  if (T.fijo) malla('estaciones y señales de tren', T.fijo); capa('puerto', T.puerto.grupo); capa('aeropuerto', T.aeropuerto.grupo); capa('monumentos', V.monumentos.grupo); capa('murallas', V.murallas.grupo); capa('postes', V.tendido.grupo ?? V.tendido.malla);
+  if (T.fijo) malla('estaciones y señales de tren', T.fijo); capa('puerto', T.puerto.grupo); capa('aeropuerto', T.aeropuerto.grupo); capa('monumentos', V.monumentos.grupo); if (V.lago) capa('pueblos', V.lago.pueblo); capa('murallas', V.murallas.grupo); capa('postes', V.tendido.grupo ?? V.tendido.malla);
 
   const construidas = [...red.parcelas.values()].filter((p) => p.n || p.obra), chabolas = [...E.extra.values()].flat().filter((e) => e.k === 'chabola');
   const tipo = (p) => `z${p.z} n${p.n} e${p.e ?? ''} ${p.sv ?? ''}${p.obra ? 'en obra' : ''}`, duenyo = (x, y) => { let m = null, D = 45; for (const q of construidas) { if (Math.abs(q.x - x) > 45 || Math.abs(q.y - y) > 45) continue; const c = Math.cos(q.r), n = Math.sin(q.r), dx = x - q.x, dy = y - q.y, d = Math.max(Math.abs(dx * c + dy * n) - 13, Math.abs(-dx * n + dy * c) - (q.f ? 22 : 13)); if (d < D) { D = d; m = q; } } return m && [m, D]; };
@@ -77,7 +78,7 @@ async function mirar({ fotos }) {
     const tr = T.trenes.find((t) => t.k === p.k); if (!tr) continue; tr.d = p.d - 150 * tr.sentido; tr.espera = 0; V.irA(p.x, p.y, 200, 0.8); cuadro(2);
     for (let f = 0; f < 130; f++) {
       cuadro(1); if (f % 5) continue; const cajas = []; for (const t of T.trenes) for (let d = 0; d <= t.cola; d += 2) { const D = t.d - t.sentido * d; if (D < 0 || D > t.c.largo) continue; const [x, y, g] = t.c.en(D), q = -(t.sentido || 1) * 2.6; for (const s of [q]) cajas.push([x - Math.sin(g) * s, y + Math.cos(g) * s]); }
-      for (const [k, m] of Object.entries(mm)) for (let i = 0; i < m.count; i++) { const e = m.instanceMatrix.array, x = e[i * 16 + 12], y = -e[i * 16 + 14], z = e[i * 16 + 13]; if (z < 1 && z > -1 && cajas.some((c) => Math.abs(c[0] - x) < 2.2 && Math.abs(c[1] - y) < 2.2)) mal('El tren atropella un coche', x, y, k); if (z < 0.6 && z > 0 && !calzada.has(K(x, y)) && ![...red.nodos.values()].some((n) => Math.hypot(n.x - x, n.y - y) < 17)) mal('Coche fuera de la calzada', x, y, k); }
+      for (const [k, m] of Object.entries(mm)) for (let i = 0; i < m.count; i++) { const e = m.instanceMatrix.array, x = e[i * 16 + 12], y = -e[i * 16 + 14], z = e[i * 16 + 13]; if (z < 1 && z > -1 && cajas.some((c) => Math.abs(c[0] - x) < 2.2 && Math.abs(c[1] - y) < 2.2)) mal('El tren atropella un coche', x, y, k); if (z < 0.6 && z > 0 && !calzada.has(K(x, y)) && !tierra.has(K(x, y)) && ![...red.nodos.values()].some((n) => Math.hypot(n.x - x, n.y - y) < 17)) mal('Coche fuera de la calzada', x, y, k); }
       for (const m of V.vida.gente) if (m.visible) for (let i = 0; i < m.count; i++) { const e = m.instanceMatrix.array, x = e[i * 16 + 12], y = -e[i * 16 + 14]; if (cajas.some((c) => Math.abs(c[0] - x) < 1.4 && Math.abs(c[1] - y) < 1.4)) mal('El tren atraviesa a la gente', x, y); }
     }
   }
