@@ -70,7 +70,7 @@ export function conNieve(m, huecos = false, clave = '') {
     antes?.call(m, s, r); s.uniforms.nieve = nieve; s.uniforms.viveza = color; if (huecos) s.fragmentShader = s.fragmentShader.replace('diffuseColor.rgb *= tx.rgb;', 'if (tx.a < .5) discard; diffuseColor.rgb *= tx.rgb;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float nieve, viveza;').replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
       diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33, .52, .15))) * vec3(1.03, 1., .95), diffuseColor.rgb, viveza);
-      if (nieve > .01) { float a = smoothstep(.35, .8, abs(vNormalM.y)), r = ruido(vMundo.xz * .16) * .6 + ruido(vMundo.xz * .9) * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .84, .90), a * smoothstep(1. - nieve, 1.35 - nieve, r + .15) * ${clave === 'calle' ? '.4' : '.86'}); }`);
+      if (nieve > .01) { float a = smoothstep(.35, .8, abs(vNormalM.y)), r = ruido(vMundo.xz * .16) * .6 + ruido(vMundo.xz * .9) * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .84, .90), a * clamp(nieve * 1.3 + (r - .5) * 1.1, 0., 1.) * ${clave === 'calle' ? '.4' : '.86'}); }`);
   };
   m.customProgramCacheKey = () => `${k ? k() : ''}-nieve${huecos}${clave}`; return m;
 }

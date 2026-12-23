@@ -23,7 +23,7 @@ export const PLANES = { casas: { nombre: 'Techo', texto: 'Más ladrillo para cas
 export const ELECCIONES = [cuando(1946, 10, 20), cuando(1948, 12, 5), cuando(1950, 12, 3), cuando(1954, 12, 5), cuando(1958, 12), cuando(1963, 2), cuando(1967, 3), cuando(1971, 3), cuando(1975, 3), cuando(1979, 3), cuando(1981, 5), cuando(1985, 3), cuando(1989, 1)];
 
 const lado = (k) => ({
-  k, pob: k ? 1060000 : 1790000, com: k ? 1100 : 1500, car: k ? 260 : 340, mat: k ? 60 : 70, din: k ? 6 : 30, brig: 0, hilos: 2, ani: 34, pat: 50, lib: k ? 38 : 58, miedo: k ? 26 : 12, prd: 0.42, conf: 30, tasa: 20, turno: 1, foco: -1, cola: [],
+  k, pob: k ? 1060000 : 1790000, com: k ? 1100 : 1500, car: k ? 260 : 340, mat: k ? 60 : 70, din: k ? 6 : 30, brig: k ? 36 : 52, hilos: 2, ani: 34, pat: 50, lib: k ? 38 : 58, miedo: k ? 26 : 12, prd: 0.42, conf: 30, tasa: 20, turno: 1, foco: -1, cola: [],
   rep: k ? [35, 25, 40, 0] : null, plan: null, vig: 0, deuda: 0, fugas: 0, muertos: 0, mentira: 0, nivel: 25, s: { com: 0.7, cal: 0.8, tec: 0.5, tra: 0.6, bie: 0.15, ser: 0.3 }, cartas: {}, flujo: { in: {}, out: {} }, hechas: { limpiar: 0, reparar: 0 }, tel: null, bonos: [], mandato: 0,
 });
 
@@ -121,7 +121,7 @@ const bono = (l, k) => l.bonos.reduce((s, b) => s + (b[k] ?? 0), 0);
 export function tiempo(P) { const { a, m } = fecha(P.mes); return FRIO[m - 1] * (a === 1947 && m < 4 ? 1.55 : a === 1946 && m === 12 ? 1.35 : a === 1979 && m < 3 ? 1.4 : 1); }
 function abasto(P, l, A, dt) {
   const miles = l.pob / 1000, a = P.mes / 12, frio = tiempo(P), cerco = l.k === OESTE && P.bloqueo ? P.bloqueo : 0;
-  const base = lim(0.8 + a * 0.05, 0.8, 1.02) * (0.86 + l.pat / 360), vuelo = cerco ? lim(0.5 + 0.045 * (P.mes - P.m.cerco) + (P.m.vuelos ?? 0), 0.45, 1) : 1;
+  const base = (lim(0.8 + a * 0.05, 0.8, 1.02) + lim((a - 6) * 0.035, 0, 0.28)) * (0.86 + l.pat / 360), vuelo = cerco ? lim(0.5 + 0.045 * (P.mes - P.m.cerco) + (P.m.vuelos ?? 0), 0.45, 1) : 1;
   const viveres = miles * base * vuelo * (1 + bono(l, 'com')), verano = [0, 0, 0, 0.6, 1, 1.3, 1.5, 1.5, 1.3, 0.8, 0, 0][fecha(P.mes).m - 1];
   const huerto = A.com * verano * 1.2; l.com += (viveres + huerto) * dt; l.llega = { com: viveres, huerto, vuelo: cerco ? vuelo : 0 };
   const come = miles * (1 - Math.min(0.1, A.ahorra)) * [0.94, 1, 1.05][l.turno] * dt, hay = Math.min(l.com, come); l.com -= hay; l.com = Math.min(l.com, miles * 2.5); l.s.com += (hay / come - l.s.com) * Math.min(1, dt * 1.5); l.gasta = { com: come / dt };
@@ -221,7 +221,7 @@ export function ponDecision(P, s, k = P.lado) { const K = P.unida ? 2 : k, N = (
 function historia(P) {
   for (const s of TODOS) {
     if (P.vistos[s.id] || P.mes < s.mes) continue; P.vistos[s.id] = 1; if (P.mes > s.mes + 14 || (s.si && !s.si(P))) continue;
-    s.pasa?.(P); if (s.nota) noticia(P, s.lado ?? -1, typeof s.nota === 'function' ? s.nota(P) : s.nota, s.tipo, s.peso ?? 3, { titulo: s.titulo });
+    s.pasa?.(P); if (s.nota) noticia(P, s.lado ?? -1, typeof s.nota === 'function' ? s.nota(P) : s.nota, s.tipo, s.peso ?? 3, { titulo: s.titulo, mes: Math.min(P.mes, s.mes ?? P.mes) });
     if (!s.op) continue; const mios = s.lado === undefined || s.lado === P.lado || P.unida;
     if (mios) ponDecision(P, s); if (!P.unida) for (const k of [0, 1]) if (k !== P.lado && (s.lado === k || (s.lado === undefined && s.dos))) decidir(P, s, k);
   }

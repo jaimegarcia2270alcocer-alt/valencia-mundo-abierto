@@ -8,6 +8,8 @@
     "preview": "vite preview",
     "robot": "node pruebas/robot.mjs",
     "equilibrio": "node pruebas/equilibrio.mjs",
+    "berlin:robot": "node pruebas/berlin-robot.mjs",
+    "berlin:equilibrio": "node pruebas/berlin-equilibrio.mjs",
     "test": "node --test \"pruebas/*.test.js\""
   },
   "dependencies": {

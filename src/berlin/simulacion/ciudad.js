@@ -16,7 +16,7 @@ export function plano(mapa) {
     const id = i + 1, A = red.nodos.get(a + 1), B = red.nodos.get(b + 1), t = { id, a: a + 1, b: b + 1, tipo, nombre: mapa.nombres[n], largo: Math.hypot(A.x - B.x, A.y - B.y), flujo: [0, 0, 0], pie: 0, bus: 0, bici: 0, peatonal: 0 };
     red.tramos.set(id, t); A.tramos.push(id); B.tramos.push(id); t.puente = red.pisaCauce(A, B);
   });
-  mapa.parcelas.forEach(([x, y, r, t, b, l, f], i) => red.parcelas.set(i + 1, { id: i + 1, x, y, r, t: t + 1, b, l, fr: f, f: 0, s: ((i + 1) * 7919) % 1000 }));
+  mapa.parcelas.forEach(([x, y, r, t, b, l, f], i) => Math.hypot(x - mapa.hitos.puerta[0], y - mapa.hitos.puerta[1]) > 46 && red.parcelas.set(i + 1, { id: i + 1, x, y, r, t: t + 1, b, l, fr: f, f: 0, s: ((i + 1) * 7919) % 1000 }));
   red.siguiente = 1e6; red.cambio = 1; red.indexar();
   return red;
 }

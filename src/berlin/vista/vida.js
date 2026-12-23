@@ -19,7 +19,7 @@ export class Vida {
   constructor() {
     this.grupo = new THREE.Group(); this.cuanta = 1; this.andan = andante({}); this.quietos = andante({ quieto: true }); this.gente = []; this.paran = [];
     for (let k = 0; k < 7; k++) { const g = persona(k, false).geometria(), a = new THREE.InstancedMesh(g, this.andan, 40), q = new THREE.InstancedMesh(g, this.quietos, 60); for (const m of [a, q]) { m.frustumCulled = false; m.count = 0; this.grupo.add(m); } a.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.gente.push(a); this.paran.push(q); }
-    this.coches = {}; for (const [k, f] of Object.entries(CUERPO)) { const s = new Piezas(); f(s); const m = s.malla(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), i = new THREE.InstancedMesh(m.geometry, m.material, { coche: 130, camion: 26, tranvia: 14, avion: 6 }[k]); i.count = 0; i.frustumCulled = false; this.grupo.add(i); this.coches[k] = i; }
+    this.coches = {}; for (const [k, f] of Object.entries(CUERPO)) { const s = new Piezas(); f(s); const m = s.malla(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), i = new THREE.InstancedMesh(m.geometry, m.material, { coche: 130, camion: 26, tranvia: 14, avion: 14 }[k]); i.count = 0; i.frustumCulled = false; this.grupo.add(i); this.coches[k] = i; }
     this.pasos = []; this.trafico = []; this.t = 0;
   }
   poner(P, frontera) {
@@ -38,7 +38,7 @@ export class Vida {
         const A = R.nodos.get(c.t.a), B = R.nodos.get(c.t.b), ux = (B.x - A.x) / c.t.largo, uy = (B.y - A.y) / c.t.largo, w = TIPOS[c.t.tipo].medio, o = (k === 'tranvia' ? Math.min(3, w * 0.35) + (c.t.tipo === 3 ? 2.6 : 0) : w * 0.55) * c.d; V.set(A.x + ux * c.s + uy * o, 0.28, -(A.y + uy * c.s - ux * o)); Q.setFromAxisAngle(Y, Math.atan2(uy, ux) + (c.d < 0 ? Math.PI : 0)); m.setMatrixAt(n, M.compose(V, Q, U)); m.setColorAt(n, c.c); n++; }
       m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     // el puente aéreo
-    const av = this.coches.avion; av.count = this.vuelan && this.pista ? 6 : 0; for (let i = 0; i < av.count; i++) { const f = (this.t * 0.016 + i / 6) % 1, [px, py] = this.pista, x = px - 4200 + 8400 * f, h = f < 0.5 ? 4 + Math.max(0, 0.46 - f) * 900 : 4 + Math.max(0, f - 0.54) * 1100; V.set(x, h, -(py + (f < 0.5 ? 34 : -34) * 1)); Q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), f < 0.46 ? -0.05 : f > 0.54 ? 0.16 : 0); av.setMatrixAt(i, M.compose(V, Q, new THREE.Vector3(1.5, 1.5, 1.5))); } if (av.count) av.instanceMatrix.needsUpdate = true;
+    const av = this.coches.avion; av.count = this.vuelan && this.pista ? 14 : 0; for (let i = 0; i < av.count; i++) { const f = (this.t * 0.012 + i / 14) % 1, [px, py] = this.pista, x = px - 4200 + 8400 * f, h = f < 0.5 ? 4 + Math.max(0, 0.46 - f) * 900 : 4 + Math.max(0, f - 0.54) * 1100; V.set(x, h, -(py + (f < 0.5 ? 34 : -34) * 1)); Q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), f < 0.46 ? -0.05 : f > 0.54 ? 0.16 : 0); av.setMatrixAt(i, M.compose(V, Q, new THREE.Vector3(1.5, 1.5, 1.5))); } if (av.count) av.instanceMatrix.needsUpdate = true;
     this.andar(dt, foco, dist, corre);
   }
   /** La gente solo existe alrededor de donde se mira. */

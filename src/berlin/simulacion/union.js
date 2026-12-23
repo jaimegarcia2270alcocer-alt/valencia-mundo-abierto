@@ -36,7 +36,7 @@ export function unir(P) {
     mitad: [ni(w), ni(e)], costura: P.muro === 1 ? 12 : P.muro === 2 ? 34 : 46, mando: lim((favor === undefined || favor === P.lado ? 58 : 42) + (mia.ani - 45) * 0.4, 20, 85), alq: 18, cortes: cortes(P), fab: 'despacio', ley: 'indemnizar', capital: k === 'moscu' ? 1 : 0, abiertas: 0, urna: P.mes + 13 };
   if (P.muro !== 1) u.cortes.forEach((c, i) => { if (P.muro === 0 || i % 2) c.ok = 1; }); P.muroFue = P.muro; P.muro = 0; P.unida = u; P.bloqueo = 0; P.activos = [];
   for (const p of P.red.parcelas.values()) if (p.l && p.k === 'altbau' && p.d < 2 && P.az() < 0.3) p.pr = 1; // casas con más de un dueño: el de los papeles y el que vive dentro
-  noticia(P, 2, `${M.nombre}. ${M.lema}.`, 'inventado', 5, { titulo: M.nombre }); P.hitos.union = P.mes; contar(P); P.nuevoMundo = k;
+  noticia(P, 2, `${M.lema}.`, 'inventado', 5, { titulo: M.nombre }); P.hitos.union = P.mes; contar(P); P.nuevoMundo = k;
 }
 
 // ---- lo que solo se puede hacer con la ciudad entera ----
