@@ -14,6 +14,7 @@ import { repartirNormas } from './distritos.js';
 import { atadas, gobiernaOtro, parado, topeDeuda, tropezar } from './tropiezos.js';
 import { aFamilia, CARTAS, cerrarGente, ECOS, nuevaGente } from './familias.js';
 import { cerrarPulso, nuevoPulso } from './pulso.js';
+import { mirarRecados, nuevosRecados } from './recados.js';
 import { CARTA_MAGNATE, cartaMagnate, cerrarMagnates, responderMagnate } from './magnates.js';
 import { cerrarPeriodico, noticia, nuevoPeriodico, reaccion, tono, VENTA } from './prensa.js';
 import { cerrarBarrios } from './barrios.js';
@@ -64,7 +65,7 @@ export class Partida {
   constructor(mapa, semilla = 57) {
     this.red = new Red(mapa);
     Object.assign(this, {
-      semilla, cuna: semilla, vuelos: nuevosVuelos(), albufera: nuevaAlbufera(), grandes: nuevasGrandes(), cuatro: nuevoPlan(), carbon: nuevoCarbon(), expats: nuevosExpats(), estaciones: {}, opinion: nuevaOpinion(), cabecera: null, semana: 0, avance: 0, compas: 0, inercia: 0, empuje: 0, planes: {}, decada: 0, puntos: { desarrollo: 4, politica: 10, sociedad: 6 }, gastado: { desarrollo: 0, politica: 0, sociedad: 0 }, logros: [], quieto: 0, dinero: 3000, saldo: 0, corrupcion: 0, madrid: 62, nombre: 'Amadeo Cuñat', epoca: 1, tutorial: 0, libre: false, rio: nuevoRio(), ciencia: nuevaCiencia(), tendido: nuevoTendido(), fuera: { compra: 0, vende: 0 }, sedes: {}, sumas: { ciencia: 0, crimen: {}, malestar: {} }, efectos: [], tierra: {}, crecida: null, oposicion: null, intervenida: 0, rescates: 0, tropiezos: [], golpe: null, gente: nuevaGente(), pulso: nuevoPulso(), memoria: {}, portadas: [], marca: null, cola: [],
+      semilla, cuna: semilla, vuelos: nuevosVuelos(), albufera: nuevaAlbufera(), grandes: nuevasGrandes(), cuatro: nuevoPlan(), carbon: nuevoCarbon(), recados: nuevosRecados(), expats: nuevosExpats(), estaciones: {}, opinion: nuevaOpinion(), cabecera: null, semana: 0, avance: 0, compas: 0, inercia: 0, empuje: 0, planes: {}, decada: 0, puntos: { desarrollo: 4, politica: 10, sociedad: 6 }, gastado: { desarrollo: 0, politica: 0, sociedad: 0 }, logros: [], quieto: 0, dinero: 3000, saldo: 0, corrupcion: 0, madrid: 62, nombre: 'Amadeo Cuñat', epoca: 1, tutorial: 0, libre: false, rio: nuevoRio(), ciencia: nuevaCiencia(), tendido: nuevoTendido(), fuera: { compra: 0, vende: 0 }, sedes: {}, sumas: { ciencia: 0, crimen: {}, malestar: {} }, efectos: [], tierra: {}, crecida: null, oposicion: null, intervenida: 0, rescates: 0, tropiezos: [], golpe: null, gente: nuevaGente(), pulso: nuevoPulso(), memoria: {}, portadas: [], marca: null, cola: [],
       impuestos: { vivienda: 9, comercio: 9, taller: 9, huerta: 6 }, prestamos: [], lineas: [], hechos: [], enCurso: null, ordenanzas: [], magnates: {}, ultimoMagnate: -99, carta: null, prensa: [], regalo: null, leyes: { cuidado: 0, pensiones: 0, joven: 0, campo: 0, tienda: 0, empresas: 0, prensa: 0, calle: 0, sindicatos: 0, industria: 1, salario: 0, alquiler: 0, reparto: 0, lengua: 0 }, gabinete: {}, parlamento: null, exterior: { europa: 32, eeuu: 55, catalunya: 50, euskadi: 48 }, viajes: {}, fiestas: [], autonomia: null, tension: 20, mods: [], suceso: null, vistos: {}, malos: 0,
       grupos: { vecinos: 55, comercio: 52, huerta: 50, empresa: 52 }, precios: {}, mundo: {}, historia: [], diario: [],
       trafico: { coches: 0, media: 90, peor: 0, atasco: 0, bus: 0, andando: 0 }, pob: 0, paro: 5, calidad: 50, exporta: 0, importa: 0, comercioExterior: {}, valorHuerta: 0, valorTaller: 0, pib: 0, pibCap: 0, sectores: {}, redes: [],
@@ -675,6 +676,7 @@ export class Partida {
     if (n <= 1) { calcularBarrios(this); return false; }
     contar(this); crecer(this); avanzarMejoras(this); this.trozo = 0;
     if (this.semana % SEMANAS === 0) this.cerrarMes();
+    mirarRecados(this);
     return true;
   }
 
@@ -829,7 +831,7 @@ export class Partida {
   guardar() {
     while (this.trozo) this.avanzarPoco(); // nunca se guarda media semana
     const r1 = (v) => Math.round(v * 100) / 100, { red } = this, s = {};
-    for (const k of ['semilla', 'cuna', 'vuelos', 'albufera', 'grandes', 'cuatro', 'carbon', 'expats', 'opinion', 'cabecera', 'semana', 'avance', 'compas', 'inercia', 'empuje', 'planes', 'decada', 'puntos', 'gastado', 'logros', 'quieto', 'pib', 'pibCap', 'sueldo', 'alquiler', 'chabolas', 'sinCasa', 'apoyo', 'justo', 'ultimaVotacion', 'ultimaVerbena', 'dinero', 'saldo', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'libre', 'oposicion', 'intervenida', 'rescates', 'tropiezos', 'golpe', 'gente', 'pulso', 'memoria', 'portadas', 'magnates', 'ultimoMagnate', 'carta', 'prensa', 'regalo', 'marca', 'cola', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta', 'importa', 'comercio', 'empresas', 'distritos', 'cuadros', 'orden', 'futuro', 'complejidad', 'moneda', 'burbuja', 'quemado', 'lucha', 'capitulos', 'ultimoCapitulo', 'uso', 'vida', 'ventas']) s[k] = this[k];
+    for (const k of ['semilla', 'cuna', 'vuelos', 'albufera', 'grandes', 'cuatro', 'carbon', 'recados', 'expats', 'opinion', 'cabecera', 'semana', 'avance', 'compas', 'inercia', 'empuje', 'planes', 'decada', 'puntos', 'gastado', 'logros', 'quieto', 'pib', 'pibCap', 'sueldo', 'alquiler', 'chabolas', 'sinCasa', 'apoyo', 'justo', 'ultimaVotacion', 'ultimaVerbena', 'dinero', 'saldo', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'libre', 'oposicion', 'intervenida', 'rescates', 'tropiezos', 'golpe', 'gente', 'pulso', 'memoria', 'portadas', 'magnates', 'ultimoMagnate', 'carta', 'prensa', 'regalo', 'marca', 'cola', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta', 'importa', 'comercio', 'empresas', 'distritos', 'cuadros', 'orden', 'futuro', 'complejidad', 'moneda', 'burbuja', 'quemado', 'lucha', 'capitulos', 'ultimoCapitulo', 'uso', 'vida', 'ventas']) s[k] = this[k];
     s.acera = 1; s.lejos = 1; s.epocas = 1; s.ciencia = this.ciencia; s.estaciones = this.estaciones; s.tendido = this.tendido; s.rio = this.rio; s.tierra = this.tierra; s.terrenos = [...red.terrenos]; s.muralla = [...red.muralla];
     return JSON.stringify({ v: VERSION, s, sig: red.siguiente,
       n: [...red.nodos.values()].map((n) => [n.id, r1(n.x), r1(n.y), n.c ?? 0, ...(n.nivel ? [n.nivel] : [])]),

@@ -108,7 +108,7 @@ const conUv = (g) => { if (!g.attributes.uv) g.setAttribute('uv', new THREE.Floa
 export function frondosos() {
   const m = {}, junta = (...l) => mergeGeometries(l.map(conUv)), R = '#7a5f44', P = '#76543b';
   for (const f of [0, 1]) {
-    const s = f ? '-lejos' : '', n = f ? 0.4 : 1, t = f ? 1.45 : 1, N = (x) => Math.round(x * n);
+    const s = f ? '-lejos' : '', n = f ? 0.45 : 1.6, t = f ? 1.45 : 0.92, N = (x) => Math.round(x * n);
     m[`arbol${s}`] = junta(palo(V(0, 0, 0), V(0.01, 0.42, 0), 0.036, 0.024, R), palo(V(0.01, 0.34, 0), V(0.16, 0.62, 0.05), 0.018, 0.008, R), palo(V(0.01, 0.34, 0), V(-0.14, 0.6, -0.06), 0.018, 0.008, R), palo(V(0.01, 0.36, 0), V(0.02, 0.62, 0.15), 0.014, 0.006, R), fronda([[0.02, 0.75, 0, 0.24], [0.17, 0.6, 0.07, 0.18], [-0.17, 0.61, -0.08, 0.19], [-0.02, 0.58, 0.18, 0.17], [0.06, 0.6, -0.19, 0.17]], 0.085 * t, N(34), 0, '#7f9a4c', [0, 0.6, 0]));
     m[`pino${s}`] = junta(palo(V(0, 0, 0), V(0.03, 0.66, 0), 0.032, 0.02, P), palo(V(0.02, 0.45, 0), V(0.22, 0.72, 0.05), 0.015, 0.007, P), palo(V(0.02, 0.5, 0), V(-0.2, 0.74, -0.06), 0.015, 0.007, P), fronda([[0.02, 0.86, 0, 0.24, 0.5], [0.22, 0.78, 0.06, 0.18, 0.45], [-0.22, 0.79, -0.06, 0.19, 0.45], [0, 0.77, 0.22, 0.17, 0.45], [0.03, 0.77, -0.23, 0.18, 0.45]], 0.075 * t, N(38), 1, '#66814a', [0, 0.62, 0]));
     m[`naranjo${s}`] = junta(palo(V(0, 0, 0), V(0, 0.32, 0), 0.045, 0.035, R, 5), fronda([[0, 0.58, 0, 0.36], [0.1, 0.45, 0.06, 0.3]], 0.13 * t, N(46), 2, '#5b7a38', [0, 0.35, 0]));
@@ -121,7 +121,7 @@ export function matFronda() {
   m.onBeforeCompile = (s) => {
     antes(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '\n#ifdef USE_MAP\n if (vHoja > .9) { vec4 tx = texture2D(map, vMapUv); diffuseColor.a *= tx.a * (1. + min(1.2, vLejos * .0022)); diffuseColor.rgb *= tx.rgb * 2.5; }\n#endif\n').replace('if (vHoja > .2) {', 'if (vHoja > .2 && vHoja < .9) {')
       // la luz que atraviesa las hojas
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (vHoja > .9) reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.42, .46, .12) * .22;');
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (vHoja > .9) reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.42, .46, .12) * .5;');
   };
   m.customProgramCacheKey = () => 'fronda'; return m;
 }

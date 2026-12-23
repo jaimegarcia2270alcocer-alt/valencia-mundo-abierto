@@ -62,7 +62,7 @@ function jugar() {
   const L = () => [...P.red.parcelas.values()], cerca = (a, b) => Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my), tipo = (p) => P.red.tramos.get(p.t).tipo, mio = (p) => P.red.esMio(p.x, p.y);
   const zonas = (z, n) => { const f = z === 4 ? 1 : 0; for (const p of L().filter((q) => (!q.z || (q.z === 4 && !f)) && (z === 4 || (q.f === f && tipo(q))) && mio(q)).sort(cerca).slice(0, n)) P.zonificar(p, z, P.abierto('d3') && P.pob > 4000 ? 3 : P.abierto('d2') ? 2 : 1, z === 1 ? (P.abierto('e2') ? [0, 1, 2, 1][p.id % 4] : p.id % 3 ? 1 : 0) : 1); };
   const pon = (sv) => { const p = L().filter((q) => !P.pegaServicio(q, sv)).sort((a, b) => (a.z - b.z) || (P.pob > 1500 ? a.da - b.da : 0) || cerca(a, b))[0]; if (p) return P.servicio(p, sv); const v = P.abierto(sv) && SERVICIOS[sv].coste >= 1500 && P.dinero > SERVICIOS[sv].coste * 1.2 && L().filter((q) => q.n && q.n < 3 && !q.f && mio(q) && tipo(q) && q.z !== 5 && !q.obra).sort((a, b) => a.o - b.o)[0]; if (!v) return; P.demolerParcela(v); return !P.pegaServicio(v, sv) && P.servicio(v, sv); }; // sin sitio, tira lo más vacío
-  let k = 0, rojo = 0, min = P.dinero;
+  const recs = []; let k = 0, rojo = 0, min = P.dinero;
   while (P.luna() < +meses) {
     if (P.suceso) {
       const f = P.fichaSuceso(), puede = f.op.map((o, n) => [o, n]).filter(([o]) => !o.no), nota = ([o]) => (B.azar ? P.azar() : Object.entries(B.gusta).reduce((a, [k, v]) => a + v * (k === 'promesa' ? (o.e.promesa ? 1 : 0) : +(o.e[k] ?? 0)), 0) - ((o.e.dinero ?? 0) < -Math.max(0, P.dinero * 0.4) ? 50 : 0));
@@ -70,7 +70,7 @@ function jugar() {
       med.suceso(f); sucesos.push(`${P.luna()}:${f.id}`); if (f.mes) tarde.push([P.mes() - f.mes, f.id]); P.responder(i); ultimo = P.luna();
     }
     if (P.novedad?.startsWith?.('cap:')) capitulos.push(`${P.luna()}:${P.novedad.slice(4)}`);
-    if (P.novedad) ultimo = P.luna(); P.novedad = null; P.avanzar(); if (P.dinero < 0) rojo++; min = Math.min(min, P.dinero);
+    if (P.novedad) ultimo = P.luna(); P.novedad = null; { const r = P.recados, antes = r.act, h = r.hechos; P.avanzar(); if (r.act !== antes) recs.push(`${P.luna()}:${r.act ? `+${r.act.id}` : r.hechos > h ? 'hecho' : 'no'}`); } if (P.dinero < 0) rojo++; min = Math.min(min, P.dinero);
     if (P.semana % 4 === 1) { turno(); if (process.env.PRISA && P.luna() > 60) for (const k in P.gastado) P.gastado[k] += DECADAS[P.decada].meta[k] / +process.env.PRISA; } // PRISA=30: cada década en 30 meses de gasto
     if (P.semana % 4 === 0) med.mes(P);
     if (P.semana % 4 === 0) { const q = P.luna() - ultimo; sinDar.peor = Math.max(sinDar.peor, q); if (q > 5) sinDar.quieto++; if (P.dinero > 40 * Math.max(200, P.gasto ?? 0) && P.dinero > 30000) sinDar.ricos++; for (const m of [100, 1000, 3000, 10000, 30000]) if (P.pob >= m) marcas[m] ??= P.anyo(); }
@@ -79,7 +79,7 @@ function jugar() {
   }
   const cab = ['mes', 'año', 'pob', 'caja', 'saldo', 'paro', 'pib', 'vende', 'compra', 'comida%', 'alq', 'mediana', 'real', 'coste', 'gini', 'ahogo%', 'malest', 'apoyo', 'madrid', 'atasco', 'crimen', 'soberan'];
   console.log(`== ${modo}, semilla ${semilla} · históricos ${tarde.length}, retraso medio ${R(tarde.reduce((a, b) => a + b[0], 0) / Math.max(1, tarde.length))} meses, peor ${tarde.sort((a, b) => b[0] - a[0])[0]} · semanas en rojo ${rojo}, caja mínima ${R(min)}`); console.log([cab, ...filas].map((f) => f.map((v) => String(v).padStart(8)).join('')).join('\n'));
-  const u = (o) => Object.entries(o).filter(([, v]) => v > 0.5).map(([a, v]) => `${a} ${R(v)}`).join(', '); console.log(`entra: ${u(P.entradas)}\nsale: ${u(P.gastos)}\ncapítulos: ${capitulos.join(' ')}\nsucesos: ${sucesos.join(' ')}\nhechos: ${P.hechos.join(' ')} · empresas: ${P.empresas.join(' ')} · promesas ${P.lucha.cumplidas} cumplidas, ${P.lucha.rotas} rotas · uso ${u(P.uso)}\n`);
+  const u = (o) => Object.entries(o).filter(([, v]) => v > 0.5).map(([a, v]) => `${a} ${R(v)}`).join(', '); console.log(`recados: ${recs.join(' ')}`); console.log(`entra: ${u(P.entradas)}\nsale: ${u(P.gastos)}\ncapítulos: ${capitulos.join(' ')}\nsucesos: ${sucesos.join(' ')}\nhechos: ${P.hechos.join(' ')} · empresas: ${P.empresas.join(' ')} · promesas ${P.lucha.cumplidas} cumplidas, ${P.lucha.rotas} rotas · uso ${u(P.uso)}\n`);
 
   if (process.env.DIVERSION) return console.log(med.informe(modo));
   const V = P.vida, e = Object.entries(marcas).map(([k, v]) => `${k}→${v}`).join(' ');

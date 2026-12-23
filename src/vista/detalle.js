@@ -5,17 +5,18 @@ import { CAMPOS } from './huerta.js';
 /** Datos comunes a todos los materiales: el reloj, cuánto es de noche y cuánto tapan las nubes. */
 export const reloj = { value: 0 }, noche = { value: 0 }, nubes = { value: 1 };
 /** Modo realista: relieve, reflejos del cielo y suelo con grano. «vivos» son los materiales que hay que rehacer al cambiar. */
-export const realista = { si: false }, cielo = { alto: { value: null }, bajo: { value: null }, luz: { value: null }, de: { value: null } };
+export const realista = { si: false, pleno: false }, cielo = { alto: { value: null }, bajo: { value: null }, luz: { value: null }, de: { value: null } };
 const vivos = new Set();
 /** El arrozal cambia con el año: agua en invierno, barro en primavera, verde en verano y oro en septiembre. a: la mata; b: entre mata y mata. */
 export const arroz = { a: { value: new Color('#86a05e') }, b: { value: new Color('#7f9f96') } };
 const ANYO = [['#7e979d', '#6f8b93'], ['#87939a', '#7b8a88'], ['#8b7a5b', '#7a6a4d'], ['#93805c', '#826f4e'], ['#7c958c', '#6d8d92'], ['#6f9a55', '#6c8f7a'], ['#5f9738', '#5b8c42'], ['#6b9b38', '#5f8d38'], ['#c0a54a', '#a99044'], ['#a6925f', '#8f7c50'], ['#7d8f8b', '#6f8789'], ['#7a959d', '#6b8993']].map((l) => l.map((c) => new Color(c)));
 export function sembrarArroz(u) { const m = ((u % 12) + 12) % 12, i = Math.floor(m), t = m - i; for (const [k, n] of [['a', 0], ['b', 1]]) arroz[k].value.copy(ANYO[i][n]).lerp(ANYO[(i + 1) % 12][n], t); }
-export function ponRealista(si) { if (realista.si === si) return; realista.si = si; for (const m of vivos) { marca(m); m.needsUpdate = true; } }
-const marca = (m) => { m.defines ??= {}; if (realista.si) m.defines.REALISTA = 1; else delete m.defines.REALISTA; };
+export function ponRealista(si, pleno = false) { if (realista.si === si && realista.pleno === pleno) return; realista.pleno = pleno; realista.si = si; for (const m of vivos) { marca(m); m.needsUpdate = true; } }
+const marca = (m) => { m.defines ??= {}; if (realista.si) m.defines.REALISTA = realista.pleno ? 2 : 1; else delete m.defines.REALISTA; };
 
 const RUIDO = `
 varying vec3 vMundo; varying vec3 vNormalM; uniform float reloj, noche, nubes; uniform vec3 cAlto, cBajo, cLuz, cDe; float cristal = 0., relieve = 0., brillo = 0.;
+float vidrio(vec3 c) { float k = c.b / max(c.r, .004); return step(1.27, k) * step(k, 3.) * step(c.g, c.b); }
 float azar2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(azar2(i), azar2(i + vec2(1., 0.)), f.x), mix(azar2(i + vec2(0., 1.)), azar2(i + 1.), f.x), f.y); }
 `;
@@ -24,13 +25,23 @@ const REAL = `
 #ifdef REALISTA
   float fino1 = 1. - smoothstep(70., 420., lejos), fino2 = 1. - smoothstep(25., 160., lejos); vec3 nM = normalize(vNormalM); relieve = 0.; brillo = 0.;
   { float lum = dot(diffuseColor.rgb, vec3(.3, .55, .15)); vec2 pl = abs(nM.y) > .5 ? vMundo.xz : vec2(dot(vMundo.xz, vec2(-nM.z, nM.x)), vMundo.y);
-    vec2 pr = mat2(.8, .6, -.6, .8) * pl, ps = mat2(.34, .94, -.94, .34) * pl; float g1 = ruido(pr * 3.1), g2 = ruido(ps * 9.7 + 5.), g3 = ruido(pr * 31.);
+    vec2 pr = mat2(.8, .6, -.6, .8) * pl, ps = mat2(.34, .94, -.94, .34) * pl; // lo más fino que un punto de pantalla se apaga: si no, dibuja rayas
+    float punto = max(length(dFdx(vMundo)), length(dFdy(vMundo))); vec3 cabe = 1. - smoothstep(vec3(.12), vec3(.42), punto * vec3(3.1, 9.7, 31.)); fino1 *= cabe.x; fino2 *= cabe.y;
+    float g1 = mix(.5, ruido(pr * 3.1), cabe.x), g2 = mix(.5, ruido(ps * 9.7 + 5.), cabe.y), g3 = mix(.5, ruido(pr * 31.), cabe.z);
     if (abs(nM.y) > .93 && vMundo.y < 1.2) { // suelo: hierba, terrones y piedrecillas
       float hierba = smoothstep(.0, .05, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) * .93); float mata = ruido(ps * 1.3) * .45 + g1 * .3 + ruido(pr * 5.3 + 7.) * .25;
       vec3 seca = vec3(dot(diffuseColor.rgb, vec3(.45, .45, .1))) * vec3(1.12, 1., .62);
       diffuseColor.rgb = mix(diffuseColor.rgb, seca, hierba * (.25 + .55 * smoothstep(.35, .75, ruido(pr * .09) * .6 + ruido(ps * .41) * .4)));
       diffuseColor.rgb *= 1. + fino1 * ((mata - .5) * .8 + (g2 - .5) * .4) + fino2 * (g3 - .5) * .5;
       relieve = fino1 * (mata * .10 + g2 * .035) * (.35 + hierba) + fino2 * g3 * .012;
+      #if REALISTA > 1
+      { // suelo vivo: corros de hierba alta con su lado en sombra, calvas de tierra y piedra suelta
+        float campo_ = 1. - smoothstep(.18, .5, diffuseColor.r), G = ruido(pr * .031 + 3.) * .5 + ruido(ps * .13) * .3 + ruido(pr * .55) * .2, m1 = ruido(ps * .9 + 11.), m2 = ruido(pr * 2.3 + 4.), medio = 1. - smoothstep(260., 1100., lejos), mata2 = smoothstep(.44, .66, m1 * .6 + m2 * .4);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .085, .022) * (.7 + m2 * .7), campo_ * medio * mata2 * smoothstep(.40, .62, G) * .72);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .20, .12) * (.7 + .6 * m2), medio * smoothstep(.60, .78, 1. - G) * .55);
+        diffuseColor.rgb *= 1. + medio * (m1 - .5) * .42; relieve += fino1 * mata2 * .22 * campo_;
+      }
+      #endif
     } else if (nM.y > .25 && nM.y < .985 && diffuseColor.r > diffuseColor.b * 1.7) { // tejado de teja árabe
       vec2 baja = normalize(nM.xz + 1e-4); float x = dot(vMundo.xz, vec2(-baja.y, baja.x)) / .23, y = dot(vMundo.xz, baja) / .38; vec2 id = vec2(floor(x), floor(y)); float az2 = azar2(id);
       float lomo = abs(sin(x * 3.1416)), junta = fract(y);
@@ -40,9 +51,9 @@ const REAL = `
       relieve = fino1 * (lomo * .055 + (1. - junta) * .025);
     } else { // paredes: revoco, desconchones y churretes
       float ch = ruido(vec2(pl.x * 1.7, pl.y * .16)), manch = ruido(pl * .42 + 3.);
-      diffuseColor.rgb *= .84 + .3 * manch; diffuseColor.rgb *= 1. - .30 * smoothstep(.52, .82, ch); diffuseColor.rgb *= 1. + fino1 * (g2 - .5) * .16 + fino2 * (g3 - .5) * .14;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.34, .52, .14))) * vec3(1.05, 1., .9), .20);
-      relieve = fino1 * (lum * .05 + g1 * .012) + fino2 * g3 * .005;
+      diffuseColor.rgb *= .92 + .15 * manch; diffuseColor.rgb *= 1. - .09 * smoothstep(.55, .85, ch); diffuseColor.rgb *= 1. + fino1 * (g2 - .5) * .16 + fino2 * (g3 - .5) * .14;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.34, .52, .14))) * vec3(1.04, 1., .92), .36);
+      relieve = fino1 * g1 * .012 + fino2 * g3 * .005;
       brillo = smoothstep(.02, .10, diffuseColor.b - diffuseColor.r) * step(diffuseColor.r, .12); // cristales y azulejo azul
     } }
 #endif
@@ -102,7 +113,18 @@ const SUELO = `
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .5, .2))), noche * .55);`;
 // edificios: una sola pila de texturas para todo, con cristales que reflejan el cielo y se encienden de noche
 const PILA = `
-  vec4 tx = texture(capas, vUvc); float hueco = smoothstep(1.22, 1.36, tx.b / max(tx.r, .004)) * (1. - smoothstep(2.6, 3.4, tx.b / max(tx.r, .004))) * step(tx.g, tx.b) * step(.5, vUvc.z);
+  vec4 tx = texture(capas, vUvc);
+  #ifdef REALISTA
+  { // las ventanas están hundidas en la pared: se ve la jamba al mirar de lado y el sol deja sombra dentro
+    vec3 mx = dFdx(vMundo), my = dFdy(vMundo), nP = normalize(vNormalM); vec2 ux = dFdx(vUvc.xy), uy = dFdy(vUvc.xy); float de_ = ux.x * uy.y - uy.x * ux.y, hondo = (vUvc.z > 2.5 && vUvc.z < 3.5 ? .45 : .3) * (1. - smoothstep(180., 420., lejos));
+    if (vUvc.z > .5 && abs(nP.y) < .3 && hondo > .01 && abs(de_) > 1e-12 && vidrio(tx.rgb) > .5) {
+      vec3 T = (mx * uy.y - my * ux.y) / de_, B = (my * ux.x - mx * uy.x) / de_, ojo = normalize(vMundo - cameraPosition); T /= dot(T, T); B /= dot(B, B); if (dot(nP, ojo) > 0.) nP = -nP;
+      vec3 d = ojo / max(.18, -dot(ojo, nP)) * hondo; vec3 q = vec3(vUvc.xy + vec2(dot(d, T), dot(d, B)), vUvc.z); tx = textureGrad(capas, q, ux, uy);
+      if (vidrio(tx.rgb) < .5) tx.rgb *= .62; else { vec3 s = normalize(cDe); float f = dot(s, nP); if (f > .02) { s = s / max(.12, f) * hondo; q.xy += vec2(dot(s, T), dot(s, B)); if (vidrio(textureGrad(capas, q, ux, uy).rgb) < .5) tx.rgb *= .5; } }
+    }
+  }
+  #endif
+  float hueco = smoothstep(1.22, 1.36, tx.b / max(tx.r, .004)) * (1. - smoothstep(2.6, 3.4, tx.b / max(tx.r, .004))) * step(tx.g, tx.b) * step(.5, vUvc.z);
   diffuseColor.rgb *= tx.rgb;
   vec3 haciaOjo = normalize(cameraPosition - vMundo); float roce = pow(1. - abs(dot(haciaOjo, normalize(vNormalM))), 3.); cristal = hueco;
   vec3 cielo = mix(vec3(.30, .42, .55), vec3(.75, .80, .82), clamp(reflect(-haciaOjo, normalize(vNormalM)).y * .5 + .5, 0., 1.));
@@ -131,6 +153,6 @@ export function conDetalle(m, forma, ligera = false, mas = null) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { vec2 q = vMundo.xz * .0011 + vec2(reloj * .0052, reloj * .0021); float t = smoothstep(.56, .78, ruido(q) * .62 + ruido(q * 2.3 + 9.) * .3 + ruido(q * 6.) * .1); reflectedLight.directDiffuse *= 1. - .48 * t * nubes; }${REFLEJO}`);
   };
-  m.customProgramCacheKey = () => `detalle-${forma}-${ligera}-${pila}-${!!mas}-${realista.si}`;
+  m.customProgramCacheKey = () => `detalle-${forma}-${ligera}-${pila}-${!!mas}-${realista.si}-${realista.pleno}`;
   return m;
 }

@@ -14,7 +14,7 @@ export const NIVELES = {
 };
 export const ESCALONES = { pixel: [0.6, 0.8, 1, 1.25, 1.5, 2], sombras: [0, 1, 2, 3, 4, 5], plantas: [0, 1, 2, 3], alcance: [0.35, 0.8, 1, 1.6, 2, 3], gente: [0, 0.4, 0.8, 1, 1.6], rincones: [false, true], cine: [0, 1, 2] };
 /** Cuánta luz entra: sin revelado, con revelado de colores vivos y con color de película. */
-export const LUZ = [1.12, 2.3, 1.95];
+export const LUZ = [1.12, 2.3, 2.05];
 const ORDEN = ['baja', 'media', 'alta'], SOMBRA = [0, 1024, 2048, 3072, 4096, 8192], SIEMBRA = [0, 300, 480, 640];
 const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) ?? {}; } catch { return {}; } };
 
@@ -48,8 +48,9 @@ export class Calidad {
     this.nivel = k; this.a = { ...a }; this.cuadros = 0; this.suma = 0; this.espera = 2;
     r.setPixelRatio(this.pixel());
     if (antes?.sombras !== a.sombras) { sol.castShadow = a.sombras > 0; const n = Math.min(r.capabilities.maxTextureSize, SOMBRA[a.sombras] || 512); sol.shadow.mapSize.set(n, n); sol.shadow.map?.dispose(); sol.shadow.map = null; this.v.sombrear = true; }
-    this.a.cine = +a.cine || 0; r.toneMapping = a.cine ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = LUZ[this.a.cine]; ponRealista(!!a.cine); this.v.frondoso(a.cine === 2 || k === 'ultra');
-    edificios.alcance = a.alcance; huerta.radio = SIEMBRA[a.plantas]; this.v.plantasLago = [0, 0.6, 1, 1.3][a.plantas]; if (this.v.lago) this.v.lago.plantas = this.v.plantasLago; vida.cuanta = a.gente; if (this.v.coches) this.v.coches.tope = [120, 180, 260, 330, 450][ESCALONES.gente.indexOf(a.gente)] ?? 260; vida.fino = a.alcance < 0.5 ? 0 : 25 + a.alcance * 55; if (this.v.escenas) this.v.escenas.cuanta = a.gente; this.v.ambiente.modo = this.luz; this.v.ambiente.dura = this.dia * 60;
+    this.a.cine = +a.cine || 0; r.toneMapping = a.cine ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = LUZ[this.a.cine]; ponRealista(!!a.cine, this.a.cine === 2); if (this.v.ambiente) this.v.ambiente.de.set(0, 1, 0); // al cambiar de modo el sol se recoloca
+     this.v.frondoso(this.a.cine > 0);
+    edificios.alcance = a.alcance; huerta.radio = SIEMBRA[a.plantas]; huerta.lleno = this.a.cine === 2; this.v.plantasLago = [0, 0.6, 1, 1.3][a.plantas]; if (this.v.lago) this.v.lago.plantas = this.v.plantasLago; vida.cuanta = a.gente; if (this.v.coches) this.v.coches.tope = [120, 180, 260, 330, 450][ESCALONES.gente.indexOf(a.gente)] ?? 260; vida.fino = a.alcance < 0.5 ? 0 : 25 + a.alcance * 55; if (this.v.escenas) this.v.escenas.cuanta = a.gente; this.v.ambiente.modo = this.luz; this.v.ambiente.dura = this.dia * 60;
     this.mezcla?.dispose(); this.mezcla = null;
   }
 

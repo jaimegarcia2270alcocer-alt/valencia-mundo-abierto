@@ -24,6 +24,9 @@ const HACE = {
   tractor(s) { caja(s, 0.75, 0, 0.85, 0.35, 0.7, 1.35, '#ffffff'); caja(s, -0.45, 0, 0.45, 0.55, 0.6, 1.05, '#ffffff'); caja(s, -0.5, 0, 0.2, 0.25, 1.05, 1.25, '#2b2a27'); caja(s, 1.2, 0.2, 0.05, 0.05, 1.35, 2, '#3a3a38'); for (const y of [-0.75, 0.75]) { for (let i = 0; i < 8; i++) { const a = i * 0.785; s.tinte('#242321').barra([-0.5 + Math.cos(a) * 0.62, y, 0.72 + Math.sin(a) * 0.62], [-0.5 + Math.cos(a + 0.785) * 0.62, y, 0.72 + Math.sin(a + 0.785) * 0.62], 0.3); } caja(s, -0.5, y, 0.3, 0.08, 0.42, 1, '#d8b23a'); caja(s, 1.2, y * 0.72, 0.36, 0.1, 0, 0.72, '#242321'); } caja(s, -0.45, 0, 0.14, 0.19, 1.25, 1.85, '#4a6488'); caja(s, -0.45, 0, 0.1, 0.1, 1.87, 2.1, '#b98662'); caja(s, -0.45, 0, 0.22, 0.22, 2.1, 2.14, '#dcc07a'); caja(s, -2.6, 0, 1.2, 0.8, 0.6, 1.1, '#8a6540'); for (let k = 0; k < 15; k++) bola(s, -3.5 + (k % 5) * 0.45, -0.45 + Math.floor(k / 5) * 0.45, 1.2, 0.22, '#ee8a1d'); },
   petanca(s) { caja(s, 0, 0, 3.2, 1.3, 0.02, 0.06, '#d8c08e'); for (const y of [-1.35, 1.35]) caja(s, 0, y, 3.25, 0.06, 0, 0.16, '#8a6540'); [[1.4, 0.3], [1.9, -0.2], [2.2, 0.5], [1.7, 0.1], [2.4, -0.4]].forEach(([x, y], i) => bola(s, x, y, 0.14, 0.08, i ? '#8f979c' : '#d8402c')); },
   papelera(s) { for (const y of [-0.7, 0.7]) caja(s, 0, y, 0.22, 0.05, 0, 0.42, '#3b4a40'); caja(s, 0, 0, 0.24, 0.95, 0.42, 0.48, '#8a6540'); caja(s, 0.24, 0, 0.03, 0.95, 0.55, 0.9, '#8a6540'); caja(s, 0, 1.6, 0.2, 0.2, 0.25, 0.95, '#3f7a55'); },
+  // cine de verano: una sábana entre dos palos, tres filas de sillas y el proyector
+  pantalla(s) { for (const x of [-5.2, 5.2]) caja(s, x, 6, 0.12, 0.12, 0, 6.2, '#6a4a30'); caja(s, 0, 6, 5.1, 0.04, 1.4, 6, '#f6f3ea'); caja(s, 0, 6, 5.2, 0.07, 5.95, 6.1, '#6a4a30'); caja(s, 0, 5.94, 4.6, 0.02, 1.8, 5.6, '#8f979c'); caja(s, -1.4, 5.9, 0.5, 0.02, 1.8, 3.9, '#3a3c40'); caja(s, 1.2, 5.9, 0.45, 0.02, 1.8, 3.6, '#4a4c50'); for (let f = 0; f < 3; f++) for (let i = 0; i < 7; i++) { const x = -4.2 + i * 1.4, y = 1 - f * 2; caja(s, x, y, 0.22, 0.2, 0.4, 0.46, '#8a6a44'); caja(s, x, y - 0.2, 0.22, 0.03, 0.46, 0.92, '#8a6a44'); for (const u of [-0.18, 0.18]) caja(s, x + u, y, 0.02, 0.18, 0, 0.4, '#5d432a'); } caja(s, 0, -6, 0.5, 0.4, 0, 1, '#7a5a3a'); caja(s, 0, -5.9, 0.22, 0.35, 1, 1.4, '#2b2b2b'); },
+  fuente(s) { caja(s, 0, 0, 0.32, 0.32, 0, 0.12, '#b9ad94'); caja(s, 0, 0, 0.2, 0.2, 0.12, 1.15, '#2f5d4a'); caja(s, 0, 0, 0.27, 0.27, 1.1, 1.2, '#264c3c'); bola(s, 0, 0, 1.3, 0.13, '#264c3c'); caja(s, 0.27, 0, 0.09, 0.03, 0.85, 0.91, '#c9a24a'); caja(s, 0.42, 0, 0.26, 0.24, 0, 0.3, '#a89c84'); caja(s, 0.42, 0, 0.2, 0.18, 0.3, 0.32, '#7fb6c9'); },
   balon(s) { bola(s, 0, 0, 0.14, 0.14, '#f4f1e6'); },
   porteria(s) { for (const x of [-1.6, 1.6]) { caja(s, x, 0, 0.22, 0.16, 0, 0.3, '#7d5a3a'); caja(s, x, 0, 0.16, 0.12, 0.3, 0.42, '#a8553c'); } },
   // de lado a lado de la calle: bombillas de colores y banderines de papel
@@ -39,7 +42,7 @@ const HACE = {
   gallina(s) { posar(s, gallina(), 0, 0, 0, { pelaje: '#ffffff' }); },
   paloma(s) { caja(s, 0, 0, 0.2, 0.07, -0.05, 0.07, '#8d959c'); caja(s, 0.24, 0, 0.06, 0.05, 0, 0.1, '#6f7a86'); s.tinte('#b4bac0'); for (const l of [-1, 1]) for (const n of [-1, 1]) s.cuadro([-0.12, l * 0.06, 0.05], [0.12, l * 0.06, 0.05], [0.02, l * 0.52, 0.05], [-0.14, l * 0.5, 0.05], [0, 0, n]); },
 };
-const CUPO = { terraza: 130, puesto: 36, quiosco: 18, tendedero: 60, llaurador: 70, carro: 14, tractor: 14, petanca: 12, papelera: 90, balon: 14, porteria: 28, guirnalda: 90, maceta: 120, banda: 10, falla: 24, fuego: 24, paloma: 54, gato: 40, garza: 60, gallina: 60 };
+const CUPO = { terraza: 130, puesto: 36, quiosco: 18, tendedero: 60, llaurador: 70, carro: 14, tractor: 14, petanca: 12, papelera: 90, pantalla: 3, fuente: 14, balon: 14, porteria: 28, guirnalda: 90, maceta: 120, banda: 10, falla: 24, fuego: 24, paloma: 54, gato: 40, garza: 60, gallina: 60 };
 
 /** Fuegos artificiales: diez carcasas de cien chispas que calcula la tarjeta gráfica. */
 export class Castillo {
@@ -91,6 +94,13 @@ export class Escenas {
     for (const p of cerca) {
       const c = Math.cos(p.r), s = Math.sin(p.r), en = (u, w) => [p.x + u * c - w * s, p.y + u * s + w * c], a = (i) => azar(p.id * 3.7 + i), t = red.tramos.get(p.t), frente = -FONDO / 2;
       if (!t || p.obra) continue;
+      const act = P.recados.act, deja = act?.p === p.id && act.id === 'cine' ? 'pantalla' : P.recados.huellas[p.id]; // lo que queda de un recado cumplido
+      if (deja && !p.dano) {
+        const solar = !p.z && !p.n;
+        if (deja === 'pantalla' || deja === 'petanca') { if (solar) { pon(deja, ...en(0, 0), p.r, '#fff', 1, 0.16); if (deja === 'pantalla') for (let i = 0; i < 12; i++) pon('viejo', ...en(-4.2 + (i % 6) * 1.6, -7.6 - Math.floor(i / 6) * 1.3), p.r + Math.PI / 2, ROPA[i % 8]); } }
+        else pon(deja, ...en(deja === 'terraza' ? -4 : 0, frente - (deja === 'papelera' ? 1.7 : 0.9)), p.r + (deja === 'papelera' ? Math.PI / 2 : 0), deja === 'terraza' ? LONA[0] : '#fff');
+        if (deja === 'terraza') pon('terraza', ...en(4, frente - 0.9), p.r, LONA[2]); if (p.z !== ZONA.HUERTA) continue;
+      }
       if (p.z === ZONA.COMERCIO && p.n && !p.dano) {
         if (a(1) < (frio ? 0.25 : 0.55)) { const lona = LONA[Math.floor(a(2) * 5)], k = 2 + Math.floor(a(3) * 3); for (let i = 0; i < k; i++) pon('terraza', ...en(-8 + i * 4.2, frente - 0.85), p.r, lona); }
         else if (a(1) < 0.8) pon('puesto', ...en(-4 + a(4) * 8, frente - 0.5), p.r, LONA[Math.floor(a(5) * 5)]);
@@ -130,7 +140,7 @@ export class Escenas {
 
   mover(P, x, y, dt, distancia) {
     this.grupo.visible = distancia < 560 && this.cuanta > 0; if (!this.grupo.visible) return;
-    const s = this.sitio, clave = `${P.leyes.cuidado}|${P.red.cambio}|${P.luna()}|${this.cuanta}|${P.fiestas.length}|${P.luna() % 12 === 2 ? P.semana : 0}`;
+    const s = this.sitio, clave = `${P.recados.cambio ?? 0}|${P.leyes.cuidado}|${P.red.cambio}|${P.luna()}|${this.cuanta}|${P.fiestas.length}|${P.luna() % 12 === 2 ? P.semana : 0}`;
     if (!s || s.P !== P || Math.hypot(s.x - x, s.y - y) > 100 || (s.clave !== clave)) { this.sitio = { P, x, y, clave }; this.repartir(P, x, y); }
     this.reloj.value = (this.reloj.value + dt) % 3600; if (!dt && this.quieto === this.sitio) return; this.quieto = this.sitio;
     const T = this.reloj.value, M = this.M ??= new THREE.Matrix4(), q = this.q ??= new THREE.Quaternion(), Y = this.Y ??= new THREE.Vector3(0, 1, 0), v = this.v ??= new THREE.Vector3(), uno = this.uno ??= new THREE.Vector3(1, 1, 1);

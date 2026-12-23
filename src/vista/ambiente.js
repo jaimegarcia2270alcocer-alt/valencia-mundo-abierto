@@ -5,7 +5,7 @@ import { cielo as CIELO, noche, nubes, realista, reloj } from './detalle.js';
 
 // cuatro momentos: sol, relleno, cielo alto, horizonte, niebla y desde dónde llega la luz
 const MOMENTOS = {
-  dia: { sol: '#fff0d2', fuerza: 3.5, arriba: '#bcd6f2', abajo: '#a89668', relleno: 1.45, alto: '#2f6fb4', bajo: '#b4d0de', niebla: '#bcd2de', de: [-1100, 1900, 1000], noche: 0 },
+  dia: { sol: '#fff0d2', fuerza: 3.5, arriba: '#c8d5e2', abajo: '#a89668', relleno: 1.45, alto: '#2f6fb4', bajo: '#b4d0de', niebla: '#bcd2de', de: [-1100, 1900, 1000], noche: 0 },
   tarde: { sol: '#ffc58a', fuerza: 3.6, arriba: '#b9c3e2', abajo: '#a08c72', relleno: 1.6, alto: '#3f5f96', bajo: '#f3bf90', niebla: '#e0bfa2', de: [-1750, 820, 520], noche: 0.18 },
   ocaso: { sol: '#ff8a4e', fuerza: 1.3, arriba: '#7d86bd', abajo: '#6d5a62', relleno: 0.95, alto: '#27305f', bajo: '#e08a6a', niebla: '#8f7c8e', de: [-1850, 560, 300], noche: 0.75 },
   noche: { sol: '#9db9ee', fuerza: 1.7, arriba: '#6f86c4', abajo: '#3d4362', relleno: 1.7, alto: '#070d22', bajo: '#24345a', niebla: '#1a2644', de: [900, 1700, 900], noche: 1 },
@@ -42,11 +42,11 @@ export class Ambiente {
   poner(a, b, k) {
     const c = (q, x) => x.copy(a[q]).lerp(b[q], k), n = (q) => a[q] + (b[q] - a[q]) * k;
     c('sol', this.sol.color); this.sol.intensity = n('fuerza'); c('arriba', this.relleno.color); c('abajo', this.relleno.groundColor); this.relleno.intensity = n('relleno');
-    if (realista.si) { const no = n('noche'); this.sol.intensity *= 1.42 - 0.3 * no; this.relleno.intensity *= 0.74 + 0.2 * no; }
+    if (realista.si) { const no = n('noche'); this.sol.intensity *= 1.42 - 0.3 * no; this.relleno.intensity *= 0.62 + 0.32 * no; if (realista.pleno) { this.sol.intensity *= 1.3 - 0.3 * no; this.relleno.intensity *= 0.66 + 0.34 * no; } }
     c('alto', this.u.alto.value); c('bajo', this.u.bajo.value); c('sol', this.u.luz.value).multiplyScalar(1 - 0.8 * n('noche')); c('niebla', this.escena.fog.color);
     noche.value = n('noche'); nubes.value = 1 - noche.value * 0.8;
     // al anochecer el sol baja; la luna entra cuando ya no queda sol, para que las sombras no den un salto
-    const lunaA = a === MOMENTOS.noche, lunaB = b === MOMENTOS.noche, d = new THREE.Vector3(...a.de), e = new THREE.Vector3(...b.de); if (realista.si) { d.y *= 0.66; e.y *= 0.66; } // sol más bajo: sombras más largas
+    const lunaA = a === MOMENTOS.noche, lunaB = b === MOMENTOS.noche, d = new THREE.Vector3(...a.de), e = new THREE.Vector3(...b.de); if (realista.si) { const q = realista.pleno ? 0.36 : 0.66; d.y *= q; e.y *= q; } // sol más bajo: sombras más largas
     if (lunaA !== lunaB) { const f = lunaA ? 1 - k : k; if (f < 0.5) d.copy(lunaA ? e : d); else d.copy(lunaA ? d : e); this.sol.intensity *= Math.min(1, Math.abs(f - 0.5) * 2 + 0.05); } else d.lerp(e, k);
     if (d.angleTo(this.de) > 0.006) { this.de.copy(d); this.cambio = true; } this.u.de.value.copy(this.de);
   }
