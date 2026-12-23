@@ -49,6 +49,7 @@ import { dejarRecado, recado, RECADOS } from './simulacion/recados.js';
 import { fichaObras } from './interfaz/obras.js';
 import { mejorable, mejorar, modernizar, modernizarTodo, ser } from './simulacion/mejoras.js';
 import { barra, enEuros, enMoneda, esc, icono, kilo, num, ponMoneda, pts } from './interfaz/formato.js';
+import { rescatarClics } from './interfaz/clic.js';
 
 const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo', RITMO = [0, 5, 2, 0.6]; // segundos por semana de juego
 const PASOS = [
@@ -401,7 +402,7 @@ const ACCIONES = {
   romperPlan: () => { const r = orden(romper(juego.P), 'toque'); juego.todo(); return r; }, firmar: (v, d) => { const r = orden(firmar(juego.P, v, +d.k), 'campana'); juego.todo(); return r; },
   grande: (v, d) => { const r = orden(empezarGrande(juego.P, v, d.k), 'campana'); juego.todo(); return r; }, pararGrande: (v) => { const r = orden(pararGrande(juego.P, v), 'toque'); juego.todo(); return r; }, cinta: (v) => { const r = orden(cortarCinta(juego.P, v), 'campana'); juego.todo(); return r; },
   reservaCarbon: () => { const C = juego.P.carbon; C.reserva = RESERVAS[(RESERVAS.indexOf(C.reserva) + 1) % RESERVAS.length]; juego.herramientas(); },
-  otraCiudad: () => { location.href = 'berlin.html'; },
+  otraCiudad: (v) => { location.href = v === 'bilbao' ? 'bilbao.html' : 'berlin.html'; },
   irGrande: (v) => { const l = sitioDe(juego.P.red.mapa, v), q = l[l.length >> 1]; juego.panel = null; juego.paneles(); juego.secciones(); juego.vista.irA(q.x, q.y, 420 + l.length * 90); },
   irLago: () => { juego.panel = null; juego.paneles(); juego.secciones(); juego.vista.irA(3700, -14200, 2600); },
   cerrarRuta: (v) => orden(cerrarRuta(juego.P, v), 'toque'),
@@ -500,6 +501,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
 addEventListener('blur', () => teclas.clear());
+rescatarClics();
 addEventListener('resize', () => juego.vista?.talla());
 document.addEventListener('visibilitychange', () => { if (document.hidden && juego.corre) guardar(juego.P); });
 

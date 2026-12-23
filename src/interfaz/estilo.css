@@ -303,3 +303,6 @@ img.pinta { object-fit: contain; }
 body:has(#recado:not([hidden])) #radio { top: auto; bottom: 200px; } body:has(#ficha:not([hidden])) #recado, body:has(#recado:not([hidden])):has(#herramientas .opciones) #radio { display: none; }
 @media (max-width: 700px) { #recado { top: auto; bottom: 150px; } body:has(#recado:not([hidden])) #radio, body:has(#confirma) #recado, body:has(#herramientas .opciones) #recado { display: none; } }
 @media (max-height: 760px) and (min-width: 701px) { body:has(#recado:not(.corto):not([hidden])) #radio { display: none; } }
+
+#menu nav .ciudades { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#menu nav .ciudades button { width: 100%; min-width: 0; }
