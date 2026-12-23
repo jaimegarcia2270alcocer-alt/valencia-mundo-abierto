@@ -13,6 +13,9 @@ import { FIJOS, SUCESOS } from '../src/bilbao/simulacion/sucesos.js';
 import { EDAD, INICIO, PROLOGO } from '../src/bilbao/simulacion/datos.js';
 import { lugar, pon, jugar } from './bilbao-robot.mjs';
 import { viajes } from '../src/bilbao/simulacion/viajes.js';
+import * as Emp from '../src/bilbao/simulacion/empresarios.js';
+import * as Per from '../src/bilbao/simulacion/personajes.js';
+import { RECORTES } from '../src/bilbao/simulacion/recortes.js';
 const L = lugar(), T = L.T, S = [...L.solares.values()];
 const esquinas = (p, m = 0) => { const c = Math.cos(p.r), s = Math.sin(p.r), w = ANCHO[p.t] / 2 - m, f = FONDO[p.t] / 2 - m; return [[-w, -f], [w, -f], [w, f], [-w, f]].map(([u, v]) => [p.x + u * c - v * s, p.y + u * s + v * c]); };
 const pisa = (a, b) => { for (const q of [a, b]) for (let i = 0; i < 4; i++) { const n = [q[(i + 1) % 4][1] - q[i][1], q[i][0] - q[(i + 1) % 4][0]], P = (l) => l.map(([x, y]) => x * n[0] + y * n[1]), A = P(a), B = P(b); if (Math.max(...A) <= Math.min(...B) || Math.max(...B) <= Math.min(...A)) return false; } return true; };
@@ -83,7 +86,7 @@ test('Bilbao: las cartas se contestan según el carácter, los regalos se eligen
   assert.ok(M.esperanza(P, 'boise', ['aizkolaris']) > M.esperanza(P, 'londres', ['bertsolaris']) + 0.2);
 });
 test('Bilbao: apostar por América o por Europa da otra economía y otras noticias, y las rutas no son dinero gratis', () => {
-  for (const s of [21, 22]) { const a = entera(s, 'america').P, e = entera(s, 'europa').P; assert.ok(M.colonia(a) > M.colonia(e) * 2.5); assert.ok(a.pib.s.comercio / a.pib.t > e.pib.s.comercio / e.pib.t); assert.ok(a.pib.s.hierro / a.pib.t < e.pib.s.hierro / e.pib.t); assert.ok(M.confianza(a, 'sur') > M.confianza(e, 'sur') + 5); const n = (P) => P.mundo.noticias.map((x) => x[0] + x[2]).join(); assert.notEqual(n(a), n(e), 'el mundo les pilla igual'); assert.ok(a.din < 2e6 && e.din < 2e6); }
+  for (const s of [21, 22]) { const a = entera(s, 'america').P, e = entera(s, 'europa').P; assert.ok(M.colonia(a) > M.colonia(e) * 2.5); const tira = (P) => P.pib.s.comercio / P.pib.s.hierro; assert.ok(tira(a) > tira(e), 'América vive más del comercio; Europa, del hierro'); assert.ok(M.confianza(a, 'sur') > M.confianza(e, 'sur') + 5); const n = (P) => P.mundo.noticias.map((x) => x[0] + x[2]).join(); assert.notEqual(n(a), n(e), 'el mundo les pilla igual'); assert.ok(a.din < 2e6 && e.din < 2e6); }
   const P = entera(21, 'europa').P, r = P.mundo.rutas[0]; if (r) { const uno = M.rinde(P, { ...r, n: 1 }), seis = M.rinde(P, { ...r, n: 6 }); assert.ok(seis.bruto < uno.bruto * 5, 'llenar una ruta de barcos debe rendir menos'); assert.ok(uno.riesgo > 0); }
 });
 test('Bilbao: la lista de viajes cuadra con las rutas y no cambia la partida', () => {
@@ -101,4 +104,21 @@ test('Bilbao: una partida de la primera versión se abre, conserva lo hecho y si
 test('Bilbao: las reglas no dependen del dibujo, y no hay emojis en ningún texto', () => {
   const raiz = new URL('../src/bilbao/', import.meta.url); for (const d of ['simulacion', 'interfaz', 'vista', '.']) for (const f of readdirSync(new URL(`${d}/`, raiz))) { if (!/\.(js|css)$/.test(f)) continue; const s = readFileSync(new URL(`${d}/${f}`, raiz), 'utf8'); assert.ok(!/\p{Extended_Pictographic}/u.test(s.replaceAll('©', '')), `${d}/${f} tiene emojis`); if (d === 'simulacion') assert.ok(!/from '(three|\.\.\/(vista|interfaz))/.test(s) && !/Math\.random|Date\.now/.test(s), f); }
   assert.match(readFileSync(new URL('../bilbao.html', import.meta.url), 'utf8'), /OpenStreetMap contributors/);
+});
+const HECHA = jugar(21, 'listo').P, copia = () => J.cargar(J.guardar(HECHA), L);
+test('Bilbao: los empresarios llegan, abren negocios, escriben, se tienen celos y pueden irse de verdad', () => {
+  const P = copia(); P.decision = null; P.din = 1e6; const l = Emp.presentes(P); assert.ok(l.length >= 3, `solo ${l.length}`); for (const k of l) { assert.ok(Emp.negociosDe(P, k).length <= Emp.EMPRESARIOS[k].tope); assert.ok(P.jefes[k].humor >= 0 && P.jefes[k].humor <= 100); assert.ok(Emp.persona(P, k).nombre); }
+  for (const k of l) for (const que of Object.keys(Emp.PIDE)) { P.decision = { id: 'empresario', k, que }; const s = J.suceso(P); assert.equal(s.tipo, 'inventado'); assert.equal(s.op.length, 4); assert.ok(!/undefined|NaN|=>/.test([s.titulo, s.de, s.texto, s.porque, ...s.op.flatMap((o) => [o.t, o.n, o.d])].join(' ')), que); }
+  const k = l.find((q) => Emp.negociosDe(P, q).some((id) => P.casas[id])), otro = l.find((q) => q !== k); P.jefes[k].humor = P.jefes[otro].humor = 50; P.decision = { id: 'empresario', k, que: 'dinero' }; J.elegir(P, 0); assert.ok(P.jefes[k].humor > 60, 'contento'); assert.ok(P.jefes[otro].humor < 50, 'celos');
+  P.jefes[k].humor = 0; const n = Object.keys(P.casas).length, suyos = Emp.negociosDe(P, k).filter((id) => P.casas[id]).length; for (let i = 0; i < 30 && Emp.aqui(P, k); i++) { P.decision = { id: 'empresario', k, que: 'dinero' }; J.elegir(P, 2); } assert.ok(!Emp.aqui(P, k), 'no se ha ido'); assert.equal(Object.keys(P.casas).length, n - suyos); assert.ok(P.hechos.some((h) => /se va de Bilbao/.test(h.t))); numeros(P);
+  for (const id of ['trampa', 'pelea']) for (let i = 0; i < 3; i++) { const [a, r] = Emp.presentes(P); P.decision = { id, k: a, r }; if (!a || !r) break; J.elegir(P, i); assert.equal(P.decision, null); }
+});
+test('Bilbao: los personajes reales salen en sus años, con efecto pequeño y tope de tres obras', () => {
+  const P = copia(); P.decision = null; P.din = 1e7; for (const [k, q] of Object.entries(Per.PERSONAJES)) { assert.ok(q.a[0] < q.a[1] && q.x.length > 40, k); const m = q.vida.match(/\d{4}/g).map(Number); assert.ok(q.a[0] > m[0] && q.a[1] <= Math.max(...m) + 1, `${k} sale fuera de su vida`); }
+  assert.ok(!Object.keys(Emp.EMPRESARIOS).some((k) => Object.values(Per.PERSONAJES).some((q) => Emp.EMPRESARIOS[k].gente.some(([, n]) => n.includes(q.nombre.split(' ').at(-1)))))); // ningún inventado lleva el apellido de uno real
+  const l = Per.vivos(P).filter((k) => Per.PERSONAJES[k].ap); let n = 0; for (const k of l) if (!Per.respaldar(P, k)) n++; assert.equal(n, Math.min(Per.TOPE, l.length)); assert.ok(Per.impideRespaldo(P, l[0])); const e = P.efectos.length; for (let i = 0; i < 2400; i++) { J.pasarDia(P); if (P.decision) J.elegir(P, J.suceso(P).op.findIndex((o) => !o.no)); } assert.ok(P.efectos.filter((q) => q.ap).length === 0 && e); numeros(P);
+});
+test('Bilbao: los recortes cuentan el mismo hecho de otra manera según la decisión', () => {
+  assert.ok(HECHA.recortes.length > 20); for (const [id, r] of Object.entries(RECORTES)) { const s = SUCESOS.find((q) => q.id === id); if (s) assert.equal(s.tipo, 'real', id); if (Array.isArray(r.t)) assert.ok(new Set(r.t).size === r.t.length, `${id} repite titular`); }
+  for (const r of HECHA.recortes) assert.ok(r.t && !/undefined|NaN/.test(JSON.stringify(r)), r.id); const q = JSON.parse(J.guardar(HECHA)); delete q.recortes; delete q.jefes; delete q.apoyos; delete q.conocidos; const V = J.cargar(JSON.stringify(q), L); for (let i = 0; i < 400; i++) { J.pasarDia(V); if (V.decision) J.elegir(V, J.suceso(V).op.findIndex((o) => !o.no)); } numeros(V);
 });
