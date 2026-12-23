@@ -27,3 +27,14 @@ python3 tools/mapa.py
 ```
 
 `tools/mapa.py` guarda a mano el trazado simplificado de las calles de Patraix y sus caminos. En la nube hace falta acceso a `overturemaps-us-west-2.s3.amazonaws.com`.
+
+## Hechos de la Albufera
+
+- Ley de 23 de junio de 1911 y entrega en 1927: [mclibre](https://www.mclibre.org/otros/cristinasanfrancisco/general/geografia/el_parque_natural_de_la_albufera_de_valencia.doc).
+- Parque natural, Decreto 89/1986 de 8 de julio: [DOGV](https://dogv.gva.es/datos/1986/07/23/pdf/1986_901159.pdf).
+- Vivero y recuperación de la Devesa desde 1981: [Ayuntamiento](https://apigobiernoabiertortod.valencia.es/documents/20142/478939/20181106%2520Areas%2520Naturales%2520Sensibles.pdf/e6bdd27b-8860-9798-c909-b6de091e766c).
+- Compuertas cerradas del 1 de noviembre al 1 de enero (perellonà): [Valencia Bonita](https://www.valenciabonita.es/2018/11/13/la-perellona/).
+- Mujeres de El Palmar, sentencia de 5 de octubre de 1998 y Supremo en 2001: [Iberley](https://www.iberley.es/jurisprudencia/sentencia-constitucional-n-254-2001-tc-seccion-primera-rec-recurso-amparo-1209-2001-20-09-2001-12146421), [MAPA](https://mapa.gob.es/ministerio/pags/Biblioteca/Revistas/pdf%5FREP%2FFEP%5F2008%5F3%5F18%5F19%2Epdf).
+- «Cañas y barro», rodada en otoño e invierno de 1977: [Valencia Plaza](https://valenciaplaza.com/canas-y-barro-la-primera-serie-de-la-cultura-de-la-transicion).
+- Tancat de la Pipa, en marcha desde 2009: [CHJ](https://www.chj.es/es-es/medioambiente/albufera/Documents/10%20años%20de%20gestión.pdf).
+- Sin confirmar: que quemar la paja del arroz fuera polémico ya en los 80.

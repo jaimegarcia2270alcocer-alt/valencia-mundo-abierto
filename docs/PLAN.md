@@ -81,3 +81,19 @@
 - **Catálogo** (`catalogo.js`, modelos en `vista/plantas3.js`): 31 edificios más, por pestañas. `m` es un efecto en toda la ciudad y `tope`, cuántos cuentan.
 - **Teletrabajo**: `teletrabajo()` en `trafico.js`, desde 2010.
 - Los sucesos de todo esto están en `sucesos2.js`. Un hecho con fecha puede llevar `si`: solo sale si tiene sentido.
+
+## Aerolíneas, reparto e inspector (hecho)
+
+- **Aerolíneas** (`aerolineas.js`), **oficinas, teletrabajo y expats** (`expats.js`): pestañas Vuelos y De fuera.
+- **Cada partida es distinta** (`reparto.js`, `tramas.js`, `opinion.js`, `prensa.js`): familias, sucesos, dueño del periódico y preocupaciones salen de `P.cuna`. Sátira documentada en `docs/SATIRA.md`.
+- **Pasos a nivel** (`vista/pasos.js`): barreras y semáforos donde una calle cruza la vía. Una calle que corre a lo largo de la vía se corta.
+- **Inspector** (`npm run inspector`): busca lo que se pisa. Quedan de uno a cinco sitios sueltos por ciudad de prueba.
+
+## La Albufera (hecho)
+
+- El mapa llega al límite sur del municipio (`limite`); `nucleo` es el mapa de antes. Lago, Devesa, playa, arrozales y 18 pueblos salen de `tools/mapa.py`.
+- `simulacion/pueblos.js` da un sitio a cada casa y lo reserva. `red.albufera` son los terrenos del lote único.
+- `simulacion/albufera.js`: cuatro voces (El Palmar, El Saler, llauradors y patos), compuertas, barcas, precio, paja del arroz, doce obras y sucesos. Se abre con 3.300 vecinos.
+- `vista/lago.js`: pueblos, barracas, barcas, cañas, pinos, garzas y embarcaderos. El color del agua dice cómo está; el del arroz, en qué mes estás (`sembrarArroz`).
+- Las partidas guardadas de antes cargan con los caminos nuevos (`abrirCaminos`).
+- **Siguiente**: bot que mide la diversión, más historia de Valencia, medir requisitos mínimos.

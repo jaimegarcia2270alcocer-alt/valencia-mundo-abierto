@@ -2,6 +2,7 @@
 // Uso: npm run equilibrio               (todas las maneras de jugar, 1964-1984, y un resumen comparado)
 //      npm run equilibrio -- normal 57 120 [carpeta]   (una sola: manera, semilla, meses y dónde guardar partidas)
 import { abrirRuta, COMPANIAS, cuesta, pegaRuta, RUTAS } from '../src/simulacion/aerolineas.js';
+import * as L from '../src/simulacion/albufera.js';
 import { tratoExpats } from '../src/simulacion/expats.js';
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -27,6 +28,12 @@ const JUGADORES = {
   caotico: { azar: true },
   novato: { gusta: { vecinos: 1, dinero: 0.004, promesa: -99 }, novato: true },
 };
+/** Cómo lleva la Albufera cada uno: comprarla si sobra dinero, un embarcadero, barcas que se llenen y las obras que quepan. */
+function jugarLago(P, modo) {
+  const A = P.albufera; if (A.mia === null) { if (P.dinero > L.PRECIO_LAGO.dinero * 2) L.comprarLago(P); return; }
+  if (!A.obra) for (const k of Object.keys(L.OBRAS).sort((a, b) => L.OBRAS[a].dinero - L.OBRAS[b].dinero)) if (!(L.OBRAS[k].emb && A.obras.some((o) => L.OBRAS[o].emb) && A.barcas < L.huecosBarcas(P)) && P.dinero > L.OBRAS[k].dinero * 3 && !L.empezarObra(P, k)) break;
+  if (A.gente > A.barcas * 170 || A.barcas < 2) L.ponerBarca(P, 1); if (modo === 'avaricioso') L.cambiarLago(P, 'precio', 2); if (modo === 'industrial') L.cambiarLago(P, 'compuertas', 'ciudad'); if (modo === 'vecinal') L.cambiarLago(P, 'compuertas', 'lago');
+}
 if (!modo) {
   const hechos = []; let faltan = Object.keys(JUGADORES).length;
   for (const m of Object.keys(JUGADORES)) spawn(process.execPath, [import.meta.filename, m, semilla, process.argv[4] ?? 240], { stdio: ['ignore', 'pipe', 'inherit'] }).stdout.on('data', function (d) { (this.t ??= []).push(d); }).on('end', function () {
@@ -60,6 +67,7 @@ function jugar() {
 
   const V = P.vida, e = Object.entries(marcas).map(([k, v]) => `${k}→${v}`).join(' ');
   console.log(`# ${modo.padEnd(11)} ${P.anyo()} ${P.tropiezos.length ? `tropiezos: ${P.tropiezos.map(([m, t]) => `${t} ${Math.floor(m / 12)}`).join(', ')}` : 'sin tropiezos'} · pob ${P.pob} (${e}) · caja ${R(P.dinero)}, saldo ${R(P.saldo)}, rojo ${rojo} sem., mínima ${R(min)}\n#   paro ${R(P.paro)} %, real ${R(V.real * 235)} €, Gini ${V.gini.toFixed(2)}, ahogo ${R(V.ahogo)} %, malestar ${R(P.lucha.malestar)}, apoyo ${R(P.confianza())}, Madrid ${R(P.madrid)}, crimen ${R(P.orden?.crimen ?? 0)}, atasco ${R(P.trafico.atasco * 100)} %, a pie ${P.trafico.andando}\n#   sucesos ${sucesos.length}, distintos ${new Set(sucesos.map((x) => x.split(':')[1])).size}, sin elección real ${sinDar.solas}; meses sin novedad: ${sinDar.quieto} (racha ${sinDar.peor}); meses forrado sin saber en qué gastar: ${sinDar.ricos}`);
+  { const A = P.albufera; console.log(A.mia === null ? '#   la Albufera, sin comprar' : `#   Albufera desde el mes ${A.mia}: agua ${R(A.agua)}, ${A.barcas} barcas, ${A.gente} visitas, entra ${R(A.ingreso)} y cuesta ${R(A.gasto)}, turismo ${R(A.turismo)}; ${Object.entries(A.voz).map(([k, v]) => `${k} ${R(v)}`).join(', ')}; obras ${A.obras.join(' ') || 'ninguna'}`); }
 
   function turno() {
     const libres = (z) => L().filter((p) => p.z === z && !p.n && !p.obra && mio(p)).length, D = P.demanda, S = P.suministro;
@@ -67,6 +75,7 @@ function jugar() {
     if (!S.luz.da) pon('caseta');
     for (const [r, l] of [['agua', ['bombeo', 'deposito', 'pozo']], ['luz', ['fusion', 'nuclear', 'marina', 'gas', 'termosolar', 'termica', 'molino', 'incineradora', 'solar', 'subestacion', 'caseta'].filter((s) => SERVICIOS[s].coste < P.dinero * 0.7 || s === 'caseta')]]) if (S[r].pide > S[r].da * 0.8 && !L().some((p) => l.includes(p.sv) && p.obra)) for (const s of l) if (P.abierto(s) && pon(s)) break;
     if (D.vivienda > 10 && libres(1) < 6) zonas(1, 6); if (P.abierto('zona2') && D.comercio > 20 && libres(2) < 2) zonas(2, 2); if (P.abierto('zona3') && D.taller > 10 / (B.taller ?? 1) && libres(3) < 3 * (B.taller ?? 1)) zonas(3, 3 * (B.taller ?? 1)); if (P.abierto('zona6') && D.oficina > 15 && libres(6) < 2) zonas(6, 2);
+    if (P.abierto('albufera')) jugarLago(P, modo);
     if (P.abierto('aerolineas') && P.luna() % 4 === 0 && P.influencia > 40) for (const k in RUTAS) { const c = Object.keys(COMPANIAS).find((x) => cuesta(P, k, x) < Math.max(0, P.saldo) * 0.2 && !P.vuelos.rutas[k] && !pegaRuta(P, k, x)); if (c) { abrirRuta(P, k, c); break; } }
     if (P.abierto('expats') && P.expats.alquiler > 0.09 && P.expats.trato !== 2) tratoExpats(P, 2);
     if (!novato && P.capitulos.includes('compra') && D.huerta > 10 && P.despensa() < 0.5 && libres(4) < 4) zonas(4, 4);

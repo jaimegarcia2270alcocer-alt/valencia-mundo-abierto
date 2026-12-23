@@ -102,7 +102,11 @@ export class Terreno {
     const agua = (color, rep) => {
       const n = this.ondas.clone(); n.repeat.set(rep, rep); n.needsUpdate = true;
       (this.mapasAgua ??= []).push(n);
-      return new THREE.MeshStandardMaterial({ color, normalMap: n, normalScale: new THREE.Vector2(0.35, 0.35), roughness: 0.28, metalness: 0.05 });
+      const m = new THREE.MeshStandardMaterial({ color, normalMap: n, normalScale: new THREE.Vector2(0.35, 0.35), roughness: 0.28, metalness: 0.05 });
+      m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader // dos olas de distinto tamaño y giradas, que se aplanan con la distancia: así no se ve la baldosa repetida
+        .replace('#include <normal_fragment_maps>', 'vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz + texture2D(normalMap, mat2(.8, .6, -.6, .8) * vNormalMapUv * .37 + .3).xyz - 1.; mapN.xy *= normalScale * 1.25 / (1. + length(vViewPosition) * .0016); normal = normalize(tbn * mapN);')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .9 + .2 * texture2D(normalMap, vNormalMapUv * .031).x;'); };
+      return m;
     };
     const plano = (poligonos, h, m, esc) => {
       const s = new Piezas();

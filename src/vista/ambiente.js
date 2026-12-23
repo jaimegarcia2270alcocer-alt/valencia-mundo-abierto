@@ -71,7 +71,7 @@ function montes(bajo) {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
-  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = -9; return o;
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = -9; o.onBeforeRender = (r, e, c) => { o.position.set(c.position.x, 0, c.position.z); o.updateMatrixWorld(); }; return o; // van con la cámara: si no, al ir a la Albufera se quedaban en medio del campo
 }
 
 /** Humo de las chimeneas: bocanadas que suben, crecen y se deshacen. Un solo dibujo para todas. */
