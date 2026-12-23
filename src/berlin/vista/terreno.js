@@ -1,15 +1,47 @@
 // Suelo, río, canales, parques con tilos y la ciudad que sigue más allá del plano.
 import * as THREE from 'three';
-import { arboles as formas, matHojas } from '../../vista/arboles.js';
-import { conDetalle } from '../../vista/detalle.js';
+import { cielo, conDetalle, noche, reloj } from '../../vista/detalle.js';
 import { Piezas } from '../../vista/geometria.js';
-import { ondas } from '../../vista/texturas.js';
-import { conNieve, pelado } from './texturas.js';
+import { TIPOS } from '../../simulacion/red.js';
+import { formas, materiales } from './arboles.js';
+import { conNieve, nieve } from './texturas.js';
 
 const pares = (a) => { const r = []; for (let i = 0; i < a.length; i += 2) r.push([a[i], a[i + 1]]); return r; };
 const azar = (n) => { const s = Math.sin(n * 91.7 + 2.1) * 43758.5453; return s - Math.floor(s); };
 const HONDO = 3.4, CELDA = 480;
+/** Tilos en las calles; en los parques, mezcla. El quinto valor del árbol es su número y el sexto dice si es de parque. */
+const especieDe = (a) => { if (a[5] === 'mata') return 'mata'; const n = azar(a[4] * 3.3 + a[0]); return !a[5] ? (n < 0.82 ? 'tilo' : 'platano') : n < 0.4 ? 'platano' : n < 0.68 ? 'tilo' : n < 0.86 ? 'abedul' : 'pino'; };
 export const dentro = (P, x, y) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, e] = P[j]; if (b > y !== e > y && x < ((c - a) * (y - b)) / (e - b) + a) d = !d; } return d; };
+
+/** Agua oscura del Spree: rizada de cerca, con el cielo dentro y placas de hielo en invierno. */
+function matAgua() {
+  const m = new THREE.MeshLambertMaterial({ color: '#28332c' });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { reloj, noche, nieve, cAlto: cielo.alto, cBajo: cielo.bajo, cLuz: cielo.luz, cDe: cielo.de }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;').replace('#include <project_vertex>', '#include <project_vertex>\nvM = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vM; uniform float reloj, noche, nieve; uniform vec3 cAlto, cBajo, cLuz, cDe;
+      float az(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(az(i), az(i + vec2(1., 0.)), f.x), mix(az(i + vec2(0., 1.)), az(i + 1.), f.x), f.y); }
+      float ola(vec2 p) { return ru(p * .32 + vec2(reloj * .22, reloj * .09)) * .6 + ru(p * .9 - vec2(reloj * .3, reloj * -.2)) * .28 + ru(p * 2.6 + reloj * .5) * .12; }`)
+      .replace('#include <emissivemap_fragment>', `float lejos = distance(vM, cameraPosition), fuerza = .2 * (1. - smoothstep(60., 900., lejos)) + .03; vec2 p = vM.xz; float o = ola(p); vec3 N = normalize(vec3((o - ola(p + vec2(.35, 0.))) * fuerza, .35, (o - ola(p + vec2(0., .35))) * fuerza)), V = normalize(cameraPosition - vM), R = reflect(-V, N); R.y = abs(R.y);
+        float roce = .05 + .95 * pow(1. - max(dot(N, V), 0.), 4.), placa = ru(p * .11 + 3.) * .6 + ru(p * .7) * .4, hielo = smoothstep(.44, .40, abs(placa - .5) + .95 - nieve * 1.15); vec3 cl = mix(cBajo, cAlto, pow(R.y, .45)); diffuseColor.rgb *= .75 + .5 * ru(p * .05 + reloj * .01);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.56, .62, .68) * (.85 + .25 * ru(p * 1.3)), hielo * .8); totalEmissiveRadiance += (mix(vec3(dot(cl, vec3(.3, .55, .15))) * vec3(.92, 1., .98), cl, .45) * min(roce, .7) * .8 + cLuz * pow(max(dot(R, normalize(cDe)), 0.), 240.) * 3. * (1. - noche * .6)) * (1. - hielo * .8);`);
+  };
+  m.customProgramCacheKey = () => 'spree'; return m;
+}
+/** Muelle de sillería: hiladas de piedra, verdín donde llega el agua y losa de remate. La uv va en metros. */
+function matMuelle() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.nieve = nieve; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP; varying float vA;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = uv; vA = normal.y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vP; varying float vA; uniform float nieve;
+      float az(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(az(i), az(i + vec2(1., 0.)), f.x), mix(az(i + vec2(0., 1.)), az(i + 1.), f.x), f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>
+      if (vA < .5) { float fila = floor(vP.y / .55), x = vP.x / 1.5 + mod(fila, 2.) * .5; vec2 d = vec2(fract(x), fract(vP.y / .55)), w = fwidth(vec2(x, vP.y / .55)); float junta = 1. - smoothstep(.0, .03 + w.x, min(d.x, 1. - d.x)) * smoothstep(.0, .08 + w.y, min(d.y, 1. - d.y)); diffuseColor.rgb *= (.82 + .3 * az(vec2(floor(x), fila))) * (1. - .42 * junta * (1. - smoothstep(.3, 1., max(w.x, w.y))));
+        diffuseColor.rgb *= .85 + .3 * ru(vP * .4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .075, .045), smoothstep(-2.1, -3.1, vP.y + ru(vec2(vP.x * .8, 1.)) * .7) * .85); }
+      else { diffuseColor.rgb *= .9 + .2 * ru(vP * 1.7); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.70, .745, .81), clamp(nieve * 1.6, 0., .9)); }`);
+  };
+  m.customProgramCacheKey = () => 'muelle'; return m;
+}
 
 export class Terreno {
   constructor(mapa, ancho = 3072) {
@@ -17,12 +49,25 @@ export class Terreno {
     this.tex = new THREE.CanvasTexture(this.lienzo); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
     const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, -(y0 + y1) / 2);
     this.suelo = new THREE.Mesh(g, conNieve(conDetalle(new THREE.MeshLambertMaterial({ map: this.tex, alphaTest: 0.5 }), 'campo'), false, 'suelo')); this.suelo.receiveShadow = true; this.grupo.add(this.suelo);
-    const n = ondas(); n.repeat.set(1, 1); this.ondas = n; this.agua = new THREE.MeshStandardMaterial({ color: '#3c4a48', normalMap: n, normalScale: new THREE.Vector2(0.12, 0.12), roughness: 0.22, metalness: 0.05 });
+    this.agua = matAgua();
     const a = new Piezas(); a.cuadro([x0, y0, -HONDO], [x1, y0, -HONDO], [x1, y1, -HONDO], [x0, y1, -HONDO], [0, 0, 1], [[0, 0], [(x1 - x0) / 27, 0], [(x1 - x0) / 27, (y1 - y0) / 27], [0, (y1 - y0) / 27]]); this.grupo.add(a.malla(this.agua));
-    const m = new Piezas(); for (const q of mapa.agua) for (const l of q) { m.tinte('#9a9084').paredes([pares(l)], -HONDO - 0.2, 0.7); } const muros = m.malla(conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'fino')); this.grupo.add(muros);
-    this.afueras(); this.parques = mapa.parques.map(([nombre, a]) => ({ nombre, a: a.flat().map(pares).sort((p, q) => q.length - p.length) })); this.formas = formas(); this.hojas = matHojas(); const antes = this.hojas.onBeforeCompile;
-    this.hojas.onBeforeCompile = (s) => { antes(s); s.uniforms.pelado = pelado; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float pelado;').replace('#include <color_fragment>', '#include <color_fragment>\nif (vHoja > .2) { if (hoja3(floor(vL * 5.) + 3.) < pelado) discard; diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .5, .2))), diffuseColor.rgb, .55) * .55; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.5, 1.02, .62), smoothstep(.0, .5, pelado)); }'); }; this.hojas.customProgramCacheKey = () => 'tilo';
+    this.muelle = matMuelle(); this.riel = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.afueras(); this.parques = mapa.parques.map(([nombre, a]) => ({ nombre, a: a.flat().map(pares).sort((p, q) => q.length - p.length) })); this.formas = formas(); Object.assign(this, materiales());
     this.mallas = []; this.fase = '';
+  }
+  /** Muelles del río y los canales. Donde pasa una calle no hay pretil. */
+  orillas(red) {
+    if (this.muros) { this.grupo.remove(this.muros); this.muros.geometry.dispose(); } const s = new Piezas(), PRETIL = 0.75, [X0, Y0, X1, Y1] = this.mapa.limite, borde = (x, y) => x < X0 + 1 || x > X1 - 1 || y < Y0 + 1 || y > Y1 - 1;
+    for (const q of this.mapa.agua) for (const plano of q) { const l = pares(plano); l.forEach((a, i) => { const b = l[(i + 1) % l.length], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.05) return; const ux = dx / L, uy = dy / L, P = (d, n = 0) => [a[0] + ux * d - uy * n, a[1] + uy * d + ux * n], N = Math.max(1, Math.round(L / 2)), pasa = (d) => { const [x, y] = P(d); return borde(x, y) || !!red.tramoEn(x, y, 2.8); }; if (borde(...P(L / 2))) return;
+      for (let j = 0; j < N;) { const baja = pasa(((j + 0.5) * L) / N); let k = j + 1; while (k < N && pasa(((k + 0.5) * L) / N) === baja) k++; const d0 = (j * L) / N, d1 = (k * L) / N, h = baja ? 0 : PRETIL; j = k;
+        s.tinte('#a39a8a').cuadro([...P(d0), -HONDO - 0.2], [...P(d1), -HONDO - 0.2], [...P(d1), h], [...P(d0), h], [uy, -ux, 0], [[d0, -HONDO - 0.2], [d1, -HONDO - 0.2], [d1, h], [d0, h]]); if (baja) continue; s.tinte('#b9b1a2'); const g = 0.4, z = PRETIL + 0.2, O = 0.25;
+        s.cuadro([...P(d0 - O, -g), z], [...P(d1 + O, -g), z], [...P(d1 + O, g), z], [...P(d0 - O, g), z], [0, 0, 1], [[d0, 0], [d1, 0], [d1, 1], [d0, 1]]); for (const n of [-g, g]) s.cuadro([...P(d0 - O, n), PRETIL - 0.02], [...P(d1 + O, n), PRETIL - 0.02], [...P(d1 + O, n), z], [...P(d0 - O, n), z], [-uy * Math.sign(n), ux * Math.sign(n), 0], [[d0, 0.1], [d1, 0.1], [d1, 0.3], [d0, 0.3]]); } }); }
+    this.muros = s.malla(this.muelle); this.muros.castShadow = this.muros.receiveShadow = true; this.grupo.add(this.muros);
+  }
+  /** Vías del tranvía en las avenidas, justo debajo de donde pasan los coches. */
+  rieles(red) {
+    if (this.vias) { this.grupo.remove(this.vias); this.vias.geometry.dispose(); } const s = new Piezas().tinte('#77797a'); for (const t of red.tramos.values()) { if (t.tipo < 2 || t.tipo > 3 || t.alto) continue; const A = red.nodos.get(t.a), B = red.nodos.get(t.b), ux = (B.x - A.x) / t.largo, uy = (B.y - A.y) / t.largo, o = Math.min(3, TIPOS[t.tipo].medio * 0.35) + (t.tipo === 3 ? 2.6 : 0), P = (d, l) => [A.x + ux * d - uy * l, A.y + uy * d + ux * l, 0.315]; for (const c of [-o - 0.72, -o + 0.72, o - 0.72, o + 0.72]) s.cuadro(P(0, c - 0.07), P(t.largo, c - 0.07), P(t.largo, c + 0.07), P(0, c + 0.07), [0, 0, 1]); }
+    if (!s.pos.length) return; this.vias = s.malla(this.riel); this.vias.receiveShadow = true; this.grupo.add(this.vias);
   }
   /** Bosque, campos y bloques lejanos para que Berlín no se acabe en un borde. */
   afueras() {
@@ -66,14 +111,13 @@ export class Terreno {
   /** Tilos de calles y parques, repartidos en celdas para dibujar solo los que se ven. */
   plantar(P, deCalle, sueltos, cuanto = 1) {
     const anyo = 1945 + (P.mes + 6) / 12, talla = (t) => Math.min(1, 0.3 + Math.max(0, anyo - 1949) * 0.07 * t), L = []; let n = 0;
-    for (const a of deCalle) { n++; if (azar(n * 1.7) > (anyo < 1949 ? 0.3 : 0.92) * cuanto) continue; L.push([a.x, a.y, a.h, (7.5 + azar(n) * 2) * (anyo < 1949 ? 0.95 : azar(n * 1.7) < 0.3 ? 1 : talla(1)), n]); } for (const [x, y, h, e] of sueltos) L.push([x, y, h, e * Math.max(0.55, talla(1.2)), ++n]);
-    for (const q of this.parques) { if (q.nombre.startsWith('Tempelhofer')) continue; const xs = q.a[0].map((p) => p[0]), ys = q.a[0].map((p) => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), N = Math.min(1500, ((b - a) * (d - c)) / 210) * cuanto; for (let i = 0; i < N; i++) { const x = a + azar(i * 1.3 + a) * (b - a), y = c + azar(i * 2.7 + c) * (d - c); if (anyo < 1949.2 && azar(i * 9.1) > 0.09) continue; if (!dentro(q.a[0], x, y) || P.red.tramoEn(x, y, 6)) continue; L.push([x, y, 0, (9 + azar(i * 5) * 5) * (azar(i * 9.1) < 0.09 ? 1 : talla(1)), i]); } }
+    for (const a of deCalle) { n++; if (azar(n * 1.7) > (anyo < 1949 ? 0.3 : 0.92) * cuanto) continue; L.push([a.x, a.y, a.h, (7.5 + azar(n) * 2) * (anyo < 1949 ? 0.95 : azar(n * 1.7) < 0.3 ? 1 : talla(1)), n]); } for (const [x, y, h, e, k] of sueltos) L.push([x, y, h, k ? e : e * Math.max(0.55, talla(1.2)), ++n, k ?? n % 3 === 0]);
+    for (const q of this.parques) { if (q.nombre.startsWith('Tempelhofer')) continue; const xs = q.a[0].map((p) => p[0]), ys = q.a[0].map((p) => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), N = Math.min(3600, ((b - a) * (d - c)) / 95) * cuanto; for (let i = 0; i < N; i++) { const x = a + azar(i * 1.3 + a) * (b - a), y = c + azar(i * 2.7 + c) * (d - c); if (anyo < 1949.2 && azar(i * 9.1) > 0.05) continue; const masa = Math.sin(x * 0.021 + 1) * Math.sin(y * 0.026) + 0.5 * Math.sin(x * 0.047 + y * 0.038); if (azar(i * 4.7) > 0.32 + masa * 0.62) continue; /* bosquetes espesos y praderas */ if (this.senda?.(x, y)) continue; if (anyo > 1950 && i % 4 === 0) { if (dentro(q.a[0], x, y) && !P.red.tramoEn(x, y, 6)) L.push([x, y, 0, 1.7 + azar(i * 5) * 1.6, i, 'mata']); continue; } if (!dentro(q.a[0], x, y) || P.red.tramoEn(x, y, 6)) continue; L.push([x, y, 0, (9 + azar(i * 5) * 5) * (azar(i * 9.1) < 0.09 ? 1 : talla(1)), i, 1]); } }
     // un árbol no comparte sitio con un monumento ni con una casa
     const H = Object.values(this.mapa.hitos), libre = ([x, y], i) => { if (H.some((h) => Math.abs(x - h[0]) < h[2] / 2 + 2 && Math.abs(y - h[1]) < h[3] / 2 + 2)) return false; if (i >= deCalle.length) return true; const p = P.red.parcelaEn(x, y); return !p || p.d === 3 || Math.max(Math.abs((x - p.x) * Math.cos(p.r) + (y - p.y) * Math.sin(p.r)), Math.abs(-(x - p.x) * Math.sin(p.r) + (y - p.y) * Math.cos(p.r))) > 13.5; };
     L.splice(0, L.length, ...L.filter(libre));
-    for (const { m } of this.mallas) { this.grupo.remove(m); m.dispose(); } this.mallas = []; const C = new Map(); for (const a of L) { const k = `${Math.floor(a[0] / CELDA)},${Math.floor(a[1] / CELDA)}`; (C.get(k) ?? C.set(k, []).get(k)).push(a); } const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
-    for (const l of C.values()) { const m = new THREE.InstancedMesh(this.formas['arbol-lejos'], this.hojas, l.length); let sx = 0, sy = 0; l.forEach(([x, y, h, e, i], j) => { sx += x; sy += y; q.setFromAxisAngle(Y, i * 2.4); M.compose(new THREE.Vector3(x, h, -y), q, new THREE.Vector3(e, e * (0.92 + azar(i) * 0.2), e)); m.setMatrixAt(j, M); }); m.castShadow = true; m.computeBoundingSphere(); this.grupo.add(m); this.mallas.push({ m, x: sx / l.length, z: -sy / l.length }); }
+    for (const { m } of this.mallas) { this.grupo.remove(m); m.dispose(); } this.mallas = []; const C = new Map(); for (const a of L) { const k = `${Math.floor(a[0] / CELDA)},${Math.floor(a[1] / CELDA)}`; const e = especieDe(a), c = `${k},${e}`, l = C.get(c) ?? C.set(c, Object.assign([], { especie: e })).get(c); l.push(a); } const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+    for (const l of C.values()) { const especie = l.especie, m = new THREE.InstancedMesh(this.formas[`${especie}-lejos`], this.hoja, l.length); m.customDepthMaterial = this.sombra; let sx = 0, sy = 0; l.forEach(([x, y, h, e, i], j) => { sx += x; sy += y; q.setFromAxisAngle(Y, i * 2.4); M.compose(new THREE.Vector3(x, h, -y), q, new THREE.Vector3(e, e * (0.92 + azar(i) * 0.2), e)); m.setMatrixAt(j, M); }); m.castShadow = true; m.computeBoundingSphere(); this.grupo.add(m); this.mallas.push({ m, especie, x: sx / l.length, z: -sy / l.length }); }
   }
-  cerca(cam) { for (const { m, x, z } of this.mallas) { const g = this.formas[Math.hypot(cam.x - x, cam.y * 0.8, cam.z - z) < 420 ? 'arbol' : 'arbol-lejos']; if (m.geometry !== g) m.geometry = g; } }
-  mover(dt) { this.ondas.offset.x += dt * 0.012; this.ondas.offset.y += dt * 0.005; }
+  cerca(cam) { for (const { m, x, z, especie } of this.mallas) { const g = this.formas[Math.hypot(cam.x - x, cam.y * 0.8, cam.z - z) < 420 ? especie : `${especie}-lejos`]; if (m.geometry !== g) m.geometry = g; } }
 }
