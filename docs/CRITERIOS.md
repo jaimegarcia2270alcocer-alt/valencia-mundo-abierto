@@ -77,3 +77,4 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 
 - **Se empieza de cero**: todo destruido, escombros ya retirados, y nada construido. Los monumentos y lo demás se desbloquean más adelante.
 - Llega dinero de fuera según el lado: americanos y Plan Marshall en el Oeste, soviéticos en el Este.
+- **Cartas del otro lado**: se sabe a medias cómo viven. La calle dice una cosa y el gobierno puede hacer creer otra. Si la gente cree que allí se vive mejor, se va, hasta que en 1961 se levanta el Muro justo en el límite.
