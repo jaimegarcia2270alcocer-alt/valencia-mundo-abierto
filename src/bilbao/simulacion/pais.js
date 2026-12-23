@@ -22,7 +22,7 @@ export const GESTIONES = {
 };
 /** Lo que se paga a Madrid cada mes por el Concierto Económico. Una caja muy llena se ve desde Madrid, y sale cara. */
 export const cupo = (P) => (P.m.concierto && P.pib ? (P.pib.t / 12) * 0.0068 * (ley(P, 'cupo') ? 0.67 : 1) + Math.max(0, P.din - 60000 - P.pib.t * 0.06) * 0.012 : 0);
-export const ganaInfluencia = (P) => { const w = peso(P); return { peso: Math.min(1.6, w.parte * 0.42), credito: Math.min(0.5, (P.credito / Math.max(1, P.pib.t)) * 4), diputados: P.dip * 0.13, comarcas: Object.values(P.comarcas).reduce((t, c) => t + c.n * 0.035, 0) + nivel(P, 'guipuzcoa') * 0.09, alcalde: P.fam?.gen > 1 && P.fam.rasgo === 'leyes' ? 0.2 : 0, ruido: -P.infl * 0.011 - Object.values(P.comarcas).filter((c) => c.rel < 25).length * 0.09 }; };
+export const ganaInfluencia = (P) => { const w = peso(P); return { peso: Math.min(1.6, w.parte * 0.42), credito: Math.min(0.5, (P.credito / Math.max(1, P.pib.t)) * 4), diputados: P.dip * 0.13, comarcas: Object.values(P.comarcas).reduce((t, c) => t + c.n * 0.035, 0) + nivel(P, 'guipuzcoa') * 0.09, alcalde: P.fam?.gen > 1 && P.fam.rasgo === 'leyes' ? 0.2 : 0, oro: P.oro ? Math.min(0.5, ((P.oro.kg * 3444) / Math.max(1, P.pib.t)) * 3) + P.oro.fama * 0.004 : 0, ruido: -P.infl * 0.011 - Object.values(P.comarcas).filter((c) => c.rel < 25).length * 0.09 }; };
 export const costeComarca = (P, k) => { const c = P.comarcas[k]; return redondo(COMARCAS[k].p * (1 + c.n * 0.9) * caro(P) * (0.55 + 0.32 * escala(P)) * (c.rel < 25 ? 1.3 : 1)); };
 export const costeDiputado = (P) => redondo(6500 * caro(P) * escala(P) ** 0.8 * (1 + P.dip * 0.45));
 export const topeDip = (P) => Math.min(5, 1 + Math.floor(peso(P).parte / 0.5));
