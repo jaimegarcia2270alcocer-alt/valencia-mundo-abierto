@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Esto lo arreglo yo: Berlín</title>
+  <link rel="stylesheet" href="./src/berlin/interfaz/berlin.css">
+</head>
+<body class="menu">
+  <canvas id="mapa" aria-label="Berlín en tres dimensiones" tabindex="0"></canvas>
+  <header id="cabina"><button id="escudo" data-a="panel" data-v="mundo" aria-label="El mundo"></button><div id="barra"></div><nav id="secciones" aria-label="Hojas del despacho"></nav><div id="reloj"></div></header>
+  <section id="encargo" hidden></section>
+  <aside id="avisos" aria-live="polite"></aside>
+  <button id="kiosco" data-a="diario" hidden></button>
+  <section id="guia" hidden></section>
+  <section id="ficha" hidden></section>
+  <div id="mesa"><div id="opciones" hidden></div><nav id="herramientas" aria-label="Herramientas"></nav></div>
+  <section id="panel" hidden></section>
+  <p id="credito">© OpenStreetMap contributors · Overture Maps</p>
+  <div id="ventana" hidden></div>
+  <div id="portada"><p id="estado">Contando ladrillos…</p></div>
+  <div id="globo" role="tooltip" hidden></div>
+  <script type="module" src="./src/berlin/main.js"></script>
+</body>
+</html>

@@ -24,6 +24,8 @@
 - [x] Siete tipos de persona y seis animales de modelado propio (`figuras.js`), finos de cerca y sencillos de lejos; ajuste «Multitud» en Opciones. Solo se dibuja a quien cae en pantalla
 - [x] Reloj de la ciudad (`src/vista/horas.js`): un día son 24 minutos y se elige en Opciones. Horas punta con sentido (ida por la mañana, vuelta por la tarde), colas y semáforos; los coches se crean donde se mira. Viajeros y aforo por línea, y reparto de cómo se mueve la gente. Quitada la carta de 2020
 
+- [x] Berlín desde 1945, prototipo jugable aparte (`berlin.html`, rama `berlin`): dos bandos, rival, 1989 y ciudad entera. Diseño, fuentes y lo que falta en [BERLIN.md](BERLIN.md)
+
 ## Siguiente
 
 0. Pulir Valencia (cruces del carril bici, solares vacíos, orilla del mar) y después empezar Bilbao (`CIUDADES.md`).

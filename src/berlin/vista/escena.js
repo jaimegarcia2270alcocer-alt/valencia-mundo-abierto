@@ -1,0 +1,68 @@
+// Junta todo lo que se ve de Berlín y lo pone al día con la partida.
+import * as THREE from 'three';
+import { MapControls } from 'three/addons/controls/MapControls.js';
+import { Ambiente, Humo } from '../../vista/ambiente.js';
+import { Calles } from '../../vista/calles.js';
+import { Dedos } from '../../vista/dedos.js';
+import { ponRealista } from '../../vista/detalle.js';
+import { Edificios, ALTURA } from './edificios.js';
+import { dentro, Terreno } from './terreno.js';
+import { Frontera } from './frontera.js';
+import { Hitos, NOMBRES } from './hitos.js';
+import { epoca, Vida } from './vida.js';
+import { color, conNieve, nieve, pelado } from './texturas.js';
+
+export const NIVELES = { bajo: { px: 0.75, sombra: 0, ver: 420, gente: 0.4, plantas: 0.6 }, medio: { px: 1, sombra: 1024, ver: 800, gente: 0.8, plantas: 1 }, alto: { px: 1.6, sombra: 2048, ver: 1300, gente: 1, plantas: 1, fino: 1 } };
+const GRIS = { alto: new THREE.Color('#7f8d99'), bajo: new THREE.Color('#c0c4c4'), niebla: new THREE.Color('#aeb4b5'), sol: new THREE.Color('#f1ece2') };
+
+export class Escena {
+  constructor(lienzo, mapa, nivel = 'medio') {
+    this.lienzo = lienzo; this.mapa = mapa; this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, stencil: true, powerPreference: 'high-performance' }); this.r.shadowMap.enabled = true; this.r.shadowMap.autoUpdate = false; this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.22;
+    this.escena = new THREE.Scene(); this.escena.fog = new THREE.Fog('#aeb4b5', 700, 5200); this.camara = new THREE.PerspectiveCamera(42, 1, 6, 12000); this.control = new MapControls(this.camara, lienzo); Object.assign(this.control, { minDistance: 70, maxDistance: 3400, maxPolarAngle: 1.36, dampingFactor: 0.12, enableDamping: true, zoomToCursor: true, screenSpacePanning: false }); this.dedos = new Dedos(this); this.irA(60, 20, 560, 1.05);
+    const relleno = new THREE.HemisphereLight('#c9def5', '#8d8470', 1.3); this.sol = new THREE.DirectionalLight('#ffe9c4', 3); this.sol.castShadow = true; this.sol.shadow.normalBias = 0.9; this.sol.shadow.bias = -0.0004; this.escena.add(relleno, this.sol, this.sol.target);
+    this.terreno = new Terreno(mapa); this.calles = new Calles(); conNieve(this.calles.liso, false, 'calle'); this.calles.liso.color.set('#c6c9cc'); this.edificios = new Edificios(); this.frontera = new Frontera(mapa); this.hitos = new Hitos(mapa); this.vida = new Vida(); this.humo = new Humo();
+    this.escena.add(this.terreno.grupo, this.calles.grupo, this.edificios.grupo, this.frontera.grupo, this.hitos.grupo, this.vida.grupo, this.humo.malla); this.ambiente = new Ambiente(this.escena, this.sol, relleno); this.ambiente.dura = 700; for (const o of this.escena.children) if (o.renderOrder === -9) o.visible = false;
+    this.rayo = new THREE.Raycaster(); this.plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); this.marcas = new THREE.Group(); this.escena.add(this.marcas); this.nubla = 0.7; this.sombrear = true; this.foco = { x: 0, y: 0 }; this.calidad(nivel); this.talla();
+  }
+  calidad(k) { const n = NIVELES[k] ?? NIVELES.medio, S = this.sol.shadow; this.nivel = k; this.n = n; ponRealista(!!n.fino); this.r.shadowMap.enabled = !!n.sombra; this.sol.castShadow = !!n.sombra; if (n.sombra && S.mapSize.x !== n.sombra) { S.map?.dispose(); S.map = null; S.mapSize.set(n.sombra, n.sombra); } this.edificios.ver = n.ver; this.vida.cuanta = n.gente; if (this.P) this.vida.estado(this.P); this.escena.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); this.sombrear = true; this.talla(); }
+  talla() { const w = this.lienzo.clientWidth || innerWidth, h = this.lienzo.clientHeight || innerHeight; this.r.setPixelRatio(Math.min(devicePixelRatio, 2) * Math.min(1, this.n.px) * (this.n.px > 1 ? 1 : 1)); this.r.setSize(w, h, false); this.humo.malla.material.uniforms.alto.value = h * this.r.getPixelRatio() * 1.3; this.camara.aspect = w / h; this.camara.fov = w < h ? 56 : 42; this.camara.updateProjectionMatrix(); }
+  irA(x, y, d = this.distancia(), polar = 0.95, az = -0.42) { this.control.target.set(x, 0, -y); this.camara.position.set(x + d * Math.sin(polar) * Math.sin(az), d * Math.cos(polar), -y + d * Math.sin(polar) * Math.cos(az)); this.control.update(); }
+  /** Lleva la cámara poco a poco a un sitio. */
+  viaja(x, y, d = Math.min(this.distancia(), 420)) { this.viaje = { x, z: -y, d, t: 0 }; }
+  distancia() { return this.camara.position.distanceTo(this.control.target); }
+  punto(cx, cy) { const b = this.lienzo.getBoundingClientRect(), p = new THREE.Vector3(); this.rayo.setFromCamera(new THREE.Vector2(((cx - b.left) / b.width) * 2 - 1, 1 - ((cy - b.top) / b.height) * 2), this.camara); return this.rayo.ray.intersectPlane(this.plano, p) ? { x: p.x, y: -p.z } : null; }
+  /** El solar que se toca: primero el edificio que hay delante, y si no, el suelo. */
+  solar(cx, cy) {
+    const s = this.punto(cx, cy); if (!s || !this.P) return null; const O = this.rayo.ray.origin, D = this.rayo.ray.direction, R = this.P.red; let mejor = null, lejos = Infinity;
+    for (let h = 40; h >= 0; h -= 4) { if (D.y >= -0.02) break; const k = (h - O.y) / D.y; if (k < 0) continue; const x = O.x + D.x * k, y = -(O.z + D.z * k), p = R.parcelaEn(x, y); if (p && ALTURA(p) >= h && k < lejos) { mejor = p; lejos = k; break; } } return mejor ?? R.parcelaEn(s.x, s.y);
+  }
+  hito(cx, cy) { const s = this.punto(cx, cy); if (!s) return null; for (const [k, h] of Object.entries(this.mapa.hitos)) if (Math.hypot(h[0] - s.x, h[1] - s.y) < Math.max(h[2], h[3]) * 0.62) return NOMBRES[k]; return null; }
+
+  empezar(P) { this.P = P; this.terreno.fase = ''; this.frontera.clave = ''; this.hitos.fase = -1; this.calles.rehacer(P.red); this.edificios.zonas = (x, y) => this.terreno.parques.some((q) => dentro(q.a[0], x, y)) || Object.values(this.mapa.hitos).some((h) => Math.hypot(h[0] - x, h[1] - y) < Math.max(h[2], h[3]) * 0.72 + 12); this.edificios.repartir(P); this.vida.poner(P, this.frontera); this.decada = null; this.actualizar(P); this.terreno.plantar(P, this.calles.arboles, [], this.n.plantas); }
+  actualizar(P) {
+    this.P = P; const a = 1945.5 + P.mes / 12; if (this.terreno.pintar(P)) { this.vida.pista = this.terreno.pista; this.replantar = 1; } const dec = a < 1949 ? 0 : a < 1953 ? 1 : a < 1956 ? 2 : a < 1963 ? 3 : 4; if (dec !== this.decada) { this.pintarCalles(a); if (this.decada !== null) for (const k of this.edificios.lista.keys()) this.edificios.sucios.add(k); this.decada = dec; }
+    if (Math.floor(a / 2) !== this.bienio) { this.bienio = Math.floor(a / 2); this.replantar = 1; } if (this.frontera.estado(P)) { this.sombrear = true; if (this.vida.trafico.coche) this.vida.trafico = []; } if (this.hitos.estado(P)) this.sombrear = true;
+    for (const id of P.cambios) { const p = P.red.parcelas.get(id); if (p) this.edificios.ensuciar(p); } P.cambios.clear(); this.vida.estado(P); color.value = Math.max(0.5, Math.min(0.92, 0.5 + (a - 1947) * 0.022)); epoca.v = Math.max(0, Math.min(0.85, (a - 1949) / 18));
+    const m = (P.mes + 6) % 12, frio = m < 2.6 || m > 11.2; nieve.meta = frio ? (Math.floor(P.mes / 12) % 3 === 2 && a > 1950 ? 0.22 : 0.56) : 0; pelado.meta = m < 3.4 || m > 10.4 ? 0.86 : m > 9 ? 0.3 : m < 4.5 ? 0.4 : 0; this.nublar = frio ? 0.86 : m > 4 && m < 9 ? 0.42 : 0.66; this.humoCasas = frio;
+  }
+  /** Las calles según la época: sin rayas en la posguerra y con el verde apagado. */
+  pintarCalles(a) { for (const m of this.calles.mallas) { const c = m.geometry.attributes.color, o = (m.userData.color ??= c.array.slice()); for (let i = 0; i < o.length; i += 3) { let [r, g, b] = [o[i], o[i + 1], o[i + 2]]; if (!m.userData.fino && g > r * 1.15 && g > b * 1.6) { const l = r * 0.4 + g * 0.45; [r, g, b] = a < 1949 ? [l * 0.62, l * 0.56, l * 0.4] : [l * 0.42, l * 0.55, l * 0.22]; } else if (!m.userData.fino && a < 1954 && Math.min(r, g, b) > 0.6) [r, g, b] = [0.105, 0.1, 0.095]; c.array[i] = r; c.array[i + 1] = g; c.array[i + 2] = b; } c.needsUpdate = true; } }
+  /** Señales sobre los solares: lo pedido, lo permitido y lo que se está tocando. */
+  marcar(lista) { for (const o of [...this.marcas.children]) { this.marcas.remove(o); o.geometry.dispose(); o.material.dispose(); } const C = new Map(); for (const m of lista) (C.get(m.c) ?? C.set(m.c, []).get(m.c)).push(m.p); const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+    for (const [c, l] of C) { const g = new THREE.PlaneGeometry(25, 25); g.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.42, depthTest: false, depthWrite: false }), l.length); l.forEach((p, i) => { Q.setFromAxisAngle(Y, p.r); m.setMatrixAt(i, M.compose(new THREE.Vector3(p.x, 0.6, -p.y), Q, new THREE.Vector3(1, 1, 1))); }); m.renderOrder = 5; m.frustumCulled = false; this.marcas.add(m); } }
+  elegir(p) { if (this.anillo) { this.escena.remove(this.anillo); this.anillo.geometry.dispose(); this.anillo = null; } if (!p) return; const s = new THREE.EdgesGeometry(new THREE.BoxGeometry(26, ALTURA(p), 26)); this.anillo = new THREE.LineSegments(s, this.matAnillo ??= new THREE.LineBasicMaterial({ color: '#ffdf8a', depthTest: false, transparent: true, opacity: 0.9 })); this.anillo.position.set(p.x, ALTURA(p) / 2, -p.y); this.anillo.rotation.y = p.r; this.anillo.renderOrder = 7; this.escena.add(this.anillo); }
+
+  pintar(dt, corre = true) {
+    const c = this.camara, t = this.control.target; if (this.viaje) { const v = this.viaje, k = 1 - Math.exp(-dt * 3.4), d = this.distancia(); v.t += dt; const dx = (v.x - t.x) * k, dz = (v.z - t.z) * k; t.x += dx; t.z += dz; c.position.x += dx; c.position.z += dz; const e = 1 + (v.d / d - 1) * k; c.position.set(t.x + (c.position.x - t.x) * e, c.position.y * e, t.z + (c.position.z - t.z) * e); if (v.t > 2.4 || this.dedos.d.size) this.viaje = null; }
+    this.dedos.paso(dt); if (!this.dedos.d.size) this.control.update(); const [x0, y0, x1, y1] = this.mapa.limite, ox = t.x, oz = t.z; t.x = Math.max(x0, Math.min(x1, t.x)); t.z = Math.max(-y1, Math.min(-y0, t.z)); c.position.x += t.x - ox; c.position.z += t.z - oz; if (c.position.y < 6) c.position.y = 6;
+    const dist = this.distancia(); this.foco.x = t.x; this.foco.y = -t.z; const va = Math.min(1, dt * 1.8); nieve.value += ((nieve.meta ?? 0) - nieve.value) * va; pelado.value += ((pelado.meta ?? 0) - pelado.value) * va; this.nubla += ((this.nublar ?? 0.6) - this.nubla) * va; this.ambiente.mover(dt); this.agrisar(); this.escena.fog.near = 500 + dist * 0.8; this.escena.fog.far = 3600 + dist * 2;
+    if (this.P) { if (this.edificios.poner(this.P, this.foco.x, this.foco.y, this.edificios.sucios.size > 40 ? 5 : 2)) this.sombrear = true; if (this.edificios.cambio && !this.edificios.sucios.size) { this.edificios.cambio = false; const h = this.edificios.humos(); this.humo.poner(h); if (this.edificios.arboles().length !== this.nar) this.replantar = 1; } if (this.replantar && !this.edificios.sucios.size) { this.replantar = 0; this.nar = this.edificios.arboles().length; this.terreno.plantar(this.P, this.calles.arboles, this.edificios.arboles(), this.n.plantas); this.sombrear = true; } this.vida.mover(Math.min(dt, 0.1), this.foco, dist, corre); }
+    this.edificios.cerca(c.position); this.terreno.cerca(c.position); for (const m of this.calles.mallas) if (m.userData.fino) m.visible = Math.hypot(c.position.x - m.userData.fino[0], c.position.z - m.userData.fino[1]) < this.n.ver * 1.1; this.terreno.mover(dt); this.frontera.mover(dist, !!this.P?.unida); this.sombras(dist); this.r.render(this.escena, c);
+  }
+  /** El cielo de Berlín: el mismo día que en Valencia, pero con la tapa puesta. */
+  agrisar() { const a = this.ambiente, k = this.nubla * (1 - this.ambienteNoche()), f = this.escena.fog.color; a.u.alto.value.lerp(GRIS.alto, k * 0.85); a.u.bajo.value.lerp(GRIS.bajo, k * 0.8); f.lerp(GRIS.niebla, k * 0.8); this.sol.color.lerp(GRIS.sol, k * 0.7); this.sol.intensity *= 1 - k * 0.5; a.relleno.intensity *= 1 + k * 0.42; }
+  ambienteNoche() { return Math.min(1, Math.max(0, (0.3 - this.ambiente.u.alto.value.b) * 3)); }
+  sombras(dist) { if (!this.n.sombra) return; const t = this.control.target, R = Math.max(150, Math.min(1500, dist * 0.95)), s = this.sol, mov = !this.ult || Math.hypot(this.ult.x - t.x, this.ult.z - t.z) > R * 0.16 || Math.abs(this.ult.R - R) > R * 0.14 || this.ambiente.cambio, ya = performance.now(); if (!(mov || this.sombrear) || ya - (this.ultS ?? 0) < (this.dedos.d.size ? 260 : 110)) return; this.ultS = ya; this.sombrear = false; this.ambiente.cambio = false; this.ult = { x: t.x, z: t.z, R }; const d = this.ambiente.de.clone().normalize(); s.target.position.set(t.x, 0, t.z); s.position.copy(s.target.position).addScaledVector(d, 2400); const k = s.shadow.camera; k.left = k.bottom = -R; k.right = k.top = R; k.near = 600; k.far = 4600; k.updateProjectionMatrix(); s.target.updateMatrixWorld(); this.r.shadowMap.needsUpdate = true; }
+  /** Una foto de lo que se ve, para el periódico. */
+  foto(gris = true) { const cam = this.camara, forma = cam.aspect; cam.aspect = 640 / 300; cam.updateProjectionMatrix(); this.r.render(this.escena, cam); cam.aspect = forma; cam.updateProjectionMatrix(); const c = document.createElement('canvas'), g = c.getContext('2d'), L = this.lienzo, W = c.width = 640, H = c.height = 300; if (gris) g.filter = 'grayscale(1) contrast(1.05) brightness(1.02)'; g.drawImage(L, 0, 0, W, H); g.filter = 'none'; if (gris) for (let i = 0; i < 2400; i++) { g.fillStyle = i % 2 ? '#ffffff18' : '#0000001c'; g.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6); } return c.toDataURL('image/jpeg', 0.78); }
+}

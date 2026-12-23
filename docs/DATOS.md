@@ -3,6 +3,7 @@
 | Elemento | Fuente | Licencia |
 |---|---|---|
 | Calles, río, costa y edificios de referencia | [OpenStreetMap](https://www.openstreetmap.org/copyright), a través de [Overture Maps](https://overturemaps.org) 2026-12-16.0 | ODbL 1.0: el juego muestra «© OpenStreetMap contributors» |
+| Berlín: agua, parques, distritos y calles (`public/datos/berlin.json`) | OpenStreetMap, a través de Overture Maps. Se regenera con `tools/berlin-mapa.py` y `tools/berlin-ciudad.mjs`; hechos y enlaces en [BERLIN.md](BERLIN.md) | ODbL 1.0: el juego muestra «© OpenStreetMap contributors» |
 | Naves y fábricas | [Kenney](https://www.kenney.nl): City Kit Industrial | CC0. Detalle en `src/modelos/LICENCIAS.md` |
 | Mercado Central | Modelado propio en Blender (`tools/mercado.py`) | Propia |
 | Fotos de archivo y retratos | Wikimedia Commons, una a una en [FOTOS.md](FOTOS.md) | Dominio público, CC BY y CC BY-SA |
