@@ -165,3 +165,10 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 
 - Bocas de metro y paradas buscan sitio en todas las calles del cruce y en los dos lados; no pisan edificios, farolas ni vías. Las farolas no salen en mitad de la calle de al lado. Quien está cruzando cuando baja la barrera sale por el lado más corto. El inspector ya no se engaña al colocar el tren encima de otro paso.
 - Queda: al ensanchar un camino, unas pocas casas encajonadas entre dos calles (13 de 1.621 en la ciudad de 2003) no pueden apartarse y rozan la acera.
+
+## Dedo, pasos de peatones y mejores gráficos (hecho)
+
+- Con el dedo, lo que se va a construir o derribar se queda puesto sin pagar: ✓ verde lo hace y ✗ roja sale. En Valencia y en Berlín; con ratón sigue siendo un clic.
+- `red.cebras()` coloca solos los pasos de peatones: de acera a acera, uno en los tramos cortos y ninguno donde no cabe. Las rayas y los semáforos se apartan de ellos.
+- Gráficos de los dos juegos un escalón arriba. «Media» tiene sombra en los rincones y más nitidez; «Alta» y «Ultra» usan relieve, reflejos y luz del modo realista con colores vivos. El ordenador empieza en «Alta» y el automático baja si no puede; el móvil empieza en «Media».
+- Queda: medir «Alta» en el portátil del usuario (aquí no hay tarjeta gráfica) y las islas pequeñas de los cruces muy cerrados.

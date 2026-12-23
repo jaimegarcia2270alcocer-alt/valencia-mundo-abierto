@@ -6,7 +6,7 @@ const VERT = 'varying vec2 uv2; void main() { uv2 = position.xy * .5 + .5; gl_Po
 const PROF = 'uniform sampler2D prof; uniform mat4 inv; vec3 punto(vec2 u) { vec2 t = vec2(textureSize(prof, 0)); u = (floor(u * t + .25) + .5) / t; vec4 p = inv * vec4(vec3(u, texture2D(prof, u).x) * 2. - 1., 1.); return p.xyz / p.w; }';
 
 export class Cine {
-  constructor(vista, w, h) {
+  constructor(vista, w, h, viva = false) { // viva: los mismos pasos con menos muestras y los colores alegres del juego
     const { r, camara, ambiente } = vista, k = r.getPixelRatio(), W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k)), tri = new THREE.BufferGeometry();
     tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     Object.assign(this, { vista, r, camara, plano: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) });
@@ -26,7 +26,7 @@ export class Cine {
         vec3 dx1 = punto(uv2 + vec2(px.x, 0.)) - p, dx2 = p - punto(uv2 - vec2(px.x, 0.)), dy1 = punto(uv2 + vec2(0., px.y)) - p, dy2 = p - punto(uv2 - vec2(0., px.y));
         vec3 n = normalize(cross(abs(dx1.z) < abs(dx2.z) ? dx1 : dx2, abs(dy1.z) < abs(dy2.z) ? dy1 : dy2));
         float giro = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832;
-        float c = mira(p, n, 2.2, giro, 12) * 1.5 + mira(p, n, 13., giro + 1., 18) * 2.1;
+        float c = mira(p, n, 2.2, giro, ${viva ? 7 : 12}) * 1.5 + mira(p, n, 13., giro + 1., ${viva ? 10 : 18}) * 2.1;
         gl_FragColor = vec4(vec3(mix(clamp(1. - c, .12, 1.), 1., smoothstep(1500., 4000., -p.z))), 1.); }`);
     // se alisa sin salirse de los bordes de cada objeto
     this.mAlisa = mat({ ao: { value: null }, prof, inv, paso: { value: new THREE.Vector2() } }, `varying vec2 uv2; uniform sampler2D ao; uniform vec2 paso; ${PROF}
@@ -48,7 +48,7 @@ export class Cine {
           float s = texture2D(ao, uv2).x; c *= mix(vec3(.15, .16, .23), vec3(1.), pow(s, 1.3));
           // bruma: más espesa cerca del suelo y dorada hacia el sol
           vec3 w = (mundo * vec4(p, 1.)).xyz, o = mundo[3].xyz, r = w - o; float L = length(r), medio = max(20., (w.y + o.y) * .5);
-          float f = 1. - exp(-max(0., L - 350.) * mix(.000062, .00012, noche) * mix(1.25, .55, clamp(medio / 900., 0., 1.))); f = min(f, .72);
+          float f = 1. - exp(-max(0., L - 350.) * mix(.000062, .00012, noche) * mix(1.25, .55, clamp(medio / 900., 0., 1.))); f = min(f${viva ? ' * .5' : ''}, .72);
           float g = pow(max(dot(r / L, normalize(de)), 0.), 5.); c = mix(c, aire + sol * g * .55, f);
         }
         c += texture2D(brillo, uv2).rgb * mix(.05, .10, noche);
@@ -57,9 +57,9 @@ export class Cine {
         #include <colorspace_fragment>
         // revelado: menos color chillón, verdes de verdad, luces cálidas y sombras frías
         c = gl_FragColor.rgb; float l = dot(c, vec3(.2126, .7152, .0722)); float verde = clamp((c.g - max(c.r, c.b)) * 5., 0., 1.);
-        c = mix(vec3(l), c, mix(1.12, .82, verde)); c.r += verde * .018; c = mix(c, c * c * (3. - 2. * c), .60);
+        c = mix(vec3(l), c, ${viva ? 'mix(1.34, 1.12, verde)' : 'mix(1.12, .82, verde)'}); c.r += verde * ${viva ? '.03' : '.018'}; c = mix(c, c * c * (3. - 2. * c), ${viva ? '.52' : '.60'});
         c *= mix(vec3(.93, .985, 1.09), vec3(1.0, 1.0, .985), smoothstep(.1, .75, l));
-        vec2 q = uv2 - .5; c *= 1. - dot(q, q) * .42; c += (az(gl_FragCoord.xy + grano) - .5) * .022;
+        vec2 q = uv2 - .5; c *= 1. - dot(q, q) * ${viva ? '.22' : '.42'}; c += (az(gl_FragCoord.xy + grano) - .5) * ${viva ? '.008' : '.022'};
         gl_FragColor = vec4(c, 1.);
       }`, { toneMapped: true });
     this.cuadro = new THREE.Mesh(tri, this.mAo); this.cuadro.frustumCulled = false;

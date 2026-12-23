@@ -66,3 +66,10 @@ svg, .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-w
 /* iconos de metal: algo más grandes que los de línea */
 #barra .ic { width: 28px; height: 28px; margin: -4px 0; } #secciones .ic { width: 27px; height: 27px; margin: -3px 0; } #herramientas .ic { width: 38px; height: 38px; margin: -5px 0 -2px; } #panel h2 .ic { width: 34px; height: 34px; } .ic { object-fit: contain; vertical-align: middle; }
 @media (max-width: 900px) { #barra .ic { width: 23px; height: 23px; } #secciones .ic { width: 31px; height: 31px; } #herramientas .ic { width: 32px; height: 32px; } }
+
+/* ---- Móvil: poner, mirar el precio y confirmar ---- */
+#confirma:not([hidden]) { display: grid; grid-template-columns: 58px 1fr 74px; gap: 5px; width: min(calc(100vw - 12px), 560px); } #confirma:not(:has(.si)) { grid-template-columns: 58px 1fr; } #confirma button { min-height: 58px; padding: 4px; } #confirma button svg { width: 34px; height: 34px; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: square; display: block; margin: auto; filter: drop-shadow(0 2px 1px #0009); }
+#confirma .no { background: var(--grano), linear-gradient(#b8402b, #7c2012); } #confirma .si { background: var(--grano), linear-gradient(#6db83c, #3a7a1c); box-shadow: inset 0 0 0 2px #c9f09a88, 0 0 14px #7fd04488; } #confirma .si:disabled { background: var(--grano), linear-gradient(#4a4d50, #33363a); box-shadow: none; opacity: 1; } #confirma .si:disabled svg { opacity: .35; }
+#confirma .que { display: grid; align-content: center; padding: 4px 11px; background: var(--grano), linear-gradient(var(--chapa), var(--chapa2)); border: 1px solid var(--negro); box-shadow: var(--bisel); font: 600 18px/1.15 'Barlow Condensed', sans-serif; } #confirma .que small { display: flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 500; opacity: .85; } #confirma .que .ic, #confirma .que svg { width: 17px; height: 17px; } #confirma .que.mal { color: #ff9b7d; }
+@media (max-width: 900px) { .con-dedo #guia, .con-dedo #ficha { bottom: 152px; } .con-dedo:has(#opciones:not([hidden])) #guia { bottom: 250px; } }
+.con-sitio #guia { display: none; }

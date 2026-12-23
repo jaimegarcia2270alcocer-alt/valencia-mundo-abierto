@@ -25,7 +25,7 @@ export class Dedos {
   baja(e) {
     const t = performance.now(), p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t }; this.va = { x: 0, z: 0 }; this.zoom = null;
     this.d.set(e.pointerId, p); this.gesto = null;
-    const u = this.toque; this.doble = this.d.size === 1 && this.libre && u && t - u.t < 320 && entre(u, p) < 34 ? { y: p.y, g: this.suelo(p), d: this.v.distancia(), movido: false } : null; this.toque = null;
+    const u = this.toque; this.doble = this.d.size === 1 && this.libre && this.doblar !== false && u && t - u.t < 320 && entre(u, p) < 34 ? { y: p.y, g: this.suelo(p), d: this.v.distancia(), movido: false } : null; this.toque = null;
   }
 
   sube(e) {

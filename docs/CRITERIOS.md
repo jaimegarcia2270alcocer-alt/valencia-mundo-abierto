@@ -40,7 +40,9 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 - Edificios públicos con mejoras: cuestan, tardan, dan más y cambian el edificio.
 - Los sitios de trabajo envejecen y se modernizan. Las casas no.
 - Varios tipos de cada cosa y por nivel de renta. Quien vive en cada edificio importa.
-- Niveles de calidad para un portátil sin gráfica y un móvil, y un modo realista para quien tenga gráfica.
+- **El juego es sobre todo para ordenador.** La calidad gráfica manda, aunque en el móvil vaya peor. Hay niveles de calidad y un modo realista para quien tenga gráfica.
+- Los pasos de peatones, semáforos y pasos a nivel salen solos y bien puestos.
+- En móvil se coloca, se mira el precio y se confirma con un ✓ verde; una ✗ sale del menú.
 - **Cada cosa ocupa su sitio y nada más lo ocupa.** Nada pisa la calle, flota ni atraviesa.
 - Lo que se ve tiene lógica: si una caseta da luz, quema algo.
 

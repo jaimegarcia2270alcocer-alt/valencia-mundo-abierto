@@ -14,7 +14,7 @@ import { Murallas } from './murallas.js';
 import { Vida } from './vida.js';
 import { Escenas } from './escenas.js';
 import { Ambiente, Humo } from './ambiente.js';
-import { Calidad } from './calidad.js';
+import { Calidad, LUZ } from './calidad.js';
 import { noche as NOCHE, reloj as RELOJ, sembrarArroz } from './detalle.js';
 import { Grandes } from './grandes.js';
 import { Lago } from './lago.js';
@@ -93,6 +93,9 @@ export class Escena {
   }
 
   /** Punto del mapa bajo el ratón o el dedo. */
+  /** Dónde cae en la pantalla un punto del suelo. */
+  enPantalla(x, y) { const b = this.lienzo.getBoundingClientRect(), p = new THREE.Vector3(x, 0, -y); this.camara.updateMatrixWorld(); p.project(this.camara); return p.z > 1 ? null : [b.left + ((p.x + 1) / 2) * b.width, b.top + ((1 - p.y) / 2) * b.height]; }
+
   punto(cx, cy) {
     const b = this.lienzo.getBoundingClientRect(), p = new THREE.Vector3();
     this.rayo.setFromCamera(new THREE.Vector2(((cx - b.left) / b.width) * 2 - 1, 1 - ((cy - b.top) / b.height) * 2), this.camara);
@@ -268,7 +271,7 @@ export class Escena {
     for (const k of ['agua', 'luz']) if (this[`avisos_${k}`]) this[`avisos_${k}`].visible = d < 1700;
     this.transportes.mover(corre ? Math.min(dt, 0.1) : 0, d, reloj); this.marcha.mover(reloj, d);
     this.coches.mover(P, corre ? Math.min(dt, 0.1) : 0, d, this.ambiente.reloj, t.x, -t.z, reloj, this.transportes.pasos);
-    const c2 = P.crecida, antes = this.riada.bajada; this.riada.pintar(P, c2, dt, this.camara, t, d); if (!!antes !== !!c2) { this.riada.estado(P, relieve(P)); this.sombrear = true; this.r.toneMappingExposure = (this.calidad.a.cine ? 1.95 : 1.12) * (c2 ? 0.7 : 1); }
+    const c2 = P.crecida, antes = this.riada.bajada; this.riada.pintar(P, c2, dt, this.camara, t, d); if (!!antes !== !!c2) { this.riada.estado(P, relieve(P)); this.sombrear = true; this.r.toneMappingExposure = LUZ[this.calidad.a.cine] * (c2 ? 0.7 : 1); }
     if (c2) this.coches.grupo.visible = this.vida.grupo.visible = this.escenas.grupo.visible = false; else if (antes) this.coches.grupo.visible = this.vida.grupo.visible = this.escenas.grupo.visible = true;
     if (this.sombrear) { this.r.shadowMap.needsUpdate = true; this.sombrear = false; }
     this.calidad.pintar(dt);

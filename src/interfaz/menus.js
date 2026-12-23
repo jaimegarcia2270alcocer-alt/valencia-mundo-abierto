@@ -8,7 +8,7 @@ const NIVEL = { auto: 'Automático', baja: 'Bajos', media: 'Medios', alta: 'Alto
 const AJUSTES = [
   ['pixel', 'Nitidez', ['Muy baja', 'Baja', 'Normal', 'Alta', 'Máxima'], 'Lo que más pesa. Bájala primero si va a tirones.'],
   ['sombras', 'Sombras', ['Sin sombras', 'Bajas', 'Medias', 'Altas', 'Muy altas', 'Máximas'], 'Lo definidas que salen.'],
-  ['cine', 'Imagen realista', ['No', 'Sí'], 'Relieve, reflejos, bruma, árboles de hojas y color de película. Pide una buena tarjeta gráfica.'],
+  ['cine', 'Imagen de cine', ['No', 'Colores vivos', 'De película'], 'Relieve, reflejos, bruma y resplandor. Pide un ordenador con fuerza.'],
   ['rincones', 'Luz de los rincones', ['No', 'Sí'], 'Oscurece patios y balcones. Pesa bastante.'],
   ['plantas', 'Huerta con volumen', ['No', 'Cerca', 'Media', 'Lejos'], 'Naranjos y surcos alrededor de donde miras.'],
   ['alcance', 'Detalle a lo lejos', ['Bajo', 'Medio', 'Alto', 'Muy alto', 'Máximo'], 'Hasta dónde se ven balcones, antenas y farolas.'],

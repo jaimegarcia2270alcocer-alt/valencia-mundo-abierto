@@ -365,6 +365,21 @@ export class Red {
     return l.filter(([d, q]) => { const w = q * (TIPOS[t.tipo].medio + 0.75), x = A.x + ux * d - uy * w, y = A.y + uy * d + ux * w; return !junto.some((o) => this.proyectar(o, x, y).d < TIPOS[o.tipo].medio); }); // en las esquinas muy cerradas, ninguna en mitad de la calle de al lado
   }
 
+  /** Si en ese punto hay asfalto de otra calle (con un poco de margen). */
+  asfalto(x, y, sin, m = 0) { for (const o of this.porTramo?.get(this.lugar(x, y)) ?? this.tramos.values()) if (o !== sin && !o.alto && o.tipo && this.tramos.has(o.id) && this.proyectar(o, x, y).d < TIPOS[o.tipo].medio + m) return true; return false; }
+
+  /** Pasos de peatones de una calle: metros desde su principio, o null en el extremo que no lleva. Van de acera a acera, nunca en mitad de otra calle; en un trozo corto, uno solo. */
+  cebras(t) {
+    if (!t.tipo || t.tipo === 4 || t.alto || t.peatonal || t.puente) return [null, null];
+    const A = this.nodos.get(t.a), B = this.nodos.get(t.b), L = t.largo, ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, m = TIPOS[t.tipo].medio, borde = (n) => Math.max(n.c === 2 && n.tramos.length > 2 ? this.radioRotonda(n) : Math.max(...n.tramos.map((i) => TIPOS[this.tramos.get(i).tipo].medio)), this.despeje(t, n.id)) + 2;
+    const cruce = (n) => n.tramos.filter((i) => { const o = this.tramos.get(i); return !o.alto && o.tipo; }).length > 2, ra = borde(A), rb = borde(B), hueco = L - ra - rb;
+    const libre = (d) => [d, d + 3].every((u) => { for (let l = -m - 1.6; l <= m + 1.6; l += 1.6) if (this.asfalto(A.x + ux * u - uy * l, A.y + uy * u + ux * l, t, 0.4)) return false; return true; });
+    if (hueco < 8 || !(cruce(A) || cruce(B))) return [null, null];
+    if (hueco < 34) { const d = L > 0 && cruce(A) && cruce(B) ? ra + hueco / 2 - 1.5 : cruce(A) ? ra : L - rb - 3; return libre(d) ? [d, null] : [null, null]; }
+    let a = null, b = null; for (let k = 0; k <= 12 && k < hueco / 2 - 6; k += 1.5) { if (a === null && cruce(A) && libre(ra + k)) a = ra + k; if (b === null && cruce(B) && libre(L - rb - 3 - k)) b = L - rb - 3 - k; }
+    return [a, b];
+  }
+
   conAltos() { for (const t of this.tramos.values()) if (t.alto) return true; return false; }
 
   /** Si por el centro de esa calle cabe otra elevada o hundida y aún queda un carril a cada lado. */

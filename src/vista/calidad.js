@@ -6,13 +6,15 @@ import { ponRealista } from './detalle.js';
 const CLAVE = 'elya-graficos-2';
 /** Cada ajuste tiene escalones de menos a más. «pixel» es la nitidez, «alcance» hasta dónde se ven los detalles. */
 export const NIVELES = {
-  baja: { pixel: 0.8, sombras: 1, plantas: 0, alcance: 0.35, gente: 0.4, rincones: false },
-  media: { pixel: 1, sombras: 2, plantas: 1, alcance: 0.8, gente: 0.8, rincones: false },
-  alta: { pixel: 1.35, sombras: 3, plantas: 2, alcance: 1.2, gente: 1, rincones: true },
-  ultra: { pixel: 2, sombras: 4, plantas: 3, alcance: 2, gente: 1.6, rincones: true },
-  realista: { pixel: 2, sombras: 5, plantas: 3, alcance: 3, gente: 1.6, rincones: true, cine: true },
+  baja: { pixel: 0.8, sombras: 1, plantas: 0, alcance: 0.35, gente: 0.4, rincones: false, cine: 0 },
+  media: { pixel: 1.25, sombras: 3, plantas: 2, alcance: 1, gente: 0.8, rincones: true, cine: 0 },
+  alta: { pixel: 1.5, sombras: 4, plantas: 3, alcance: 1.6, gente: 1, rincones: true, cine: 1 },
+  ultra: { pixel: 2, sombras: 5, plantas: 3, alcance: 3, gente: 1.6, rincones: true, cine: 1 },
+  realista: { pixel: 2, sombras: 5, plantas: 3, alcance: 3, gente: 1.6, rincones: true, cine: 2 },
 };
-export const ESCALONES = { pixel: [0.6, 0.8, 1, 1.35, 2], sombras: [0, 1, 2, 3, 4, 5], plantas: [0, 1, 2, 3], alcance: [0.35, 0.8, 1.2, 2, 3], gente: [0, 0.4, 0.8, 1, 1.6], rincones: [false, true], cine: [false, true] };
+export const ESCALONES = { pixel: [0.6, 0.8, 1, 1.25, 1.5, 2], sombras: [0, 1, 2, 3, 4, 5], plantas: [0, 1, 2, 3], alcance: [0.35, 0.8, 1, 1.6, 2, 3], gente: [0, 0.4, 0.8, 1, 1.6], rincones: [false, true], cine: [0, 1, 2] };
+/** Cuánta luz entra: sin revelado, con revelado de colores vivos y con color de película. */
+export const LUZ = [1.12, 2.3, 1.95];
 const ORDEN = ['baja', 'media', 'alta'], SOMBRA = [0, 1024, 2048, 3072, 4096, 8192], SIEMBRA = [0, 300, 480, 640];
 const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) ?? {}; } catch { return {}; } };
 
@@ -29,7 +31,7 @@ export class Calidad {
     try { const g = this.v.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch { return ''; }
   }
 
-  primera() { return matchMedia('(pointer: coarse)').matches || !/nvidia|geforce|radeon (rx|pro)|arc\(tm\) a\d|apple m\d/i.test(this.tarjeta) ? 'media' : 'alta'; }
+  primera() { return matchMedia('(pointer: coarse)').matches || /swiftshader|llvmpipe|software/i.test(this.tarjeta) ? 'media' : 'alta'; } // el juego está pensado para ordenador: empieza arriba y, si no puede, baja solo
 
   guardar() { try { localStorage.setItem(CLAVE, JSON.stringify({ nivel: this.elegida, a: this.a, fps: this.fps, luz: this.luz, dia: this.dia, contador: this.contador })); } catch { /* sin memoria: vale para esta vez */ } }
 
@@ -46,7 +48,7 @@ export class Calidad {
     this.nivel = k; this.a = { ...a }; this.cuadros = 0; this.suma = 0; this.espera = 2;
     r.setPixelRatio(this.pixel());
     if (antes?.sombras !== a.sombras) { sol.castShadow = a.sombras > 0; const n = Math.min(r.capabilities.maxTextureSize, SOMBRA[a.sombras] || 512); sol.shadow.mapSize.set(n, n); sol.shadow.map?.dispose(); sol.shadow.map = null; this.v.sombrear = true; }
-    this.a.cine = !!a.cine; r.toneMapping = a.cine ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = a.cine ? 1.95 : 1.12; ponRealista(this.a.cine); this.v.frondoso(this.a.cine);
+    this.a.cine = +a.cine || 0; r.toneMapping = a.cine ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = LUZ[this.a.cine]; ponRealista(!!a.cine); this.v.frondoso(a.cine === 2 || k === 'ultra');
     edificios.alcance = a.alcance; huerta.radio = SIEMBRA[a.plantas]; this.v.plantasLago = [0, 0.6, 1, 1.3][a.plantas]; if (this.v.lago) this.v.lago.plantas = this.v.plantasLago; vida.cuanta = a.gente; if (this.v.coches) this.v.coches.tope = [120, 180, 260, 330, 450][ESCALONES.gente.indexOf(a.gente)] ?? 260; vida.fino = a.alcance < 0.5 ? 0 : 25 + a.alcance * 55; if (this.v.escenas) this.v.escenas.cuanta = a.gente; this.v.ambiente.modo = this.luz; this.v.ambiente.dura = this.dia * 60;
     this.mezcla?.dispose(); this.mezcla = null;
   }
@@ -58,7 +60,7 @@ export class Calidad {
 
   talla(w = this.w, h = this.h) { this.w = w; this.h = h; this.mezcla?.dispose(); this.mezcla = null; }
 
-  dibujar() { if (this.a.cine) { this.mezcla ??= new Cine(this.v, this.w, this.h); this.mezcla.pintar(); } else if (this.a.rincones) { this.mezcla ??= new Rincones(this.v, this.w, this.h); this.mezcla.pintar(); } else this.v.r.render(this.v.escena, this.v.camara); }
+  dibujar() { if (this.a.cine) { this.mezcla ??= new Cine(this.v, this.w, this.h, this.a.cine === 1); this.mezcla.pintar(); } else if (this.a.rincones) { this.mezcla ??= new Rincones(this.v, this.w, this.h); this.mezcla.pintar(); } else this.v.r.render(this.v.escena, this.v.camara); }
 
   pintar(dt) {
     this.dibujar();
@@ -72,7 +74,7 @@ export class Calidad {
     const ms = (this.suma / this.cuadros) * 1000, tope = 1000 / this.fps, i = ORDEN.indexOf(this.nivel); this.suma = this.cuadros = 0;
     if (this.prueba && ms > tope * 1.25) { this.techo = this.fino = this.prueba; this.prueba = 0; this.v.talla(); this.espera = 1; return; } // la última subida no salió gratis: se deshace y no se repite
     this.prueba = 0;
-    if (ms > tope * 1.45) { if (this.fino > 0.72) this.fino = Math.max(0.7, this.fino - (ms > tope * 2 ? 0.2 : 0.1)); else if (i > 0) { this.fino = 0.9; this.poner(ORDEN[i - 1]); } else return; this.v.talla(); this.espera = 1; } else if (ms < tope * 1.08 && this.fino < this.cima() && (this.calma = (this.calma ?? 0) + 1) > (this.fino < 1 ? 5 : 3)) { this.calma = 0; this.prueba = this.fino; this.fino = Math.min(this.cima(), this.fino + 0.1); this.v.talla(); this.espera = 1; } else if (ms >= tope * 1.08) this.calma = 0;
+    if (ms > tope * 1.45) { if (this.fino > 0.82) this.fino = Math.max(0.8, this.fino - (ms > tope * 2 ? 0.2 : 0.1)); else if (i > 0) { this.fino = 0.9; this.poner(ORDEN[i - 1]); } else return; this.v.talla(); this.espera = 1; } else if (ms < tope * 1.08 && this.fino < this.cima() && (this.calma = (this.calma ?? 0) + 1) > (this.fino < 1 ? 5 : 3)) { this.calma = 0; this.prueba = this.fino; this.fino = Math.min(this.cima(), this.fino + 0.1); this.v.talla(); this.espera = 1; } else if (ms >= tope * 1.08) this.calma = 0;
   }
 }
 
