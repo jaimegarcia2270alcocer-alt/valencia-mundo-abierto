@@ -11,7 +11,7 @@ export const PROGRAMAS = {
 export const topeDeuda = (P) => Math.max(6000, 4 * Object.values(P.entradas ?? {}).reduce((a, b) => a + b, 0));
 
 /** Dinero parado: años de ingresos guardados por encima de siete meses. La gente pregunta para qué, y Madrid no pregunta. */
-export const parado = (P) => (P.dinero < 20000 ? 0 : Math.max(0, P.dinero / (12 * Math.max(500, Object.values(P.entradas ?? {}).reduce((a, b) => a + b, 0))) - 0.6));
+export const parado = (P) => (P.dinero < 20000 ? 0 : Math.max(0, P.dinero / (12 * Math.max(500, Object.values(P.entradas ?? {}).reduce((a, b) => a + b, 0))) - 0.45));
 
 /** Por qué no puedes tocar impuestos ni leyes ahora mismo, o una cadena vacía. */
 export function atadas(P) {

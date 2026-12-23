@@ -10,6 +10,7 @@ import { llega, faltaRed } from './simulacion/redes.js';
 import { quienVive, vecinosDe } from './simulacion/trabajo.js';
 import { RAMOS } from './simulacion/industria.js';
 import * as C from './simulacion/comercio.js';
+import { cortarCinta, empezarGrande, pararGrande, sitioDe } from './simulacion/grandes.js';
 import { cambiarLago, comprarLago, empezarObra, ponerBarca } from './simulacion/albufera.js';
 import { abrirRuta, cerrarRuta } from './simulacion/aerolineas.js';
 import { tratoExpats } from './simulacion/expats.js';
@@ -359,6 +360,9 @@ const ACCIONES = {
   abrirRuta: (v, d) => orden(abrirRuta(juego.P, v, d.k), 'campana'),
   comprarLago: () => { const r = orden(comprarLago(juego.P), 'campana'); juego.todo(); return r; },
   lagoObra: (v) => orden(empezarObra(juego.P, v), 'campana'), lagoBarca: (v) => orden(ponerBarca(juego.P, +v), 'toque'), lagoAjuste: (v, d) => orden(cambiarLago(juego.P, d.k, d.k === 'compuertas' ? v : +v), 'toque'),
+  grande: (v, d) => { const r = orden(empezarGrande(juego.P, v, d.k), 'campana'); juego.todo(); return r; }, pararGrande: (v) => { const r = orden(pararGrande(juego.P, v), 'toque'); juego.todo(); return r; }, cinta: (v) => { const r = orden(cortarCinta(juego.P, v), 'campana'); juego.todo(); return r; },
+  otraCiudad: () => { location.href = 'berlin.html'; },
+  irGrande: (v) => { const l = sitioDe(juego.P.red.mapa, v), q = l[l.length >> 1]; juego.panel = null; juego.paneles(); juego.secciones(); juego.vista.irA(q.x, q.y, 420 + l.length * 90); },
   irLago: () => { juego.panel = null; juego.paneles(); juego.secciones(); juego.vista.irA(3700, -14200, 2600); },
   cerrarRuta: (v) => orden(cerrarRuta(juego.P, v), 'toque'),
   tratoExpats: (v) => orden(tratoExpats(juego.P, +v), 'campana'),

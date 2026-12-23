@@ -15,6 +15,7 @@ import { carga, cargaPie, largoLinea, lleno } from '../simulacion/trafico.js';
 import { acuerdos, comarcas, comercio, empresas, rutas, vida } from './comercio.js';
 import { deFuera, vuelos } from './vuelos.js';
 import { lago } from './lago.js';
+import { grandes } from './grandes.js';
 import { distritos, futuro, orden } from './ciudad.js';
 import { ESTADOS, independiente } from '../simulacion/futuro.js';
 import { TRANSPORTE } from '../simulacion/trafico.js';
@@ -30,11 +31,11 @@ const pestanas = (lista, activa, accion) => `<div class="pestanas" role="tablist
 const lineas = (l, clase, valor = pts) => { const m = Math.max(1, ...l.map(([, v]) => v)); return `<ul class="cuentas">${l.map(([k, v]) => `<li><span>${k}</span>${barra((v / m) * 100, clase)}<b>${valor(v)}</b></li>`).join('')}</ul>`; };
 const evolucion = (P, i, titulo) => grafica(P.historia.map((h) => h[i]).filter((v) => v !== undefined), titulo);
 const suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
-const ECONOMIA = { cuentas: 'Cuentas', impuestos: 'Impuestos', pib: 'PIB', trabajo: 'Trabajo', vida: 'Vida', industria: 'Industria', empresas: 'Empresas', comercio: 'Comercio', rutas: 'Rutas', comarcas: 'Comarcas', vuelos: 'Vuelos', lago: 'Albufera', expats: 'De fuera' };
-const CERRADAS = ['vida', 'empresas', 'rutas', 'comarcas', 'vuelos', 'lago', 'expats'], LLAVE = { vuelos: 'aerolineas', lago: 'albufera' };
+const ECONOMIA = { cuentas: 'Cuentas', impuestos: 'Impuestos', pib: 'PIB', trabajo: 'Trabajo', vida: 'Vida', industria: 'Industria', empresas: 'Empresas', comercio: 'Comercio', rutas: 'Rutas', comarcas: 'Comarcas', vuelos: 'Vuelos', lago: 'Albufera', grandes: 'Grandes obras', expats: 'De fuera' };
+const CERRADAS = ['vida', 'empresas', 'rutas', 'comarcas', 'vuelos', 'lago', 'grandes', 'expats'], LLAVE = { vuelos: 'aerolineas', lago: 'albufera' };
 
 export function economia(P, pestana, ver) {
-  const at = P.atadas(); return `${cabeza('Economía')}${pestanas(Object.fromEntries(Object.entries(ECONOMIA).filter(([k]) => !CERRADAS.includes(k) || P.abierto(LLAVE[k] ?? k))), pestana, 'pestanaEco')}<div class="cuerpo">${at && pestana === 'impuestos' ? `<p class="atada">${at}.</p>` : ''}${{ cuentas, impuestos, pib, trabajo, vida, industria, empresas, comercio, rutas, comarcas, vuelos, lago, expats: deFuera }[pestana](P, ver)}</div>`;
+  const at = P.atadas(); return `${cabeza('Economía')}${pestanas(Object.fromEntries(Object.entries(ECONOMIA).filter(([k]) => !CERRADAS.includes(k) || P.abierto(LLAVE[k] ?? k))), pestana, 'pestanaEco')}<div class="cuerpo">${at && pestana === 'impuestos' ? `<p class="atada">${at}.</p>` : ''}${{ cuentas, impuestos, pib, trabajo, vida, industria, empresas, comercio, rutas, comarcas, vuelos, lago, grandes, expats: deFuera }[pestana](P, ver)}</div>`;
 }
 
 function cuentas(P) {
@@ -231,6 +232,7 @@ function consecuencias(e) {
   const N = { influencia: 'política', madrid: 'Madrid', corrupcion: 'corrupción', tension: 'tensión', malestar: 'malestar', crimen: 'delincuencia', abusos: 'trapos sucios', soberania: 'independentismo', ciencia: 'investigadores', ...Object.fromEntries([...Object.entries(GRUPOS).map(([k, g]) => [k, g.nombre.toLowerCase()]), ...Object.entries(EXTERIOR).map(([k, g]) => [k, g.nombre])]) }, l = [];
   for (const [k, v] of Object.entries(e)) if (N[k] && v) l.push(`${N[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
   for (const [k, v] of Object.entries(e.lago ?? {})) l.push(`${{ agua: 'agua limpia', palmar: 'El Palmar', saler: 'El Saler', llauradors: 'llauradors', patos: 'patos' }[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
+  if (e.grande?.mal) l.push(e.grande.mal > 1 ? 'dos defectos para siempre' : 'un defecto para siempre'); if (e.grande?.para) l.push('la obra se para'); if (e.grande?.extra < 0) l.push('la obra sale más barata'); if (e.grandeBien) l.push('un defecto menos');
   if (e.lagoObra) l.push('protege el lago'); if (e.lagoPaja) l.push('la paja se recoge');
   if (e.promesa) l.unshift('te comprometes: si no cumples, huelga');
   if (e.juicio) l.unshift('la mitad de las veces te condenan');

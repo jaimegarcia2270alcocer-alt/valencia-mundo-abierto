@@ -99,3 +99,11 @@
 - `vista/lago.js`: pueblos, barracas, barcas, cañas, pinos, garzas y embarcaderos. El color del agua dice cómo está; el del arroz, en qué mes estás (`sembrarArroz`).
 - Las partidas guardadas de antes cargan con los caminos nuevos (`abrirCaminos`).
 - **Siguiente**: bot que mide la diversión, más historia de Valencia, medir requisitos mínimos.
+
+## Grandes obras (hecho)
+
+- `simulacion/grandes.js`: seis obras en el cauce viejo, con sitio fijo y reservado (`sitioDe`, `reservar`). Se abren con el cauce cedido y 12.000 vecinos, de una en una. Tres contratas, sobrecoste que sube solo, una decisión al acabar cada fase, cintas y esqueleto si falta dinero.
+- `vista/grandes.js`: cada pieza es una función; la obra crece por altura, con pilares, valla y grúas.
+- `npm run diversion` (`pruebas/medidor.js`) mide señales de diversión: novedades, decisiones con miga, cosas que hacer, meses muertos. `-- sucesos` lista respuestas que sobran.
+- Dinero parado: el límite baja a unos cinco meses de ingresos y Madrid se lleva más.
+- Berlín está en `berlin.html`, unido a `main` (`docs/BERLIN.md`); se entra desde el menú principal.

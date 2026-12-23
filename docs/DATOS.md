@@ -39,3 +39,11 @@ python3 tools/mapa.py
 - «Cañas y barro», rodada en otoño e invierno de 1977: [Valencia Plaza](https://valenciaplaza.com/canas-y-barro-la-primera-serie-de-la-cultura-de-la-transicion).
 - Tancat de la Pipa, en marcha desde 2009: [CHJ](https://www.chj.es/es-es/medioambiente/albufera/Documents/10%20años%20de%20gestión.pdf).
 - Sin confirmar: que quemar la paja del arroz fuera polémico ya en los 80.
+
+## Hechos de las grandes obras
+
+- Palau de la Música, 25 de abril de 1987, José María García de Paredes: [Spain.info](https://www.spain.info/es/lugares-interes/palau-musica-valencia/).
+- Gulliver, 29 de diciembre de 1990, Rafael Rivera, Manolo Martín y Sento Llobell: [Universitat de València](https://ludificacion.uv.es/wp-content/uploads/POSTERS%20FINALISTAS/E3%20INFOGRAFIA%20GULLIVER.pdf).
+- Ciutat de les Arts, de unos 300 millones de euros a cerca del triple según The New York Times: [Valencia Plaza](https://valenciaplaza.com/cvalenciana/the-new-york-times-describe-a-calatrava-como-el-arquitecto-estrella-que-deja-a-algunos-clientes-enfurecidos).
+- Nou Mestalla: empieza en agosto de 2007, para en 2009 y se retoma el 10 de enero de 2025: [StadiumDB](https://stadiumdb.com/news/2025/01/spain_valencia_resumes_work_on_nou_mestalla_with_new_project), [A Bola](https://www.abola.pt/noticias/esqueleto-de-betao-vai-ganhar-vida-16-anos-depois-avancam-as-obras-no-nou-mestalla-2025011020322672459).
+- Sin confirmar: la caída de azulejos de la ópera en diciembre de 2013 y el año de la noticia de The New York Times (2013).

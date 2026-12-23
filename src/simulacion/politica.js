@@ -56,7 +56,7 @@ Object.assign(LEYES, {
 export const PROYECTOS = {
   plansur: { rama: 'El río', col: 0, fila: 0, nombre: 'Desviar el Turia', meses: 14, dinero: 5200, inf: 10, m: {}, g: { vecinos: 8, huerta: -10, madrid: 8 },
     efecto: 'Un cauce nuevo al sur se lleva hasta unos 5.000 m³ por segundo. El viejo se queda sin agua. Si un día viene más, se saldrá por el sur.', real: 'Es el Plan Sur, hecho tras la riada de 1957. El cauce nuevo se inauguró el 22 de diciembre de 1969.' },
-  cesion: { rama: 'El río', col: 0, fila: 1, pide: ['plansur'], nombre: 'Reclamar el cauce viejo', meses: 14, dinero: 900, inf: 45, madrid: 40, m: { calidad: 1 }, g: { vecinos: 8, madrid: -6 },
+  cesion: { rama: 'El río', col: 0, fila: 1, pide: ['plansur'], nombre: 'Reclamar el cauce viejo', meses: 14, dinero: 900, inf: 30, madrid: 40, m: { calidad: 1 }, g: { vecinos: 8, madrid: -6 },
     efecto: 'Madrid cede el cauce seco a la Zona. Después decides qué se hace con él.', real: 'El Estado cedió el cauce viejo a la ciudad con un decreto de diciembre de 1976.' },
   jardin: { rama: 'El río', col: 0, fila: 2, pide: ['cesion'], contra: ['via'], nombre: 'Un jardín de punta a punta', meses: 16, dinero: 4800, inf: 40, m: { valor: 0.09, calidad: 7, gasto: 60 }, g: { vecinos: 16, empresa: -8 },
     efecto: 'Todo el cauce se vuelve verde: barrios más queridos y suelo más caro. Cuesta 60.000 pts al mes.', real: 'Los vecinos lo pidieron con el lema «El llit del Túria és nostre i el volem verd».' },

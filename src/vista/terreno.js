@@ -148,12 +148,13 @@ export class Terreno {
   }
 
   /** Árboles del cauce: solo cuando es jardín. */
-  arboles(hechos) {
+  arboles(hechos, red) {
     if (!hechos.includes('jardin')) return [];
     const curva = new THREE.CatmullRomCurve3(this.mapa.eje.map(([x, y]) => new THREE.Vector3(x, y, 0))), r = [];
     for (let i = 0; i < 1100; i++) {
       const t = azar(i + 0.3), p = curva.getPointAt(t), q = curva.getTangentAt(t), d = (azar(i * 3 + 1) - 0.5) * 122;
       if (Math.abs(d - 14) < 6 || Math.abs(d + 22) < 5) continue;
+      if (red && [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].some(([a, b]) => red.base[red.celda(p.x - q.y * d + a, p.y + q.x * d + b)] === 4)) continue; // ahí hay una gran obra
       r.push({ x: p.x - q.y * d, y: p.y + q.x * d, h: -HONDO, e: 6 + azar(i * 7) * 4, k: i % 5 === 0 ? 'palmera' : i % 3 ? 'arbol' : 'pino', g: azar(i) * 6 });
     }
     return r;

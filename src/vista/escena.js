@@ -16,6 +16,7 @@ import { Escenas } from './escenas.js';
 import { Ambiente, Humo } from './ambiente.js';
 import { Calidad } from './calidad.js';
 import { noche as NOCHE, reloj as RELOJ, sembrarArroz } from './detalle.js';
+import { Grandes } from './grandes.js';
 import { Lago } from './lago.js';
 import { Hierba, Huerta } from './huerta.js';
 import { Coches } from './coches.js';
@@ -100,20 +101,20 @@ export class Escena {
 
   /** Pone la escena al día con la partida. */
   actualizar(P, todo = false) {
-    const h = P.hechos.join();
+    const h = P.hechos.join() + Object.keys(P.grandes.obras);
     this.monumentos.estado(P);
     const ch = Math.min(70, Math.ceil((P.chabolas[0] + P.chabolas[1]) / 5));
     if (todo || this.version !== P.red.cambio || this.hechos !== h || Math.abs(ch - this.nch) > 1 || (!ch && this.nch)) {
       this.version = P.red.cambio; this.hechos = h; this.nch = ch;
       this.calles.rehacer(P.red, pasosNivel(P)); this.murallas.rehacer(P.red); this.terreno.estado(P.hechos);
-      this.edificios.repartir(P.red, [...arboleda(P.red), ...sitiosChabolas(P.red, ch), ...this.calles.arboles, ...this.murallas.arboles, ...this.terreno.arboles(P.hechos)]);
+      this.edificios.repartir(P.red, [...arboleda(P.red), ...sitiosChabolas(P.red, ch), ...this.calles.arboles, ...this.murallas.arboles, ...this.terreno.arboles(P.hechos, P.red)]);
       this.coches.buses(P);
       if (todo) for (const k of [...this.edificios.lista.keys(), ...this.edificios.extra.keys()]) this.edificios.sucios.add(k);
     }
     this.edificios.rotulos = new Map(Object.entries(P.magnates).flatMap(([k, m]) => m.l.map((id) => [id, MAGNATES[k].color])));
     for (const id of P.cambiadas) { const p = P.red.parcelas.get(id); if (p) this.edificios.ensuciar(p); }
     P.cambiadas.clear(); this.sombrear = true;
-    this.transportes.estado(P); this.marcha.estado(P); this.riada.estado(P, relieve(P)); this.tendido.estado(P); this.lago ??= this.nuevoLago(P); this.lago.estado(P, this.terreno.lago); sembrarArroz(P.semana / 4);
+    this.transportes.estado(P); this.marcha.estado(P); this.riada.estado(P, relieve(P)); this.tendido.estado(P); if (!this.grandes) this.escena.add((this.grandes = new Grandes(this.mapa)).grupo); this.grandes.estado(P); this.lago ??= this.nuevoLago(P); this.lago.estado(P, this.terreno.lago); sembrarArroz(P.semana / 4);
     const c = Math.cos, s = Math.sin; // de dónde sale humo: talleres con chimenea y centrales
     this.humo.poner([...P.red.parcelas.values()].filter((p) => p.n && !p.dano && (p.z === 3 || ['termica', 'incineradora'].includes(p.sv))).map((p) => (p.sv === 'incineradora' ? [p.x + 8 * c(p.r) - 8 * s(p.r), p.y + 8 * s(p.r) + 8 * c(p.r), 32] : p.sv ? [p.x + 9.4 * c(p.r) + 6 * s(p.r), p.y + 9.4 * s(p.r) - 6 * c(p.r), 34] : this.edificios.boca(p))).filter(Boolean));
   }

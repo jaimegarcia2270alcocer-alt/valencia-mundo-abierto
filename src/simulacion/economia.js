@@ -275,6 +275,7 @@ export function cuentas(P) {
   e.Comercios = P.sectores.Comercios * 0.9 * (I.comercio / 100) * cobro * (1 - 0.4 * P.trafico.atasco);
   if (P.sectores.Oficinas) e.Oficinas = P.sectores.Oficinas * 0.9 * (I.comercio / 100) * cobro;
   if (P.expats?.n > 5) { e['Vecinos de fuera'] = P.expats.n * 0.11 * (I.vivienda / 9) * cobro; const t = P.pob * TRATO[P.expats.trato].coste * P.productividad(); if (t) g['Trato a los de fuera'] = t; }
+  if (P.grandes?.gasto > 0.5) g['Grandes obras'] = P.grandes.gasto;
   if (P.albufera?.mia != null) { if (P.albufera.ingreso > 0.5) e['Barcas y pesca'] = P.albufera.ingreso; g['La Albufera'] = P.albufera.gasto; }
   if (P.vuelos?.coste > 0.5) g.Aerolíneas = P.vuelos.coste;
   e.Talleres = Math.max(0, P.valorTaller) * 0.95 * (I.taller / 100) * cobro;
@@ -306,7 +307,7 @@ export function cuentas(P) {
   if (P.leyes.cuidado) g['Flores y música'] = costeNorma(P, 'cuidado');
   const ayudas = Object.keys(LEYES).filter((k) => LEYES[k].ayuda).reduce((s, k) => s + costeNorma(P, k), 0); if (ayudas) g['Ayudas'] = ayudas;
   if (P.mod('gasto', 0)) g['Medidas políticas'] = P.mod('gasto', 0);
-  const cepillo = independiente(P) ? 0 : Math.max(0, parado(P) - 0.4) * 12 * Object.values(e).reduce((a, b) => a + b, 0) * 0.03; if (cepillo > 1) g['Madrid pasa el cepillo'] = cepillo; // la caja que no se usa acaba en otra
+  const cepillo = independiente(P) ? 0 : Math.max(0, parado(P) - 0.15) * 26 * Object.values(e).reduce((a, b) => a + b, 0) * 0.03; if (cepillo > 1) g['Madrid pasa el cepillo'] = cepillo; // la caja que no se usa acaba en otra
   P.entradas = e; P.gastos = g;
   P.saldo = Object.values(e).reduce((a, b) => a + b, 0) - Object.values(g).reduce((a, b) => a + b, 0);
   P.dinero += P.saldo;

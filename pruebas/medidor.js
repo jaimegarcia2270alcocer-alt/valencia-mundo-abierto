@@ -22,7 +22,7 @@ export class Medidor {
   nueva(id) { if (!id || this.vistas.has(id)) return; this.vistas.add(id); this.nuevo++; }
   suceso(f) { this.nueva(`s:${f.id}`); if (f.op.length > 1 && f.op.length - sobran(f).length > 1) this.miga++; else this.sosos++; this.dec = true; }
   mes(P) {
-    for (const l of P.logros) this.nueva(`l:${l}`); for (const c of P.capitulos) this.nueva(`c:${c}`); for (const h of P.hechos) this.nueva(`h:${h}`); for (const h of P.fiestas) this.nueva(`f:${h}`); for (const h of P.ciencia.hechas) this.nueva(`t:${h}`); for (const e of P.empresas) this.nueva(`e:${e}`); for (const k in P.magnates) this.nueva(`m:${k}`); for (const k in P.sedes) this.nueva(`b:${k}`);
+    for (const l of P.logros) this.nueva(`l:${l}`); for (const c of P.capitulos) this.nueva(`c:${c}`); for (const h of P.hechos) this.nueva(`h:${h}`); for (const h of P.fiestas) this.nueva(`f:${h}`); for (const h of P.ciencia.hechas) this.nueva(`t:${h}`); for (const e of P.empresas) this.nueva(`e:${e}`); for (const k in P.magnates) this.nueva(`m:${k}`); for (const k in P.sedes) this.nueva(`b:${k}`); for (const k in P.grandes.obras) this.nueva(`g:${k}${P.grandes.obras[k].hecho >= 1 ? '!' : ''}`);
     const hay = Object.keys(PROYECTOS).filter((k) => !P.hechos.includes(k) && !P.pega(k)).length + Object.keys(TECNICAS).filter((k) => !P.pegaTecnica(k)).length + Object.keys(FIESTAS).filter((k) => !P.pegaFiesta(k)).length + Object.keys(PLANES).filter((k) => !P.pegaPlan(k)).length;
     const cerca = LOGROS.some((l) => !P.logros.includes(l.id) && l.pob && P.pob / l.pob > 0.67);
     this.ap.push([P.confianza(), P.dinero]); this.meses.push({ m: P.luna(), a: P.anyo(), nuevo: this.nuevo, dec: !!this.dec, hay, cerca }); this.nuevo = 0; this.dec = false;
