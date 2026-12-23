@@ -50,7 +50,7 @@ const CONTROLES = `<div class="controles"><h3>Ratón y teclado</h3><dl><dt>Mover
 
 export const ayuda = () => marco('Cómo se juega', `<div class="cuerpo ayuda"><ol>
   <li><b>Abre calles.</b> El agua y la luz van por debajo. Los caminos de tierra no llevan nada.</li>
-  <li><b>Pon luz y agua.</b> Una caseta y un pozo bastan al principio.</li>
+  <li><b>Pon luz y agua.</b> Una fábrica de luz y un pozo bastan al principio. Empiezas con 120 toneladas de carbón; después hay que comprarlo.</li>
   <li><b>Pinta el suelo.</b> Casas, comercios, industria o huerta. Se levantan solos cuando hacen falta.</li>
   <li><b>Toca cualquier edificio.</b> Te dice quién vive, qué hace y qué le falta.</li>
   <li><b>Consigue logros.</b> Desbloquean edificios, secciones y dinero.</li>

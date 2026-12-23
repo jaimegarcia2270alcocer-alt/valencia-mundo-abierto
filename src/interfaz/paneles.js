@@ -233,6 +233,7 @@ function consecuencias(e) {
   for (const [k, v] of Object.entries(e)) if (N[k] && v) l.push(`${N[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
   for (const [k, v] of Object.entries(e.lago ?? {})) l.push(`${{ agua: 'agua limpia', palmar: 'El Palmar', saler: 'El Saler', llauradors: 'llauradors', patos: 'patos' }[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
   if (e.grande?.mal) l.push(e.grande.mal > 1 ? 'dos defectos para siempre' : 'un defecto para siempre'); if (e.grande?.para) l.push('la obra se para'); if (e.grande?.extra < 0) l.push('la obra sale más barata'); if (e.grandeBien) l.push('un defecto menos');
+  if (e.carbon) l.push(`${e.carbon} meses sin recibir carbón`);
   if (e.lagoObra) l.push('protege el lago'); if (e.lagoPaja) l.push('la paja se recoge');
   if (e.promesa) l.unshift('te comprometes: si no cumples, huelga');
   if (e.juicio) l.unshift('la mitad de las veces te condenan');

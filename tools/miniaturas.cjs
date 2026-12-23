@@ -10,7 +10,7 @@ const { chromium } = require('playwright'), { writeFileSync } = require('fs'), {
     for (const n of [1, 2, 3]) { for (const e of [0, 1, 2, 3]) lista[`z1-${n}-${e}`] = { z: 1, n, e, s: 2 + n, t: 4 }; lista[`z2-${n}`] = { z: 2, n }; lista[`z3-${n}`] = { z: 3, n, c: 1 }; lista[`z6-${n}`] = { z: 6, n }; }
     lista.z4 = { z: 4, c: 1, s: 11 };
     const w = 198, h = 144, escena = new v.escena.constructor(), luz = v.sol.clone(), cam = v.camara.clone(), V = v.camara.position.constructor, out = {};
-    luz.castShadow = false; luz.position.set(-60, 80, 95); luz.intensity *= 1.35; escena.add(luz, luz.target, v.escena.children.find((o) => o.isHemisphereLight).clone());
+    luz.castShadow = false; luz.position.set(-20, 80, 95); luz.target.position.set(0, 0, 0); luz.intensity *= 1.35; escena.add(luz, luz.target, v.escena.children.find((o) => o.isHemisphereLight).clone());
     escena.background = v.sol.color.clone().set('#cfe0d0'); luz.color.set('#ffe9c4'); luz.intensity = 4.4; v.ambiente.poner = () => {};
     v.r.setPixelRatio(1); v.r.setSize(w, h, false); cam.aspect = w / h; cam.fov = 26; cam.near = 1; cam.updateProjectionMatrix();
     for (const [k, como] of Object.entries(lista)) {

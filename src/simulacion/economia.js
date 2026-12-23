@@ -55,9 +55,9 @@ export const SERVICIOS = {
   potabilizadora: { nombre: 'Potabilizadora', grupo: 'agua', coste: 9800, mes: 105, empleo: 34, agua: 7200, varia: 'rio', desde: 1970, rio: 420, texto: 'Limpia el agua del Turia para media provincia. Tiene que estar a menos de 420 m del río.' },
   depuradora: { nombre: 'Agua reutilizada', grupo: 'agua', coste: 5200, mes: 70, empleo: 16, agua: 2300, humo: 1.6, tecnica: 'reutilizar', texto: 'Limpia el agua usada y la devuelve para regar y baldear. No le afecta la sequía, pero huele: lejos de las casas.' },
   desaladora: { nombre: 'Desaladora', grupo: 'agua', coste: 13500, mes: 260, empleo: 30, agua: 8600, gasta: 1500, tecnica: 'membranas', texto: 'Agua de mar sin sal. Le da igual la sequía, pero es cara y se bebe 1.500 kW de luz.' },
-  caseta: { nombre: 'Caseta de luz', grupo: 'luz', coste: 300, mes: 7, empleo: 2, luz: 130, texto: 'Un motor de gasóleo y mucha fe. Alcanza para un pueblo pequeño.' },
-  subestacion: { nombre: 'Central de motores', grupo: 'luz', coste: 1700, mes: 32, empleo: 8, luz: 800, texto: 'Motores grandes para barrios con talleres.' },
-  termica: { nombre: 'Central térmica', grupo: 'luz', coste: 6500, mes: 120, empleo: 45, luz: 4200, humo: 4, texto: 'Muchísima luz y muchísimo humo. Ponla lejos.' },
+  caseta: { nombre: 'Fábrica de luz', grupo: 'luz', coste: 300, mes: 5, empleo: 2, luz: 130, carbon: 0.06, humo: 0.6, texto: 'Una caldera de carbón mueve una dinamo. Alcanza para un pueblo pequeño y mancha la ropa tendida.' },
+  subestacion: { nombre: 'Central de motores', grupo: 'luz', coste: 1700, mes: 32, empleo: 8, luz: 800, texto: 'Motores de gasóleo para barrios con talleres. No gasta carbón.' },
+  termica: { nombre: 'Central térmica', grupo: 'luz', coste: 6500, mes: 60, empleo: 45, luz: 4200, carbon: 0.025, humo: 4, texto: 'Muchísima luz, muchísimo humo y carbón a vagones. Ponla lejos.' },
   salto: { nombre: 'Salto de agua', grupo: 'luz', coste: 3600, mes: 30, empleo: 12, luz: 1700, varia: 'rio', rio: 320, texto: 'Luz limpia con la fuerza del río. Solo a menos de 320 m del Turia, y en sequía da menos.' },
   incineradora: { nombre: 'Quemar la basura', grupo: 'luz', coste: 5400, mes: 74, empleo: 28, luz: 2300, humo: 3, desde: 1978, basura: 1, texto: 'Hace luz con la basura y abarata la limpieza de las calles. Echa humo, y nadie la quiere al lado.' },
   molino: { nombre: 'Aerogenerador', grupo: 'luz', coste: 3000, mes: 14, empleo: 2, luz: 1500, varia: 'viento', tecnica: 'eolica', texto: 'Sin humo y sin combustible. Los meses flojos de viento da poco más de la mitad.' },
@@ -295,6 +295,7 @@ export function cuentas(P) {
   for (const t of P.red.tramos.values()) if (t.tipo && (t.tipo !== 4 || P.red.esMio((P.red.nodos.get(t.a).x + P.red.nodos.get(t.b).x) / 2, (P.red.nodos.get(t.a).y + P.red.nodos.get(t.b).y) / 2))) g.Calles += t.largo * TIPOS[t.tipo].cuidado * (t.puente ? 2.5 : t.alto ? CUIDADO_NIVEL(t.nivel || 1) : 1);
   g.Servicios = 0; g['Agua y luz'] = 0;
   for (const p of P.red.parcelas.values()) if (p.z === ZONA.SERVICIO) { const S = SERVICIOS[p.sv]; if (S.basura && g['Limpieza y luces']) g['Limpieza y luces'] *= 0.88; if (S.grupo) g['Agua y luz'] += S.mes; else g.Servicios += S.mes * P.mod('servicios', 1); }
+  if (P.carbon.pago) g['Carbón'] = P.carbon.pago;
   g.Autobuses = P.lineas.reduce((s, l) => s + (l.paradas.length > 1 && !l.tipo ? l.buses * 38 + l.paradas.length * 4 : 0), 0);
   const railes = P.lineas.reduce((s, l) => s + (l.paradas.length > 1 && l.tipo ? l.buses * TRANSPORTE[l.tipo].unidad + (largoLinea(P, l) / 1000) * TRANSPORTE[l.tipo].mes : 0), 0); if (railes) g['Metro y tranvía'] = railes;
   if (P.capitulos.includes('orden') && costeOrden(P)) g['Policía y barrios'] = costeOrden(P);

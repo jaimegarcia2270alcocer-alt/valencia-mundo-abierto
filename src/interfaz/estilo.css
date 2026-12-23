@@ -169,6 +169,7 @@ p.real { background: var(--fibra), var(--papel); color: var(--sepia); padding: 8
 /* ---- Pantallas más pequeñas ---- */
 @media (max-width: 1290px) { #secciones button { font-size: 15px; padding: 0 8px 0 4px; gap: 4px; } #reloj { width: 250px; } #barra button { padding-right: 8px; font-size: 18px; } #barra .ancha { display: none; } }
 @media (max-width: 1080px) { #secciones button span { display: none; } #secciones button { padding: 0 9px; } #mesa .principal button { width: 58px; } #barra .puntos { gap: 7px; margin-right: 2px; } #barra #b-madrid, #barra #b-confianza { padding-right: 6px; } .demanda { display: none; } }
+body:has(#herramientas .opciones > :nth-child(6)) #mapita { visibility: hidden; } /* las listas largas llegan hasta esa esquina */
 @media (max-width: 900px) { #mapita { display: none; } #credito { bottom: 96px; } #barra #b-madrid { display: none; } }
 @media (min-width: 701px) { #herramientas .opciones { flex-wrap: wrap; max-height: calc(100vh - 260px); overflow-y: auto; } } /* con ratón no se desplaza de lado: todo a la vista */
 @media (max-width: 700px) {
@@ -240,7 +241,7 @@ img.pinta { object-fit: contain; }
 .decada table { width: 100%; border-collapse: collapse; font: 600 18px/1.25 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; } .decada th { text-align: left; font-weight: 600; color: inherit; } .decada :is(th, td) { padding: 4px 6px 4px 0; border-bottom: 1px solid #33291a40; background: none; } .decada td, .decada thead th:not(:first-child) { text-align: right; } .decada .sube { color: #2c6a28; } .decada .baja { color: #a02a17; }
 .suceso.decada > .columnas3 { grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; border-top: 1px solid #1d1813; padding-top: 9px; } .decada h3 { margin: 0 0 4px; font: 700 20px/1.1 Georgia, serif; color: inherit; border: 0; padding: 0; background: none; text-shadow: none; } .decada p + h3 { margin-top: 10px; } .decada section :is(p, li) { font-size: 16px; line-height: 1.28; } .decada section p + p { margin-top: 7px; } .decada ul { margin: 0; padding: 0; list-style: none; } .decada li { padding: 2px 0; }
 .suceso .visado { justify-self: center; padding: 3px 14px; border: 3px double #a02a17; color: #a02a17; font: 700 17px/1.2 'Barlow Condensed', sans-serif; text-transform: uppercase; transform: rotate(-1.2deg); }
-@media (max-width: 700px) { .suceso.decada { padding: 14px 15px 16px; } .suceso.decada > :is(.hoja, .columnas3) { grid-template-columns: 1fr; gap: 12px; } .suceso.decada .foto { height: 130px; } #radio { top: auto; bottom: 134px; } body:has(#ficha:not([hidden])) #radio, body:has(#herramientas .opciones) #radio { display: none; } }
+@media (max-width: 700px) { .suceso.decada { padding: 14px 15px 16px; } .suceso.decada > :is(.hoja, .columnas3) { grid-template-columns: 1fr; gap: 12px; } .suceso.decada .foto { height: 130px; } #radio { top: auto; bottom: 150px; } body:has(#ficha:not([hidden])) #radio, body:has(#herramientas .opciones) #radio { display: none; } }
 
 /* en el móvil, mientras construyes, la ayuda se encoge para no tapar el suelo */
 @media (max-width: 700px) { #guia.corta > p, #guia.corta small { display: none; } #guia.corta h3 { margin: 0; } #guia.corta > .fila { justify-content: flex-end; } }

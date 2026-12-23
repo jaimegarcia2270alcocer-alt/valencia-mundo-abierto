@@ -47,6 +47,13 @@ const REAL = `
     } }
 #endif
 `;
+// en los demás modos basta con quitar chillones: verdes de huerta y tejas cocidas, sin coste apreciable
+const TONO = `
+#ifndef REALISTA
+  { float lu = dot(diffuseColor.rgb, vec3(.3, .55, .15)), ve = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 6., 0., 1.), te = clamp((diffuseColor.r - diffuseColor.g * 1.7) * 3., 0., 1.);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lu) * vec3(1.10, 1.06, .70), ve * .34); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lu) * vec3(1.32, .92, .72), te * .30); }
+#endif
+`;
 // inclina la luz según la altura del relieve
 const BULTO = `
 #ifdef REALISTA
@@ -117,7 +124,7 @@ export function conDetalle(m, forma, ligera = false, mas = null) {
       .replace('#include <project_vertex>', `#include <project_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.)).xyz; vPared = 1. - abs(normal.y); vNormalM = mat3(modelMatrix) * normal; ${pila ? 'vUvc = vec3(uv, floor(color.a * 255. + .5));' : uv ? 'vUvc = vec3(uv, 0.);' : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vPared;${RUIDO}${uv ? 'varying vec3 vUvc;' : ''}${pila ? 'uniform mediump sampler2DArray capas;' : ''}${suelo ? `${mas ? '\n#define PINTADO\nuniform sampler2D pintura, recorte;' : ''}${CAMPOS}` : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat lejos = distance(vMundo, cameraPosition), cerca = 1. - smoothstep(200., 1300., lejos), pared = vPared; ${pila ? PILA : ''}${suelo ? SUELO : ''}
- { ${FORMAS[suelo ? 'campo' : forma]} }${REAL}`)
+ { ${FORMAS[suelo ? 'campo' : forma]} }${TONO}${REAL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${BULTO}`)
       .replace('#include <emissivemap_fragment>', pila ? LUCES : '')
       // las nubes pasan despacio y dejan manchas de sombra

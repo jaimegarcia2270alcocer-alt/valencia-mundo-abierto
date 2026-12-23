@@ -1,6 +1,7 @@
 // Agua y luz. Van por debajo de las calles: los caminos de tierra no llevan ni tuberías ni cables.
 import { ZONA } from './red.js';
 import { SERVICIOS } from './economia.js';
+import { fuerzaCarbon } from './carbon.js';
 import { repartirLuz } from './electrica.js';
 
 export const GASTO = { agua: { casa: 0.15, 2: 0.12, 3: 0.35, 5: 0.2, 6: 0.08 }, luz: { casa: 0.12, 2: 0.35, 3: 1.1, 5: 0.5, 6: 0.4 } }; // por persona o puesto: m³ al día y kW
@@ -26,7 +27,7 @@ export function calcularRedes(P) {
   for (const p of red.parcelas.values()) {
     const r = redes[red.tramos.get(p.t)?.red];
     if (!r || !p.z || p.z === ZONA.HUERTA || !p.n) continue;
-    if (p.sv) { const S = SERVICIOS[p.sv]; if (S.agua) r.agua.da += S.agua * clima(P, S.varia); if (S.luz) r.luz.da += S.luz * clima(P, S.varia) * P.mod('electricidad', 1); if (S.gasta) r.luz.pide += S.gasta; }
+    if (p.sv) { const S = SERVICIOS[p.sv]; if (S.agua) r.agua.da += S.agua * clima(P, S.varia); if (S.luz) r.luz.da += S.luz * (S.carbon ? fuerzaCarbon(P) : 1) * clima(P, S.varia) * P.mod('electricidad', 1); if (S.gasta) r.luz.pide += S.gasta; }
     for (const k of ['agua', 'luz']) r[k].pide += p.z === ZONA.VIVIENDA ? p.o * GASTO[k].casa : (p.sv ? SERVICIOS[p.sv].empleo : PUESTOS[p.z][p.n]) * GASTO[k][p.z];
   }
   for (const r of redes) for (const k of ['agua', 'luz']) r[k].pide *= uso[k];

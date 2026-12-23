@@ -1,0 +1,18 @@
+// Lo que pasa cuando la caja está llena y no se gasta: todo inventado. Los precios van con lo guardado, para que siempre escuezan.
+import { independiente } from './futuro.js';
+import { parado } from './tropiezos.js';
+
+const parte = (P, q) => Math.max(200, Math.round((P.dinero * q) / 50) * 50), llena = (P) => parado(P) > 0.05, solo = (id) => (P) => llena(P) && !(id in P.vistos);
+
+export const AZAR_CAJA = [
+  { id: 'd_goteras', de: 'hacienda', tipo: 'inventado', peso: 7, cuando: solo('d_goteras'), titulo: 'No cabe', con: (P) => ({ texto: 'Los billetes ya no caben en la caja. Hacienda los guarda en el sótano, al lado de las calderas. Esta mañana olía a tostado.', op: [
+    { t: `Un banco público (${parte(P, 0.2)})`, e: { dinero: -parte(P, 0.2), empresa: 8, vecinos: 4, mod: ['La caja de todos', 120, { demandaT: 9 }] } }, { t: `Una paga extra a cada casa (${parte(P, 0.15)})`, e: { dinero: -parte(P, 0.15), vecinos: 14, malestar: -10, comercio: 6 } }, { t: 'Comprar otra caja', e: { vecinos: -7, influencia: 4 } }] }) },
+  { id: 'd_primo', de: 'hacienda', tipo: 'inventado', peso: 6, cuando: solo('d_primo'), titulo: 'Un primo que entiende de esto', con: (P) => ({ texto: 'Un señor con dos relojes ofrece doblar el dinero de la Zona en un año. No puede explicar cómo, pero sí enseñar fotos de un barco.', op: [
+    { t: `Darle una parte (${parte(P, 0.12)})`, e: { dinero: -parte(P, 0.12), corrupcion: 8, empresa: 9, influencia: 6 } }, { t: 'Preguntar de quién es el barco', e: { corrupcion: -9, empresa: -6, vecinos: 4 } }, { t: `Comprar el barco y hacerlo escuela (${parte(P, 0.04)})`, e: { dinero: -parte(P, 0.04), vecinos: 6, mod: ['Barco escuela', 60, { calidad: 1 }] } }] }) },
+  { id: 'd_cola', de: 'orden', tipo: 'inventado', peso: 7, cuando: solo('d_cola'), titulo: 'La cola llega al río', con: (P) => ({ texto: 'Ha corrido la voz de que sobra dinero. Hay una cola con 311 proyectos: un tranvía a Teruel, un museo del botijo y una señora que solo quiere una farola.', op: [
+    { t: 'Ponerle la farola a la señora', e: { vecinos: 5, malestar: 2 } }, { t: `Que la cola vote los diez mejores (${parte(P, 0.16)})`, e: { dinero: -parte(P, 0.16), vecinos: 13, malestar: -7, mod: ['Lo que votó la cola', 96, { calidad: 2 }] } }, { t: `Museo del botijo (${parte(P, 0.06)})`, e: { dinero: -parte(P, 0.06), comercio: 7, europa: 3, mod: ['Museo del botijo', 120, { turismo: 45 }] } }] }) },
+  { id: 'd_madrid', de: 'hacienda', tipo: 'inventado', peso: 7, cuando: (P) => solo('d_madrid')(P) && !independiente(P), titulo: 'Un préstamo entre amigos', con: (P) => ({ texto: 'Un subsecretario ha venido a ver «lo bien que lo hacéis». Ha contado los billetes con la mirada. Dice que Madrid os los guarda, que allí hace menos humedad.', op: [
+    { t: `Prestárselos (${parte(P, 0.18)})`, e: { dinero: -parte(P, 0.18), madrid: 20, influencia: 12, vecinos: -6 } }, { t: 'Enseñarle solo la caja vacía', e: { madrid: -9, corrupcion: 3, vecinos: 6 } }, { t: `Gastarlo antes de que vuelva (${parte(P, 0.14)})`, e: { dinero: -parte(P, 0.14), empresa: 8, vecinos: 8, mod: ['Obra por si acaso', 18, { obras: 1.15 }] } }] }) },
+  { id: 'd_estatua', de: 'obras', tipo: 'inventado', peso: 5, cuando: solo('d_estatua'), titulo: 'Te quieren en bronce', con: (P) => ({ texto: 'El gremio de escultores propone una estatua tuya de dieciocho metros. Mirarías al mar. El hospital, detrás, te miraría a ti.', op: [
+    { t: `Dieciocho metros (${parte(P, 0.08)})`, e: { dinero: -parte(P, 0.08), influencia: 14, vecinos: -9, corrupcion: 4 } }, { t: `Que pongan una enfermera (${parte(P, 0.08)})`, e: { dinero: -parte(P, 0.08), vecinos: 11, mod: ['La enfermera de bronce', 120, { turismo: 25 }] } }, { t: 'Un busto pequeño, en el baño', e: { influencia: 3, comercio: -2 } }] }) },
+];

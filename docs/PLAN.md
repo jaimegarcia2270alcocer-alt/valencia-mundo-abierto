@@ -124,3 +124,12 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - En ordenador, la lista de construir se reparte en filas: antes las últimas centrales quedaban fuera de la pantalla.
 - El robot dice qué tapa un botón que no se puede tocar.
 - Bots hasta 2137 con la historia acelerada (`PRISA=20 SALTO=6 node pruebas/equilibrio.mjs normal 91 420`): sin roturas. El avaricioso sigue acumulando demasiado dinero.
+
+## Luz de carbón, inspector de piezas y catálogo (hecho)
+
+- La «caseta» es ahora una fábrica de luz: caldera de carbón, chimenea y carbonera. La Zona empieza con 120 toneladas; después el carbón se compra solo y el jugador elige cuántos meses guarda. Sin carbón, alumbra menos de la mitad. La térmica también lo quema; la central de motores, no.
+- Dos sucesos: huelga en las minas y sábanas grises. Cinco más para cuando sobra dinero (`caja.js`).
+- `pruebas/modelos.test.js` revisa cada edificio pieza a pieza: cables que atraviesan paredes, piezas flotando y cosas fuera de su parcela. Encontró ropa sin cuerda, depósitos en el aire y espejos sin pie; está arreglado.
+- `tools/catalogo.cjs` hace hojas numeradas con todos los edificios para que el usuario los revise. Repetirlo cuando cambien modelos.
+- Gráficos: fuera las bandas del suelo en Alta, Ultra y Realista (la sombra de contacto leía entre dos píxeles); colores menos chillones en todos los niveles; el automático sube la nitidez si al equipo le sobra fuerza.
+- Menos coches aparcados en los sesenta: suben con los años.

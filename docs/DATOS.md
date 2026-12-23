@@ -60,3 +60,12 @@ python3 tools/mapa.py
 - El Cabanyal, plan del 24 de julio de 1998, más de 1.600 viviendas, parado el 29 de diciembre de 2009: [Wikipedia](https://en.wikipedia.org/wiki/El_Cabanyal), [elDiario.es](https://www.eldiario.es/comunitat-valenciana/cabanyal-resistencia-destruccion-pp-participativo_1_1551492.html).
 - La Punta y la ZAL, obras desde 2001 y paradas en 2004: [Valencia Plaza](https://valenciaplaza.com/los-vecinos-de-la-punta-ganan-el-supremo-obliga-a-la-generalitat-a-indemnizarles). El mes del suceso es del juego.
 - Fallas en la UNESCO, 2016: [Visit Valencia](https://www.visitvalencia.com/en/what-to-do-valencia/valencian-culture/unesco-heritage). El día exacto está sin confirmar.
+
+## Electricidad de los primeros años (`carbon.js`)
+
+| Dato | Uso en el juego | Fuente |
+|---|---|---|
+| Orden de agosto de 1967: la fórmula de la antracita para centrales térmicas parte de 523 pesetas por tonelada | El carbón cuesta 600 pesetas por tonelada puesto en la Zona, contando el camión. Con tren o puerto baja un 15 % | [BOE, 3-8-1967](https://boe.gob.es/boe/dias/1967/08/03/pdfs/A10932-10932.pdf) (texto escaneado) |
+| Huelga de la minería asturiana de 1962 | Solo se cita. La huelga que corta el suministro es del juego | Hecho conocido, sin fuente propia apuntada |
+
+Son decisiones del juego: la reserva inicial de 120 toneladas, lo que quema cada central, la subida de precio de 1973 a 1985 y que en 1964 la Zona dependa de una fábrica de luz propia por estar aislada.

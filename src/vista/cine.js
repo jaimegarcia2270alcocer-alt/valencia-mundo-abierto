@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { noche } from './detalle.js';
 
 const VERT = 'varying vec2 uv2; void main() { uv2 = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
-const PROF = 'uniform sampler2D prof; uniform mat4 inv; vec3 punto(vec2 u) { vec4 p = inv * vec4(vec3(u, texture2D(prof, u).x) * 2. - 1., 1.); return p.xyz / p.w; }';
+const PROF = 'uniform sampler2D prof; uniform mat4 inv; vec3 punto(vec2 u) { vec2 t = vec2(textureSize(prof, 0)); u = (floor(u * t + .25) + .5) / t; vec4 p = inv * vec4(vec3(u, texture2D(prof, u).x) * 2. - 1., 1.); return p.xyz / p.w; }';
 
 export class Cine {
   constructor(vista, w, h) {

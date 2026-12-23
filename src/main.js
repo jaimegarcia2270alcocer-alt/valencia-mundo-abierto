@@ -42,6 +42,7 @@ import { DIBUJO_PUNTOS, escudo, pintado } from './interfaz/arte.js';
 import { Mapita } from './interfaz/mapita.js';
 import * as menus from './interfaz/menus.js';
 import * as paneles from './interfaz/paneles.js';
+import { mesesCarbon, RESERVAS } from './simulacion/carbon.js';
 import { ESCALONES } from './vista/calidad.js';
 import { barra, enEuros, enMoneda, esc, icono, kilo, num, ponMoneda, pts } from './interfaz/formato.js';
 
@@ -49,7 +50,7 @@ const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo', RITMO
 const PASOS = [
   ['Esto es todo lo que hay', `Una sedera, una iglesia, un pozo y huerta. Ni una casa. ${matchMedia('(pointer: coarse)').matches ? 'Arrastra con un dedo para moverte y usa dos para acercarte o girar.' : 'Arrastra para moverte, rueda para acercarte y botón derecho para girar.'}`],
   ['Abre tu primera calle', 'Pulsa Calles. Toca la calle de la plaza y después toca donde quieras llegar. Se endereza sola; en el menú también hay curvas y manzanas enteras. El agua y la luz van por las calles; los caminos de tierra no llevan nada.'],
-  ['Trae la luz', 'Pulsa Luz y pon una caseta junto a una calle. Sin luz nadie construye. Agua ya tienes: la del pozo.'],
+  ['Trae la luz', 'Pulsa Luz y pon una fábrica de luz junto a una calle, algo apartada porque echa humo. Quema carbón: Madrid te ha dejado 120 toneladas. Agua ya tienes: la del pozo.'],
   ['Pinta suelo para casas', 'Pulsa Zonas y arrastra sobre las parcelas de tus calles. Casas primero: la sedera busca obreros y no tienen dónde vivir.'],
   ['Pon el tiempo en marcha', 'Pulsa el triángulo de arriba a la derecha. Las casas se levantan solas.'],
   ['Mira una casa', 'Con Mirar, toca cualquier edificio: verás quién vive, qué hace y qué le falta.'],
@@ -91,10 +92,16 @@ const juego = {
     // lo que está cerrado no se enseña: solo una línea con lo próximo que se abre
     let luego = null; for (const o of op ?? []) if (!o) filas.push([]); else if (!o.no) filas.at(-1).push(o); else if (/^(Con|Desde) /.test(o.no)) luego ??= o; else if (o.no === 'Más adelante') continue; else filas.at(-1).push(o);
     const visibles = filas.filter((f) => f.length > 1 || (f.length && h.activa === 'servicio') || (f.length && filas.length === 1));
-    const S = this.P.suministro[h.activa], falta = h.activa === 'rio' ? this.rio() : S && `<p class="suministro"><span>${h.activa === 'agua' ? 'Agua' : 'Luz'}: se gastan <b>${num(S.pide)}</b> de <b>${num(S.da)}</b> ${h.activa === 'agua' ? 'm³ al día' : 'kW'}</span>${barra(S.da ? (S.pide / S.da) * 100 : 0, S.pide > S.da * 0.9 ? 'mal' : 'bien')}</p>`;
+    const S = this.P.suministro[h.activa], falta = h.activa === 'rio' ? this.rio() : S && `<p class="suministro"><span>${h.activa === 'agua' ? 'Agua' : 'Luz'}: se gastan <b>${num(S.pide)}</b> de <b>${num(S.da)}</b> ${h.activa === 'agua' ? 'm³ al día' : 'kW'}</span>${barra(S.da ? (S.pide / S.da) * 100 : 0, S.pide > S.da * 0.9 ? 'mal' : 'bien')}</p>${h.activa === 'luz' ? this.carbon() : ''}`;
     const pon = op?.filter((o) => o && !o.no && o.v !== 'justo' && (o.si ?? String(h.opcion) === String(o.v))) ?? [];
     $('herramientas').innerHTML = `<div class="tapas">${op && this.plegado ? `<button class="elegido" data-a="desplegar">${pon.at(-1)?.foto ? `<img src="${pon.at(-1).foto}" alt="" draggable="false">` : ''}${pon[0]?.c ? `<i class="muestra" style="background:${pon[0].c}"></i>` : ''}<span>${pon.map((o) => o.t).join(' · ')}</span><b>Cambiar</b></button>` : falta || ''}${op && !this.plegado && luego ? `<p class="luego">Próximo: <b>${luego.t}</b>, ${luego.no.replace(/^Con/, 'con').replace(/^Desde/, 'desde')}</p>` : ''}${op && !this.plegado ? visibles.map((f) => `<div class="opciones">${f.map((o) => `<button ${o.tema ? 'class="tema" ' : ''}data-a="opcion" data-v="${o.v}" aria-pressed="${o.si ?? String(h.opcion) === String(o.v)}" ${o.no ? 'disabled' : ''}>${o.dibujo ? `<svg class="forma" viewBox="0 0 40 32"><path d="${DIBUJOS[o.dibujo]}"/></svg>` : ''}${o.foto ? `<img src="${o.foto}" alt="" draggable="false">` : ''}${o.c ? `<i class="muestra" style="background:${o.c}"></i>` : ''}<span>${o.t}<small>${o.no || o.s}</small></span></button>`).join('')}</div>`).join('') : ''}</div>
     <div class="principal">${Object.entries(CATALOGO).filter(([k]) => this.P.abierto(k === 'distrito' ? 'distritos' : k)).map(([k, v]) => `<button id="h-${k}" class="${this.nuevas.has(k) ? 'nueva' : ''}" data-a="herramienta" data-v="${k}" aria-pressed="${h.activa === k}">${pintado(k)}<span>${v.nombre}</span></button>`).join('')}</div>`;
+  },
+
+  /** Cuánto carbón queda y cuánto se guarda. */
+  carbon() {
+    const { P } = this, m = mesesCarbon(P); if (m === Infinity) return '';
+    return `<p class="suministro"><span>Carbón: <b>${num(Math.round(P.carbon.t))} t</b>, para ${m < 1 ? 'menos de un mes' : m < 2 ? 'un mes' : m > 60 ? 'más de cinco años' : `${Math.floor(m)} meses`}${P.carbon.corte ? `. <b>Sin suministro ${P.carbon.corte} ${P.carbon.corte === 1 ? 'mes' : 'meses'}</b>` : ''}</span>${barra(Math.min(100, (m / 6) * 100), m < 2 ? 'mal' : 'bien')}<button data-a="reservaCarbon">Guardar siempre para ${P.carbon.reserva} ${P.carbon.reserva === 1 ? 'mes' : 'meses'}</button></p>`;
   },
 
   /** Recoge el menú de opciones para que se vea el mapa. El autobús no, porque ahí está el botón de terminar la línea. */
@@ -361,6 +368,7 @@ const ACCIONES = {
   comprarLago: () => { const r = orden(comprarLago(juego.P), 'campana'); juego.todo(); return r; },
   lagoObra: (v) => orden(empezarObra(juego.P, v), 'campana'), lagoBarca: (v) => orden(ponerBarca(juego.P, +v), 'toque'), lagoAjuste: (v, d) => orden(cambiarLago(juego.P, d.k, d.k === 'compuertas' ? v : +v), 'toque'),
   grande: (v, d) => { const r = orden(empezarGrande(juego.P, v, d.k), 'campana'); juego.todo(); return r; }, pararGrande: (v) => { const r = orden(pararGrande(juego.P, v), 'toque'); juego.todo(); return r; }, cinta: (v) => { const r = orden(cortarCinta(juego.P, v), 'campana'); juego.todo(); return r; },
+  reservaCarbon: () => { const C = juego.P.carbon; C.reserva = RESERVAS[(RESERVAS.indexOf(C.reserva) + 1) % RESERVAS.length]; juego.herramientas(); },
   otraCiudad: () => { location.href = 'berlin.html'; },
   irGrande: (v) => { const l = sitioDe(juego.P.red.mapa, v), q = l[l.length >> 1]; juego.panel = null; juego.paneles(); juego.secciones(); juego.vista.irA(q.x, q.y, 420 + l.length * 90); },
   irLago: () => { juego.panel = null; juego.paneles(); juego.secciones(); juego.vista.irA(3700, -14200, 2600); },

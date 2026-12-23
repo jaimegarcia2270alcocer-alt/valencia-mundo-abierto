@@ -20,7 +20,7 @@ const NAVES = ['d', 'h', 'i', 'k', 'n', 'o', 'p'];
 const azar = (n) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s); };
 
 /** Herramientas para construir en coordenadas de la parcela: u a lo largo de la calle, v hacia el fondo. */
-class Obra {
+export class Obra {
   constructor(p, por) {
     this.c = Math.cos(p.r); this.s = Math.sin(p.r); this.p = p; this.por = por;
   }
@@ -82,6 +82,7 @@ function casas(o, p, sitios) {
 function ropa(o, u, v, l, h) {
   const C = ['#ffffff', '#c0341d', '#2d86c4', '#f0c75a'], s = o.por('liso');
   s.tinte('#6b5236'); for (const x of [u, u + l]) s.barra([...o.en(x, v), h], [...o.en(x, v), h + 2.2], 0.15);
+  s.tinte('#ded6c4').barra([...o.en(u, v), h + 2.12], [...o.en(u + l, v), h + 2.12], 0.07); // la cuerda
   for (let i = 0; i + 1 < l; i += 1.5) s.tinte(C[Math.floor(i) % 4]).cuadro([...o.en(u + i, v), h + 0.9], [...o.en(u + i + 1.1, v), h + 0.9], [...o.en(u + i + 1.1, v), h + 2.1], [...o.en(u + i, v), h + 2.1], o.n(0, -1));
 }
 
@@ -103,9 +104,10 @@ function chalet(o, p, sitios) {
 
 /** Lo que hay en una azotea: antenas, depósitos de uralita, chimeneas y tendederos. Solo se ve de cerca. */
 function azotea(o, u0, v0, u1, v1, h, s) {
+  s = Math.floor(Math.abs(s));
   const f = o.por('fino'), en = (a, b, z) => [...o.en(u0 + (u1 - u0) * a, v0 + (v1 - v0) * b), h + z], n = 2 + (s % 3);
   for (let i = 0; i < n; i++) { const a = 0.12 + azar(s + i) * 0.76, b = 0.62 + azar(s + i * 3) * 0.3, z = 2.6 + azar(s + i * 5) * 2; f.tinte('#6d6f70').barra(en(a, b, 0), en(a, b, z), 0.09); for (const q of [0.2, 0.6, 1]) { const [x, y] = en(a, b, 0); f.barra([x - 0.7, y, h + z - q], [x + 0.7, y, h + z - q], 0.06); } }
-  for (let i = 0; i < 1 + (s % 2); i++) { const [x, y] = en(0.2 + i * 0.5, 0.82, 0); f.tinte('#b9b7ae').barra([x, y, h + 0.3], [x, y, h + 1.7], 1.5); f.tinte('#a6a49b').barra([x, y, h + 1.7], [x, y, h + 1.85], 1.65); }
+  for (let i = 0; i < 1 + (s % 2); i++) { const [x, y] = en(0.2 + i * 0.5, 0.82, 0); f.tinte('#b9b7ae').barra([x, y, h], [x, y, h + 1.7], 1.5); f.tinte('#a6a49b').barra([x, y, h + 1.7], [x, y, h + 1.85], 1.65); }
   const [x, y] = en(0.86, 0.3, 0); f.tinte('#c79a7c').barra([x, y, h], [x, y, h + 2], 0.8); f.tinte('#8a5a44').barra([x, y, h + 2], [x, y, h + 2.25], 1.05);
 }
 

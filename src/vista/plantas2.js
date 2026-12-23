@@ -2,8 +2,8 @@
 import { PLANTAS, torreta, tubo, valla } from './plantas.js';
 
 const placa = (o, u, v, a, b, h = 1) => { // panel inclinado al sur
-  const s = o.por('liso'); s.tinte('#1d3f73').cuadro([...o.en(u, v), h], [...o.en(u + a, v), h], [...o.en(u + a, v + b), h + b * 0.55], [...o.en(u, v + b), h + b * 0.55], [...o.n(0, -0.48).slice(0, 2), 0.88]);
-  s.tinte('#8b9499').cuadro([...o.en(u + a, v + b), 0.1], [...o.en(u, v + b), 0.1], [...o.en(u, v + b), h + b * 0.55], [...o.en(u + a, v + b), h + b * 0.55], o.n(0, 1));
+  const s = o.por('liso'); s.tinte('#6f7a80'); for (const x of [u + 0.4, u + a - 0.4]) for (const [y, z] of [[v + 0.3, h], [v + b - 0.3, h + b * 0.5]]) s.barra([...o.en(x, y), 0.1], [...o.en(x, y), z], 0.16); s.tinte('#1d3f73').cuadro([...o.en(u, v), h], [...o.en(u + a, v), h], [...o.en(u + a, v + b), h + b * 0.55], [...o.en(u, v + b), h + b * 0.55], [...o.n(0, -0.48).slice(0, 2), 0.88]);
+  s.tinte('#8b9499').cuadro([...o.en(u + a, v + b), h + b * 0.55 - 0.14], [...o.en(u, v + b), h + b * 0.55 - 0.14], [...o.en(u, v + b), h + b * 0.55], [...o.en(u + a, v + b), h + b * 0.55], o.n(0, 1));
   s.tinte('#c9d6e2'); for (let i = 1; i < 4; i++) { const x = u + (a * i) / 4; s.barra([...o.en(x, v), h + 0.06], [...o.en(x, v + b), h + b * 0.55 + 0.06], 0.1); }
 };
 const cruz = (o, u, v, h, color = '#c8342b') => { o.caja(u - 2.2, v - 0.4, u + 2.2, v, h + 1.5, h + 2.9, color); o.caja(u - 0.7, v - 0.45, u + 0.7, v, h, h + 4.4, color); };
@@ -20,7 +20,7 @@ Object.assign(PLANTAS, {
   },
   desaladora(o) {
     o.suelo(-13, -13, 13, 13, 0.14, '#c3bba6'); valla(o); o.caja(-12, -11, 6, 8, 0, 8.6, '#eef2f3', 'liso', '#cfd8da'); o.caja(-12.1, -11.1, 6.1, -10.9, 5.6, 7.4, '#2d86c4');
-    const s = o.por('liso').tinte('#2d86c4'); for (const h of [1, 2.2]) s.barra([...o.en(-12, 10.4), h], [...o.en(12, 10.4), h], 0.8); for (const v of [-8, -2.4, 3.2]) tubo(o, 9.4, v, 2.3, 0, 7, '#9fc6d8', 2.3, 14, '#dfe5e4');
+    const s = o.por('liso').tinte('#2d86c4'); for (const h of [1, 2.2]) s.barra([...o.en(-12, 10.4), h], [...o.en(12, 10.4), h], 0.8); for (const u of [-9, 0, 9]) s.barra([...o.en(u, 10.4), 0.1], [...o.en(u, 10.4), 2.2], 0.5); for (const v of [-8, -2.4, 3.2]) tubo(o, 9.4, v, 2.3, 0, 7, '#9fc6d8', 2.3, 14, '#dfe5e4');
     for (const v of [-7, -2, 3]) o.caja(-9, v, 3, v + 2.4, 8.6, 10, '#b9c6cb');
   },
   depuradora(o, p, sitios) {
@@ -28,7 +28,7 @@ Object.assign(PLANTAS, {
     o.caja(3, 3.5, 11, 10.5, 0, 4.6, '#cf9568', 'ladrillo', '#b7795a'); sitios.push({ k: 'pino', u: 0.4, v: 11, e: 5 });
   },
   salto(o) { // central hidroeléctrica junto al río
-    o.suelo(-13, -13, 13, 13, 0.14, '#a9a294'); o.caja(-12, -11, 12, -2, 0, 10, '#efe2c4', 'bajos', null); o.tejado(-12, -11, 12, -2, 10, 3, '#c5764e'); o.caja(-12.2, -11.2, 12.2, -10.9, 8.8, 10.2, '#1b3f8b');
+    o.suelo(-13, -13, 13, 13, 0.14, '#a9a294'); o.caja(-12, -11, 12, -2, 0, 10, '#efe2c4', 'ladrillo', null); o.tejado(-12, -11, 12, -2, 10, 3, '#c5764e'); o.caja(-12.2, -11.2, 12.2, -10.9, 8.8, 10.2, '#1b3f8b');
     o.caja(-12, 2, 12, 12, 0, 5, '#bdb7aa', 'liso', '#3c8fb5'); const s = o.por('liso').tinte('#5e6b70'); for (const u of [-7, 0, 7]) { s.barra([...o.en(u, 4), 4.4], [...o.en(u, -2), 1.4], 2); } torreta(o, 9.4, 0, 15);
   },
   incineradora(o) {
@@ -43,7 +43,7 @@ Object.assign(PLANTAS, {
     o.suelo(-13, -13, 13, 13, 0.14, '#9aa85c'); o.suelo(-1.6, -13, 1.6, 0, 0.2, '#cdbb91'); tubo(o, 0, 0, 2.4, 0, 1, '#cfc9bb', 2.4, 14); tubo(o, 0, 0, 1.5, 1, 46, '#f3f3ef', 0.8, 14); o.caja(-1.2, -2.6, 1.2, 2.8, 45.4, 48, '#f3f3ef', 'liso', '#e6e6e0'); o.caja(5, -6, 9, -2, 0, 3, '#d5d0c2', 'liso', '#8f8778');
     const s = o.por('liso').tinte('#fbfbf8'), a0 = 0.5; for (let i = 0; i < 3; i++) { const a = a0 + i * 2.0944; s.barra([...o.en(Math.cos(a) * 1, -3), 46.8 + Math.sin(a) * 1], [...o.en(Math.cos(a) * 17, -3), 46.8 + Math.sin(a) * 17], 1.3, 0.3); } tubo(o, 0, -2.8, 0.1, 46, 46.2, '#fbfbf8');
   },
-  solar(o) { o.suelo(-13, -13, 13, 13, 0.14, '#a9a062'); valla(o, 1.6); for (const v of [-11, -6, -1, 4]) placa(o, -11.4, v, 22.8, 3.2, 0.8); o.caja(6, 9, 11, 12, 0, 2.8, '#efe2c4', 'liso', '#b98a68'); },
+  solar(o) { o.suelo(-13, -13, 13, 13, 0.14, '#a9a062'); valla(o, 1.6); for (let i = 0; i < 6; i++) for (const u of [-11.4, 0.5]) placa(o, u, -11.2 + i * 3.3, 10.9, 1.9, 0.7); o.caja(6, 9, 11, 12, 0, 2.8, '#efe2c4', 'liso', '#b98a68'); },
   biblioteca(o, p, sitios) {
     o.suelo(-13, -13, 13, 13, 0.14, '#cfc6b2'); o.caja(-12, -8, 12, 8, 0, 10.4, '#ecdcb8', 'antigua', null); o.tejado(-12, -8, 12, 8, 10.4, 3.4, '#5f8f8a'); for (const u of [-6, -2, 2, 6]) tubo(o, u, -9.4, 0.7, 0.6, 8.2, '#f7f1e3', 0.6, 10); o.caja(-8, -10.4, 8, -8, 8.2, 9.6, '#f7f1e3'); o.caja(-8, -11.4, 8, -8, 0, 0.6, '#d8cfb8');
     for (const u of [-9.5, 9.5]) sitios.push({ k: 'palmera', u, v: 11, e: 6 });

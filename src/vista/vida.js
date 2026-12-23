@@ -30,7 +30,7 @@ export class Vida {
   repartir(P, x, y) {
     const { red } = P, vecinos = new Map(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), uno = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
     for (const p of red.parcelas.values()) if (p.n && p.z !== ZONA.HUERTA && Math.abs(p.x - x) < RADIO + 60 && Math.abs(p.y - y) < RADIO + 60) vecinos.set(p.t, (vecinos.get(p.t) ?? 0) + 1);
-    const hay = Math.min(1, P.pob / 400), motor = hay * Math.min(0.75, 0.08 + Math.max(0, (P.pibCap ?? 0) - 15000) / 60000 + Math.max(0, P.mes() - 0) / 700);
+    const hay = Math.min(1, P.pob / 400), motor = hay * Math.min(0.75, 0.07 + Math.max(0, P.anyo() - 1964) * 0.04, 0.08 + Math.max(0, (P.pibCap ?? 0) - 15000) / 60000 + Math.max(0, P.mes() - 0) / 700);
     const pasos = pasosNivel(P); let n = 0; this.paseantes = []; const cuantos = Array(TIPOS_GENTE).fill(0), tope = GENTE * this.cuanta, pocos = Math.min(1, this.cuanta), T = Math.max(0, Math.min(1, (P.anyo() - 1966) / 45)), peso = [0.33, 0.33 - T * 0.2, 0.12, 0.09 - T * 0.03, 0.12 - T * 0.1, T * 0.18, 0.01 + T * 0.2], suma = peso.reduce((a, b) => a + b, 0); let canes = 0;
     for (const [id, casas] of vecinos) {
       const t = red.tramos.get(id); if (!t || !t.tipo || t.puente) continue;

@@ -53,6 +53,9 @@ export class Calidad {
 
   pixel() { return Math.max(0.5, Math.min(devicePixelRatio, this.a.pixel) * this.fino); }
 
+  /** Si al equipo le sobra fuerza y la pantalla tiene más puntos, el automático sube la nitidez poco a poco. */
+  cima() { return Math.max(1, Math.min(this.techo ?? 2, 2, devicePixelRatio / this.a.pixel)); }
+
   talla(w = this.w, h = this.h) { this.w = w; this.h = h; this.mezcla?.dispose(); this.mezcla = null; }
 
   dibujar() { if (this.a.cine) { this.mezcla ??= new Cine(this.v, this.w, this.h); this.mezcla.pintar(); } else if (this.a.rincones) { this.mezcla ??= new Rincones(this.v, this.w, this.h); this.mezcla.pintar(); } else this.v.r.render(this.v.escena, this.v.camara); }
@@ -67,7 +70,9 @@ export class Calidad {
     if (this.suma < 2) return;
     // primero se afina la nitidez, que casi no se nota; solo si no basta se baja de nivel
     const ms = (this.suma / this.cuadros) * 1000, tope = 1000 / this.fps, i = ORDEN.indexOf(this.nivel); this.suma = this.cuadros = 0;
-    if (ms > tope * 1.45) { if (this.fino > 0.72) this.fino = Math.max(0.7, this.fino - (ms > tope * 2 ? 0.2 : 0.1)); else if (i > 0) { this.fino = 0.9; this.poner(ORDEN[i - 1]); } else return; this.v.talla(); this.espera = 1; } else if (ms < tope * 1.08 && this.fino < 1 && (this.calma = (this.calma ?? 0) + 1) > 5) { this.calma = 0; this.fino = Math.min(1, this.fino + 0.1); this.v.talla(); this.espera = 1; } else if (ms >= tope * 1.08) this.calma = 0;
+    if (this.prueba && ms > tope * 1.25) { this.techo = this.fino = this.prueba; this.prueba = 0; this.v.talla(); this.espera = 1; return; } // la última subida no salió gratis: se deshace y no se repite
+    this.prueba = 0;
+    if (ms > tope * 1.45) { if (this.fino > 0.72) this.fino = Math.max(0.7, this.fino - (ms > tope * 2 ? 0.2 : 0.1)); else if (i > 0) { this.fino = 0.9; this.poner(ORDEN[i - 1]); } else return; this.v.talla(); this.espera = 1; } else if (ms < tope * 1.08 && this.fino < this.cima() && (this.calma = (this.calma ?? 0) + 1) > (this.fino < 1 ? 5 : 3)) { this.calma = 0; this.prueba = this.fino; this.fino = Math.min(this.cima(), this.fino + 0.1); this.v.talla(); this.espera = 1; } else if (ms >= tope * 1.08) this.calma = 0;
   }
 }
 
@@ -80,7 +85,7 @@ class Rincones {
     this.foto = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, stencilBuffer: true, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) });
     this.sombra = new THREE.WebGLRenderTarget(W >> 1, H >> 1, { depthBuffer: false });
     const vertexShader = 'varying vec2 uv2; void main() { uv2 = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', base = { vertexShader, depthTest: false, depthWrite: false };
-    const FONDO = 'uniform sampler2D prof; uniform mat4 inv; vec3 punto(vec2 u) { vec4 p = inv * vec4(vec3(u, texture2D(prof, u).x) * 2. - 1., 1.); return p.xyz / p.w; }';
+    const FONDO = 'uniform sampler2D prof; uniform mat4 inv; vec3 punto(vec2 u) { vec2 t = vec2(textureSize(prof, 0)); u = (floor(u * t + .25) + .5) / t; vec4 p = inv * vec4(vec3(u, texture2D(prof, u).x) * 2. - 1., 1.); return p.xyz / p.w; }';
     this.ao = new THREE.ShaderMaterial({ ...base, toneMapped: false, uniforms: { prof: { value: this.foto.depthTexture }, inv: { value: camara.projectionMatrixInverse }, foco: { value: 1 }, px: { value: new THREE.Vector2(1 / W, 1 / H) } },
       fragmentShader: `varying vec2 uv2; uniform float foco; uniform vec2 px; ${FONDO}
       void main() {
