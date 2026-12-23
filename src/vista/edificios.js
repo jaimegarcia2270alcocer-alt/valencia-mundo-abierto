@@ -122,6 +122,7 @@ function balcones(o, u, v, a, alt, desde, color) {
 
 /** Patio de atrás: tapia encalada, suelo de barro o tierra, lavadero, trastero, parra y macetas. v0 es la pared de la casa. */
 function trasera(o, u0, u1, v0, s, cobertizo = true) {
+  if (o.sinPatio) return; // por detrás pasa otra calle
   const v1 = FONDO / 2 - 0.1, q = Math.floor(azar(s * 1.3) * 4), c = ['#e9dfc8', '#dccdb0', '#e4d3bd', '#cfc3ab'][q], h = 1.9 + azar(s + 3) * 0.5, k = '#b9694a';
   o.suelo(u0, v0, u1, v1, 0.15, ['#b98a68', '#a99a78', '#c2b190', '#8f9a5a'][(q + (s & 1)) % 4], q ? 'liso' : 'terraza', 1 / 8);
   o.caja(u0, v1 - 0.25, u1, v1, 0, h, c, 'liso', k); o.caja(u0, v0, u0 + 0.22, v1, 0, h, c, 'liso', k); o.caja(u1 - 0.22, v0, u1, v1, 0, h, c, 'liso', k);
@@ -379,7 +380,7 @@ export class Edificios {
   levantar(k, por, inst) {
     for (const p of this.lista.get(k) ?? []) {
       if (!p.z && !p.n) continue;
-      const o = new Obra(p, por), sitios = [];
+      const o = new Obra(p, por), sitios = []; o.sinPatio = [-12, -6, 0, 6, 12].some((u) => [9, 13.5].some((v) => this.red.que(...o.en(u, v)) === 2 || this.red.asfalto(...o.en(u, v), null, 2.6)));
       if (p.z !== 4 && (p.n || p.obra) && !p.f) { // el suelo de ciudad se come el campo que queda dentro de las manzanas, sin asomarse al agua
           const seco = [[-20, 40], [20, 40], [0, 26], [-20, 0], [20, 0]].every(([u, v]) => { const q = this.red.base[this.red.celda(...o.en(u, v))]; return !q || q === 4; });
           const a = seco ? 20 : FRENTE / 2, b = FONDO / 2 + (seco ? 27 : 6), s = o.por('suelto'); if (s !== NADA) s.tinte('#b0a07e').cuadro([...o.en(-a, -FONDO / 2), 0.07], [...o.en(a, -FONDO / 2), 0.07], [...o.en(a, b), 0.07], [...o.en(-a, b), 0.07], [0, 0, 1], [[-a, 0], [a, 0], [a, b + FONDO / 2], [-a, b + FONDO / 2]].map(([u, v]) => [u / a, v / (b + FONDO / 2)]));

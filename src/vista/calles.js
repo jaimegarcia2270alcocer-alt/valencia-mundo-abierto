@@ -68,7 +68,7 @@ export class Calles {
       if ((t.tipo === 1 || t.tipo === 2) && !t.puente) { // árboles en su alcorque, en el borde de la acera: plátanos y naranjos en las avenidas, naranjos al tresbolillo en las calles
         const luz = red.farolas(t), paso = t.tipo === 2 ? 11 : 9.5; let k = Math.round(A.x + B.y) & 3; s.tinte('#7a5c3c');
         for (let d = ra + 9; d < L - rb - 7; d += paso, k++) for (const l of t.tipo === 2 ? [-1, 1] : [k % 2 ? 1 : -1]) {
-          const [x, y] = P(d, l * (T.medio + 0.55)); if (enVia(d) || tapa(t, d) || cerca(d - 1, 2) || luz.some(([e, q]) => q * l > 0 && Math.abs(e - d) < 3.2) || red.asfalto(x, y, t, 1.6) || ocupado(x, y)) continue;
+          const [x, y] = P(d, l * (T.medio + 0.55)); if (enVia(d) || tapa(t, d) || cerca(d - 1, 2) || luz.some(([e, q]) => q * l > 0 && Math.abs(e - d) < 3.2) || red.asfalto(x, y, t, 1.6) || via.some((p) => Math.abs(p.s - d) < (p.M ?? 9) + 7) || ocupado(x, y)) continue;
           franja(d - 0.5, d + 0.5, l * (T.medio + 0.1), l * (T.medio + 1), 0.14); const g = (k + (l > 0 ? 1 : 0)) % 3; this.arboles.push({ x, y, h: 0.12, e: t.tipo === 2 ? (g ? 5.6 : 4) : 3.5 + (k % 5) * 0.12, k: t.tipo === 2 && g ? 'arbol' : 'naranjo', g: d });
         }
       }
