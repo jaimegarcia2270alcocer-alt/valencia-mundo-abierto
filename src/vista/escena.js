@@ -1,4 +1,5 @@
 // Une todo lo que se ve: cámara, luz y las piezas de la ciudad.
+import { Tendido } from './tendido.js';
 import { MAGNATES } from '../simulacion/magnates.js';
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
@@ -54,7 +55,7 @@ export class Escena {
     this.escena.add(this.terreno.grupo, this.calles.grupo, this.edificios.grupo, this.coches.grupo, this.vida.grupo, this.escenas.grupo, this.escenas.castillo.malla, this.murallas.grupo, this.monumentos.grupo);
     this.huerta = new Huerta(modelos['naranjo-lejos'], this.edificios.matArbol, mapa); this.humo = new Humo(); this.hierba = new Hierba(); this.escena.add(this.hierba.malla, this.huerta.grupo, this.humo.malla);
     this.transportes = new Transportes(modelos); this.marcha = new Marcha(); this.marcha.humo.malla.material.uniforms.alto = this.humo.malla.material.uniforms.alto; this.escena.add(this.transportes.grupo, this.marcha.grupo);
-    this.riada = new Riada(this.terreno, this.calles.boca); this.escena.add(this.riada.grupo);
+    this.riada = new Riada(this.terreno, this.calles.boca); this.tendido = new Tendido(this.escena); this.escena.add(this.riada.grupo);
     this.ambiente = new Ambiente(this.escena, this.sol, relleno);
     this.signos = { agua: signo('#1f7fc4', 'M48 18C40 34 30 44 30 56a18 18 0 0036 0C66 44 56 34 48 18z'), luz: signo('#d98a00', 'M54 14L28 52h16l-6 30 28-40H50z') };
     this.guia = null; this.version = -1; this.hechos = '';
@@ -110,7 +111,7 @@ export class Escena {
     this.edificios.rotulos = new Map(Object.entries(P.magnates).flatMap(([k, m]) => m.l.map((id) => [id, MAGNATES[k].color])));
     for (const id of P.cambiadas) { const p = P.red.parcelas.get(id); if (p) this.edificios.ensuciar(p); }
     P.cambiadas.clear(); this.sombrear = true;
-    this.transportes.estado(P); this.marcha.estado(P); this.riada.estado(P, relieve(P));
+    this.transportes.estado(P); this.marcha.estado(P); this.riada.estado(P, relieve(P)); this.tendido.estado(P);
     const c = Math.cos, s = Math.sin; // de dónde sale humo: talleres con chimenea y centrales
     this.humo.poner([...P.red.parcelas.values()].filter((p) => p.n && !p.dano && (p.z === 3 || ['termica', 'incineradora'].includes(p.sv))).map((p) => (p.sv === 'incineradora' ? [p.x + 8 * c(p.r) - 8 * s(p.r), p.y + 8 * s(p.r) + 8 * c(p.r), 32] : p.sv ? [p.x + 9.4 * c(p.r) + 6 * s(p.r), p.y + 9.4 * s(p.r) - 6 * c(p.r), 34] : this.edificios.boca(p))).filter(Boolean));
   }
@@ -193,6 +194,7 @@ export class Escena {
       const p = e.parcela, c = Math.cos(p.r), n = Math.sin(p.r), H = (p.f ? FONDO_HUERTA : FONDO) / 2, F = FRENTE / 2, q = (u, v) => [p.x + u * c - v * n, p.y + u * n + v * c, 1.2];
       s.cuadro(q(-F, -H), q(F, -H), q(F, H), q(-F, H), [0, 0, 1]);
     } else if (e.casillas) { for (const [l, color] of e.casillas) { s.tinte(color); for (const [x, y] of l) s.cuadro([x - 19, y - 19, 1.7], [x + 19, y - 19, 1.7], [x + 19, y + 19, 1.7], [x - 19, y + 19, 1.7], [0, 0, 1]); }
+    } else if (e.cable) { const c = e.cable; if (!c.a) return; let q = c.a; for (const p of [...c.postes, ...(c.b ? [c.b] : [])]) { s.tinte(c.ok ? '#f0b429' : '#c0341d'); this.tira(s, q, p, 3); s.tinte(p.mal ? '#e0452f' : '#ffffff'); s.tapa([Array.from({ length: 16 }, (_, i) => [p.x + 13 * Math.cos(i / 2.546), p.y + 13 * Math.sin(i / 2.546)])], 1.5); q = p; }
     } else if (e.cuadro) { const [x, y, L] = e.cuadro; s.cuadro([x, y, 1.6], [x + L, y, 1.6], [x + L, y + L, 1.6], [x, y + L, 1.6], [0, 0, 1]);
     } else if (e.muro) {
       for (const t of e.muro.trozos) { const c = Math.cos(t.r) * t.largo / 2, n = Math.sin(t.r) * t.largo / 2; this.tira(s, { x: t.x - c, y: t.y - n }, { x: t.x + c, y: t.y + n }, 9); }

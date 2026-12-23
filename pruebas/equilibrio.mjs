@@ -10,6 +10,8 @@ import { DECADAS } from '../src/simulacion/avance.js';
 import { TRANSPORTE } from '../src/simulacion/trafico.js';
 import { cambiarOrden, PALANCAS } from '../src/simulacion/orden.js';
 import { darPaso, PASOS, pegaPaso } from '../src/simulacion/futuro.js';
+import { SERVICIOS } from '../src/simulacion/economia.js';
+import { TECNICAS } from '../src/simulacion/ciencia.js';
 import { EMPRESAS, pegaEmpresa, traerEmpresa } from '../src/simulacion/empresas.js';
 
 const [modo, semilla = 57, meses = 96, carpeta] = process.argv.slice(2), R = Math.round;
@@ -35,7 +37,7 @@ function jugar() {
   const mapa = JSON.parse(readFileSync(new URL('../public/datos/valencia.json', import.meta.url))), P = Partida.nueva(mapa, +semilla), [mx, my] = mapa.casco, sucesos = [], tarde = [], capitulos = [], filas = [], B = JUGADORES[modo], novato = !!B.novato, marcas = {}, pulso = [], sinDar = { quieto: 0, peor: 0, ricos: 0, solas: 0 }; let ultimo = 0;
   const L = () => [...P.red.parcelas.values()], cerca = (a, b) => Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my), tipo = (p) => P.red.tramos.get(p.t).tipo, mio = (p) => P.red.esMio(p.x, p.y);
   const zonas = (z, n) => { const f = z === 4 ? 1 : 0; for (const p of L().filter((q) => (!q.z || (q.z === 4 && !f)) && (z === 4 || (q.f === f && tipo(q))) && mio(q)).sort(cerca).slice(0, n)) P.zonificar(p, z, P.abierto('d3') && P.pob > 4000 ? 3 : P.abierto('d2') ? 2 : 1, z === 1 ? (P.abierto('e2') ? [0, 1, 2, 1][p.id % 4] : p.id % 3 ? 1 : 0) : 1); };
-  const pon = (sv) => { const p = L().filter((q) => !P.pegaServicio(q, sv)).sort((a, b) => (a.z - b.z) || (P.pob > 1500 ? a.da - b.da : 0) || cerca(a, b))[0]; return p && P.servicio(p, sv); };
+  const pon = (sv) => { const p = L().filter((q) => !P.pegaServicio(q, sv)).sort((a, b) => (a.z - b.z) || (P.pob > 1500 ? a.da - b.da : 0) || cerca(a, b))[0]; if (p) return P.servicio(p, sv); const v = P.abierto(sv) && SERVICIOS[sv].coste >= 1500 && P.dinero > SERVICIOS[sv].coste * 1.2 && L().filter((q) => q.n && q.n < 3 && !q.f && mio(q) && tipo(q) && q.z !== 5 && !q.obra).sort((a, b) => a.o - b.o)[0]; if (!v) return; P.demolerParcela(v); return !P.pegaServicio(v, sv) && P.servicio(v, sv); }; // sin sitio, tira lo más vacío
   let k = 0, rojo = 0, min = P.dinero;
   while (P.luna() < +meses) {
     if (P.suceso) {
@@ -61,7 +63,7 @@ function jugar() {
     const libres = (z) => L().filter((p) => p.z === z && !p.n && !p.obra && mio(p)).length, D = P.demanda, S = P.suministro;
     if (P.luna() === 0 && P.semana === 1) for (let i = 0; i < 3; i++) calle();
     if (!S.luz.da) pon('caseta');
-    for (const [r, l] of [['agua', ['bombeo', 'deposito', 'pozo']], ['luz', ['termica', 'subestacion', 'caseta']]]) if (S[r].pide > S[r].da * 0.8 && !L().some((p) => l.includes(p.sv) && p.obra)) for (const s of l) if (P.abierto(s) && pon(s)) break;
+    for (const [r, l] of [['agua', ['bombeo', 'deposito', 'pozo']], ['luz', ['fusion', 'nuclear', 'marina', 'gas', 'termosolar', 'termica', 'molino', 'incineradora', 'solar', 'subestacion', 'caseta'].filter((s) => SERVICIOS[s].coste < P.dinero * 0.7 || s === 'caseta')]]) if (S[r].pide > S[r].da * 0.8 && !L().some((p) => l.includes(p.sv) && p.obra)) for (const s of l) if (P.abierto(s) && pon(s)) break;
     if (D.vivienda > 10 && libres(1) < 6) zonas(1, 6); if (P.abierto('zona2') && D.comercio > 20 && libres(2) < 2) zonas(2, 2); if (P.abierto('zona3') && D.taller > 10 / (B.taller ?? 1) && libres(3) < 3 * (B.taller ?? 1)) zonas(3, 3 * (B.taller ?? 1)); if (!novato && P.capitulos.includes('compra') && D.huerta > 10 && P.despensa() < 0.5 && libres(4) < 4) zonas(4, 4);
     if (B.impuestos && P.luna() === 14) for (const i in P.impuestos) P.impuesto(i, B.impuestos);
     if (B.azar && P.luna() > 14 && P.luna() % 7 === 0) { const l = Object.keys(P.impuestos); P.impuesto(l[Math.floor(P.azar() * l.length)], Math.floor(P.azar() * 20)); const k = Object.keys(P.leyes)[Math.floor(P.azar() * Object.keys(P.leyes).length)]; if (P.abierto('politica')) P.ley(k, Math.floor(P.azar() * 3)); }
@@ -71,7 +73,7 @@ function jugar() {
     const guarda = P.abierto('proyectos') && !P.enCurso && P.puntos.desarrollo > 30 ? 1300 : 0;
     if (P.dinero > 500 + guarda) {
       if (L().filter((p) => !p.z && !p.f && tipo(p) && mio(p)).length < 10) calle();
-      if (P.luna() % Math.ceil((P.pob > 2500 ? 3 : 8) / (B.servicios ?? 1)) === 0 && P.saldo > 40 && P.dinero > 900) { const s = ['escuela', 'parque', 'ambulatorio', 'mercado'][k++ % 4]; if (P.abierto(s)) pon(s); }
+      if (P.luna() % Math.ceil((P.pob > 2500 ? 3 : 8) / (B.servicios ?? 1)) === 0 && P.saldo > 40 && P.dinero > 900) { const l = Object.keys(SERVICIOS).filter((s) => !SERVICIOS[s].grupo && P.abierto(s) && SERVICIOS[s].coste < P.dinero * 0.6 && (SERVICIOS[s].mes < P.saldo * 0.6 || SERVICIOS[s].gana) && (P.sedes[s] ?? 0) < (['escuela', 'parque', 'ambulatorio', 'mercado'].includes(s) ? 99 : 1 + P.pob / 15000)); if (l.length) pon(l[k++ % l.length]); }
       const t = P.peorTramo(); if (P.trafico.peor > 0.9 && t.tipo < 3 && P.abierto('calle2')) P.mejorar(t, t.tipo + 1);
     }
     if (P.abierto('terreno') && P.dinero > 900 + guarda && L().filter((p) => !p.z && !p.f && mio(p)).length < 30) { const q = [...P.red.enVenta()].find((x) => !P.pegaTerreno(x)); if (q) P.comprar(q); }
@@ -98,6 +100,9 @@ function jugar() {
     if (P.madrid < 26 && P.regimen() === 'tecnocracia') { for (const l of ['prensa', 'calle', 'sindicatos']) if (P.leyes[l] > 0 && P.influencia > 20) { P.ley(l, P.leyes[l] - 1); break; } } // si Madrid se enfada, afloja
     else if (P.influencia > 45 && P.madrid > 35 && P.abierto('politica')) for (const l of B.leyes ?? ['industria', 'salario', 'prensa', 'sindicatos', 'calle', 'lengua']) if (P.leyes[l] < (P.anyo() < 1970 ? 1 : 2) && P.ley(l, P.leyes[l] + 1)) break;
     if (P.influencia > 60 && P.madrid > 40 && P.abierto('mundo')) P.viajar(['europa', 'eeuu'][P.luna() % 2]);
+    if (P.hechos.includes('politecnico') && !L().some((p) => p.sv === 'politecnica') && P.dinero > 7600) pon('politecnica'); if (P.sedes.politecnica && P.dinero > 7000 && P.ciencia.gente > 30 + 30 * (P.sedes.laboratorio ?? 0) && (P.sedes.laboratorio ?? 0) < 5) pon('laboratorio');
+    if (P.sedes.politecnica) { P.ciencia.sueldo = P.saldo > P.ciencia.gente * 8 ? 2 : P.saldo < 0 ? 0 : 1; const t = Object.keys(TECNICAS).filter((q) => !P.pegaTecnica(q) && P.dinero > TECNICAS[q].dinero * 1.5)[0]; if (t && P.puntos.desarrollo > TECNICAS[t].puntos) { P.investigar(t); sucesos.push(`${P.luna()}:investiga-${t}`); } }
+    if (P.abierto('enlace') && P.dinero > 5000) { const b = ['-1,0', '-2,0', '-3,0'].find((q) => !P.red.terrenos.has(q)), e = L().find((p) => p.sv === 'enlace'); if (b) P.comprar(b); else if (!e) pon('enlace'); else if (e.n && !P.enchufada) P.tenderCable(e.x, e.y); }
     const cap = (c) => P.capitulos.includes(c), sobra = P.dinero > 1600 + guarda;
     if (cap('comarcas') && sobra) for (const c of ['horta', 'ribera', 'turia', 'serrans']) if (P.comercio.comarcas[c] < 1 + P.pob / 5000 && !C.invertir(P, c)) break;
     if (cap('rutas') && sobra && P.uso.camion > C.capacidad(P, 'camion') * 0.9) C.playa(P);

@@ -29,9 +29,10 @@ export function soltar(P, op) { P.rio.viene = op; P.crecida = crecida(P, caudal(
 export function acabar(P) {
   const c = P.crecida; if (!c) return null; while (!correr(c, DURA));
   const r = { ...recuento(P, c), anyo: P.anyo(), aviso: !!c.aviso }; P.crecida = null;
+  const salva = P.mod('aviso', 0) ? 0.67 : 1; // con sensores en los barrancos da tiempo a subir las cosas
   for (const p of P.red.parcelas.values()) {
     if (!p.n) continue; const d = c.max[c.R.casilla(p.x, p.y)] ?? 0; if (d < 0.35) continue;
-    const k = p.z === 4 ? 1 - Math.min(0.5, d * 0.3) : 1 - Math.min(0.45, 0.1 + d * 0.16); p.dano = Math.round(Math.min(24, 4 + d * 8)); p.fuego = 0; p.g = p.g.map((n) => n * k); p.o *= k; P.cambiadas.add(p.id);
+    const k = p.z === 4 ? 1 - Math.min(0.5, d * 0.3) : 1 - Math.min(0.45, 0.1 + d * 0.16 * salva); p.dano = Math.round(Math.min(24, 4 + d * 8) * salva); p.fuego = 0; p.g = p.g.map((n) => n * k); p.o *= k; P.cambiadas.add(p.id);
   }
   if (!P.rio.viene?.aviso && r.gente > 50) P.grupos.vecinos = limitar(P.grupos.vecinos - 14, 0, 100);
   if (r.campos) P.mods.push({ nombre: 'Campos con barro', meses: 4, m: { cosecha: 1 - Math.min(0.4, r.campos * 0.006) } });

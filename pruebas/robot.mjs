@@ -55,6 +55,14 @@ async function jugar({ semilla, segundos, dedo }) {
       const P = J.P; pasos.push('riada'); if (!P.capitulos.includes('rio')) { P.capitulos.push('rio'); P.rio.mes = P.luna() + 20; } J.todo(); const R = uno(['dique2', 'dique4', 'dique6', 'canal', 'balsa', 'allanar']), a = libre2(), l = juego.tierra.pasada(P, [a, { x: a.x + 300 * (azar() - 0.5), y: a.y + 300 * (azar() - 0.5) }]);
       P.moverTierra(l, R); J.vista.actualizar(P); if (azar() < 0.4 && !P.crecida && !P.suceso) P.efecto({ suelta: uno([{}, { aviso: 1, sacos: 1 }]) }); if (azar() < 0.5) J.estudiar(); J.todo();
     },
+    ciencia() { // edificios nuevos, laboratorios y postes hasta la línea nacional
+      const P = J.P, R = P.red, S = juego.todos.servicios; pasos.push('ciencia'); if (azar() < 0.5) P.dinero += 20000; P.puntos.desarrollo += 40;
+      for (const s of [uno(S), uno(S), 'politecnica']) { if (s === 'politecnica' && P.sedes[s]) continue; const p = uno([...R.parcelas.values()].filter((q) => !q.z && !q.f && !q.obra && R.esMio(q.x, q.y) && R.tramos.get(q.t).tipo) ); if (p) { Object.assign(p, { z: 5, sv: s, n: 1, obra: 0, o: 4, g: [0, 0, 0] }); P.cambiadas.add(p.id); } }
+      P.calcularBarrios(); if (P.sedes.politecnica) { P.ciencia.gente = Math.max(P.ciencia.gente, 30); const t = uno(juego.todos.tecnicas); P.investigar(t); if (P.ciencia.curso && azar() < 0.6) P.ciencia.llevo = 1e5; A.sueldoCiencia(Math.floor(azar() * 3)); J.selC = t; if (P.abierto('ciencia') && J.panel !== 'ciencia') J.abrir('ciencia'); }
+      for (const k of ['-1,0', '-2,0', '-3,0']) if (azar() < 0.5 && !R.terrenos.has(k) && !P.pegaTerreno(k)) P.comprar(k);
+      const a = libre2(), e = [...R.parcelas.values()].find((p) => p.sv === 'enlace'); P.tenderCable(...(e && azar() < 0.6 ? [e.x, e.y] : [a.x, a.y])); const t = Object.values(P.tendido.postes); if (t.length && azar() < 0.3) P.quitarPoste(...uno(t));
+      J.vista.actualizar(P, azar() < 0.2); J.todo();
+    },
     guardar() {
       pasos.push('guardar y cargar'); const t = J.P.guardar(), Q = juego.Partida.cargar(J.mapa, t);
       const difiere = (a, b, ruta) => { if (a && b && typeof a === 'object' && typeof b === 'object') { for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const d = difiere(a[k], b[k], `${ruta}.${k}`); if (d) return d; } return ''; } return Object.is(a, b) ? '' : `${ruta}: ${a} → ${b}`; };
@@ -78,15 +86,16 @@ async function jugar({ semilla, segundos, dedo }) {
     const P = J.P; J.P.libre = true; P.dinero = 90000; P.puntos = { desarrollo: 240, politica: 240, sociedad: 240 }; P.avance = uno([14, 26, 41, 58, 64]) * 12; P.logros = [...juego.todos.logros]; P.capitulos = [...juego.todos.capitulos];
     while (P.decada < 7 && P.mes() >= juego.todos.decadas[P.decada]) P.decada++; for (const h of ['trengrau', 'viajeros', 'trencosta', 'aeropuerto', 'internacional']) if (azar() < 0.8) P.terminar(h); J.vista.actualizar(P); J.todo(); pasos.push(`año ${P.anyo()}`);
   }
-  const fin = performance.now() + segundos * 1000, cuenta = {}, tiempos = []; let vueltas = 0, max = 0, total = 0;
+  const fin = performance.now() + segundos * 1000, cuenta = {}, tiempos = []; let vueltas = 0, max = 0, total = 0, quieto = 0;
   while (performance.now() < fin) {
-    const k = uno(['boton', 'boton', 'boton', 'mapa', 'mapa', 'mapa', 'tecla', 'crecer', ...(vueltas % 12 === 5 ? ['riada'] : []), ...(vueltas % 20 === 0 ? ['guardar'] : [])]); cuenta[k] = (cuenta[k] ?? 0) + 1;
+    const k = uno(['boton', 'boton', 'boton', 'mapa', 'mapa', 'mapa', 'tecla', 'crecer', ...(vueltas % 12 === 5 ? ['riada'] : []), ...(vueltas % 15 === 7 ? ['ciencia', 'ciencia'] : []), ...(vueltas % 20 === 0 ? ['guardar'] : [])]); cuenta[k] = (cuenta[k] ?? 0) + 1;
     try { ACTOS[k](); cuadro(2); } catch (e) { mal(e.stack); }
     if (vueltas++ % 3 === 0) try { // que corra el tiempo como en una partida normal
       for (let i = 0; i < 4 && J.P.suceso; i++) { A.responder(uno($('[data-a=responder]').filter((b) => !b.disabled))?.dataset.v ?? 0); cuadro(); }
-      if (J.P.novedad) A.seguir(); if (J.panel) A.cerrar(); while (J.capas.length) A.ventana('atras'); if (!J.corre) A.jugar('seguir'); J.vel = 3; document.getElementById('portada').hidden = true; J.cartel();
+      if (J.P.novedad) A.seguir(); if (J.portada !== undefined && document.querySelector('[data-a=cerrarPortada]')) A.cerrarPortada(); if (J.panel) A.cerrar(); while (J.capas.length) A.ventana('atras'); if (!J.corre) A.jugar('seguir'); J.vel = 3; document.getElementById('portada').hidden = true; J.cartel();
       const antes = J.P.semana, agua = J.P.crecida, paso = agua?.paso, t = performance.now(); cuadro(18); tiempos.push((performance.now() - t) / 18); total += J.P.semana - antes;
       if (agua) { if (J.P.crecida === agua && agua.paso === paso) mal('La riada se queda parada'); if (azar() < 0.7) for (let i = 0; i < 400 && J.P.crecida; i++) { J.debe = 60; J.agua(0.016); } }
+      quieto = J.P.semana === antes && !agua ? quieto + 1 : 0; if (quieto === 12) mal(`Doce vueltas sin que pase una semana: suceso ${J.P.suceso?.id}, novedad ${J.P.novedad}, corre ${J.corre}, vel ${J.vel}, capas ${J.capas.length}, cartel «${document.querySelector('#cartel').innerText.slice(0, 120)}»`);
       else if (J.P.semana === antes && !J.P.crecida && !J.P.suceso && !J.P.novedad && !document.querySelector('#cartel').innerHTML) mal('El tiempo no avanza aunque nada lo pare');
     } catch (e) { mal(e.stack); }
     if (vueltas % 5 === 0) { try { revisar(); } catch (e) { mal(e.stack); } await new Promise((s) => setTimeout(s, 40)); }

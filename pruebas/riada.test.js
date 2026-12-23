@@ -50,7 +50,9 @@ test('en 2024 no viene ninguna riada inventada', () => {
   const P = ciudad(); P.rio.mes = 0; P.mes = () => 2024 * 12 + 9; P.buscarSuceso(); assert.notEqual(P.suceso?.id, 'crecida');
 });
 
+import { CON } from '../src/simulacion/partida.js';
+import { tecnicaDe } from '../src/simulacion/ciencia.js';
 test('todo servicio cerrado sabe quién lo abre, o viene con un capítulo', async () => {
   const { SERVICIOS } = await import('../src/simulacion/economia.js'), { quienAbre } = await import('../src/simulacion/avance.js'), P = Partida.nueva(mapa, 3);
-  for (const k of Object.keys(SERVICIOS)) if (!P.abierto(k)) assert.ok(quienAbre(k) || ['tanque', 'inundable'].includes(k), k);
+  for (const k of Object.keys(SERVICIOS)) if (!P.abierto(k)) assert.ok(quienAbre(k) || k in CON || tecnicaDe(k), k);
 });

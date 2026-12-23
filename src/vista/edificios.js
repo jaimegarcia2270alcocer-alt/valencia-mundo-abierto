@@ -9,6 +9,7 @@ import { RAMOS } from '../simulacion/industria.js';
 import { LADRILLOS, REVOCOS, TEJAS } from './colores.js';
 import { PLANTAS, tubo } from './plantas.js';
 import './plantas2.js';
+import './plantas3.js';
 
 const LADO = 520, PLANTA = 3.3;
 export const COLOR_ZONA = { 1: ['#9ad07a', '#5fae4b', '#2c7a34'], 2: ['#7fbbe4', '#2d86c4', '#15578a'], 3: ['#f0c75a', '#e0a11b', '#b87208'], 4: ['#a4692f', '#a4692f', '#a4692f'], 5: ['#9b59a8', '#9b59a8', '#9b59a8'] };
@@ -313,11 +314,6 @@ const SERVICIO = {
   },
   mercado(o) {
     o.suelo(-13, -13, 13, 13, 0.14, '#cdbf9f'); o.caja(-12, -11, 12, 9, 0, 5, '#cf9568', 'bajos', null, 'f'); o.tejado(-12, -11, 12, 9, 5, 5.4, '#5f8f8a', 0.8); o.caja(-3, -11.8, 3, -10, 0, 9, '#ecdcb8', 'liso', '#d79b3a');
-  },
-  politecnica(o, p, sitios) {
-    o.suelo(-13, -13, 13, 13, 0.16, '#93ab58');
-    for (const v of [-12, 2]) { for (const u of [-11, -4, 3, 10]) o.caja(u - 0.6, v + 1, u + 0.6, v + 8, 0, 4, '#c9c0ae'); o.caja(-13, v, 13, v + 9, 4, 14, '#c9b48f', 'moderna', '#a99f8f'); }
-    for (const u of [-9, 0, 9]) sitios.push({ k: 'pino', u, v: -1, e: 6 });
   },
 };
 

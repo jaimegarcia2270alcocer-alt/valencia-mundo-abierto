@@ -1,9 +1,11 @@
 // Los paneles de Economía, Política, Tráfico, Historia y Partida. Cada función devuelve HTML a partir de la partida.
+import { nomina, plazas, quieren, RAMAS, ritmo, SUELDOS, TECNICAS, titulados, meses as mesesTecnica } from '../simulacion/ciencia.js';
+import { miniatura as foto2 } from './miniaturas.js';
 import { ayudas } from './periodico.js';
 import { vecinos as fichasVecinos } from './vecinos.js';
 import { barra, conPrecio, esc, grafica, icono, num, pts } from './formato.js';
 import { DIBUJO_PUNTOS, foto, pintado, portada, recorte, retrato, vacante } from './arte.js';
-import { BIENES } from '../simulacion/economia.js';
+import { BIENES, SERVICIOS } from '../simulacion/economia.js';
 import { AUTONOMIA, enMadrid, ESCANOS, ETAPAS, EXTERIOR, FIESTAS, GRUPOS, LEYES, MADRID, MINISTERIOS, MISION, ORDENANZAS, PARTIDOS, PROYECTOS } from '../simulacion/politica.js';
 import { PLAN, PLANES, VERBENA } from '../simulacion/politica.js';
 import { DECADAS, LOGROS, pideLogro, PUNTOS } from '../simulacion/avance.js';
@@ -19,8 +21,8 @@ import { COLOR_LINEA } from '../vista/calles.js';
 
 export const TIPO_SUCESO = { real: 'Pasó de verdad', basado: 'Basado en la historia', inventado: 'Inventado', proyecto: 'Proyecto' };
 /** El color de cada sección, para su botón y su panel. */
-export const COLOR = { vecinos: '#a8572c', avance: '#b5650f', economia: '#3b7a36', politica: '#28589a', mundo: '#1f7f9c', trafico: '#96761a', historia: '#8a3f22', partida: '#59606a' };
-const cabeza = (t, extra = '', k = { Avance: 'avance', Economía: 'economia', Política: 'politica', Mundo: 'mundo', Tráfico: 'trafico', Historia: 'historia', Vecinos: 'gente' }[t] ?? 'partida') => `<header>${pintado(k)}<h2>${t}</h2>${extra}<small>Tiempo parado</small><button data-a="cerrar" class="cerrar" aria-label="Cerrar">${icono('quitar')}</button></header>`;
+export const COLOR = { vecinos: '#a8572c', avance: '#b5650f', economia: '#3b7a36', politica: '#28589a', mundo: '#1f7f9c', ciencia: '#0f7a78', trafico: '#96761a', historia: '#8a3f22', partida: '#59606a' };
+const cabeza = (t, extra = '', k = { Avance: 'avance', Economía: 'economia', Política: 'politica', Mundo: 'mundo', Tráfico: 'trafico', Ciencia: 'birrete', Historia: 'historia', Vecinos: 'gente' }[t] ?? 'partida') => `<header>${pintado(k)}<h2>${t}</h2>${extra}<small>Tiempo parado</small><button data-a="cerrar" class="cerrar" aria-label="Cerrar">${icono('quitar')}</button></header>`;
 
 const pestanas = (lista, activa, accion) => `<div class="pestanas" role="tablist">${Object.entries(lista).map(([k, n]) => `<button id="pe-${k}" role="tab" data-a="${accion}" data-v="${k}" aria-selected="${k === activa}">${n}</button>`).join('')}</div>`;
 const lineas = (l, clase, valor = pts) => { const m = Math.max(1, ...l.map(([, v]) => v)); return `<ul class="cuentas">${l.map(([k, v]) => `<li><span>${k}</span>${barra((v / m) * 100, clase)}<b>${valor(v)}</b></li>`).join('')}</ul>`; };
@@ -84,7 +86,7 @@ function trabajo(P) {
 }
 
 /** Un árbol de casillas unidas con líneas. Sirve para los proyectos y para las fiestas. */
-function arbol(lista, { hechos, pega, sel, accion, pie, avance, ramas = [], alto }) {
+function arbol(lista, { hechos, pega, sel, accion, pie, avance, ramas = [], alto, dibujo = recorte }) {
   const A = 178, B = 104, X = (p) => p.col * A + 4, Y = (p) => p.fila * B + (ramas.length ? 30 : 6), W = (Math.max(...Object.values(lista).map((p) => p.col)) + 1) * A, H = alto * B + 4 + (ramas.length ? 22 : 0), lineas = [];
   for (const [id, p] of Object.entries(lista)) {
     for (const q of [...(p.pide ?? []), ...(p.pideUno ?? [])]) { const o = lista[q], x1 = X(o) + 83, y1 = Y(o) + 72, x2 = X(p) + 83, y2 = Y(p); lineas.push(`<path class="${hechos.includes(q) ? 'hecho' : ''}" d="M${x1} ${y1}V${y2 - 12}H${x2}V${y2}"/>`); }
@@ -92,7 +94,7 @@ function arbol(lista, { hechos, pega, sel, accion, pie, avance, ramas = [], alto
   }
   return `<div class="scroll"><div class="arbol" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}">${lineas.join('')}</svg>
   ${ramas.map(([n, c, l, f = 0]) => `<span class="rama" style="left:${c * A + 4}px;top:${f * B}px;width:${l * A - 12}px">${n}</span>`).join('')}
-  ${Object.entries(lista).map(([id, p]) => { const g = pega(id), e = hechos.includes(id) ? 'hecho' : g === 'En marcha' ? 'marcha' : g === 'Elegiste el otro camino' ? 'perdido' : g ? 'cerrado' : 'listo'; return `<button id="no-${id}" data-a="${accion}" data-v="${id}" class="nodo ${e}" aria-pressed="${sel === id}" style="left:${X(p)}px;top:${Y(p)}px">${recorte(id)}<span>${p.nombre}</span>${e === 'marcha' ? avance(p) : `<small>${e === 'hecho' ? 'Hecho' : e === 'perdido' ? 'Descartado' : pie(p, g)}</small>`}</button>`; }).join('')}</div></div>`;
+  ${Object.entries(lista).map(([id, p]) => { const g = pega(id), e = hechos.includes(id) ? 'hecho' : g === 'En marcha' ? 'marcha' : g === 'Elegiste el otro camino' ? 'perdido' : g ? 'cerrado' : 'listo'; return `<button id="no-${id}" data-a="${accion}" data-v="${id}" class="nodo ${e}" aria-pressed="${sel === id}" style="left:${X(p)}px;top:${Y(p)}px">${dibujo(id)}<span>${p.nombre}</span>${e === 'marcha' ? avance(p) : `<small>${e === 'hecho' ? 'Hecho' : e === 'perdido' ? 'Descartado' : pie(p, g)}</small>`}</button>`; }).join('')}</div></div>`;
 }
 
 const escanos = (e) => `<div class="escanos" role="img" aria-label="Reparto de los ${ESCANOS} escaños">${Object.entries(PARTIDOS).map(([k, p]) => `<i style="flex:${e[k]};background:${p.color}"></i>`).join('')}</div><ul class="partidos">${Object.entries(PARTIDOS).map(([k, p]) => `<li><i style="background:${p.color}"></i>${p.nombre} <small>(${p.texto})</small> <b>${e[k]}</b></li>`).join('')}</ul>`;
@@ -141,6 +143,21 @@ function fiestas(P, sel) {
   ${detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de sociedad.`, 'Desbloquear', 'fiesta', sel, P.pegaFiesta(sel), P.anyo())}`;
 }
 
+const abreQue = (T) => (T.abre ?? []).map((k) => SERVICIOS[k].nombre.toLowerCase()).join(' y ');
+/** La Politécnica: quién investiga, cuánto cobra y qué se está inventando. */
+export function ciencia(P, sel = 'alta') {
+  const C = P.ciencia, hay = plazas(P), quiere = quieren(P), T = TECNICAS[sel], no = P.pegaTecnica(sel), t = Math.max(1, ritmo(P)), dura = Math.ceil(T.trabajo / t), hecha = C.hechas.includes(sel);
+  const freno = !hay ? 'Falta la Escuela Politécnica: es un proyecto, y luego se construye en Servicios.' : quiere < hay * 0.95 ? (titulados(P) < hay * 12 ? 'Faltan titulados: los dan los institutos y la vivienda media y cara.' : C.sueldo < 2 ? 'Hay sitio, pero fuera pagan mejor.' : 'Se irían llenando con más calidad de vida y alquileres más bajos.') : C.gente > hay * 0.92 ? 'Laboratorios llenos: con un instituto de investigación cabrían más.' : 'Van llegando poco a poco.';
+  return `${cabeza('Ciencia')}<div class="cuerpo ancho">
+  <div class="cifras">${[['Investigan', num(C.gente)], ['Plazas', num(hay)], ['Querrían venir', num(quiere)], ['Nóminas', `${pts(nomina(P))} al mes`]].map(([a, b]) => `<div><b>${b}</b><small>${a}</small></div>`).join('')}</div>
+  <p class="nota">${freno}</p>
+  ${C.curso ? `<div class="grupos uno"><div><b>En el laboratorio: ${TECNICAS[C.curso].nombre}</b><span>${num((C.llevo / TECNICAS[C.curso].trabajo) * 100)} %</span>${barra((C.llevo / TECNICAS[C.curso].trabajo) * 100, 'bien')}<small>${C.gente < 1 ? 'Parado: no queda nadie investigando.' : `Quedan unos ${mesesTecnica(P, C.curso)} meses a este ritmo.`}</small></div></div>` : ''}
+  <h3>Cuánto cobran</h3><div class="planes tres">${SUELDOS.map(([n, m,, d], i) => `<section class="tipo" style="--c:#0f7a78"><b>${n}</b><p>${d}</p><button data-a="sueldoCiencia" data-v="${i}" aria-pressed="${C.sueldo === i}">${pts(m * (1 + (P.anyo() - 1970) * 0.012))} al mes</button></section>`).join('')}</div>
+  <h3>Qué se puede investigar</h3>
+  ${arbol(TECNICAS, { hechos: C.hechas, pega: (id) => P.pegaTecnica(id), sel, accion: 'verTecnica', alto: 5, dibujo: (id) => `<span class="emblema">${TECNICAS[id].abre && foto2(TECNICAS[id].abre[0]) ? `<img src="${foto2(TECNICAS[id].abre[0])}" alt="">` : pintado(TECNICAS[id].icono)}</span>`, pie: (p) => (P.anyo() < p.desde && !P.libre ? `Desde ${p.desde}` : `${pts(p.dinero)}`), avance: (p) => barra((C.llevo / p.trabajo) * 100, 'bien'), ramas: RAMAS })}
+  <article class="proyecto tecnica"><h3>${T.nombre}</h3><p>${T.efecto}</p>${T.abre ? `<p class="nota">Abre: ${abreQue(T)}.</p>` : ''}<p class="real"><b>En la historia real.</b> ${T.real}</p>${hecha ? '<p class="nota"><b>Investigada.</b></p>' : `<p class="nota">Cuesta ${pts(T.dinero)} y ${T.puntos} de desarrollo. Con tu gente de ahora tardaría ${C.gente < 1 ? 'una eternidad' : dura > 24 ? `unos ${num(dura / 12)} años` : `unos ${dura} meses`}.</p><button data-a="investigar" data-v="${sel}" class="fuerte" ${no ? 'disabled' : ''}>${no || 'Investigar esto'}</button>`}</article></div>`;
+}
+
 export function mundo(P) {
   const r = P.riqueza(), aut = AUTONOMIA[P.autonomia];
   return `${cabeza('Mundo')}<div class="cuerpo">
@@ -158,7 +175,7 @@ export function trafico(P, ver) {
   const T = P.trafico, andada = P.masAndada(), peor = P.peorTramo(), fl = ['Al trabajo', 'De compras', 'Camiones'], tot = [0, 0, 0];
   for (const t of P.red.tramos.values()) t.flujo.forEach((v, i) => { tot[i] += v * t.largo; });
   const s = tot.reduce((a, b) => a + b, 0) || 1;
-  const modos = [['A pie', T.andando], ['En transporte público', T.bus], ['En bici', T.bici ?? 0], ['En coche', T.coches], ['Sin coche ni parada: comparten o caminan de más', T.apano ?? 0]], todos = modos.reduce((a, [, v]) => a + v, 0) || 1;
+  const modos = [['A pie', T.andando], ['En transporte público', T.bus], ['En bici', T.bici ?? 0], ['En coche', T.coches], ['Trabaja desde casa', P.enCasa > 0.01 ? (P.enCasa / (1 - P.enCasa)) * (T.coches + T.andando + T.bus) * 0.6 : 0], ['Sin coche ni parada: comparten o caminan de más', T.apano ?? 0]], todos = modos.reduce((a, [, v]) => a + v, 0) || 1;
   return `${cabeza('Tráfico')}<div class="cuerpo">
   <p class="titular">${T.atasco < 0.04 ? 'La ciudad se mueve bien' : T.atasco < 0.14 ? 'Hay calles cargadas' : 'La ciudad está atascada'}</p>
   <div class="fila"><button data-a="calor" data-v="coches" aria-pressed="${ver === 'coches'}" class="fuerte">Ver los coches</button><button data-a="calor" data-v="pie" aria-pressed="${ver === 'pie'}" class="fuerte">Ver la gente a pie</button></div>
@@ -209,10 +226,11 @@ export function suceso(s, consejo) {
 }
 
 function consecuencias(e) {
-  const N = { influencia: 'política', madrid: 'Madrid', corrupcion: 'corrupción', tension: 'tensión', malestar: 'malestar', crimen: 'delincuencia', abusos: 'trapos sucios', soberania: 'independentismo', ...Object.fromEntries([...Object.entries(GRUPOS).map(([k, g]) => [k, g.nombre.toLowerCase()]), ...Object.entries(EXTERIOR).map(([k, g]) => [k, g.nombre])]) }, l = [];
+  const N = { influencia: 'política', madrid: 'Madrid', corrupcion: 'corrupción', tension: 'tensión', malestar: 'malestar', crimen: 'delincuencia', abusos: 'trapos sucios', soberania: 'independentismo', ciencia: 'investigadores', ...Object.fromEntries([...Object.entries(GRUPOS).map(([k, g]) => [k, g.nombre.toLowerCase()]), ...Object.entries(EXTERIOR).map(([k, g]) => [k, g.nombre])]) }, l = [];
   for (const [k, v] of Object.entries(e)) if (N[k] && v) l.push(`${N[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
   if (e.promesa) l.unshift('te comprometes: si no cumples, huelga');
   if (e.juicio) l.unshift('la mitad de las veces te condenan');
+  if (e.avance) l.push('la investigación se retrasa');
   if (e.quema) l.push(e.quema > 1 ? 'arden varias tiendas' : 'arde alguna tienda');
   if (e.riada) l.push(e.riada > 0.5 ? 'mucha agua en las casas del río' : 'algo de agua en las casas del río');
   if (e.orden) l.push(['para', 'mando'].includes(e.orden[0]) ? { para: ['se persigue a los incontrolados', 'los incontrolados campan a sus anchas'], mando: ['la policía, a hablar primero'] }[e.orden[0]][e.orden[1]] : '');

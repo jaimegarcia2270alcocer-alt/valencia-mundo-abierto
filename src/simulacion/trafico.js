@@ -61,6 +61,9 @@ function alcanzar(M, origen, coste, tope = Infinity) {
   return { dist, via, orden, vistos };
 }
 
+/** Parte de la gente que trabaja sin salir de casa: empieza en 2010, y sobre todo entre quien tiene estudios. */
+export function teletrabajo(P) { const a = P.anyo() - 2010, g = P.cuenta?.gente; if (a < 0 || !g) return 0; return Math.min(0.42, Math.min(0.34, 0.03 + a * 0.017) * P.mod('teletrabajo', 1) * ((g[2] * 1.5 + g[1] * 0.45) / Math.max(1, g[0] + g[1] + g[2]))); }
+
 export function calcularTrafico(P) {
   const { red } = P, casas = new Map(), trabajo = new Map(), tienda = new Map(), industria = new Map(), huerta = new Map();
   const suma = (m, n, v) => v && m.set(n, (m.get(n) ?? 0) + v);
@@ -82,6 +85,7 @@ export function calcularTrafico(P) {
   const cub = coberturaBus(P), car = redBici(P), cubierto = M.ids.map((n) => cub.get(n)?.q ?? 0), deLinea = M.ids.map((n) => cub.get(n)?.l ?? -1), suben = P.lineas.map(() => 0), carriles = M.ids.map((n) => car.get(n)), cuotaBici = 0.4 * P.mod('bici', 1); let enBici = 0;
   const U = P.uso, fuera = U.camion + U.tren + U.barco + U.avion, porCamion = fuera ? 0.35 + 0.65 * (U.camion / fuera) : 1; // lo que va en tren o en barco no llena las calles
   const motor = P.cocheUso();
+  const enCasa = teletrabajo(P); P.enCasa = enCasa;
   let total = 0, segundos = 0, bus = 0, andando = 0, apano = 0;
 
   const repartir = (o, r, destinos, viajes, clase, freno, rp) => {
@@ -123,7 +127,7 @@ export function calcularTrafico(P) {
   const aTrabajo = lista(trabajo), aTienda = lista(tienda), aIndustria = lista(industria);
   for (const [o, gente] of lista(casas)) {
     const r = rutas(o), rp = alcanzar(M, o, aPie, 2600);
-    repartir(o, r, aTrabajo, gente * 0.38 * 0.62, 0, 260, rp);
+    repartir(o, r, aTrabajo, gente * 0.38 * 0.62 * (1 - enCasa), 0, 260, rp);
     repartir(o, r, aTienda, gente * 0.13, 1, 150, rp);
   }
   for (const [de, viajes, destinos] of [[aIndustria, 0.16, salidas], [lista(huerta), 0.3, [...aTienda, ...salidas]], [aIndustria, 0.08, aTienda]]) {

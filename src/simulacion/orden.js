@@ -1,3 +1,4 @@
+import { SERVICIOS } from './economia.js';
 // Orden público: delincuencia, disturbios, policía y los que hacen el trabajo sucio.
 // La delincuencia sale de la desigualdad, el paro y las chabolas. La policía la tapa; el barrio la cura. Nada de esto sale gratis.
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -32,13 +33,14 @@ export function cambiarOrden(P, k, v) {
   P.gastar('politica', 4); P.orden[k] = v; return '';
 }
 
+const sedes = (P, s) => Object.entries(P.sedes).reduce((t, [k, n]) => t + Math.max(0, (SERVICIOS[k].crimen ?? 0) * s) * 8 * Math.min(4, n), 0);
 /** Por qué hay la delincuencia que hay: [causa, puntos]. */
 export function causas(P) {
   const O = P.orden, a = P.anyo(), V = P.vida;
   return [
     ['Lo de siempre', 5], ['Desigualdad', Math.max(0, V.gini - 0.33) * 260], ['Paro', Math.max(0, P.paro - 5) * 1.2], ['Familias que no llegan', Math.max(0, V.ahogo - 12) * 0.35],
     ['Chabolas', ((P.chabolas[0] + P.chabolas[1]) / Math.max(300, P.pob)) * 90], ['Corrupción', P.corrupcion * 0.08], ['La heroína', a >= 1979 && a <= 1993 ? 8 : 0], ['Incontrolados sueltos', O.para * 4],
-    ['Policía', -[0, 6, 11, 15][O.policia] * (O.foco ? 0.55 : 1)], ['Plan de barrios', -[0, 6, 12][O.barrio]],
+    ['Policía', -[0, 6, 11, 15][O.policia] * (O.foco ? 0.55 : 1)], ['Plan de barrios', -[0, 6, 12][O.barrio]], ['Comisarías y juzgados', -Math.min(12, sedes(P, 1))], ['Casinos', sedes(P, -1)],
   ].filter(([, v]) => Math.abs(v) >= 0.5);
 }
 

@@ -13,6 +13,9 @@ import { CUADRO, pintar } from '../simulacion/distritos.js';
 import { PRECIO_BICI, PRECIO_PEATONAL } from '../simulacion/partida.js';
 import { NIVELES } from '../simulacion/niveles.js';
 import { COLOR_ZONA } from '../vista/edificios.js';
+import { TEMAS } from '../simulacion/catalogo.js';
+import { PRECIO_CABLE, PRECIO_POSTE, VANO } from '../simulacion/electrica.js';
+import { miniatura as foto } from './miniaturas.js';
 
 export const USOS = [[1, 'Casas'], [2, 'Comercios'], [3, 'Industria'], [4, 'Huerta'], [0, 'Quitar']], DENSIDAD = ['Baja', 'Media', 'Alta'];
 const ALTURAS = { 1: ['casas bajas', 'fincas de pisos', 'bloques altos'], 2: ['tiendas', 'tiendas con pisos', 'oficinas'], 3: ['talleres', 'naves', 'fábricas'] };
@@ -20,9 +23,6 @@ const ALTURAS = { 1: ['casas bajas', 'fincas de pisos', 'bloques altos'], 2: ['t
 const pide = (P, k) => { if (P.abierto(k)) return ''; const l = quienAbre(k); return l ? `Con ${pideLogro(l)}` : 'Más adelante'; }; // por qué está cerrado algo
 const plantas = (P, f) => Object.entries(SERVICIOS).filter(([, s]) => f(s)).map(([v, s]) => ({ v, foto: foto(v), t: s.nombre, s: `${pts(s.coste)} y ${pts(s.mes)} al mes`, no: pide(P, v) || (s.desde && P.anyo() < s.desde && !P.libre ? `Desde ${s.desde}` : '') || (s.pide && !P.hechos.includes(s.pide) ? 'Necesita un proyecto' : '') }));
 const pago = (P) => !P.abierto('expropiar') ? [] : [{ v: 'justo', t: 'Expropiar', s: P.justo ? `a precio justo: ${pts(PRECIO_CAMPO.justo)}` : `barato: ${pts(PRECIO_CAMPO.poco)}, y se enfadan`, si: P.justo }];
-
-// Miniaturas de los edificios: las hace tools/miniaturas.cjs con los modelos del propio juego.
-const FOTOS = import.meta.glob('./miniaturas/*.webp', { eager: true, query: '?inline', import: 'default' }), foto = (k) => FOTOS[`./miniaturas/${k}.webp`];
 
 /** Maneras de trazar una calle. */
 export const FORMAS = [['recta', 'Recta', 'se alinea sola'], ['curva', 'Curva suave', 'sigue la calle y dobla'], ['manzanas', 'Manzanas', 'de esquina a esquina'], ['mano', 'A mano', 'sin ayuda']];
@@ -40,8 +40,12 @@ export const CATALOGO = {
     return filas.flatMap((f, i) => (i ? [null, ...f] : f)); // null separa las filas
   } },
   agua: { nombre: 'Agua', icono: 'agua', color: '#1f86c9', op: (P) => plantas(P, (s) => s.agua) },
-  luz: { nombre: 'Luz', icono: 'luz', color: '#dd9a0a', op: (P) => plantas(P, (s) => s.luz) },
-  servicio: { nombre: 'Servicios', icono: 'servicio', color: '#9b59a8', op: (P) => plantas(P, (s) => !s.grupo) },
+  luz: { nombre: 'Luz', icono: 'luz', color: '#dd9a0a', op: (P) => [...plantas(P, (s) => s.luz || s === SERVICIOS.enlace), ...(P.abierto('poste') ? [{ v: 'poste', t: 'Tender postes', dibujo: 'poste', s: `${pts(PRECIO_POSTE)} cada uno, y ${pts(PRECIO_CABLE * 1000)} por km de cable` }] : [])] },
+  servicio: { nombre: 'Servicios', icono: 'servicio', color: '#9b59a8', op: (P, h) => {
+    const T = Object.entries(TEMAS).map(([k, t]) => { const l = plantas(P, (s) => !s.grupo && (s.tema ?? 'vida') === k); return { k, t, l, n: l.filter((o) => !o.no).length }; }).filter((x) => x.n), total = T.reduce((s, x) => s + x.n, 0);
+    if (total < 9) return plantas(P, (s) => !s.grupo); if (!T.some((x) => x.k === h.tema)) h.tema = T[0].k;
+    return [...T.map((x) => ({ v: `t-${x.k}`, t: x.t, s: `${x.n} ${x.n === 1 ? 'edificio' : 'edificios'}`, si: x.k === h.tema, tema: true })), null, ...T.find((x) => x.k === h.tema).l];
+  } },
   terreno: { nombre: 'Terreno', icono: 'terreno', color: '#a4692f', op: (P) => { const c = P.precioTerreno(); return [{ v: 'comprar', t: 'Comprar terreno', s: `${pts(c.dinero)} y ${c.puntos} de desarrollo`, si: true }]; } },
   bus: { nombre: 'Transporte', icono: 'bus', color: '#c8342b', op: (P) => [...Object.entries(TRANSPORTE).filter(([, T]) => !T.cap || P.abierto(T.cap)).map(([v, T]) => ({ v, t: T.nombre, s: T.km ? `${pts(T.km)} por km y ${pts(T.parada)} por parada` : `${pts(T.unidad)} al mes cada uno` })), { v: 'fin', t: 'Terminar línea', s: 'Toca antes los cruces' }] },
   distrito: { nombre: 'Distritos', icono: 'distrito', color: '#7a5ba6', op: (P) => [...P.distritos.map((d) => ({ v: `n${d.id}`, t: d.nombre, c: d.color, s: 'pinta arrastrando' })), { v: 'n0', t: 'Borrar', s: 'quita lo pintado' }, { v: 'normas', t: 'Normas', s: 'abre el panel' }] },
@@ -147,8 +151,10 @@ export class Herramientas {
     if (this.activa === 'distrito') { if (this.pintando) return this.arrastra(m); const a = Math.floor(m.x / CUADRO) * CUADRO, b = Math.floor(m.y / CUADRO) * CUADRO; this.e.verGuia({ cuadro: [a, b, CUADRO], color: '#ffffff' }); return; }
     if (this.activa === 'calle' && this.opcion === 'peatonal') { const t = red.tramoEn(m.x, m.y), mal = P.pegaPeatonal(t); this.e.verGuia(t ? { color: mal ? '#c0341d' : '#e0b04a', tramo: { a: red.nodos.get(t.a), b: red.nodos.get(t.b), medio: TIPOS[t.tipo].medio } } : null); return nota(mal || (t.peatonal ? 'Devolver los coches' : `Calle peatonal: ${pts(t.largo * PRECIO_PEATONAL)}. Pasan ${Math.round(t.pie ?? 0)} a pie`), !!mal); }
     if (this.activa === 'calle' && this.opcion === 'bici') { const t = red.tramoEn(m.x, m.y), mal = P.pegaBici(t); this.e.verGuia(t ? { color: mal ? '#c0341d' : '#c0452c', tramo: { a: red.nodos.get(t.a), b: red.nodos.get(t.b), medio: TIPOS[t.tipo].medio } } : null); return nota(mal || (t.bici ? 'Quitar el carril bici' : `Carril bici: ${pts(t.largo * PRECIO_BICI)}`), !!mal); }
+    if (this.opcion === 'poste') { const e = P.estudiarCable(m.x, m.y); this.e.verGuia({ cable: e, ok: e.ok }); return nota(e.ok ? `${e.nuevos.length} ${e.nuevos.length === 1 ? 'poste' : 'postes'} · ${Math.round(e.largo)} m · ${pts(e.coste)}${e.b ? ' · llega' : ''}` : `${e.motivo}${e.largo ? ` · ${Math.round(e.largo)} m hasta el cable más cercano` : ''}`, !e.ok); }
     if (PLANTA.includes(this.activa)) { const p = red.parcelaEn(m.x, m.y), mal = P.pegaServicio(p, this.opcion); this.previa(p, m, mal); return nota(mal || `${SERVICIOS[this.opcion].nombre}: ${pts(SERVICIOS[this.opcion].coste)}`, !!mal); }
     if (this.activa === 'derribar' || this.opcion === 'mejorar') {
+      if (this.activa === 'derribar' && P.quitarPoste(m.x, m.y, true)) { this.e.verGuia({ ok: false, a: m, tipo: 0 }); return nota('Quitar este poste', true); }
       const w = this.activa === 'derribar' && red.muroEn(m.x, m.y); if (w) { const mal = P.pegaMuro(w.i, 'derribar'); this.e.verGuia({ muro: w, color: '#c0341d' }); return nota(mal || `Derribar este trozo de muralla: ${pts(PRECIO_MURO.derribar)}`, true); }
       const p = this.activa === 'derribar' && red.parcelaEn(m.x, m.y), t = !(p && p.z) && red.tramoEn(m.x, m.y, 14, this.activa === 'derribar');
       if (p && p.z) { this.marca(p, '#c0341d'); return nota('Derribar', true); }
@@ -213,10 +219,12 @@ export class Herramientas {
     }
     const dedo = v.pointerType !== 'mouse';
     if (!toque && !(dedo && PLANTA.includes(this.activa))) return; // con el dedo se arrastra el edificio y se suelta donde va
+    if (this.opcion === 'poste') { if (dedo) { this.e.verGuia(null); this.j.etiqueta(null); } const e = P.tenderCable(m.x, m.y); if (!e.ok) return this.j.avisa(e.motivo); suena('obra'); this.e.tendido.estado(P); return this.j.hecho('poste'); }
     if (PLANTA.includes(this.activa)) { const p = red.parcelaEn(m.x, m.y), mal = P.pegaServicio(p, this.opcion); if (dedo) { this.e.verGuia(null); this.j.etiqueta(null); } if (mal) return this.j.avisa(mal); P.servicio(p, this.opcion); this.e.verGuia(null); this.zonas(); suena('obra'); return this.j.hecho('servicio', this.opcion); }
     if (this.activa === 'terreno') { const k = red.bloque(m.x, m.y).join(), mal = red.terrenos.has(k) ? 'Este ya es tuyo' : P.pegaTerreno(k); if (mal) return this.j.avisa(mal); P.comprar(k); this.zonas(); suena('campana'); return this.j.hecho('terreno'); }
     if (this.activa === 'calle' && PASOS[this.opcion]) { const n = this.cruce(m, 45), mal = n ? P.paso(n, PASOS[this.opcion]) : 'Busca un cruce'; if (mal) return this.j.avisa(mal); this.e.verGuia(null); suena('calle'); return this.j.hecho('calle', 1); }
     if (this.activa === 'calle' && CRUCES[this.opcion]) { const n = this.cruce(m, 45), c = CRUCES[this.opcion], mal = n ? P.cruce(n, n.c === c ? 0 : c) : 'Busca un cruce'; if (mal) return this.j.avisa(mal); suena('obra'); return this.j.hecho('mejorar'); }
+    if (this.activa === 'derribar' && P.quitarPoste(m.x, m.y)) { suena('derribar'); this.e.tendido.estado(P); return this.j.hecho('poste'); }
     if (this.activa === 'derribar') { const w = red.muroEn(m.x, m.y); if (w) { const mal = P.muro(w.i, 'derribar'); if (mal) return this.j.avisa(mal); this.e.verGuia(null); suena('derribar'); return this.j.hecho('derribar'); } const p = red.parcelaEn(m.x, m.y), t = red.tramoEn(m.x, m.y, 14, true); if (p && p.z !== ZONA.LIBRE) P.demolerParcela(p); else if (t) { P.demolerCalle(t); this.e.verGuia(null); } suena('derribar'); this.j.hecho('derribar'); }
     if (this.activa === 'calle' && this.opcion === 'peatonal') { const mal = P.peatonal(red.tramoEn(m.x, m.y)); if (mal) return this.j.avisa(mal); suena('zona'); return this.j.hecho('mejorar'); }
     if (this.activa === 'calle' && this.opcion === 'bici') { const mal = P.carril(red.tramoEn(m.x, m.y)); if (mal) return this.j.avisa(mal); suena('zona'); return this.j.hecho('mejorar'); }

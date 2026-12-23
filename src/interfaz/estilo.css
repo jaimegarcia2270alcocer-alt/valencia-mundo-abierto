@@ -257,3 +257,11 @@ img.pinta { object-fit: contain; }
 .gustos { display: flex; flex-wrap: wrap; gap: 3px 9px; } .gustos i { font: 600 15px/1.2 'Barlow Condensed', sans-serif; } .gustos .bien { color: #a5d977; } .gustos .mal { color: #f0a08c; }
 .empresa.magnate { border-left: 6px solid var(--k); }
 @media (max-width: 700px) { .suceso.diaria > .breves { grid-template-columns: 1fr; } .diaria .columnas3 > div + div { border-left: 0; padding-left: 0; } }
+
+.emblema { grid-row: 1 / 3; width: 62px; height: 60px; display: grid; place-items: center; background: radial-gradient(#2f6d69, #16302f); border: 2px solid #b9a56a; box-shadow: 0 1px 4px #000a; overflow: hidden; } .emblema img { width: 100%; height: 100%; object-fit: cover; } .emblema svg, .emblema i { width: 42px; height: 42px; }
+.nodo.cerrado .emblema { filter: brightness(.6) saturate(.5); }
+.tecnica { display: block; margin-top: 10px; } .planes.tres button[aria-pressed=true] { background: var(--grano), linear-gradient(#4f8f2e, #2c5817); color: #fff; }
+.opciones button.tema { min-height: 0; padding: 5px 13px; }
+.cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 4px 0 8px; } .cifras div { padding: 6px 8px; background: #0d0f0b; border: 1px solid #000; box-shadow: inset 0 1px 6px #000; text-align: center; } .cifras b { display: block; font: 600 22px 'Barlow Condensed', sans-serif; color: var(--oro); } .cifras small { color: #b9b59f; }
+.planes.tres { grid-template-columns: repeat(3, 1fr); } .planes.tres .tipo p { min-height: 2.6em; }
+@media (max-width: 700px) { .cifras { grid-template-columns: 1fr 1fr; } .planes.tres { grid-template-columns: 1fr; } .planes.tres .tipo p { min-height: 0; } }

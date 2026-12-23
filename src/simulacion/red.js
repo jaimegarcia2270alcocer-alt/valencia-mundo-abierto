@@ -61,6 +61,9 @@ export class Red {
     return m;
   }
 
+  /** Metros hasta el mar. */
+  alMar(x, y) { let m = Infinity; for (const [p] of this.mapa.mar) for (let i = 0; i + 3 < p.length; i += 2) { const ax = p[i], ay = p[i + 1], dx = p[i + 2] - ax, dy = p[i + 3] - ay, u = limitar(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); m = Math.min(m, Math.hypot(ax + dx * u - x, ay + dy * u - y)); } return m; }
+
   /** La muralla ocupa suelo mientras siga en pie, menos en las puertas. */
   levantarMuros() { for (const l of this.lienzos) if (this.muralla[l.i] < 2) for (const t of l.trozos) this.rect(this.suelo, t.x, t.y, t.r, t.largo, 9, () => MURO); }
 

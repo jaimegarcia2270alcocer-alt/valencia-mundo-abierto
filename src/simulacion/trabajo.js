@@ -61,6 +61,7 @@ export function mudanzas(P) {
     // con escuela cerca, los hijos de jornaleros aprenden un oficio; con politécnica, una carrera
     if (p.esc) { const v = p.g[0] * 0.0014; p.g[0] -= v; p.g[1] += v; }
     if (p.pol) { const v = p.g[1] * 0.001; p.g[1] -= v; p.g[2] += v; }
+    if (p.ins) { const v = p.g[1] * 0.0006; p.g[1] -= v; p.g[2] += v; }
     p.o = p.g[0] + p.g[1] + p.g[2];
   }
   const alojar = (l, n) => { // reparte n personas del nivel l entre las casas que le encajan; devuelve cuántas caben

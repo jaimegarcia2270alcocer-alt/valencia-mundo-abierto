@@ -12,6 +12,7 @@ import * as distritos from '../src/simulacion/distritos.js';
 import * as orden from '../src/simulacion/orden.js';
 import * as futuro from '../src/simulacion/futuro.js';
 import { AZAR_FUTURO, FECHAS_2 } from '../src/simulacion/historia.js';
+import { AZAR_2, FECHAS_3 } from '../src/simulacion/sucesos2.js';
 import { SUELO } from '../src/simulacion/vias.js';
 
 /** Una ciudad pequeña con todo abierto y dinero. */
@@ -44,7 +45,7 @@ test('más desigualdad da más delincuencia y el plan de barrios la baja', () =>
 
 test('todos los sucesos de la historia y del futuro se pueden responder con cualquier opción', () => {
   const base = mayor(); let texto;
-  for (const s of [...FECHAS_2, ...orden.DISTURBIOS, ...AZAR_FUTURO]) for (let i = 0, n = 1; i < n; i++) {
+  for (const s of [...FECHAS_2, ...FECHAS_3, ...AZAR_2, ...orden.DISTURBIOS, ...AZAR_FUTURO]) for (let i = 0, n = 1; i < n; i++) {
     const P = Partida.cargar(mapa, (texto ??= base.guardar())); P.avance = Math.max(12, (s.mes ?? 2030 * 12) - 1964 * 12); P.suceso = { id: s.id }; const f = P.fichaSuceso(); n = f.op.length; assert.ok(f.titulo && f.texto, s.id); if (f.op[i].no) continue;
     P.responder(i); assert.ok(!P.suceso, s.id); P.avanzar(); assert.ok(Number.isFinite(P.dinero) && Number.isFinite(P.orden.crimen), `${s.id} ${i}`);
   }
