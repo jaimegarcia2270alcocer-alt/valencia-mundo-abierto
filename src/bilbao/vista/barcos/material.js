@@ -40,7 +40,7 @@ export function materialBarcos() {
   if (unico) return unico; const m = unico = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), capas = { value: pila() };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { capasB: capas, reloj, noche, cAlto: cielo.alto, cBajo: cielo.bajo });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vUvB, vB, vNB, vLB; uniform float reloj;').replace('#include <color_vertex>', 'vColor = vec4(color.rgb * color.rgb, 1.); vUvB = vec3(uv, floor(color.a * 255. + .5));')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vUvB, vB, vNB, vLB; uniform float reloj;').replace('#include <color_vertex>', 'vColor = vec4(color.rgb * color.rgb, 1.);\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb *= mix(vec3(1.), instanceColor.rgb, step(.97, min(color.r, min(color.g, color.b))));\n#endif\n vUvB = vec3(uv, floor(color.a * 255. + .5));')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nif (vUvB.z > ${CAPAS.tela - .5}) { float o = uv.x * 7. - reloj * 6.5 + float(modelMatrix[3].x); transformed += normal * sin(o) * uv.x * .22; transformed.y += sin(o * .7) * uv.x * .08 - uv.x * uv.x * .12; } vLB = position;`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nvB = (modelMatrix * vec4(transformed, 1.)).xyz; vNB = mat3(modelMatrix) * normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vUvB, vB, vNB, vLB; uniform float noche; uniform vec3 cAlto, cBajo; uniform mediump sampler2DArray capasB; float vidrioB = 0.; ${RUIDO}`)

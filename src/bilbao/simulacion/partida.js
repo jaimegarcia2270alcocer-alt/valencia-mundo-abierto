@@ -1,4 +1,5 @@
 // Las reglas de Bilbao. Un paso es un día; los meses tienen treinta para que las cuentas salgan. No sabe nada de dibujos.
+import { cuentaAstillero, diaAstillero, obrerosAstillero } from './astilleros.js';
 import { INICIO } from './datos.js';
 import { EDIFICIOS as E, OBRAS as O, como, pieza } from './catalogo.js';
 import { BARRIOS } from './plano.js';
@@ -63,7 +64,7 @@ export function estado(P) {
   const cabe = { casco: 0, obrera: 0, rica: 0 }, sirve = {}, M = mercado(P); let agua = 40, lleva = 0, peones = 0, mes = 0, renta = 0, vejez = 0, viejas = 0, viv = 0, camas = 0, sanas = 0;
   for (const c of Object.values(P.casas)) { if (c.q > 0) continue; const e = como(c); if (e.cabe) { cabe[e.clase] += e.cabe; viv++; if (c.viejo) viejas++; if (c.k === 'barracon' && !c.m) camas += e.cabe; if (e.sana) sanas++; } agua += e.agua ?? 0; lleva += e.lleva ?? 0; peones += e.peones ?? 0; if (!c.priv) mes += e.mes ?? 0; renta += (e.renta ?? 0) * (c.priv ? c.parte ?? 0 : 1); vejez += e.vejez ?? 0; if (e.sirve) sirve[c.k] = (sirve[c.k] ?? 0) + e.sirve; }
   const pob = poblacion(P), listas = (l) => Object.values(l).filter((q) => q.n > 0), cortas = listas(P.minas).reduce((s, q) => s + q.n, 0); peones += cortas * O.corta.peones; for (const q of listas(P.muelles)) peones += O.cargadero.peones[q.n - 1]; for (const k of ['tren', 'aereo']) if (P.lineas[k]?.n) { lleva += O[k].lleva; peones += O[k].peones; }
-  const hornos = listas(P.hornos).length; peones += hornos * O.horno.peones; for (const k of LINEAS_CON_GENTE) peones += linea(P, k) * O[k].peones; const brazos = P.gente.obrera * 0.46 * (1 + nivel(P, 'margen') * 0.03 + nivel(P, 'encartaciones') * 0.02), plantilla = peones ? Math.min(1, brazos / peones) : 0, paro = brazos ? Math.max(0, 1 - peones / brazos) : 0;
+  const hornos = listas(P.hornos).length; peones += hornos * O.horno.peones; for (const k of LINEAS_CON_GENTE) peones += linea(P, k) * O[k].peones; peones += obrerosAstillero(P); const brazos = P.gente.obrera * 0.46 * (1 + nivel(P, 'margen') * 0.03 + nivel(P, 'encartaciones') * 0.02), plantilla = peones ? Math.min(1, brazos / peones) : 0, paro = brazos ? Math.max(0, 1 - peones / brazos) : 0;
   const { arbitrio: a, jornal: j, consumos } = P.tasas, interes = lim(1.16 - 0.46 * a ** 1.6 - (j - digno(P)) * 0.16 + (M.mineral - 10) * 0.025, 0.15, 1.2), cub = (k) => (pob ? Math.min(1, (sirve[k] ?? 0) / pob) : 0);
   const humo = lim(hornos * 20 + linea(P, 'aceria') * 9 + cortas * 1.6 + (P.lineas.tren?.n ? 4 : 0) + listas(P.muelles).length * 1.5 + hechas(P, 'taller') * 1.2);
   return { cabe, agua: pob ? Math.min(1, agua / pob) : 1, aguaTotal: agua, lleva, peones, brazos, plantilla, paro, mes, renta, vejez: lim(Math.min(vejez, 44) + (viv ? (viejas / viv) * 45 : 0)), viejas, viv, cortas, hornos, interes, humo, barracones: cabe.obrera ? camas / cabe.obrera : 0, sanas: viv ? sanas / viv : 0, cub, consumos, pob };
@@ -122,7 +123,7 @@ export function venderBarco(P) { if (!P.flota.n) return 'No hay barco que vender
 
 // ---- cada día ----
 export function pasarDia(P) {
-  if (P.decision) return; P.dia++; obras(P); mineral(P); if (P.dia % MES === 0) mes(P); encargo(P); const f = P.decision ? null : FIJOS.find((s) => !P.m[s.id] && P.dia >= cuando(...s.fijo)); if (f) { P.m[f.id] = P.dia; P.decision = { id: f.id }; }
+  if (P.decision) return; P.dia++; obras(P); mineral(P); if (P.ria?.ast || P.lineas.astillero?.n) diaAstillero(P, estado(P)); if (P.dia % MES === 0) mes(P); encargo(P); const f = P.decision ? null : FIJOS.find((s) => !P.m[s.id] && P.dia >= cuando(...s.fijo)); if (f) { P.m[f.id] = P.dia; P.decision = { id: f.id }; }
 }
 function obras(P) {
   let n = cuadrillas(P); for (const [id, c] of casas(P)) if ((c.q > 0 || c.mq > 0) && n > 0) { if (!c.priv) n--; if (c.mq > 0) { if (--c.mq <= 0) { delete c.mq; c.m = 1; P.cambios.push(+id); aviso(P, `${E[c.k].nombre}: ${E[c.k].mejora.n.toLowerCase()}. Hecho.`, 'bien'); } } else if (--c.q <= 0) { P.cambios.push(+id); acabada(P, c.k, P.L.solares.get(+id), 1, c); } }
@@ -156,7 +157,7 @@ const RENTAS = ['puentev', 'tranvia', 'aceria', 'astillero', 'estadio'];
 /** Los cobros y pagos del mes, por líneas. */
 export function cuentasDe(P, s) {
   const G = P.gente, M = mercado(P), C = caro(P), t = P.pib, para = efecto(P, 'huelga') > 0 ? 0.3 : 1; let obras = 0; for (const k of RENTAS) { const q = P.lineas[k]; if (q?.n) obras += O[k].renta * q.n * (q.priv ? q.parte ?? 0 : 1) * (k === 'aceria' || k === 'astillero' ? M.acero * Math.max(0.3, s.plantilla) * para : 1); }
-  return { consumos: (G.casco + G.obrera * 0.7 + G.rica * 14) * P.tasas.consumos * 2.4 * (0.6 + 0.4 * C), mineral: P.mineral ?? 0, negocios: s.renta * Math.min(1, s.pob / 250), horno: ((P.fundidoMio ?? 0) / O.horno.come) * O.horno.renta * M.acero, obras, industria: ((t.s.hierro ?? 0) + (t.s.puerto ?? 0) + (t.s.comercio ?? 0) * 0.2) / 12 * 0.014, barcos: libres(P) * 420 * M.flete, rutas: P.dineroMar ?? 0, interes: (P.credito * (0.045 + efecto(P, 'interes'))) / 12,
+  return { consumos: (G.casco + G.obrera * 0.7 + G.rica * 14) * P.tasas.consumos * 2.4 * (0.6 + 0.4 * C), mineral: P.mineral ?? 0, negocios: s.renta * Math.min(1, s.pob / 250), horno: ((P.fundidoMio ?? 0) / O.horno.come) * O.horno.renta * M.acero, obras, industria: ((t.s.hierro ?? 0) + (t.s.puerto ?? 0) + (t.s.comercio ?? 0) * 0.2) / 12 * 0.014, barcos: libres(P) * 420 * M.flete, rutas: P.dineroMar ?? 0, astillero: cuentaAstillero(P), interes: (P.credito * (0.045 + efecto(P, 'interes'))) / 12,
     gastos: -(s.mes + 60 + P.calles.length * 14 + s.pob * Math.min(1.5, s.pob / 2400) * pide(P)) * C, cupo: -cupo(P) };
 }
 /** Lo que llega de fuera cada mes: respuestas, delegaciones, averías y noticias. */

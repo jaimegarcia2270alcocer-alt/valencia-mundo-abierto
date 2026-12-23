@@ -5,6 +5,7 @@ import { Modelo } from './barcos/modelo.js';
 import { Flota, POLVO } from './barcos/flota.js';
 import { canal, punto } from '../simulacion/canal.js';
 import { Agua } from './agua.js';
+import { Astilleros } from './astilleros.js';
 import { azar, Taller } from './taller.js';
 import { barril, farol } from './piezas.js';
 
@@ -46,7 +47,7 @@ function estaca(m) { m.tubo('#5b4a38', [0, 0, -2.4], [.12, .05, 1.5], .13, .1, 6
 export class Ria {
   constructor(escena) {
     const L = this.L = escena.L; this.e = escena; this.C = canal(L); this.grupo = new THREE.Group(); this.flota = new Flota(L); this.agua = new Agua(L); this.grupo.add(this.agua.malla, this.flota.grupo); escena.suelo.mar.visible = false; const mat = materialBarcos(), pieza = (f) => { const m = new Modelo(2); f(m); return m.geometria(); };
-    this.vag = new THREE.InstancedMesh(pieza(vagoneta), mat, 24); this.vag.frustumCulled = false; this.vag.count = 0; this.vag.castShadow = true; this.grupo.add(this.vag); this.v = new Map(); this.firma = ''; this.orilla(pieza, mat); this.marca = 0;
+    this.vag = new THREE.InstancedMesh(pieza(vagoneta), mat, 24); this.vag.frustumCulled = false; this.vag.count = 0; this.vag.castShadow = true; this.grupo.add(this.vag); this.v = new Map(); this.firma = ''; this.orilla(pieza, mat); this.marca = 0; this.ast = new Astilleros(escena, this); this.grupo.add(this.ast.grupo);
   }
   /** Rocas, cañas y estacas a lo largo de las dos orillas: ya estaban antes que nadie. */
   orilla(pieza, mat) {
@@ -67,7 +68,7 @@ export class Ria {
     });
   }
   mover(P, dt, corre, ritmo) {
-    this.obras(P); this.flota.mover(P, dt, corre, this.e.camara, ritmo); const h = this.flota.nivel, a = this.agua; a.malla.position.y = h; a.u.nivelA.value = h; const fuerza = P.barcosIdos ? .35 + Math.min(.65, P.barcosIdos / 60) : Object.values(P.minas).some((q) => q.n) ? .22 : 0; a.u.sucio.value += (fuerza - a.u.sucio.value) * Math.min(1, dt * .3); a.u.corre.value = Math.cos((this.flota.trafico.t / 170) * 6.283); this.vagonetas(P, dt, corre); for (const m of this.naturales) m.visible = this.e.camara.position.y < this.flota.ver * 1.1;
+    this.obras(P); this.flota.mover(P, dt, corre, this.e.camara, ritmo); const h = this.flota.nivel, a = this.agua; a.malla.position.y = h; a.u.nivelA.value = h; const fuerza = P.barcosIdos ? .35 + Math.min(.65, P.barcosIdos / 60) : Object.values(P.minas).some((q) => q.n) ? .22 : 0; a.u.sucio.value += (fuerza - a.u.sucio.value) * Math.min(1, dt * .3); a.u.corre.value = Math.cos((this.flota.trafico.t / 170) * 6.283); this.vagonetas(P, dt, corre); this.ast.mover(P, dt, corre); for (const m of this.naturales) m.visible = this.e.camara.position.y < this.flota.ver * 1.1;
   }
   /** Las vagonetas van y vuelven solo mientras hay barco cargando; cada vuelco, su polvo. */
   vagonetas(P, dt, corre) {

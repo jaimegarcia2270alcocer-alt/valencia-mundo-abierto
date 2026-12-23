@@ -14,7 +14,7 @@ export class Trafico {
   sonda(t = this.t) { return (this.hierro ? 7.5 : 2.75) + nivel(t) * 1.25; }
   calado(b) { const t = TIPOS[b.tipo]; return t.lastre + (t.T - t.lastre) * b.lleno; }
   /** Deja sin paso un tramo (una botadura). Devuelve true cuando ya no queda nadie dentro. */
-  corta(id, s0, s1) { this.cortes.set(id, [s0, s1]); return !this.v.some((b) => b.s + b.L / 2 > s0 && b.s - b.L / 2 < s1 && !b.quieto); }
+  corta(id, s0, s1) { this.cortes.set(id, [s0, s1]); return !this.v.some((b) => { const m = b.vel < .06 ? 12 : 0; return b.s + b.L / 2 > s0 + m && b.s - b.L / 2 < s1 - m && !b.quieto; }); }
   abre(id) { this.cortes.delete(id); }
 
   /** Pone al día la lista de barcos con lo que dice la partida. */
@@ -29,7 +29,7 @@ export class Trafico {
     else if (q.a === 'remolque') Object.assign(b, { s: C.s.darsena + 62, off: -(C.libre(C.s.darsena + 62)[0] - 6), g: PI, fase: 'remolca', casa0: C.s.darsena + 62 });
     else if (q.a === 'draga') { const s = 2430; Object.assign(b, { s, off: -(C.libre(s)[0] - 9), g: PI, fase: 'draga', quieto: 1 }); }
     else if (q.a === 'ganguil') Object.assign(b, { s: 600, off: 9, g: 0, fase: 'ganguil', lleno: 0 });
-    else if (q.a === 'ria') { const i = +q.id.at(-1) || 0, s = [C.s.puente + 63, C.s.sestao + 30, 5120][i % 3], l = C.libre(s); Object.assign(b, { s, s0: s, fase: 'cruza', lado: 1, off: l[1] - 5, m: [-(l[0] - 5), l[1] - 5], g: -PI / 2 }); }
+    else if (q.a === 'ria') { const i = +q.id.at(-1) || 0, s = [C.s.puente + 63, C.s.sestao + 215, 5120][i % 3], l = C.libre(s); Object.assign(b, { s, s0: s, fase: 'cruza', lado: 1, off: l[1] - 5, m: [-(l[0] - 5), l[1] - 5], g: -PI / 2 }); }
     else if (q.a === 'trainera') Object.assign(b, { fase: 'ronda', s: 1100, off: -78, c: 1, g: 0 });
     else if (q.a === 'pesca') Object.assign(b, { fase: 'pesca', s: 250, off: 60, rumbo: 1, ida: 1 });
     else if (q.a === 'abra' || !p) { const i = GRANDES.findIndex((_, k) => !this.v.some((o) => o.hueco === `g${k}`)); if (i < 0 || this.v.some((o) => o.fase === 'fondea' && o.s < 150 || o.fase === 'zarpa' || o.s < 40)) return false; b.hueco = `g${i}`; b.meta = GRANDES[i]; b.fase = 'fondea'; b.s = -60; b.off = SUR; }

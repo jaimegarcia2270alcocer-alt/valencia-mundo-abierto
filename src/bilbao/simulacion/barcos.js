@@ -35,6 +35,7 @@ export const NAVIERAS = {
   tyne: { nombre: 'Tench Line, Newcastle', casco: '#33302b', cinta: '#e2d8bc', chimenea: '#d8cfb6', banda: '#2a2d30', pabellon: [['#a8242a', 1]], bandera: [['#d9b04a', 1], ['#2a2d30', 1]], barcos: ['Redesdale', 'Coquet Head', 'Tynevale', 'Hexham Abbey', 'Blythwood'] },
   garonne: { nombre: 'Compagnie Garate, Bayona', casco: '#2a3a4c', cinta: '#ece7d8', chimenea: '#c9a24a', banda: '#2a3a4c', pabellon: Object.assign([['#2f4a86', 1], ['#efe9dc', 1], ['#b3262a', 1]], { de: 'pie' }), bandera: [['#c9a24a', 1], ['#2a3a4c', 1]], barcos: ['Adour', 'Ville de Guéthary', 'Nivelle', 'Belle Basquaise'] },
   costa: { nombre: 'Patrones de la costa', casco: '#4a3524', cinta: '#d8c690', chimenea: '#3a3a38', banda: '#c9a24a', bandera: [['#ece7d8', 1], ['#3f6a78', 1]], barcos: ['Joven Tomasa', 'San Prudencio', 'Buena Madre', 'Dos Cuñados', 'La Paciencia', 'Nuevo Intento', 'Virgen de la Antigua', 'Segundo Aviso'] },
+  marina: { nombre: 'Ministerio de Marina', casco: '#23282b', cinta: '#e8dfc4', chimenea: '#c9a04a', banda: '#c9a04a', bandera: [['#ece7d8', 1], ['#33507a', 1]] },
   junta: { nombre: 'Obras del Puerto', casco: '#2c3133', cinta: null, chimenea: '#2c3133', banda: '#c98a3a', bandera: [['#c98a3a', 1], ['#2c3133', 1]], barcos: ['Práctico Uno', 'Churrete', 'Fondo Limpio', 'Constancia'] },
 };
 const cifra = (a, b) => { let t = Math.imul((a | 0) ^ 0x9e3779b9, 1540483477) ^ Math.imul((b | 0) + 0x5bd1e995, 1597334677); t ^= t >>> 15; t = Math.imul(t, 0x2c1b3c6d); t ^= t >>> 13; return (t >>> 0) / 4294967296; };
