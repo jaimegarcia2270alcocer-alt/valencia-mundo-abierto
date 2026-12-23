@@ -10,7 +10,7 @@ export const TIPOS = {
   bote: { nombre: 'Bote', L: 7, B: 1.7, T: .32, lastre: .3, desde: 1876, hasta: 1960, v: 2.4 },
   trainera: { nombre: 'Trainera', L: 12.6, B: 1.9, T: .4, lastre: .38, desde: 1876, hasta: 1930, v: 4.6 },
   gabarra: { nombre: 'Gabarra', L: 15.5, B: 4.4, T: 1.15, lastre: .45, desde: 1876, hasta: 1960, v: 3, madera: 1 },
-  goleta: { nombre: 'Pailebote', L: 29, B: 6.6, T: 2.5, lastre: 1.7, desde: 1876, hasta: 1935, v: 5.4, vela: 1, madera: 1 },
+  goleta: { nombre: 'Pailebote', L: 29, B: 6.6, T: 2.5, lastre: 1.7, desde: 1876, hasta: 1935, v: 5.4, vela: 1, madera: 1, boca: 5.2 },
   bergantin: { nombre: 'Bergantín', L: 34, B: 7.6, T: 3, lastre: 2.1, desde: 1876, hasta: 1905, v: 5.4, vela: 1, madera: 1 },
   vapor: { nombre: 'Vapor de mineral', L: 45, B: 7.4, T: 3, lastre: 1.7, desde: 1876, hasta: 1955, v: 7 },
   remolcador: { nombre: 'Remolcador', L: 17, B: 4.5, T: 1.9, lastre: 1.8, desde: 1878, hasta: 1970, v: 7 },
@@ -50,7 +50,7 @@ const elige = (P, n, l) => l[Math.floor(cifra(P.semilla * 17 + n, 3) * l.length)
 export function barcosEnRia(P) {
   const a = anyoDe(P), r = [], tanda = Math.floor(P.dia / 45), pone = (id, tipo, casa, sitio, mas = {}) => { const t = TIPOS[tipo]; if (a >= t.desde && a <= t.hasta) r.push({ id, tipo, casa, nombre: bautiza(P, id.length * 7 + id.charCodeAt(1) * 3 + tanda, casa), a: sitio, carga: null, ...mas }); };
   const activos = Object.entries(P.muelles).filter(([, q]) => q.n), hierve = activos.length && ((P.stock?.muelle ?? 0) > 60 || P.barcos?.length > 0); // sin mineral esperando no viene nadie a cargar
-  for (const [c, q] of activos) if (hierve) for (let i = 0; i < (q.n > 1 ? 2 : 1); i++) { const n = tanda * 8 + +c.slice(1) * 2 + i, vapor = q.n > 1 ? cifra(n, 5) < .8 : cifra(n, 5) < .25; pone(`${c}-${i}`, vapor ? 'vapor' : cifra(n, 11) < .5 ? 'goleta' : 'bergantin', vapor ? elige(P, n, a < 1886 ? ['penrhyn', 'tyne', 'penrhyn', 'garonne'] : ['penrhyn', 'tyne', 'arriaran', 'olaveaga', 'garonne']) : elige(P, n, ['costa', 'garonne', 'costa']), c, { carga: 'mineral' }); }
+  for (const [c, q] of activos) if (hierve) for (let i = 0; i < (q.n > 1 ? 2 : 1); i++) { const n = tanda * 8 + +c.slice(1) * 2 + i, vapor = q.n > 1 || cifra(n, 5) < .4; pone(`${c}-${i}`, vapor ? 'vapor' : 'goleta', vapor ? elige(P, n, a < 1886 ? ['penrhyn', 'tyne', 'penrhyn', 'garonne'] : ['penrhyn', 'tyne', 'arriaran', 'olaveaga', 'garonne']) : elige(P, n, ['costa', 'garonne', 'costa']), c, { carga: 'mineral' }); }
   const pob = P.gente ? P.gente.casco + P.gente.obrera + P.gente.rica : 0; if (pob > 60) pone('cabotaje', tanda % 3 ? 'goleta' : 'bergantin', 'costa', 'portu', { carga: 'sacos', trae: 1 }); if (pob > 900) pone('correo', 'pasaje', elige(P, tanda, ['arriaran', 'garonne']), 'portu', { carga: 'gente', trae: 1 });
   if (a > 1908) ['trasatlantico', 'carguero20', 'carguero50', 'petrolero', 'granelero', 'portacontenedores'].filter((t) => a >= TIPOS[t].desde + 2 && a <= TIPOS[t].hasta).slice(-2).forEach((t, i) => pone(`lejos-${i}`, t, elige(P, tanda + i, ['arriaran', 'olaveaga', 'garonne', 'tyne']), 'abra')); // los que ya no caben ría arriba se quedan en el puerto de fuera
   const propios = viajes(P).filter((v) => v.propio); propios.slice(0, 3).forEach((v, i) => pone(`propio-${i}`, a < 1885 ? 'bergantin' : a < 1910 ? 'vapor' : 'carguero20', 'villa', a < 1910 ? 'sestao' : 'abra', { nombre: nombrePropio(P, i), carga: 'sacos', trae: 1, ruta: v.ciudad }));
