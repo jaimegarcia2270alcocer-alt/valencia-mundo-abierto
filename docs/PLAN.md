@@ -156,3 +156,7 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - En la partida se guarda como `cuatro`; `P.plan()` ya era otra cosa (los planes de ciudad).
 - Bot normal, 480 meses acelerados: de 263 meses rico y sin nada que hacer (semilla 57) a 3 (semilla 58). El avaricioso, que no firma planes, se queda en 144.
 - Con SALTO=6 los años corren seis veces más que la ciudad; no sirve para juzgar el ritmo histórico.
+
+## Más historia real (hecho)
+
+- `historia2.js`: IVAM y Canal 9 (1989), doblete del Valencia (2004), plaza del Ayuntamiento peatonal (2020) y Capital Verde (2022). Fuentes en `docs/DATOS.md`.

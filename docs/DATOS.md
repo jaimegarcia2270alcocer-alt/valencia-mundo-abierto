@@ -60,6 +60,12 @@ python3 tools/mapa.py
 - El Cabanyal, plan del 24 de julio de 1998, más de 1.600 viviendas, parado el 29 de diciembre de 2009: [Wikipedia](https://en.wikipedia.org/wiki/El_Cabanyal), [elDiario.es](https://www.eldiario.es/comunitat-valenciana/cabanyal-resistencia-destruccion-pp-participativo_1_1551492.html).
 - La Punta y la ZAL, obras desde 2001 y paradas en 2004: [Valencia Plaza](https://valenciaplaza.com/los-vecinos-de-la-punta-ganan-el-supremo-obliga-a-la-generalitat-a-indemnizarles). El mes del suceso es del juego.
 - Fallas en la UNESCO, 2016: [Visit Valencia](https://www.visitvalencia.com/en/what-to-do-valencia/valencian-culture/unesco-heritage). El día exacto está sin confirmar.
+- IVAM, abierto el 18-2-1989: [Barceló](https://www.barcelo.com/guia-turismo/en/spain/valencia/things-to-do/ivam/), [IVAM](https://ivam.es/en/?p=2383). El radiador es un chiste.
+- Canal 9, primera emisión el 9-10-1989: [Wikipedia](https://www.wikipedia.org/wiki/Canal_Nou).
+- Liga del 9-5-2004 y Copa de la UEFA del 19-5-2004: [Valencia CF](https://www.valenciacf.com/on-this-day-in-2004-valencia-cf-were-crowned-la-liga-champions), [Valencia CF](https://www.valenciacf.com/en-on-a-day-like-today-valencia-cf-are-crowned-2004-uefa-cup-winners-2021-05-19).
+- Plaza del Ayuntamiento peatonal en la primavera de 2020, 12.000 m²: [Ayuntamiento](https://www.valencia.es/cas/movilidad/inicio/-/content/conversio-zona-vianants-ajuntament).
+- Capital Verde Europea 2024, elegida en octubre de 2022: [Visit Valencia](https://www.visitvalencia.com/noticias/valencia-sera-la-capital-verde-europea-2024), [Ayuntamiento](https://www.valencia.es/projectes-europeus/es/node/444).
+- Planes de Desarrollo de 1964 a 1975: [UNED](https://revistas.uned.es/index.php/HDP/article/download/41788/30057/121542), [BOE](https://www.boe.es/boe/dias/1964/02/05/pdfs/A01567-01570.pdf).
 
 ## Electricidad de los primeros años (`carbon.js`)
 

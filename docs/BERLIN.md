@@ -130,6 +130,6 @@ Se consultaron resúmenes de búsqueda de estas páginas, no todos los documento
 
 - Ajustar con el usuario ritmo, dificultad y chistes: solo lo han jugado robots.
 - «Asociada a Washington» y «ciudad libre» salen poco en partidas automáticas.
-- Edificios famosos más detallados (Reichstag, grandes almacenes) y más diferencia de vehículos por época.
+- Fotos de archivo de los personajes (ahora son dibujos con aspecto de foto antigua) y más diferencia de vehículos por época.
 - Medir la fluidez en un móvil y un portátil de verdad.
 - Más historias largas de familias tras 1989, y textos en valenciano.
