@@ -92,7 +92,7 @@ function falla() {
 
 export class Monumentos {
   constructor(mapa, modelos) {
-    this.grupo = new THREE.Group();
+    this.grupo = new THREE.Group(); this.casco = mapa.casco;
     const mat = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'fino');
     this.falla = falla().malla(mat); this.falla.position.set(mapa.casco[0] - 18, 0, -(mapa.casco[1] - 28)); this.falla.castShadow = true; this.grupo.add(this.falla);
     for (const [k, [x, y, a, b, grados]] of Object.entries(mapa.hitos)) {
@@ -101,8 +101,18 @@ export class Monumentos {
     }
   }
 
+  /** La falla se planta en el hueco libre más cercano a la plaza: ni en la calle ni encima de nadie. */
+  plantar(red) {
+    if (this.plantada === red.cambio) return; this.plantada = red.cambio; const [cx, cy] = this.casco;
+    for (let R = 0; R < 160; R += 6) for (let i = 0; i < Math.max(1, R / 3); i++) {
+      const g = (i / Math.max(1, R / 3)) * 6.283, x = cx - 18 + Math.cos(g) * R, y = cy - 28 + Math.sin(g) * R; let cabe = true;
+      for (let u = -10; u <= 10 && cabe; u += 2.5) for (let v = -10; v <= 10 && cabe; v += 2.5) { const p = red.parcelaEn(x + u, y + v); cabe = red.que(x + u, y + v) !== 1 && !(p && (p.n || p.obra)) && red.que(x + u, y + v) !== 4 && !red.tramoEn(x + u, y + v, 9); }
+      if (cabe) { this.falla.position.set(x, 0, -y); return; }
+    }
+  }
+
   estado(P) {
-    this.falla.visible = P.fiestas.includes('fallas') && [1, 2].includes(P.luna() % 12);
+    this.falla.visible = P.fiestas.includes('fallas') && [1, 2].includes(P.luna() % 12); if (this.falla.visible) this.plantar(P.red);
     const hecho = P.hechos.includes('mercado'), obra = P.enCurso?.id === 'mercado' ? P.enCurso.lleva / 15 : 0;
     this.solar.visible = !hecho; this.mercado.visible = hecho || obra > 0;
     this.mercado.scale.y = hecho ? 1 : Math.max(0.06, obra); // va subiendo mientras se construye

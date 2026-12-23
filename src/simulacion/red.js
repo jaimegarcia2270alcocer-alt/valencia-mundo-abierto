@@ -293,7 +293,7 @@ export class Red {
       if (this.celda(x, y) < 0) { r.motivo = 'Fuera del mapa'; return r; }
       if (!this.abierto && !this.esMio(x, y)) { r.motivo = 'Ese terreno no es tuyo'; return r; }
       if (hondo) continue; // por debajo no estorba nada
-      porVia = q === VIA && Math.abs(h) <= 1 ? porVia + largo / n : 0; if (porVia > 44) { r.motivo = 'Va casi encima de la vía: crúzala más de frente, o pasa por arriba o por debajo'; return r; }
+      porVia = q === VIA && Math.abs(h) <= 1 ? porVia + largo / n : 0; if (porVia > 26) { r.motivo = 'Va casi encima de la vía: crúzala más de frente, o pasa por arriba o por debajo'; return r; }
       if (q === VIA && Math.abs(h) > 1 && h < LIBRE + 1) { r.motivo = 'La rampa choca con la vía del tren'; return r; }
       if (q === 8 && h < LIBRE) { r.motivo = 'Hay un dique o una zanja: allana antes la tierra'; return r; }
       if (q === HITO) { r.motivo = 'Hay un monumento en medio'; return r; }
@@ -314,6 +314,20 @@ export class Red {
     r.coste = alto ? T.coste * (largo * PRECIO_NIVEL(nivel || a.nivel || b.nivel) + r.puente) : T.coste * (largo - r.puente) + T.coste * 5 * r.puente;
     r.ok = true;
     return r;
+  }
+
+  /** Metros desde un nudo hasta que la calle sale del asfalto de las demás: en una horquilla cerrada, muchos. */
+  despeje(t, id) {
+    const n = this.nodos.get(id), l = n.tramos.map((i) => this.tramos.get(i)), m = TIPOS[t.tipo].medio, de = (q) => { const o = this.nodos.get(q.a === id ? q.b : q.a), L = Math.hypot(o.x - n.x, o.y - n.y) || 1; return [(o.x - n.x) / L, (o.y - n.y) / L]; }, [ux, uy] = de(t);
+    let d = l.length > 2 ? (n.c === 2 ? this.radioRotonda(n) : Math.max(...l.map((q) => TIPOS[q.tipo].medio))) : 0;
+    for (const q of l) { if (q === t || !!q.alto !== !!t.alto) continue; const [vx, vy] = de(q), cos = ux * vx + uy * vy, sen = Math.abs(ux * vy - uy * vx); if (cos < -0.86) continue; d = Math.max(d, (TIPOS[q.tipo].medio + m * Math.max(0, cos)) / Math.max(0.2, sen)); }
+    return Math.min(d, t.largo * 0.46);
+  }
+
+  /** Dónde van las farolas de una calle: metros desde el principio y lado. */
+  farolas(t) {
+    if (!t.tipo || t.tipo === 4 || t.puente || t.alto || t.peatonal) return []; const l = [], ra = this.despeje(t, t.a), rb = this.despeje(t, t.b);
+    for (let d = ra + 9, k = 0; d < t.largo - rb - 6; d += t.tipo === 1 ? 42 : 34, k++) l.push([d, k % 2 ? 1 : -1]); return l;
   }
 
   conAltos() { for (const t of this.tramos.values()) if (t.alto) return true; return false; }
@@ -424,7 +438,25 @@ export class Red {
     return e;
   }
 
-  mejorar(t, tipo) { t.tipo = tipo; this.repasar([t]); }
+  mejorar(t, tipo) { t.tipo = tipo; this.ceder(t); this.repasar([t]); }
+
+  /** Al ensanchar una calle, lo de los lados se echa atrás para dejar sitio a la acera. Lo que no puede moverse del todo se mueve lo que cabe. */
+  ceder(t) {
+    if (t.puente || t.alto) return 0; const A = this.nodos.get(t.a), B = this.nodos.get(t.b), ux = (B.x - A.x) / t.largo, uy = (B.y - A.y) / t.largo; let n = 0; this.indexar();
+    for (const p of [...this.parcelas.values()].filter((p) => p.t === t.id).sort((a, b) => b.f - a.f || a.id - b.id)) {
+      const l = -(p.x - A.x) * uy + (p.y - A.y) * ux, falta = TIPOS[t.tipo].medio + ACERA + (p.f ? FONDO + FONDO_HUERTA / 2 : FONDO / 2) - Math.abs(l); if (falta < 0.3) continue;
+      if (!p.n && !p.obra && !p.z) { this.parcelas.delete(p.id); continue; } // un solar vacío se vuelve a trazar luego en su sitio
+      const lista = this.porParcela.get(this.lugar(p.x, p.y)); if (lista) lista.splice(lista.indexOf(p), 1); const x0 = p.x, y0 = p.y;
+      for (let d = falta; d > 0.2; d -= 0.5) {
+        p.x = Math.round((x0 - uy * d * Math.sign(l)) * 10) / 10; p.y = Math.round((y0 + ux * d * Math.sign(l)) * 10) / 10;
+        for (const q of this.vecinas(p)) if (!q.n && !q.obra && !q.z && this.pega(p, q)) { this.parcelas.delete(q.id); const w = this.porParcela.get(this.lugar(q.x, q.y)); w.splice(w.indexOf(q), 1); }
+        if (this.rect(this.base, p.x, p.y, p.r, FRENTE - 6, (p.f ? FONDO_HUERTA : FONDO) - 6, (v) => (v ? null : v)) && !this.pisaCalle(p) && !this.choca(p)) { n++; break; }
+        p.x = x0; p.y = y0;
+      }
+      this.apuntar(p);
+    }
+    return n;
+  }
 
   demoler(t) {
     for (const p of [...this.parcelas.values()]) if (p.t === t.id) this.parcelas.delete(p.id);
@@ -494,16 +526,15 @@ export class Red {
     return false;
   }
 
+  vecinas(p) { const l = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) l.push(...(this.porParcela.get(this.lugar(p.x + i * 80, p.y + j * 80)) ?? [])); return l; }
   /** Si choca con otra parcela (rectángulos girados), con un metro de margen. */
-  choca(p) {
+  choca(p) { return this.vecinas(p).some((q) => this.pega(p, q)); }
+  pega(p, q) {
     const medidas = (q) => [FRENTE / 2 - 0.5, (q.f ? FONDO_HUERTA : FONDO) / 2 - 0.5];
     const [a, b] = medidas(p), ejes = (q) => [[Math.cos(q.r), Math.sin(q.r)], [-Math.sin(q.r), Math.cos(q.r)]], E = ejes(p);
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of this.porParcela.get(this.lugar(p.x + i * 80, p.y + j * 80)) ?? []) {
-      const dx = q.x - p.x, dy = q.y - p.y; if (dx * dx + dy * dy > 2700) continue;
-      const [c, d] = medidas(q), G = ejes(q);
-      if ([...E, ...G].every(([x, y]) => Math.abs(dx * x + dy * y) < a * Math.abs(E[0][0] * x + E[0][1] * y) + b * Math.abs(E[1][0] * x + E[1][1] * y) + c * Math.abs(G[0][0] * x + G[0][1] * y) + d * Math.abs(G[1][0] * x + G[1][1] * y))) return true;
-    }
-    return false;
+    const dx = q.x - p.x, dy = q.y - p.y; if (dx * dx + dy * dy > 2700) return false;
+    const [c, d] = medidas(q), G = ejes(q);
+    return [...E, ...G].every(([x, y]) => Math.abs(dx * x + dy * y) < a * Math.abs(E[0][0] * x + E[0][1] * y) + b * Math.abs(E[1][0] * x + E[1][1] * y) + c * Math.abs(G[0][0] * x + G[0][1] * y) + d * Math.abs(G[1][0] * x + G[1][1] * y));
   }
 
   lotear(t, f) {

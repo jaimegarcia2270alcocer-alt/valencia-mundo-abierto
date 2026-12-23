@@ -14,6 +14,8 @@ import './plantas3.js';
 const LADO = 520, PLANTA = 3.3;
 export const COLOR_ZONA = { 1: ['#9ad07a', '#5fae4b', '#2c7a34'], 2: ['#7fbbe4', '#2d86c4', '#15578a'], 3: ['#f0c75a', '#e0a11b', '#b87208'], 4: ['#a4692f', '#a4692f', '#a4692f'], 5: ['#9b59a8', '#9b59a8', '#9b59a8'], 6: ['#74cfc6', '#2fa79c', '#14716a'] };
 const BORDE_CLASE = ['#7a5230', null, '#ffffff', '#f0c040'];
+// lo que ocupa cada nave por metro de escala: oeste, este, norte y sur; así se centra en su parcela y no pisa la calle
+const PLANTA_NAVE = { d: [-0.44, 0.44, -0.8, 0.62], h: [-1.24, 0.08, -0.38, 0.93], n: [-0.94, 0.04, -0.15, 1.27], i: [-0.95, 0.08, -0.38, 0.92], o: [-0.88, 0, 0, 1.24], k: [-0.65, 0.65, -0.46, 0.45], p: [-0.84, 0.84, -0.5, 0.5] };
 const NAVES = ['d', 'h', 'i', 'k', 'n', 'o', 'p'];
 const azar = (n) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -276,7 +278,7 @@ function taller(o, p, sitios) {
       s.tinte(TEJAS[p.s % 3]).cuadro(q(0, v + 1, alt + 3), q(a, v + 1, alt), q(a, v + 21, alt), q(0, v + 21, alt + 3), [...o.n(0.4, 0).slice(0, 2), 0.92]);
       s.tinte(c); for (const [y, d] of [[v + 1, -1], [v + 21, 1]]) for (const w of [q(0, y, alt), q(a, y, alt), q(0, y, alt + 3)]) s.vertice(...w, o.n(0, d));
     }
-  } else sitios.push({ k: `nave-${NAVES[(p.s + (R === 'maquina' ? 3 : 0)) % NAVES.length]}`, u: -2.4, v: 1, e: p.n === 1 ? 10.5 : 13 });
+  } else { const k = NAVES[(p.s + (R === 'maquina' ? 3 : 0)) % NAVES.length], [a, b, c, d] = PLANTA_NAVE[k], e = Math.min(p.n === 1 ? 10.5 : 13, 19 / (b - a), 21 / (d - c)); sitios.push({ k: `nave-${k}`, u: -2.6 - ((a + b) / 2) * e, v: 0.5 + ((c + d) / 2) * e, e }); }
   PATIOS[R](o, p);
   if (p.n > 1 || (R === 'azulejo' && p.s % 2)) chimenea(o, 10, 10, p.n === 3 ? 27 : 18);
 }

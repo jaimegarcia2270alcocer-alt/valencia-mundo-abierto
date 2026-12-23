@@ -82,6 +82,7 @@ export class Huerta {
     let a = 0, b = 0; const [x0, y0, x1, y1] = this.mapa.limite, [cx, cy, cr] = this.mapa.casco, dentro = (P) => P[0] > x0 + 5 && P[0] < x1 - 5 && P[1] > y0 + 5 && P[1] < y1 - 5 && Math.hypot(P[0] - cx, P[1] - cy) > Math.min(cr, 125);
     const libre = (P) => dentro(P) && !enMuelle(this.mapa, P[0], P[1]) && !red.que(P[0], P[1]) && !intramuros(P[0], P[1]);
     const intramuros = (X, Z) => { let si = false; for (let i = 0, W = this.muro, j = W.length - 1; i < W.length; j = i++) if (W[i][1] > Z !== W[j][1] > Z && X < ((W[j][0] - W[i][0]) * (Z - W[i][1])) / (W[j][1] - W[i][1]) + W[i][0]) si = !si; return si; };
+    const limpio = (P) => libre(P) && [[2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6]].every(([a, b]) => !red.que(P[0] + a, P[1] + b)); // ni en la acera ni pegado a una casa
     const cerca = [];
     for (let i = Math.floor((u - R) / M); i <= Math.floor((u + R) / M); i++) for (let j = Math.floor((v - R) / M); j <= Math.floor((v + R) / M); j++) for (const f of parcelas(i, j)) {
       const m = f.en(f.w / 2, f.l / 2), d = Math.hypot(m[0] - x, m[1] - y); if (d < R && m[1] > -2150 + 160 * Math.sin(m[0] * 0.002) + 40) cerca.push([d, f]);
@@ -89,14 +90,13 @@ export class Huerta {
     for (const [, f] of cerca.sort((A, B) => A[0] - B[0])) {
       if (f.t === 2) {
         for (let X = 5.5; X < f.w - 3; X += 5.5) for (let Z = 5.5; Z < f.l - 3 && b < 5200; Z += 5.5) {
-          const P = f.en(X, Z), k = mezcla(f.h, X * 97 + Z * 13); if (k % 19 === 0 || !libre(P)) continue;
+          const P = f.en(X, Z), k = mezcla(f.h, X * 97 + Z * 13); if (k % 19 === 0 || !limpio(P)) continue;
           this.naranjos.setMatrixAt(b, M4.compose(p.set(P[0], 0, -P[1]), q.setFromAxisAngle(Y, k % 7), e.setScalar(2.9 + (k % 100) / 110))); this.naranjos.setColorAt(b++, c.setScalar(0.85 + ((k >>> 8) % 100) / 330));
         }
       } else if (ALTO[f.t]) {
         const paso = f.t === 4 ? 2.6 : 2.4, trozo = f.l > 90 ? 3 : 2, L = (f.l - 5) / trozo;
         for (let X = paso; X < f.w - 1.6; X += paso) for (let n = 0; n < trozo && a < 5200; n++) {
-          const A = f.en(X, 2.5 + n * L), B = f.en(X, 2.5 + (n + 1) * L); if (!libre(A) || !libre(B) || !libre([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2])) continue;
-          const l = Math.hypot(B[0] - A[0], B[1] - A[1]);
+          const A = f.en(X, 2.5 + n * L), B = f.en(X, 2.5 + (n + 1) * L); const l = Math.hypot(B[0] - A[0], B[1] - A[1]), N = Math.ceil(l / 5); let cabe = true; for (let k = 0; k <= N && cabe; k++) cabe = limpio([A[0] + ((B[0] - A[0]) * k) / N, A[1] + ((B[1] - A[1]) * k) / N]); if (!cabe) continue;
           this.surcos.setMatrixAt(a, M4.compose(p.set(A[0], 0, -A[1]), q.setFromAxisAngle(Y, Math.atan2(B[0] - A[0], -(B[1] - A[1]))), e.set(f.t === 4 ? 2.5 : 1.7, ALTO[f.t], l))); this.surcos.setColorAt(a++, c.set(VERDE[f.t][n % 2]).multiplyScalar(0.9 + (f.h % 100) / 500));
         }
       }

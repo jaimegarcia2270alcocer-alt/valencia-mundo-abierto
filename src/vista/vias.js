@@ -1,4 +1,5 @@
 // Trenes, tranvías, bocas de metro, estaciones y aeropuerto: todo lo que se mueve por un camino fijo.
+import { TIPOS } from '../simulacion/red.js';
 import * as THREE from 'three';
 import { conDetalle } from './detalle.js';
 import { Piezas } from './geometria.js';
@@ -6,8 +7,8 @@ import { COLOR_LINEA } from './calles.js';
 import { Camino, curva, orto } from './trazos.js';
 import { Aeropuerto } from './aeropuerto.js';
 import { Puerto } from './puerto.js';
-import { Pasos } from './pasos.js';
-import { ANCHO_VIA, ESTACIONES, VIAS } from '../simulacion/vias.js';
+import { frena, Pasos } from './pasos.js';
+import { ANCHO_VIA, VIAS } from '../simulacion/vias.js';
 import { rutaLinea } from '../simulacion/trafico.js';
 
 const CARRIL = 2.6; // del eje de la vía doble al centro de cada vía
@@ -43,14 +44,14 @@ export class Transportes {
     for (const [k, pts] of Object.entries(VIAS)) {
       const obra = P.enCurso?.id === k; if (!h.includes(k) && !obra) continue;
       const l = curva(pts), c = new Camino(l), M = ANCHO_VIA / 2; this.caminos[k] = c;
-      raya(s, l, 0, M, 0.33, obra ? '#b59a6c' : '#8d8577'); if (obra) continue;
+      raya(s, l, 0, M, 0.18, obra ? '#b59a6c' : '#8d8577'); if (obra) continue;
       for (let i = 1; i < l.length; i++) { // sobre el cauce, un puente
         const n = Math.ceil(Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]) / 12); let a = null;
-        for (let j = 0; j <= n; j++) { const p = [l[i - 1][0] + ((l[i][0] - l[i - 1][0]) * j) / n, l[i - 1][1] + ((l[i][1] - l[i - 1][1]) * j) / n], hondo = red.base[red.celda(...p)] === 5 || red.que?.(...p) === 5; if (hondo && !a) a = p; if (a && (!hondo || j === n)) { const g = Math.atan2(p[1] - a[1], p[0] - a[0]), L = Math.hypot(p[0] - a[0], p[1] - a[1]) + 24, o = orto(s, (a[0] + p[0]) / 2, (a[1] + p[1]) / 2, g); for (const q of [-1, 1]) o.caja(-L / 2, q * M - 0.4, L / 2, q * M + 0.4, -1.4, 1.5, '#8a4b33'); for (let u = -L / 2 + 14; u < L / 2 - 10; u += 24) o.caja(u - 1.5, -M, u + 1.5, M, -6, 0.2, '#c9b791'); a = null; } }
+        for (let j = 0; j <= n; j++) { const p = [l[i - 1][0] + ((l[i][0] - l[i - 1][0]) * j) / n, l[i - 1][1] + ((l[i][1] - l[i - 1][1]) * j) / n], hondo = red.base[red.celda(...p)] === 5 || red.que?.(...p) === 5; if (hondo && !a) a = p; if (a && (!hondo || j === n)) { const g = Math.atan2(p[1] - a[1], p[0] - a[0]), L = Math.hypot(p[0] - a[0], p[1] - a[1]) + Math.min(24, 2 + Math.hypot(p[0] - a[0], p[1] - a[1]) * 0.15), o = orto(s, (a[0] + p[0]) / 2, (a[1] + p[1]) / 2, g); for (const q of [-1, 1]) o.caja(-L / 2, q * M - 0.4, L / 2, q * M + 0.4, -1.4, 1.5, '#8a4b33'); for (let u = -L / 2 + 14; u < L / 2 - 10; u += 24) o.caja(u - 1.5, -M, u + 1.5, M, -6, 0.2, '#c9b791'); a = null; } }
       }
-      for (let d = 1; d < c.largo; d += 2.4) { const [x, y, g] = c.en(d), nx = -Math.sin(g), ny = Math.cos(g), ux = Math.cos(g) * 0.32, uy = Math.sin(g) * 0.32; s.tinte('#5a4a3a'); for (const q of [-CARRIL, CARRIL]) { const A = [x + nx * (q - 1.3), y + ny * (q - 1.3)], B = [x + nx * (q + 1.3), y + ny * (q + 1.3)]; s.cuadro([A[0] - ux, A[1] - uy, 0.4], [A[0] + ux, A[1] + uy, 0.4], [B[0] + ux, B[1] + uy, 0.4], [B[0] - ux, B[1] - uy, 0.4], [0, 0, 1]); } }
-      for (const q of [-CARRIL, CARRIL]) for (const w of [-0.8, 0.8]) raya(s, l, q + w, 0.09, 0.52, '#d9d9d6');
-      for (const [x, y, g] of ESTACIONES[k] ?? []) this.estacion(s, x, y, (g * Math.PI) / 180, k === 'trengrau' && y > -400);
+      for (let d = 1; d < c.largo; d += 2.4) { const [x, y, g] = c.en(d), nx = -Math.sin(g), ny = Math.cos(g), ux = Math.cos(g) * 0.32, uy = Math.sin(g) * 0.32; s.tinte('#5a4a3a'); for (const q of [-CARRIL, CARRIL]) { const A = [x + nx * (q - 1.3), y + ny * (q - 1.3)], B = [x + nx * (q + 1.3), y + ny * (q + 1.3)]; s.cuadro([A[0] - ux, A[1] - uy, 0.21], [A[0] + ux, A[1] + uy, 0.21], [B[0] + ux, B[1] + uy, 0.21], [B[0] - ux, B[1] - uy, 0.21], [0, 0, 1]); } }
+      for (const q of [-CARRIL, CARRIL]) for (const w of [-0.8, 0.8]) raya(s, l, q + w, 0.09, 0.37, '#d9d9d6');
+      for (const [x, y, g, L] of P.estaciones[k] ?? []) this.estacion(s, x, y, g, L);
       const n = k === 'trengrau' ? 1 : 2; for (let i = 0; i < n; i++) this.trenes.push({ id: `${k}${i}`, k, cola: 0, c, d: (c.largo * i) / n, sentido: i % 2 ? -1 : 1, carga: !h.includes('viajeros') || i % 2 === 0, espera: 0, n: k.length + i });
       if (h.includes('viajeros') && n === 1) this.trenes.push({ id: `${k}v`, k, cola: 0, c, d: c.largo * 0.6, sentido: -1, carga: false, espera: 0, n: 9 });
     }
@@ -69,19 +70,20 @@ export class Transportes {
     return true;
   }
 
-  estacion(s, x, y, r, grande) {
-    const o = orto(s, x, y, r), L = grande ? 34 : 22; // fachada clara con banda de azulejo naranja, y andenes con marquesina
-    o.caja(-L, 8, L, 22, 0, 9, '#ead9b4', '#b9643f'); o.caja(-L - 0.1, 7.9, L + 0.1, 22.1, 7.2, 8.2, '#d9822b'); o.caja(-7, 6.8, 7, 23, 0, 14, '#f1e4c6', '#b9643f'); o.caja(-4, 6.6, 4, 6.8, 9, 12, '#3f7d94');
-    for (const q of [-7, 7]) { o.caja(q - 2, 6.6, q + 2, 8, 14, 17.5, '#f1e4c6', '#d9822b'); }
-    for (let u = -L + 5; u < L; u += 7) if (Math.abs(u) > 8) o.caja(u - 1.4, 7.7, u + 1.4, 8, 1.5, 5.6, '#4b5a5c');
-    for (const v of [6.6, -8.6]) { o.caja(-L - 14, v - 1.8, L + 14, v + 1.8, 0, 1, '#cfc4ab'); o.caja(-L, v - 2, L, v + 2, 5.2, 5.6, '#6e4b38'); for (let u = -L + 2; u <= L; u += 10) o.caja(u - 0.2, v - 0.2, u + 0.2, v + 0.2, 1, 5.2, '#3b4644'); }
+  estacion(s, x, y, r, L) {
+    const o = orto(s, x, y, r); // fachada clara con banda de azulejo naranja, y andenes con marquesina
+    o.caja(-L, 9.6, L, 23, 0, 9, '#ead9b4', '#b9643f'); o.caja(-L - 0.1, 9.5, L + 0.1, 23.1, 7.2, 8.2, '#d9822b'); o.caja(-7, 9.4, 7, 24, 0, 14, '#f1e4c6', '#b9643f'); o.caja(-4, 9.2, 4, 9.4, 9, 12, '#3f7d94');
+    for (const q of [-7, 7]) { o.caja(q - 2, 9.6, q + 2, 11, 14, 17.5, '#f1e4c6', '#d9822b'); }
+    for (let u = -L + 5; u < L; u += 7) if (Math.abs(u) > 8) o.caja(u - 1.4, 9.4, u + 1.4, 9.6, 1.5, 5.6, '#4b5a5c');
+    for (const v of [7.6, -7.6]) { o.caja(-L - 14, v - 1.8, L + 14, v + 1.8, 0, 1, '#cfc4ab'); o.caja(-L, v - 2, L, v + 2, 5.2, 5.6, '#6e4b38'); for (let u = -L + 2; u <= L; u += 10) o.caja(u - 0.2, v - 0.2, u + 0.2, v + 0.2, 1, 5.2, '#3b4644'); }
   }
 
   parada(s, n, tipo, color, red) {
-    const t = red.tramos.get(n.tramos[0]); if (!t) return;
-    const q = red.nodos.get(t.a === n.id ? t.b : t.a), r = Math.atan2(q.y - n.y, q.x - n.x), m = Math.max(...n.tramos.map((i) => [2.5, 4, 8, 14, 3.2][red.tramos.get(i).tipo] ?? 5)), o = orto(s, n.x, n.y, r);
-    if (tipo === 'metro') { const u = m + 9, v = m + 2.5; o.caja(u - 4, v - 1.6, u + 4, v + 1.6, 0.1, 0.3, '#2a2c2f'); for (const k of [-1.7, 1.7]) o.caja(u - 4, v + k - 0.15, u + 4, v + k + 0.15, 0.3, 1.5, color); o.caja(u - 4.2, v - 1.8, u - 3.9, v + 1.8, 0.3, 1.5, color); o.caja(u + 4.4, v - 0.2, u + 4.8, v + 0.2, 0, 5, '#3a3d40'); o.caja(u + 3.4, v - 0.3, u + 5.8, v + 0.3, 5, 7.2, '#ffffff'); o.caja(u + 3.8, v - 0.35, u + 5.4, v + 0.35, 5.5, 6.7, color); return; }
-    const u = m + 14; for (const v of [-m + 1.4, m - 1.4]) { o.caja(u - 9, v - 1.1, u + 9, v + 1.1, 0.2, 0.7, '#d8d2c2'); o.caja(u - 4, v - 1.1, u + 4, v + 1.1, 3.6, 3.8, color); for (const k of [-3.6, 3.6]) o.caja(u + k - 0.12, v - 0.12, u + k + 0.12, v + 0.12, 0.7, 3.6, '#4a4f52'); }
+    const calles = n.tramos.map((i) => red.tramos.get(i)).filter((t) => !t.alto).sort((a, b) => (b.tipo > 0) - (a.tipo > 0) || (b.largo - red.despeje(b, n.id)) - (a.largo - red.despeje(a, n.id))), t = calles[0]; if (!t) return; // en la calle con más acera libre
+    const q = red.nodos.get(t.a === n.id ? t.b : t.a), r = Math.atan2(q.y - n.y, q.x - n.x), m = TIPOS[t.tipo].medio, lejos = Math.max(5, red.despeje(t, n.id)) + 3, o = orto(s, n.x, n.y, r), luz = red.farolas(t).map(([d, q]) => (t.a === n.id ? [d, q] : [t.largo - d, -q])); // las farolas, vistas desde este cruce
+    const hueco = (l, medio) => { for (let u = lejos + medio; u < t.largo - medio - 6; u += 1.5) if (!luz.some(([d, q]) => l.includes(q) && Math.abs(d - u) < medio + 0.8) && l.every((q) => [-medio, 0, medio].every((k) => { const p = red.parcelaEn(...o.en(u + k, q * (m + 1.9))); return !p || !p.n; }))) return u; return Math.min(lejos + medio, t.largo * 0.6); };
+    if (tipo === 'metro') { const u = hueco([1], 5), v = m + 1; o.caja(u - 4, v - 0.8, u + 4, v + 0.8, 0.1, 0.3, '#2a2c2f'); for (const k of [-0.8, 0.8]) o.caja(u - 4, v + k - 0.1, u + 4, v + k + 0.1, 0.3, 1.5, color); o.caja(u - 4.2, v - 0.9, u - 3.9, v + 0.9, 0.3, 1.5, color); o.caja(u + 4.4, v - 0.2, u + 4.8, v + 0.2, 0, 5, '#3a3d40'); o.caja(u + 3.4, v - 0.3, u + 5.8, v + 0.3, 5, 7.2, '#ffffff'); o.caja(u + 3.8, v - 0.35, u + 5.4, v + 0.35, 5.5, 6.7, color); return; }
+    const u = hueco([1, -1], 9.5); for (const v of [-m - 1, m + 1]) { o.caja(u - 9, v - 0.9, u + 9, v + 0.9, 0.2, 0.7, '#d8d2c2'); o.caja(u - 4, v - 0.9, u + 4, v + 0.9, 3.6, 3.8, color); for (const k of [-3.6, 3.6]) o.caja(u + k - 0.12, v - 0.12, u + k + 0.12, v + 0.12, 0.7, 3.6, '#4a4f52'); }
   }
 
   mover(dt, distancia, reloj = 0) {
@@ -90,7 +92,7 @@ export class Transportes {
     const pon = (k, x, y, h, g, color = '#ffffff', giro) => { const m = this.m[k], i = n[k]; if (i >= m.instanceMatrix.count) return; q.setFromAxisAngle(Y, g); if (giro) q.multiply(giro); m.setMatrixAt(i, M4.compose(v.set(x, h, -y), q, e.setScalar(tam))); m.setColorAt(i, C.set(color)); n[k]++; };
     const COL = ['#8a4b33', '#a08a5a', '#5d6b73', '#7b6a4c', '#94613a'], avanza = (t, vel, largo, parada) => { if (t.espera > 0) { t.espera -= dt; return; } t.d += vel * t.sentido * dt; if (t.d > t.c.largo - 4) { t.d = t.c.largo - 4; t.sentido = -1; t.espera = parada; } else if (t.d < 4) { t.d = 4; t.sentido = 1; t.espera = parada; } };
     for (const t of this.trenes) {
-      avanza(t, 20, 0, 6); const lado = CARRIL * -t.sentido, piezas = t.carga ? 9 : 6, L = (t.carga ? 12.2 : 16.8) * tam;
+      if (!frena(this.pasos, t)) avanza(t, 20, 0, 6); const lado = CARRIL * -t.sentido, piezas = t.carga ? 9 : 6, L = (t.carga ? 12.2 : 16.8) * tam;
       t.cola = piezas * L;
       for (let k = 0; k < piezas; k++) { const d = t.d - t.sentido * k * L; if (d < 2 || d > t.c.largo - 2) continue; const [x, y, g] = t.c.en(d), nx = -Math.sin(g) * lado, ny = Math.cos(g) * lado, G = g + (t.sentido < 0 ? Math.PI : 0); pon(k ? (t.carga ? 'vagon' : 'coche') : 'loco', x + nx, y + ny, 0.5, G, k && t.carga ? COL[(k * 3 + t.n) % 5] : undefined); }
     }

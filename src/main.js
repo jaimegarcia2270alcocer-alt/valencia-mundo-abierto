@@ -1,6 +1,7 @@
 // Arranque y bucle del juego: une la simulación, la vista y la interfaz.
 import { TECNICAS } from './simulacion/ciencia.js';
 import { Partida, PRECIO_MURO } from './simulacion/partida.js';
+import { ANCHO_VIA, curva, pasosNivel, VIAS } from './simulacion/vias.js';
 import { TIPOS, ZONA } from './simulacion/red.js';
 import { BIENES, caben, CLASES_CASA, CULTIVOS, EMPLEO, SERVICIOS, ganaUno } from './simulacion/economia.js';
 import { AUTONOMIA, ETAPAS, PROYECTOS } from './simulacion/politica.js';
@@ -128,7 +129,9 @@ const juego = {
   },
 
   avisos() {
-    const l = this.P.avisos();
+    const l = this.P.avisos().filter(([c, t]) => { // los consejos se dicen una vez; las cosas graves siguen a la vista
+      if (c !== 'ojo') return true; const D = this.dichos ??= new Map(), k = t.replace(/[\d.,]+/g, '#'), a = performance.now(), v = D.get(k); if (!v || a - v.hasta > 480000) { D.set(k, { hasta: a + 12000 }); setTimeout(() => this.avisos(), 12100); return true; } return a < v.hasta;
+    });
     if (this.P.nota) { const n = this.P.nota; this.P.nota = null; this.nota = n; clearTimeout(this.relojNota); this.relojNota = setTimeout(() => { this.nota = null; this.avisos(); }, 9000); }
     if (this.nota) l.unshift(['nuevo', this.nota]);
     if (this.aviso) l.unshift(['mal', this.aviso]);
@@ -517,7 +520,7 @@ async function arrancar(guardado) {
     juego.P.suceso = juego.P.novedad = null; juego.vel = 1; juego.todo(); juego.vista.irA(mapa.casco[0] + (innerWidth < 700 ? 0 : -110), mapa.casco[1] - 20, innerWidth < 700 ? 620 : 470, 1.12);
     $('carga').firstElementChild.style.width = '100%'; juego.menu();
     window.claude?.hot?.snapshot?.(() => (juego.corre ? { partida: juego.P.guardar() } : {}));
-    if (juego.prueba) window.juego = { juego, ACCIONES, bucle, Partida, barra, tierra: { pasada }, todos: { logros: LOGROS.map((l) => l.id), capitulos: CAPITULOS.map((c) => c.id), decadas: DECADAS.map((d) => d.hasta), servicios: Object.keys(SERVICIOS), tecnicas: Object.keys(TECNICAS) } };
+    if (juego.prueba) window.juego = { juego, ACCIONES, bucle, Partida, barra, tierra: { pasada }, medidas: { TIPOS, VIAS, ANCHO_VIA, curva, pasosNivel }, todos: { logros: LOGROS.map((l) => l.id), capitulos: CAPITULOS.map((c) => c.id), decadas: DECADAS.map((d) => d.hasta), servicios: Object.keys(SERVICIOS), tecnicas: Object.keys(TECNICAS) } };
     if (guardado?.partida && sigue) ACCIONES.jugar('seguir');
     requestAnimationFrame((t) => { antes = t; bucle(t); });
   } catch (e) { console.error(e); $('estado').textContent = 'No se ha podido abrir el juego. Recarga la página; si sigue igual, prueba con otro navegador.'; }

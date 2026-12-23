@@ -34,7 +34,7 @@ export class Vida {
     const pasos = pasosNivel(P); let n = 0; this.paseantes = []; const cuantos = Array(TIPOS_GENTE).fill(0), tope = GENTE * this.cuanta, pocos = Math.min(1, this.cuanta), T = Math.max(0, Math.min(1, (P.anyo() - 1966) / 45)), peso = [0.33, 0.33 - T * 0.2, 0.12, 0.09 - T * 0.03, 0.12 - T * 0.1, T * 0.18, 0.01 + T * 0.2], suma = peso.reduce((a, b) => a + b, 0); let canes = 0;
     for (const [id, casas] of vecinos) {
       const t = red.tramos.get(id); if (!t || !t.tipo || t.puente) continue;
-      const a = red.nodos.get(t.a), b = red.nodos.get(t.b), ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, m = TIPOS[t.tipo].medio, lleno = Math.min(1, (casas * 26) / (t.largo * 2)), ra = 20;
+      const a = red.nodos.get(t.a), b = red.nodos.get(t.b), ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, m = TIPOS[t.tipo].medio, da = red.despeje(t, t.a), db = red.despeje(t, t.b), lleno = Math.min(1, (casas * 26) / (t.largo * 2)), ra = Math.max(20, da + 5, db + 5);
       if (t.tipo < 3 && t.tipo && !t.peatonal) for (const l of [-1, 1]) for (let d = ra; d < t.largo - ra; d += 5.6) {
         const s = id * 31 + d * 7 + l; if (azar(s) > motor * (0.4 + lleno) || n >= COCHES * pocos || (t.pasos && pasos.some((p) => p.t === id && Math.abs(p.s - d) < 16))) continue;
         const k = l * (m - 1.05); M.compose(v.set(a.x + ux * d - uy * k, 0.28, -(a.y + uy * d + ux * k)), q.setFromAxisAngle(Y, Math.atan2(uy, ux) + (l > 0 ? Math.PI : 0) + (azar(s + 1) - 0.5) * 0.06), uno);
@@ -45,7 +45,7 @@ export class Vida {
       for (let i = 0; i < g; i++) {
         const s = id * 17 + i; let z = azar(s + 6) * suma, k = 0; while (k < TIPOS_GENTE - 1 && z > peso[k]) z -= peso[k++]; if (cuantos[k] >= tope) continue;
         cuantos[k]++; c.set(ROPA[Math.floor(azar(s) * ROPA.length)]); const can = k !== 2 && k !== 3 && canes < PERROS * pocos && azar(s + 9) < 0.05; if (can) canes++;
-        const lado = azar(s + 1) > 0.5 ? 1 : -1, ancho = t.peatonal ? lado * azar(s + 2) * (m - 1.4) : lado * (m + 0.55 + azar(s + 2) * 1.5), ini = t.peatonal ? 2 : 12;
+        const lado = azar(s + 1) > 0.5 ? 1 : -1, ancho = t.peatonal ? lado * azar(s + 2) * (m - 1.4) : lado * (m + 0.55 + azar(s + 2) * 1.5), ini = t.peatonal ? 2 : Math.max(12, da + 2, db + 2); if (t.largo - ini * 2 < 4) continue;
         this.paseantes.push({ t: id, k, can, id: s % 997, rgb: [c.r, c.g, c.b], a, ux, uy, ini, l: t.largo - ini * 2, w: ancho, d: azar(s + 3) * (t.largo - ini * 2), v: (k === 3 ? 0.7 : 1) * (0.9 + azar(s + 4) * 0.6) * (azar(s + 5) > 0.5 ? 1 : -1), e: 0.94 + azar(s + 7) * 0.12 });
       }
     }
@@ -64,8 +64,10 @@ export class Vida {
     const calle = marea(hora).calle;
     for (const g of this.paseantes) {
       if (g.id / 997 > calle) continue; // de madrugada casi todos están en casa
-      const espera = cierra?.get(g.t)?.some((p) => { const z = p.s - g.ini - g.d, M = p.M + 0.5; return p.cerrado && Math.abs(z) > M && Math.abs(z) < M + 2.5 && z * g.v > 0; }); // con la barrera bajada no se cruza
-      if (!espera) g.d += g.v * dt; if (g.d < 0 || g.d > g.l) { g.v = -g.v; g.d = Math.max(0, Math.min(g.l, g.d)); }
+      const espera = cierra?.get(g.t)?.some((p) => { const z = p.s + g.w * p.cot - g.ini - g.d, M = 7 / Math.max(0.24, p.seno); return p.cerrado && Math.abs(z) > M && Math.abs(z) < M + 2.5 && z * g.v > 0; }); // con la barrera bajada no se cruza
+      const corre = !espera && cierra?.get(g.t)?.some((p) => p.cerrado && Math.abs(p.s + g.w * p.cot - g.ini - g.d) < 7 / Math.max(0.24, p.seno)); // si ya estaba cruzando, a correr
+      if (corre) for (const p of cierra.get(g.t)) p.pisa = true;
+      if (!espera) g.d += g.v * (corre ? 3.5 : 1) * dt; if (g.d < 0 || g.d > g.l) { g.v = -g.v; g.d = Math.max(0, Math.min(g.l, g.d)); }
       const d = g.ini + g.d, giro = Math.atan2(g.uy, g.ux) + (g.v < 0 ? Math.PI : 0), X = g.a.x + g.ux * d - g.uy * g.w, Z = -(g.a.y + g.uy * d + g.ux * g.w); if (ojo && !vista.intersectsSphere((bola.center.set(X, 1, Z), bola))) continue; M.compose(v.set(X, 0.16, Z), q.setFromAxisAngle(Y, giro), e.setScalar(g.e * lejos));
       // de cerca, la figura con manos, zapatos y nariz; de lejos, la sencilla
       const D = ojo ? (ojo.x - X) ** 2 + ojo.y ** 2 + (ojo.z - Z) ** 2 : 1e9; pon(D < F ? this.cerca[g.k] : this.lejos[g.k], g);

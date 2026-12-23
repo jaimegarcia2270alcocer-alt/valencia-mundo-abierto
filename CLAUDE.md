@@ -12,3 +12,4 @@ Juego de gestión de ciudades en el navegador, en una realidad alternativa que e
 - Lanza `npm test`, prueba los cambios visuales en un navegador y enseña capturas antes de darlos por hechos. Con `?prueba` en la dirección se controla el juego desde fuera (`window.juego`).
 - Antes de entregar, lanza también `npm run robot` (juega solo y busca fallos) y, si has tocado la economía, `npm run equilibrio`.
 - Al terminar una tarea, actualiza `docs/PLAN.md`: qué está hecho, qué sigue y las decisiones tomadas.
+- Tras tocar algo que se ve en el mapa, pasa también `npm run inspector`: mira metro a metro que nada ocupe el sitio de otra cosa (edificios, calzada, vía, farolas, paradas) y que el tren no atropelle a nadie. Con `FOTOS=carpeta` guarda una foto de cada fallo.

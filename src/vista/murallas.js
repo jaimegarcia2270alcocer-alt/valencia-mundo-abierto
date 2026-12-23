@@ -58,7 +58,7 @@ function puerta(s, nombre, x, y, r, sana, cae) {
     for (const q of [-1, 1]) { s.torre(...en(q * 11.5, 0), 6.6, h, nombre === 'Quart' ? 18 : 8, C, true, 1); s.bloque(...en(q * 11.5, 5), r, 11, 5, 0, h - 0.5, C); }
     s.bloque(...en(0, 2.5), r, 13, 7, 9, 19, C); for (let u = -5; u <= 5; u += 2) s.bloque(...en(u, -0.8), r, 1, 0.6, 19, 20.3, C); s.tinte('#5b4a35');
     for (const q of [-1, 1]) for (const z of [8, 14]) s.bloque(...en(q * 11.5, -6.5), r, 0.8, 0.5, z, z + 2, '#4b3f30');
-  } else if (!cae) for (const q of [-1, 1]) s.torre(...en(q * 11, 0), 4.6, sana ? 13 : 5 + azar(x + q) * 3, 10, sana ? PIEDRA[0] : VIEJA[0], sana, x + q);
+  } else if (!cae) for (const q of [-1, 1]) s.torre(...en(q * 13, 0), 4.6, sana ? 13 : 5 + azar(x + q) * 3, 10, sana ? PIEDRA[0] : VIEJA[0], sana, x + q);
 }
 
 export class Murallas {
@@ -73,7 +73,9 @@ export class Murallas {
     const s = new Muro(), L = red.lienzos, N = L.length;
     red.puertas.forEach(([nombre, x, y], i) => { // la puerta i está entre el lienzo anterior y el i
       const a = L[(i + N - 1) % N].pts.at(-2), b = L[i].pts[1], A = red.muralla[(i + N - 1) % N], B = red.muralla[i];
-      puerta(s, nombre, x, y, Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI, A === 1 && B === 1, A === 2 && B === 2);
+      let r = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI; const t = red.tramoEn(x, y, 14); // la puerta mira a su calle, girando como mucho 25 grados
+      if (t) { const p = red.nodos.get(t.a), q = red.nodos.get(t.b), g = Math.atan2(q.y - p.y, q.x - p.x) + Math.PI / 2, d = Math.atan(Math.tan(g - r)); if (Math.abs(d) < 0.44) r += d; }
+      puerta(s, nombre, x, y, r, A === 1 && B === 1, A === 2 && B === 2);
     });
     pon(s);
   }

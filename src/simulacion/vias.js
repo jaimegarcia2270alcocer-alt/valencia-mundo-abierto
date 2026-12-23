@@ -1,4 +1,5 @@
 import { alturaEn } from './niveles.js';
+import { TIPOS } from './red.js';
 
 // Por dónde pasan las vías del tren y dónde está el aeropuerto. Trazados aproximados sobre los reales; el aeropuerto está más cerca que el de Manises.
 export const VIAS = {
@@ -17,7 +18,27 @@ export function curva(pts, r = 90) {
   l.push(pts.at(-1)); return l;
 }
 
-export const ESTACIONES = { trengrau: [[-800, -60, 0], [2820, -868, 90]], trencosta: [[2612, 420, 4]] };
+// Estaciones: hacia qué punto de la vía, y medio largo del edificio. El sitio exacto se busca al construir, junto a la vía y sin pisar calles.
+export const ESTACIONES = { trengrau: [[-803, -86, 34], [2890, -863, 22]], trencosta: [[2612, 420, 22]] };
+/** Sitio de cada estación: centro en la vía, rumbo y lado. Si hay calles, se corre a lo largo de la vía hasta que quepa. */
+export function sitioEstaciones(red, k) {
+  return (ESTACIONES[k] ?? []).map(([ex, ey, L]) => {
+    const l = curva(VIAS[k]), s = [0]; for (let i = 1; i < l.length; i++) s.push(s[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]));
+    const en = (d) => { let i = 1; while (i < l.length - 1 && s[i] < d) i++; const t = (d - s[i - 1]) / (s[i] - s[i - 1]), g = Math.atan2(l[i][1] - l[i - 1][1], l[i][0] - l[i - 1][0]); return [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t, g]; };
+    let d0 = 0, D = Infinity; for (let d = 0; d < s.at(-1); d += 10) { const [x, y] = en(d), q = Math.hypot(x - ex, y - ey); if (q < D) { D = q; d0 = d; } }
+    let mejor = null, peor = Infinity;
+    for (let n = 0; n <= 30; n++) for (const [d, lado] of [[d0 + n * 12, 0], [d0 + n * 12, Math.PI], [d0 - n * 12, 0], [d0 - n * 12, Math.PI]]) {
+      if (d < L + 16 || d > s.at(-1) - L - 16) continue; const [x, y, g] = en(d), r = g + lado, c = Math.cos(r), q = Math.sin(r); let mal = n * 0.6;
+      const [, , ga] = en(d - L - 10), [, , gb] = en(d + L + 10); mal += Math.abs(Math.atan2(Math.sin(gb - ga), Math.cos(gb - ga))) * 400; // en recta
+      for (let u = -L - 14; u <= L + 14; u += 4) for (let v = -11; v <= 24; v += 3.5) { if (Math.abs(v) < 5 || (Math.abs(u) > L && v > 9)) continue; const S = red.que(x + u * c - v * q, y + u * q + v * c); mal += S === 2 ? 6 : S === 3 ? 0.4 : S === 7 || S === 0 ? 0 : 20; }
+      if (mal < peor) { peor = mal; mejor = [Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(r * 1000) / 1000, L]; }
+      if (peor <= n * 0.6 + 1) return mejor;
+    }
+    return mejor;
+  }).filter(Boolean);
+}
+/** El solar de una estación, como una vía muy ancha. */
+export const solarEstacion = ([x, y, r, L]) => { const en = (u) => [x + u * Math.cos(r) - 6.5 * Math.sin(r), y + u * Math.sin(r) + 6.5 * Math.cos(r)]; return [[en(-L - 1), en(L + 1)], 35]; };
 export const AEROPUERTO = { x: -4700, y: 1750, r: 0.95 };
 export const ANCHO_VIA = 11;
 /** Lo que ocupa cada obra en el suelo: puntos y ancho. */
@@ -46,6 +67,13 @@ export function enMuelle(mapa, x, y) {
   return orillas(mapa).some(([a, b, c, d]) => { const X = c - a, Y = d - b, u = Math.max(0, Math.min(1, ((x - a) * X + (y - b) * Y) / (X * X + Y * Y || 1))); return (a + X * u - x) ** 2 + (b + Y * u - y) ** 2 < 172 ** 2; });
 }
 
+/** Calles que la vía recorrería a lo largo en vez de cruzarlas: no hay barrera que lo arregle, así que se cortan. */
+export function callesBajoVia(red, k) {
+  const l = curva(VIAS[k]), pisa = new Map();
+  for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0; d < L; d += 2) { const x = a[0] + ((b[0] - a[0]) * d) / L, y = a[1] + ((b[1] - a[1]) * d) / L; for (const t of red.porTramo.get(red.lugar(x, y)) ?? []) if (!t.alto && red.proyectar(t, x, y).d < TIPOS[t.tipo].medio) pisa.set(t, (pisa.get(t) ?? 0) + 2); } }
+  return [...pisa].filter(([, m]) => m > 26).map(([t]) => t);
+}
+
 /** Pasos a nivel: cada sitio donde una calle a ras de suelo cruza una vía. d: metros por la vía; s: metros por la calle. */
 export function pasosNivel(P) {
   const { red } = P, sello = `${red.cambio}|${P.hechos.length}`; if (P._pasos?.sello === sello && P._pasos.red === red) return P._pasos.l;
@@ -59,7 +87,7 @@ export function pasosNivel(P) {
         const u = ((A.x - a[0]) * wy - (A.y - a[1]) * wx) / det, w = ((A.x - a[0]) * vy - (A.y - a[1]) * vx) / det; if (u < 0 || u >= 1 || w < 0 || w > 1) continue;
         const s = w * t.largo, h = t.alto ? alturaEn(t.perfil, s) : 0; if (Math.abs(h) > 1.2 || red.que?.(A.x + wx * w, A.y + wy * w) === 5) continue;
         if (l.some((p) => p.t === t.id && Math.abs(p.s - s) < 8)) continue; // dos vías por el mismo sitio: un solo paso
-        l.push({ k, d: d0 + u * L, t: t.id, s, x: A.x + wx * w, y: A.y + wy * w, r: Math.atan2(wy, wx), seno: Math.abs(det) / (L * t.largo) });
+        l.push({ k, d: d0 + u * L, t: t.id, s, x: A.x + wx * w, y: A.y + wy * w, r: Math.atan2(wy, wx), seno: Math.abs(det) / (L * t.largo), cot: (vx * wx + vy * wy) / (vy * wx - vx * wy) });
       }
       d0 += L;
     }

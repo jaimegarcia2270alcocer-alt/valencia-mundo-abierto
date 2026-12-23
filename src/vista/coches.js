@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Piezas } from './geometria.js';
 import { marea } from './horas.js';
 import { TIPOS } from '../simulacion/red.js';
-import { alto } from './pasos.js';
+import { alto, cortado, pisar } from './pasos.js';
 import { alturaEn } from '../simulacion/niveles.js';
 import { capacidadDe, carga, flujo, rutaLinea } from '../simulacion/trafico.js';
 
@@ -96,12 +96,12 @@ export class Coches {
     const verde = reloj % 12 < 6, fuera = this.fuera ??= new Set(); fuera.clear();
     for (const f of filas.values()) {
       const t = red.tramos.get(f[0].t), s = f[0].s, fin = red.nodos.get(s > 0 ? t.b : t.a); f.sort((a, b) => b.d - a.d);
-      const pasa = fin.c !== 1 || fin.tramos.length < 3 || (fin.tramos.indexOf(t.id) % 2 === 0) === verde, para = t.largo - TIPOS[t.tipo].medio - 7, lento = 1 + 2.2 * Math.max(0, carga(t) * (0.35 + 0.9 * m.coches) - 0.55) ** 2; let hueco = Infinity;
+      const pasa = !(pasos && cortado(pasos, t, fin.id)) && (fin.c !== 1 || fin.tramos.length < 3 || (fin.tramos.indexOf(t.id) % 2 === 0) === verde), para = t.largo - TIPOS[t.tipo].medio - 7, lento = 1 + 2.2 * Math.max(0, carga(t) * (0.35 + 0.9 * m.coches) - 0.55) ** 2; let hueco = Infinity;
       for (const c of f) {
         const largo = c.clase === 2 ? 9 : 5.4; let ir = Math.max(1.6, (TIPOS[t.tipo].velocidad * (t.peatonal ? 0.35 : 1.35)) / lento), tope = hueco - largo * tam * 0.8;
         if (!pasa && c.d <= para + 1) tope = Math.min(tope, para);
         if (pasos && t.pasos) tope = Math.min(tope, alto(pasos, t, s, c.d, hueco - largo * tam * 0.8));
-        ir = Math.min(ir, Math.max(0, (tope - c.d) * 1.4)); c.v += Math.max(-9 * dt, Math.min(3.5 * dt, ir - c.v)); if (ir < 0.05) c.v = 0; c.d += c.v * dt; hueco = Math.min(c.d, t.largo);
+        ir = Math.min(ir, Math.max(0, (tope - c.d) * 1.4)); c.v += Math.max(-9 * dt, Math.min(3.5 * dt, ir - c.v)); if (ir < 0.05) c.v = 0; c.d += c.v * dt; hueco = Math.min(c.d, t.largo); if (pasos && t.pasos) pisar(pasos, t, s, c.d);
         if (c.d < t.largo) continue;
         const o = this.sigue(red, c, t, fin, m); if (!o) { fuera.add(c); continue; } c.d = Math.min(c.d - t.largo, o[0].largo * 0.9); c.t = o[0].id; c.s = o[1];
       }
@@ -117,7 +117,7 @@ export class Coches {
     for (let i = 0; i < 6; i++) {
       const a = red.nodos.get(c.camino[c.i]), b = red.nodos.get(c.camino[c.i + 1]), t = a && b && red.tramos.get(a.tramos.find((k) => b.tramos.includes(k) && !red.tramos.get(k).alto) ?? a.tramos.find((k) => b.tramos.includes(k)));
       if (!t) { if (!a || c.camino.length < 2) return; c.camino = [...c.camino].reverse(); c.i = 0; c.d = 0; continue; }
-      const s = t.a === a.id ? 1 : -1; if (pasos && t.pasos && c.d + 5 > alto(pasos, t, s, c.d + 5) - 0.5) dt = 0;
+      const s = t.a === a.id ? 1 : -1; const via = t.largo - TIPOS[t.tipo].medio - 9; if (pasos && cortado(pasos, t, b.id) && c.d > via && c.d < via + 3) dt = 0; if (pasos && t.pasos && c.d + 5 > alto(pasos, t, s, c.d + 5) - 0.5) dt = 0;
       c.d += Math.max(1.6, (TIPOS[t.tipo].velocidad * (t.peatonal ? 0.35 : 1.2)) / (1 + 2.2 * Math.max(0, carga(t) - 0.55) ** 2)) * dt; dt = 0;
       if (c.d >= t.largo) { c.d -= t.largo; c.i++; continue; }
       return pinta(c, t, t.a === a.id ? 1 : -1, 'bus');

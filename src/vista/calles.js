@@ -1,4 +1,5 @@
 // Dibuja la red de calles, los puentes, el mapa de tráfico y las líneas de autobús.
+import { ANCHO_VIA } from '../simulacion/vias.js';
 import * as THREE from 'three';
 import { conDetalle, conHoyos, noche as NOCHE } from './detalle.js';
 import { ALTO, LIBRE, alturaEn } from '../simulacion/niveles.js';
@@ -26,7 +27,7 @@ export class Calles {
 
   quitar(m) { if (m) { this.grupo.remove(m); m.geometry.dispose(); m.material.dispose(); } }
 
-  rehacer(red) {
+  rehacer(red, pasos = []) {
     // la ciudad se corta en cuadros: solo se dibujan los que se ven, y las farolas solo cerca
     const cuadros = new Map(), en = (x, y) => { const k = `${Math.floor(x / LADO)},${Math.floor(y / LADO)}`; if (!cuadros.has(k)) cuadros.set(k, [new Piezas(), new Piezas()]); return cuadros.get(k); };
     let s, f;
@@ -44,7 +45,7 @@ export class Calles {
       const franja = (d0, d1, l0, l1, h) => s.cuadro(P(d0, l0, h), P(d1, l0, h), P(d1, l1, h), P(d0, l1, h), [0, 0, 1]);
       s.tinte(t.tipo ? '#cbbfa6' : '#b9a273'); franja(0, L, -T.medio - 2.4, T.medio + 2.4, 0.12);
       s.tinte(ASFALTO[t.tipo]); franja(0, L, -T.medio, T.medio, 0.24);
-      const ra = medio(A) + 1, rb = medio(B) + 1;
+      const da = red.despeje(t, t.a), db = red.despeje(t, t.b), ra = Math.max(medio(A), da) + 1, rb = Math.max(medio(B), db) + 1, via = pasos.filter((p) => p.t === t.id), enVia = (d) => via.some((p) => Math.abs(p.s - d) < (ANCHO_VIA / 2 + 1 + T.medio * Math.abs(p.cot) * p.seno) / Math.max(0.25, p.seno));
       if (t.peatonal) { // losa clara con cenefa de barro, naranjos, bancos y farolas
         s.tinte('#d8c8a6'); franja(0, L, -T.medio - 0.2, T.medio + 0.2, 0.27); s.tinte('#b9694a'); for (const l of [-1, 1]) franja(0, L, l * (T.medio - 0.9) - 0.25, l * (T.medio - 0.9) + 0.25, 0.3);
         s.tinte('#c4ad84'); for (let d = ra; d < L - rb; d += 7) franja(d, d + 0.45, -T.medio + 1.2, T.medio - 1.2, 0.3); s.tinte('#3f6f9a'); for (let d = ra + 10; d < L - rb - 6; d += 28) for (const l of t.tipo === 2 ? [-1, 1] : [0]) franja(d, d + 2, l * 4 - 1, l * 4 + 1, 0.32);
@@ -53,18 +54,17 @@ export class Calles {
           if (t.tipo !== 4) f.tinte('#8a5a34').barra(P(d + 4, l, 0.55), P(d + 6.2, l, 0.55), 0.6, 0.12); }
         continue;
       }
-      if (t.bici) { const w = t.tipo === 1 ? 1.5 : 2.2, k = T.medio - w - 0.2; s.tinte('#a8432f'); franja(0, L, k, k + w, 0.31); s.tinte('#f4f1e6'); franja(0, L, k - 0.22, k, 0.33); for (let d = ra + 5; d < L - rb - 4; d += 24) franja(d, d + 2.4, k + w / 2 - 0.35, k + w / 2 + 0.35, 0.34); }
+      if (t.bici) { const w = t.tipo === 1 ? 1.5 : 2.2, k = T.medio - w - 0.2; const i = da ? ra : 0, j = L - (db ? rb : 0); if (j > i) { s.tinte('#a8432f'); franja(i, j, k, k + w, 0.31); s.tinte('#f4f1e6'); franja(i, j, k - 0.22, k, 0.33); } for (let d = ra + 5; d < L - rb - 4; d += 24) franja(d, d + 2.4, k + w / 2 - 0.35, k + w / 2 + 0.35, 0.34); }
       s.tinte('#e9e4d4');
       if (t.tipo === 1 || t.tipo === 2) for (let d = ra + 4; d < L - rb - 6; d += 13) if (!tapa(t, d)) franja(d, d + 5, -0.22, 0.22, 0.3);
       if (t.tipo === 2) for (const l of [-5, 5]) for (let d = ra + 4; d < L - rb - 6; d += 13) franja(d, d + 4, l - 0.15, l + 0.15, 0.3);
       if (t.tipo && t.tipo !== 4) for (const [d, o] of [[ra + 1, A], [L - rb - 4, B]]) if (o.tramos.length > 2 && L > 40 && !(t.tapada && o.tramos.some((i) => red.tramos.get(i).alto))) for (let k = -T.medio + 1; k < T.medio - 0.8; k += 1.8) franja(d, d + 3, k, k + 0.9, 0.3);
       if (t.tipo === 3) {
         s.tinte('#8a9c50'); if (!t.tapada) franja(ra + 5, Math.max(ra + 5, L - rb - 5), -3.4, 3.4, 0.45); else for (let d = ra + 5; d + 6 < L - rb - 5; d += 6) if (!tapa(t, d) && !tapa(t, d + 6)) franja(d, d + 6, -3.4, 3.4, 0.45);
-        if (!t.puente) for (let d = ra + 10; d < L - rb - 8; d += 13) if (!tapa(t, d)) this.arboles.push({ x: P(d, 0)[0], y: P(d, 0)[1], h: 0.3, e: 6.5, k: Math.round(d) % 3 ? 'arbol' : 'palmera', g: d });
+        if (!t.puente) for (let d = ra + 10; d < L - rb - 8; d += 13) if (!tapa(t, d) && !enVia(d)) this.arboles.push({ x: P(d, 0)[0], y: P(d, 0)[1], h: 0.3, e: 6.5, k: Math.round(d) % 3 ? 'arbol' : 'palmera', g: d });
       }
-      if (t.tipo === 2 && !t.puente) for (let d = ra + 12; d < L - rb - 8; d += 26) for (const l of [-1, 1]) this.arboles.push({ x: P(d, l * (T.medio + 1.1))[0], y: P(d, l * (T.medio + 1.1))[1], h: 0.1, e: 4.6, k: 'naranjo', g: d });
-      if (t.tipo && t.tipo !== 4 && !t.puente) for (let d = ra + 8, k = 0; d < L - rb - 5; d += t.tipo === 1 ? 42 : 34, k++) { // farolas
-        const l = (T.medio + 1.5) * (k % 2 ? 1 : -1), i = l - Math.sign(l) * 2.4;
+      if (t.tipo === 2 && !t.puente) for (let d = ra + 12; d < L - rb - 8; d += 26) if (!enVia(d)) for (const l of [-1, 1]) this.arboles.push({ x: P(d, l * (T.medio + 1.1))[0], y: P(d, l * (T.medio + 1.1))[1], h: 0.1, e: 4.6, k: 'naranjo', g: d });
+      for (const [d, q] of red.farolas(t)) { if (enVia(d)) continue; const l = (T.medio + 0.75) * q, i = l - Math.sign(l) * 2.4;
         f.tinte('#3d4a4a').barra(P(d, l, 0.1), P(d, l, 6.2), 0.22); f.barra(P(d, l, 6.2), P(d, i, 6.5), 0.16); f.tinte('#fff3c4').barra(P(d, i - 0.4, 6.35), P(d, i + 0.4, 6.35), 0.5, 0.3); faroles.push(P(d, i, 0.5));
       }
       for (const [o, d, q] of [[A, ra + 0.5, 1], [B, L - rb - 0.5, -1]]) if (o.c === 1 && o.tramos.length > 2) { // semáforos
@@ -74,7 +74,7 @@ export class Calles {
       }
       if (t.puente) {
         const m = T.medio + 2.6;
-        for (const l of [-m, m]) { s.tinte('#d8c7a0').barra(P(0, l, -0.7), P(L, l, -0.7), 0.9, 4.2); }
+        for (const l of [-m, m]) { s.tinte('#d8c7a0').barra(P(9, l, -0.7), P(L - 9, l, -0.7), 0.9, 4.2); }
         s.tinte('#b7a47d');
         const celda = (d) => red.base[red.celda(P(d, 0)[0], P(d, 0)[1])] === 5;
         for (let d = 14; d < L - 8; d += 22) if (celda(d)) s.barra([...P(d, -m).slice(0, 2), -4], [...P(d, m).slice(0, 2), -4], 4, 5);
