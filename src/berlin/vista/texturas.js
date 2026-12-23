@@ -106,7 +106,7 @@ export function conNieve(m, huecos = false, clave = '') {
   m.onBeforeCompile = (s, r) => {
     antes?.call(m, s, r); s.uniforms.nieve = nieve; s.uniforms.viveza = color; s.uniforms.asfaltado = asfaltado; if (huecos) s.fragmentShader = s.fragmentShader.replace('diffuseColor.rgb *= tx.rgb;', 'if (tx.a < .5) discard; diffuseColor.rgb *= tx.rgb;');
     // el revoco de Berlín está sucio, pero no a rayas como la madera
-    s.fragmentShader = s.fragmentShader.replace('diffuseColor.rgb *= 1. - .30 * smoothstep(.52, .82, ch);', 'diffuseColor.rgb *= 1. - .11 * smoothstep(.55, .85, ch);').replace('.84 + .3 * manch', '.90 + .2 * manch').replace('diffuseColor.r > diffuseColor.b * 1.7', 'false').replace('g3 = ruido(pr * 31.)', 'g3 = ruido(pr * 13.)');
+    s.fragmentShader = s.fragmentShader.replace('diffuseColor.r > diffuseColor.b * 1.7', 'false').replace('g3 = ruido(pr * 31.)', 'g3 = ruido(pr * 13.)');
     if (calle) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vTira;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTira = uv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float nieve, viveza, asfaltado;${calle ? 'varying vec2 vTira;' : ''}`).replace('void main() {', `${calle ? ADOQUIN : ''}\nvoid main() {`).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
       ${calle ? CALLE : ''}

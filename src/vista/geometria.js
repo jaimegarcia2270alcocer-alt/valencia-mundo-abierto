@@ -67,6 +67,8 @@ export class Piezas {
         .addScaledVector(lado, (s + s2) / 2).addScaledVector(alza, (t + t2) / 2).normalize();
       this.cuadro(en(b, s, t), en(a, s, t), en(a, s2, t2), en(b, s2, t2), [n.x, n.y, n.z]);
     });
+    if (Math.min(grosor, alto) < 0.45) return; // las gordas llevan tapas: si no, parecen cajas vacías
+    this.cuadro(...esquinas.map(([s, t]) => en(b, s, t)), [d.x, d.y, d.z]); this.cuadro(...[...esquinas].reverse().map(([s, t]) => en(a, s, t)), [-d.x, -d.y, -d.z]);
   }
 
   malla(material) {

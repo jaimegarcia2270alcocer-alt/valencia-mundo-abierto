@@ -36,10 +36,10 @@ const REAL = `
       relieve = fino1 * (mata * .10 + g2 * .035) * (.35 + hierba) + fino2 * g3 * .012;
       #if REALISTA > 1
       { // suelo vivo: corros de hierba alta con su lado en sombra, calvas de tierra y piedra suelta
-        float campo_ = 1. - smoothstep(.18, .5, diffuseColor.r), G = ruido(pr * .031 + 3.) * .5 + ruido(ps * .13) * .3 + ruido(pr * .55) * .2, m1 = ruido(ps * .9 + 11.), m2 = ruido(pr * 2.3 + 4.), medio = 1. - smoothstep(260., 1100., lejos), mata2 = smoothstep(.44, .66, m1 * .6 + m2 * .4);
+        float alto_ = max(diffuseColor.r, diffuseColor.g), tierra = smoothstep(.22, .42, 1. - diffuseColor.b / max(alto_, .004)), campo_ = tierra * smoothstep(.78, .98, diffuseColor.g / max(diffuseColor.r, .004)), G = ruido(pr * .031 + 3.) * .5 + ruido(ps * .13) * .3 + ruido(pr * .55) * .2, m1 = ruido(ps * .9 + 11.), m2 = ruido(pr * 2.3 + 4.), medio = 1. - smoothstep(260., 1100., lejos), mata2 = smoothstep(.44, .66, m1 * .6 + m2 * .4);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .085, .022) * (.7 + m2 * .7), campo_ * medio * mata2 * smoothstep(.40, .62, G) * .72);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .20, .12) * (.7 + .6 * m2), medio * smoothstep(.60, .78, 1. - G) * .55);
-        diffuseColor.rgb *= 1. + medio * (m1 - .5) * .42; relieve += fino1 * mata2 * .22 * campo_;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .20, .12) * (.7 + .6 * m2), tierra * medio * smoothstep(.60, .78, 1. - G) * .55);
+        diffuseColor.rgb *= 1. + medio * (m1 - .5) * mix(.14, .42, tierra); relieve += fino1 * mata2 * .22 * campo_;
       }
       #endif
     } else if (nM.y > .25 && nM.y < .985 && diffuseColor.r > diffuseColor.b * 1.7) { // tejado de teja árabe
