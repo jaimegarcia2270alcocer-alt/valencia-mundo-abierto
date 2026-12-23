@@ -77,7 +77,7 @@ export class Calidad {
 }
 
 /** Oscurece los rincones: pie de los edificios, patios y debajo de los balcones. Se calcula con la profundidad de la imagen. */
-class Rincones {
+export class Rincones {
   constructor({ r, escena, camara }, w, h) {
     const k = r.getPixelRatio(), W = Math.round(w * k), H = Math.round(h * k), tri = new THREE.BufferGeometry();
     tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));

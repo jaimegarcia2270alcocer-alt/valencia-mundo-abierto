@@ -140,5 +140,12 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - Fábricas, tiendas y oficinas envejecen: hay modelos de los 60, los 80, los 2000 y del futuro (`trabajo.js`). Se modernizan uno a uno o el polígono entero; las casas no.
 - Los modelos se dibujan a 36 m de fondo y `Obra.k` los encaja en la parcela de 26. Lo redondo, los coches y la gente usan `suelto()` para no aplastarse. La prueba de modelos comprueba la medida real.
 - Las barras (torres, tuberías, banderas) recibían la luz del revés y salían oscuras: corregido en `geometria.js`.
-- Los bots compran mejoras. En 480 meses acelerados el normal hizo 266 y le quedaron pocos meses sin en qué gastar.
+- Los bots compran mejoras. En 480 meses acelerados el normal hizo 266, pero pasó 263 meses con dinero y sin nada en que gastarlo: faltan gastos grandes para ciudades ricas.
 - Queda: torre de la muralla que pisa la calzada (−143,1004) y tres edificios de partidas viejas junto a las vías.
+
+## Berlín con los criterios de Valencia (casi hecho)
+
+- `docs/CRITERIOS.md` recoge todo lo que ha pedido el usuario. Manda en las dos ciudades.
+- Reparto nuevo de 24 personas con oficio y don; cada puesto vacante ofrece tres candidatos. Iconos de metal propios, miniaturas en la paleta, precio y edificio transparente antes de gastar, mejoras de edificios y cinco niveles de gráficos.
+- Monumentos con más detalle y plaza; el Palacio ya no pisa el río. `berlin-modelos.test.js` y `berlin-plano.test.js` vigilan piezas flotando y solares encima de calles, agua o monumentos.
+- Queda: fotos de archivo para los personajes de Berlín. Wikimedia limita mucho las búsquedas desde aquí; mientras, van dibujados.

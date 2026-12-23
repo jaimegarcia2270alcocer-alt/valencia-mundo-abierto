@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
-ruta = os.path.join(os.path.dirname(__file__), '..', 'src', 'interfaz', 'iconos'); os.makedirs(ruta, exist_ok=True)
+ruta = os.path.join(os.path.dirname(__file__), '..', 'src', *(['berlin'] if sys.argv[2:] == ['berlin'] else []), 'interfaz', 'iconos'); os.makedirs(ruta, exist_ok=True)
 rng = np.random.default_rng(4)
 
 def relieve(f):

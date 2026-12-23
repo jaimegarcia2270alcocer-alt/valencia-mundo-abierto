@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLANTAS } from '../src/vista/plantas.js';
 import { Edificios, Obra } from '../src/vista/edificios.js';
-import { Piezas } from '../src/vista/geometria.js';
+import { flotando, lapiz } from './lapiz.js';
 import { SERVICIOS } from '../src/simulacion/economia.js';
 import { MEJORAS } from '../src/simulacion/mejoras.js';
 import '../src/vista/plantas2.js';
@@ -32,22 +32,12 @@ test('el inspector de piezas reconoce el fallo de la caseta vieja', () => {
   assert.ok(atraviesan(apuntar(vieja, 1)).length);
 });
 
-/** Un lápiz de verdad que además apunta la caja que ocupa cada pieza. */
+/** Las cajas que ocupa un edificio. */
 function cajasDe(p) {
-  const l = []; class Lapiz extends Piezas { vertice(x, y, h, ...m) { super.vertice(x, y, h, ...m); let c = this.c; if (!c) { this.k = (this.k ?? -1) + 1; if (this.k % 3 === 0) l.push(this.t = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]); c = this.t; } if (c) { c[0] = Math.min(c[0], x); c[1] = Math.min(c[1], y); c[2] = Math.min(c[2], h); c[3] = Math.max(c[3], x); c[4] = Math.max(c[4], y); c[5] = Math.max(c[5], h); } } }
-  for (const k of ['cuadro', 'barra', 'tapa', 'paredes']) { const f = Piezas.prototype[k]; Lapiz.prototype[k] = function (...a) { const mia = !this.c; if (mia) this.c = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; const r = f.apply(this, a); if (mia) { if (this.c[0] < 1e9) l.push(this.c); this.c = null; } return r; }; }
+  const { l, Lapiz } = lapiz();
   const capas = {}, q = { x: 0, y: 0, r: 0, id: 1, s: 1, n: 1, e: 1, v: 0.5, t: 4, ...p };
   const o = new Obra(q, (c) => (capas[c] ??= new Lapiz())), caja = o.caja; o.caja = (u0, v0, u1, v1, h0, h1, ...m) => { { const [a, b] = [o.en(u0, v0), o.en(u1, v1)]; l.push([Math.min(a[0], b[0]), Math.min(a[1], b[1]), h0, Math.max(a[0], b[0]), Math.max(a[1], b[1]), h1]); } return caja.call(o, u0, v0, u1, v1, h0, h1, ...m); }; // una caja es maciza, no cuatro paredes
   Edificios.prototype.alzar.call({ red: { tramos: new Map([[4, { tipo: p.tierra ? 4 : 1 }]]) } }, o, q, []); return l;
-}
-/** Grupos de piezas que se tocan entre sí pero no llegan al suelo. */
-function flotando(l, m = 0.3) {
-  // une las piezas que se tocan, buscándolas por casillas de 2 m para no comparar todas con todas
-  const padre = l.map((_, i) => i), raiz = (i) => { while (padre[i] !== i) i = padre[i] = padre[padre[i]]; return i; }, malla = new Map(), mal = [], grupos = new Map();
-  l.forEach((a, i) => { for (let x = Math.floor((a[0] - m) / 2); x <= (a[3] + m) / 2; x++) for (let y = Math.floor((a[1] - m) / 2); y <= (a[4] + m) / 2; y++) { const k = x * 1000 + y, c = malla.get(k) ?? malla.set(k, []).get(k); for (const j of c) { const b = l[j]; if (a[0] < b[3] + m && b[0] < a[3] + m && a[1] < b[4] + m && b[1] < a[4] + m && a[2] < b[5] + m && b[2] < a[5] + m) { const p = raiz(i), q = raiz(j); if (p !== q) padre[p] = q; } } c.push(i); } });
-  l.forEach((a, i) => { const r = raiz(i), g = grupos.get(r) ?? grupos.set(r, [0, 1e9, a]).get(r); g[0]++; g[1] = Math.min(g[1], a[2]); });
-  for (const [n, bajo, a] of grupos.values()) if (bajo > 0.6) mal.push(`${n} piezas a ${bajo.toFixed(1)} m, en ${a.slice(0, 2).map((x) => x.toFixed(1))}`);
-  return mal;
 }
 test('en ningún edificio hay piezas flotando ni fuera de su parcela', () => {
   const mal = new Set(), mira = (n, p) => { const l = cajasDe(p); for (const q of flotando(l)) mal.add(`${n}: ${q}`); if (!/^(molino|marina) /.test(n)) for (const c of l) if ((c[2] < 2.6 && (Math.max(-c[0], c[3]) > 13.6 || Math.max(-c[1], c[4]) > 14.3)) || Math.max(-c[0], c[3]) > 15.6 || Math.max(-c[1], c[4]) > 15.2) mal.add(`${n}: se sale hasta ${c.map((x) => x.toFixed(1))}`); };

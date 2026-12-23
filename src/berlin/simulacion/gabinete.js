@@ -25,11 +25,12 @@ export const aporta = (g, c) => { const d = DONES[quien[g.n]?.don]; return d ? {
 /** Pone en un texto los nombres de quien toque: {obras}, {dinero}, {orden}, {prensa}, {rival} y {capaz}, y con {otro.obras} los de enfrente. */
 export function nombra(P, t, k) { const l = k === 2 ? P.unida : P.lados[k], o = k === 2 ? l : P.lados[1 - k]; return t.replace(/\{(otro\.)?(\w+)\}/g, (_, q, c) => { const g = (q ? o : l).gab; if (!g) return 'alguien'; if (c === 'rival') return g[rival(l)].n; if (c === 'capaz') return Object.values(g).find((x) => x.v === 'brillante')?.n ?? g.dinero.n; return g[c]?.n ?? _; }); }
 export const rival = (l) => Object.entries(l.gab).sort((a, b) => b[1].pod - b[1].lea * 0.6 - (a[1].pod - a[1].lea * 0.6))[0][0];
-export const cargo = (l, c) => CARGOS[l.k === 2 ? 0 : l.k][c];
+const ELLA = { Concejal: 'Concejala', Jefe: 'Jefa', Comisario: 'Comisaria', Presidente: 'Presidenta', Delegado: 'Delegada', Secretario: 'Secretaria' };
+export const cargo = (l, c, n) => { const t = CARGOS[l.k === 2 ? 0 : l.k][c]; return quien[n]?.f ? t.replace(/^\w+/, (q) => ELLA[q] ?? q) : t; };
 
 export const MANIOBRAS = {
   medalla: { nombre: 'Darle una medalla', texto: 'Más leal y más importante. Lo segundo dura más.', hilos: 0.5 }, mirar: { nombre: 'Averiguar de qué pie cojea', texto: 'Preguntar a su conductor. Los conductores lo saben todo.', hilos: 1 },
-  enfrentar: { nombre: 'Contarle lo que dicen de él', texto: 'Lo enfrentas con el más poderoso de los otros. No hace falta que sea verdad.', hilos: 1 }, cesar: { nombre: 'Ascenderlo a un sitio lejano', texto: 'Aquí a nadie se le echa: se le asciende. Volverá, o volverán sus memorias.', hilos: 2 },
+  enfrentar: { nombre: 'Llevarle un chisme', texto: 'Se pelea con el más poderoso de los otros. No hace falta que sea verdad.', hilos: 1 }, cesar: { nombre: 'Ascender a un sitio lejano', texto: 'Aquí a nadie se le echa: se le asciende. Volverá, o volverán sus memorias.', hilos: 2 },
 };
 const LEJOS = ['la oficina de pesas y medidas', 'la delegación de faros', 'la embajada en Ulán Bator', 'el instituto de la patata', 'la comisión permanente de lo provisional', 'un sanatorio con vistas', 'el museo del ferrocarril, sala de vagones cerrados'];
 export function maniobra(P, c, q, l, i = 0) {
