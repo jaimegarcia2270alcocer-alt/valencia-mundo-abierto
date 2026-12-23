@@ -19,7 +19,7 @@ class Taller {
   de(capa, color) { return (this.c[capa] ??= new Piezas()).tinte(color); }
   en(u, v, h) { const { p, k, s } = this; return [p.x + u * k - v * s, p.y + u * s + v * k, h]; }
   no(u, v, h) { return [u * this.k - v * this.s, u * this.s + v * this.k, h]; }
-  cara(capa, color, a, b, h0, h1, piso = 3.8, bah = 3.25, v0 = 0, h2 = h1) { // pared de a hasta b vista desde la derecha del recorrido
+  cara(capa, color, a, b, h0, h1, piso = 3.8, bah = 3.25, v0 = 0, h2 = h1) { if (capa === 'sorda' && this.p.a >= 1946 && this.p.d < 2 && this.p.k !== 'altbau') capa = 'hormigon'; // pared de a hasta b vista desde la derecha del recorrido
     const du = b[0] - a[0], dv = b[1] - a[1], l = Math.hypot(du, dv), U = Math.max(1, Math.round(l / bah)) / 4, V = (h) => v0 + (h - h0) / (piso * 4), o = Math.floor(azar(this.m + a[0]) * 4) / 4;
     this.de(capa, color).cuadro(this.en(...a, h0), this.en(...b, h0), this.en(...b, h2), this.en(...a, h1), this.no(dv / l, -du / l, 0), [[o, v0], [o + U, v0], [o + U, V(h2)], [o, V(h1)]]);
   }
@@ -70,12 +70,25 @@ const casaVieja = (t, F, p, fachada, color, pisos, teja, zoc = 'bajos') => {
 };
 /** Lo que deja una bomba: paredes sin casa y un montón de ladrillo que baja según se limpia. */
 const ruina = (t, F, p) => {
-  const alto = 6 + azar(t.m) * 17, e = [[-13, -12.4], [13, -12.4], [13, -0.8], [-13, -0.8]], q = Math.min(3, p.e), c = elige(['#9a9187', '#8a8076', '#a3968a', '#7f766d'], t.m); let antes = null;
-  e.forEach((a, i) => { const b = e[(i + 1) % 4], n = i % 2 ? 3 : 7; for (let j = 0; j < n; j++) { const f = j / n, g = (j + 1) / n, h = (k) => Math.max(1.2, alto * (0.42 + 0.62 * azar(t.m * 3 + i * 9 + k * 2.3)) * (i === 0 ? 1 : i === 2 ? 0.75 : 0.95)), h0 = antes ?? h(j), h1 = h(j + 1); antes = j === n - 1 ? null : h1; if (azar(t.m + i * 5 + j * 7) < 0.13) continue; const A = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], B = [a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g]; t.cara(i % 2 ? 'sorda' : 'ruina', c, A, B, 0, h0, 3.8, 3.7, 0, h1); } });
+  const alto = 7 + azar(t.m) * 14, e = [[-13, -12.4], [13, -12.4], [13, -0.8], [-13, -0.8]], q = Math.min(3, p.e), c = elige(['#a89c8c', '#968a7c', '#b0a08c', '#8c8076'], t.m), G = 0.55, LAD = '#7f5a4b';
+  // muro con su grueso: cara de fuera, cara de dentro, remate de ladrillo roto y cantos
+  const muro = (capa, A, B, h0, h1, canto0, canto1, g = G) => {
+    const l = Math.hypot(B[0] - A[0], B[1] - A[1]), nu = (-(B[1] - A[1]) / l) * g, nv = ((B[0] - A[0]) / l) * g, a = [A[0] + nu, A[1] + nv], b = [B[0] + nu, B[1] + nv], s = t.de('liso', LAD);
+    t.cara(capa, c, A, B, 0, h0, 3.8, 3.7, 0, h1); { const o = Math.floor(azar(t.m + A[0]) * 4) / 4, V = (h) => h / 15.2, U = Math.max(1, Math.round(l / 3.7)) / 4; t.de(capa, '#84766a').cuadro(t.en(...b, 0), t.en(...a, 0), t.en(...a, h0), t.en(...b, h1), t.no(nu / g, nv / g, 0), [[o + U, 0], [o, 0], [o, V(h0)], [o + U, V(h1)]]); }
+    s.cuadro(t.en(...A, h0), t.en(...B, h1), t.en(...b, h1), t.en(...a, h0), [0, 0, 1]); for (const [si, P, Q, h, d] of [[canto0, A, a, h0, -1], [canto1, B, b, h1, 1]]) if (si) t.de('liso', LAD).cuadro(t.en(...P, 0), t.en(...Q, 0), t.en(...Q, h), t.en(...P, h), t.no((d * (B[0] - A[0])) / l, (d * (B[1] - A[1])) / l, 0));
+  };
+  e.forEach((a, i) => {
+    const b = e[(i + 1) % 4], n = i % 2 ? 3 : 7, k = i === 0 ? 1 : i === 2 ? 0.72 : 0.9, P = (f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    // el derrumbe baja a tramos suaves, y de vez en cuando se lleva el paño entero
+    const h = (x) => Math.max(1.2, alto * k * (0.68 + 0.3 * Math.sin(t.m * 5 + i * 2 + x * 0.95) + 0.16 * (azar(t.m * 3 + i * 9 + x * 2.3) - 0.5))), falta = (x) => x < 0 || x >= n || azar(t.m + i * 5 + x * 7) < 0.14;
+    for (let x = 0; x < n; x++) if (!falta(x)) muro(i % 2 ? 'sorda' : 'ruina', P(x / n), P((x + 1) / n), h(x), h(x + 1), falta(x - 1), falta(x + 1));
+    if (i === 0) for (let x = 0; x < n; x++) if (!falta(x)) for (let z = 3.8; z < Math.min(h(x), h(x + 1)) - 0.6; z += 3.8) if (azar(t.m * 7 + x + z) < 0.6) { const [u0] = P(x / n), [u1] = P((x + 1) / n), v = -11.85 + 0.8 + azar(t.m + x * z) * 2.2; t.barra('liso', '#6f6256', [u0, (v - 11.9) / 2, z - 0.25], [u1, (v - 11.9) / 2, z - 0.25], v + 11.9, 0.28); if (F) for (let r = u0 + 0.5; r < u1; r += 1.1) F.barra('liso', '#33261e', [r, v - 0.2, z - 0.3], [r, v + 0.4 + azar(r + z) * 1.3, z - 0.3 - azar(r * z) * 0.4], 0.16, 0.2); } // restos de los pisos, con las vigas al aire
+  });
+  for (const u of [-5.6, 3.8]) if (azar(t.m * 11 + u) < 0.75) { const h = alto * (0.4 + azar(t.m + u) * 0.4); muro('sorda', [u, -11.8], [u, -6.6], h, h * 0.75, false, false, 0.35); muro('sorda', [u, -6.6], [u, -1.4], h * 0.75, h * 0.3, false, true, 0.35); if (azar(t.m * 2 + u) < 0.6) t.bloque(u - 0.5, -7.4, u + 0.9, -6.2, 0, alto * (0.85 + azar(t.m * 6 + u) * 0.4), 'liso', '#784c3f', { techo: 'liso', cTecho: '#2a2220' }); }
   if (q > 0.05) monton(t, -12, -11.5, 12, -1.5, 1.2 + q * 1.35, t.m); if (q > 1.2) monton(t, -11, 0, 11, 12, q * 0.8, t.m + 4); t.tapa('liso', '#7d7466', -13, -12.4, 13, 13, 0.08);
-  if (F && q > 0.5) for (let i = 0; i < 5; i++) { const u = -10 + azar(t.m + i) * 20, v = -10 + azar(t.m * 2 + i) * 8; F.barra('liso', '#3a2a20', [u, v, 1], [u + azar(i) * 6 - 3, v + 4, 4 + azar(t.m + i * 3) * 5], 0.3); }
+  if (F && q > 0.5) for (let i = 0; i < 9; i++) { const u = -10 + azar(t.m + i) * 20, v = -10 + azar(t.m * 2 + i) * 8, d = azar(i + t.m) * 6 - 3; F.barra('liso', i % 3 ? '#3a2a20' : '#5b4a40', [u, v, 1], [u + d, v + 3, 1.6 + azar(t.m + i * 3) * 2.6], 0.24); }
 };
-const monton = (t, u0, v0, u1, v1, h, n) => { const N = 4, M = 3, z = (i, j) => (i === 0 || j === 0 || i === N || j === M ? 0.12 : h * (0.45 + 0.75 * azar(n + i * 3.1 + j * 7.7))), P = (i, j) => [u0 + ((u1 - u0) * i) / N + (azar(n + i + j * 3) - 0.5) * 2, v0 + ((v1 - v0) * j) / M, z(i, j)]; for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) t.agua('escombro', '#b3aca2', P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)); };
+const monton = (t, u0, v0, u1, v1, h, n) => { const N = 6, M = 5, z = (i, j) => (i === 0 || j === 0 || i === N || j === M ? 0.12 : h * (0.45 + 0.75 * azar(n + i * 3.1 + j * 7.7))), P = (i, j) => [u0 + ((u1 - u0) * i) / N + (azar(n + i + j * 3) - 0.5) * 2, v0 + ((v1 - v0) * j) / M, z(i, j)]; for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) t.agua('escombro', '#b3aca2', P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)); };
 const letrero = (F, u, v, w, h, h1, color, luces, l = 0.5) => { if (!F) return; F.bloque(u, v - l, u + w, v, h, h1, 'liso', '#2a2c2e', { techo: 'liso', cTecho: '#2a2c2e' }); const a = F.en(u + 0.2, v - l - 0.06, h + 0.2), b = F.en(u + w - 0.2, v - l - 0.06, h + 0.2); luces.push([a, b, h1 - h - 0.4, color, F.no(0, -1, 0)]); };
 const NEON = ['#ff5a4a', '#4ac8ff', '#ffd25a', '#7dff9a', '#ff7ad0', '#ffffff'];
 
