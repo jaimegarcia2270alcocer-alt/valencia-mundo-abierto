@@ -22,7 +22,7 @@ export class Calidad {
   }
   elegir(k) { this.elegida = NIVELES[k] ? k : 'auto'; this.fino = 1; this.techo = 2; this.prueba = 0; this.poner(this.elegida === 'auto' ? this.primera() : k); }
   poner(k) {
-    const { r, sol } = this.v, n = NIVELES[k], S = sol.shadow; this.nivel = k; this.a = n; this.suma = this.cuadros = 0; this.espera = 2; ponRealista(!!n.cine);
+    const { r, sol } = this.v, n = NIVELES[k], S = sol.shadow; this.nivel = k; this.a = n; this.suma = this.cuadros = 0; this.espera = 2; ponRealista(!!n.cine, n.cine === 2);
     r.toneMapping = n.cine ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = [1.22, 1.95, 2][n.cine ?? 0]; r.shadowMap.enabled = sol.castShadow = !!n.sombra;
     const s = Math.min(r.capabilities.maxTextureSize, n.sombra); if (s && S.mapSize.x !== s) { S.map?.dispose(); S.map = null; S.mapSize.set(s, s); } this.v.nivelado(n);
   }
