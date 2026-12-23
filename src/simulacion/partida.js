@@ -23,6 +23,7 @@ import { callesBajoVia, ESTACIONES, VIAS, sitioEstaciones, solarEstacion, SUELO 
 import { cerrarOrden, costeOrden, DISTURBIOS, efectosOrden, nuevoOrden } from './orden.js';
 import { aGrande, AZAR_GRANDES, cerrarGrandes, nuevasGrandes, reservar } from './grandes.js';
 import { AZAR_FUTURO, FECHAS_2 } from './historia.js';
+import { FECHAS_4 } from './historia2.js';
 import { cerrarFuturo, ESTADOS, independiente, nuevoFuturo } from './futuro.js';
 import { AUTONOMIA, enMadrid, EXTERIOR, FIESTAS, GRUPOS, LEYES, MAYORIA, MINISTERIOS, MISION, ORDENANZAS, PLAN, PLANES, PROYECTOS, repartirEscanos, VERBENA } from './politica.js';
 import { cerrarOpinion, enfado, nuevaOpinion } from './opinion.js';
@@ -48,7 +49,7 @@ export const PRECIO_BICI = 0.7; // miles de pesetas por metro
 export const PRECIO_MURO = { derribar: 160, rehabilitar: 1500 }, PRECIO_VELLA = { dinero: 3800, puntos: 18 };
 const CALMA = 16; // meses sin sucesos al azar al empezar
 
-const TODAS = [...FECHAS, ...FECHAS_2, ...FECHAS_3, ...FECHAS_LAGO];
+const TODAS = [...FECHAS, ...FECHAS_2, ...FECHAS_3, ...FECHAS_4, ...FECHAS_LAGO];
 const LLEVADERA = { carga: 1.7, compra: 0.96, flete: 0.9 }; // en «Sencilla», el transporte se arregla solo
 /** Edificios que llegan con un capítulo y no con un logro. */
 export const CON = { tanque: 'rio', inundable: 'rio', enlace: 'redluz', poste: 'redluz', zona6: 'oficinas', laboratorio: 'ciencia', parquec: 'ciencia' };
@@ -542,7 +543,7 @@ export class Partida {
       else if (k === 'lagoObra') { if (!this.albufera.obras.includes(v)) this.albufera.obras.push(v); }
       else if (k === 'lagoPaja') this.albufera.paja = v;
       else if (k === 'grande') aGrande(this, v);
-      else if (k === 'grandeBien') this.grandes.obras[v].mal = Math.max(0, this.grandes.obras[v].mal - 1);
+      else if (k === 'grandeBien') { const o = this.grandes.obras[v]; if (o) o.mal = Math.max(0, o.mal - 1); }
       else if (k === 'familia') aFamilia(this, v);
       else if (k === 'cabecera') { Object.assign(this.cabecera, { de: v[0], linea: v[1], venta: this.luna() }); if (v[0] !== 'tuyo') this.cabecera.dir = (this.cabecera.dir + 3) % 8; }
       else if (k === 'sociedad') this.puntos.sociedad = Math.max(0, this.puntos.sociedad + v);

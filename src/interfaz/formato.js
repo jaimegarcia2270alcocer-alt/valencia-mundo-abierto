@@ -16,7 +16,7 @@ export const pts = (v, signo = false) => {
 export const kilo = (v) => (moneda === 'eur' ? `${num((v * EURO) / 1000, 2)} €` : `${num(v, 1)} pts`);
 /** Cambia a la moneda elegida las cantidades en pesetas escritas dentro de un texto fijo. */
 export const enMoneda = (t) => (moneda === 'eur' ? t.replace(/(\d[\d.]*)(?: millones de)?\s(?:pts|pesetas)(?![\wáéíóú])/g, (todo, n) => { const v = +n.replaceAll('.', '') / 1000; return pts(todo.includes('millones') ? v * 1e6 : v); }) : t);
-export const conPrecio = (t) => t.replace(/\((\+?)([\d.]+)\)/, (_, s, n) => `(${s}${pts(+n.replace('.', ''))})`);
+export const conPrecio = (t) => t.replace(/\((\+?)([\d.]+)\)/, (_, s, n) => `(${s}${pts(+n.replaceAll('.', ''))})`);
 
 const D = {
   menos: '<path d="M5 12h14"/>', mas: '<path d="M5 12h14M12 5v14"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',

@@ -18,6 +18,7 @@ async function jugar({ semilla, segundos, dedo }) {
   const grita = console.error; console.error = (...a) => { mal(a.map((x) => x?.stack ?? x).join(' ')); grita(...a); };
   const visible = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
   const tapado = (e) => { e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const b = e.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !t || !(e.contains(t) || t.contains(e)); };
+  const tapa = (e) => { const b = e.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return `${t ? `${t.closest('[id]')?.id} ${t.tagName} ${t.className?.baseVal ?? t.className}` : 'nada: está fuera de la pantalla'} (${[b.left, b.top, b.width, b.height].map(Math.round)})`; };
   const rueda = J.vista.calidad.pintar; let reloj = performance.now(), dibuja = 0;
   J.vista.calidad.pintar = function (dt) { if (dibuja++ % 25 === 0) rueda.call(this, dt); }; // dibujar de verdad solo de vez en cuando: así pasan más cosas por minuto
   const cuadro = (n = 1) => { for (let i = 0; i < n; i++) juego.bucle(reloj += 240); };
@@ -30,7 +31,7 @@ async function jugar({ semilla, segundos, dedo }) {
     boton() {
       const l = $('button[data-a]').filter((b) => !b.disabled && visible(b) && !['nueva', 'nuevaSi', 'pegar', 'copiar', 'cargar', 'sonido'].includes(b.dataset.a) && (!J.capas.length || b.closest('#ventana')) && !(b.dataset.a === 'elige' && b.dataset.k === 'luz'));
       if (!l.length) return; const b = uno(l), n = `${b.dataset.a}:${b.dataset.v ?? ''}`; pasos.push(`botón ${n}`);
-      if (!document.querySelector('#cartel').innerHTML && !J.panel && (J.capas.length || J.corre) && tapado(b)) mal(`Botón que no se puede tocar: ${n} «${b.textContent.trim().slice(0, 30)}»`);
+      if (!document.querySelector('#cartel').innerHTML && !J.panel && (J.capas.length || J.corre) && tapado(b)) mal(`Botón que no se puede tocar: ${n} «${b.textContent.trim().slice(0, 30)}», lo tapa ${tapa(b)}`);
       b.click();
     },
     mapa() {

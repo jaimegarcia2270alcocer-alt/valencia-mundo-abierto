@@ -46,4 +46,17 @@ python3 tools/mapa.py
 - Gulliver, 29 de diciembre de 1990, Rafael Rivera, Manolo Martín y Sento Llobell: [Universitat de València](https://ludificacion.uv.es/wp-content/uploads/POSTERS%20FINALISTAS/E3%20INFOGRAFIA%20GULLIVER.pdf).
 - Ciutat de les Arts, de unos 300 millones de euros a cerca del triple según The New York Times: [Valencia Plaza](https://valenciaplaza.com/cvalenciana/the-new-york-times-describe-a-calatrava-como-el-arquitecto-estrella-que-deja-a-algunos-clientes-enfurecidos).
 - Nou Mestalla: empieza en agosto de 2007, para en 2009 y se retoma el 10 de enero de 2025: [StadiumDB](https://stadiumdb.com/news/2025/01/spain_valencia_resumes_work_on_nou_mestalla_with_new_project), [A Bola](https://www.abola.pt/noticias/esqueleto-de-betao-vai-ganhar-vida-16-anos-depois-avancam-as-obras-no-nou-mestalla-2025011020322672459).
-- Sin confirmar: la caída de azulejos de la ópera en diciembre de 2013 y el año de la noticia de The New York Times (2013).
+- Azulejos de la ópera: caen con el viento en diciembre de 2013 y se retiran todos: [Valencia Plaza](https://valenciaplaza.com/cultura-y-sociedad/el-viento-tira-el-trencadis-del-palau-de-les-arts-y-obliga-a-cerrar-el-coliseo), [retirada](https://valenciaplaza.com/cvalenciana/el-palau-de-les-arts-finaliza-la-retirada-del-trencadis-y-se-reabre-al-publico-con-litaliana-in-algeri).
+- La noticia de The New York Times es del 24 de septiembre de 2013: [Planetizen](https://planetizen.com/node/65290).
+- Hemisfèric, abril de 1998, y ópera, 9 de octubre de 2005: [Wikipedia](https://mobileapps.wikiwand.com/en/L'Hemisfèric).
+- Bioparc, febrero de 2008 (27 o 28, según la fuente): [Wikipedia](https://en.wikipedia.org/wiki/Bioparc_Valencia).
+
+## Hechos de 1982 a 2016 (`historia2.js`)
+
+- España 0-1 Irlanda del Norte, 25 de junio de 1982, estadio Luis Casanova: [DFB](https://datencenter.dfb.de/en/data-center/fifa-world-cup/1982-in-spain/group-5/137114).
+- Presa de Tous, 20 de octubre de 1982; ocho o nueve muertos según la fuente; sentencia del Supremo en 1997: [iAgua](https://www.iagua.es/2006/10/el-caso-tous-todava), [El Temps](https://www.eltemps.cat/documents/el-temps_1990_05_0307_0121_0124.pdf).
+- Ruta del Bakalao: [Valencia Plaza](https://valenciaplaza.com/musica-opera-valencia-comunitat-valenciana/hoy-en-lugares-abandonados-la-ruta-del-bakalao). El mes del suceso es del juego.
+- Lonja, Patrimonio Mundial, diciembre de 1996: [Ayuntamiento](https://www.valencia.es/cas/actualidad/-/content/aniversario-lonja-patrimonio-de-la-humanidad).
+- El Cabanyal, plan del 24 de julio de 1998, más de 1.600 viviendas, parado el 29 de diciembre de 2009: [Wikipedia](https://en.wikipedia.org/wiki/El_Cabanyal), [elDiario.es](https://www.eldiario.es/comunitat-valenciana/cabanyal-resistencia-destruccion-pp-participativo_1_1551492.html).
+- La Punta y la ZAL, obras desde 2001 y paradas en 2004: [Valencia Plaza](https://valenciaplaza.com/los-vecinos-de-la-punta-ganan-el-supremo-obliga-a-la-generalitat-a-indemnizarles). El mes del suceso es del juego.
+- Fallas en la UNESCO, 2016: [Visit Valencia](https://www.visitvalencia.com/en/what-to-do-valencia/valencian-culture/unesco-heritage). El día exacto está sin confirmar.

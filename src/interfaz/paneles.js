@@ -225,7 +225,7 @@ export function partida(P, hay, aviso) {
 
 const CARA = Object.fromEntries(Object.values(MINISTERIOS).flatMap((M) => Object.entries(M.gente).map(([id, g]) => [g.nombre, id])));
 export function suceso(s, consejo) {
-  return `<article class="suceso ${s.carta ? 'carta' : ''}" role="dialog" aria-modal="true" aria-labelledby="t-suceso">${s.carta ? '' : '<div class="foto" role="img" aria-label="Foto de tu ciudad"></div>'}<small class="${s.tipo}">${TIPO_SUCESO[s.tipo]}${s.trama ? ` · Historia en ${s.trama[1]} partes, la ${['primera', 'segunda', 'tercera'][s.trama[0] - 1]}` : ''}</small><h2 id="t-suceso">${s.titulo}</h2><p>${s.texto}</p>${consejo ? `<p class="consejo">${CARA[consejo.nombre] ? retrato(CARA[consejo.nombre]) : '<span></span>'}<span><b>${consejo.nombre}, ${consejo.quien}, te aconseja:</b> «${s.op[consejo.op].t.replace(/ \(.*?\)|[«»]/g, '')}».</span></p>` : ''}<div>${s.op.map((o, i) => `<button data-a="responder" data-v="${i}" ${o.no ? 'disabled' : ''}>${conPrecio(o.t)}<span>${o.no || [consecuencias(o.e), o.e.dinero && o.e.magnate ? `${pts(o.e.dinero)}` : '', o.ojo].filter(Boolean).join(' · ')}</span></button>`).join('')}</div></article>`;
+  return `<article class="suceso ${s.carta ? 'carta' : ''}" role="dialog" aria-modal="true" aria-labelledby="t-suceso">${s.carta ? '' : '<div class="foto" role="img" aria-label="Foto de tu ciudad"></div>'}<small class="${s.tipo}">${TIPO_SUCESO[s.tipo]}${s.trama ? ` · Historia en ${s.trama[1]} partes, la ${['primera', 'segunda', 'tercera'][s.trama[0] - 1]}` : ''}</small><h2 id="t-suceso">${s.titulo}</h2><p>${s.texto}</p>${consejo ? `<p class="consejo">${CARA[consejo.nombre] ? retrato(CARA[consejo.nombre]) : '<span></span>'}<span><b>${consejo.nombre}, ${consejo.quien}, te aconseja:</b> «${s.op[consejo.op].t.replace(/ \(.*?\)|[«»]/g, '')}».</span></p>` : ''}<div>${s.op.map((o, i) => `<button data-a="responder" data-v="${i}" ${o.no ? 'disabled' : ''}>${conPrecio(o.t)}<span>${o.no || [o.e.dinero > 0 && !o.e.magnate && !/\(\+/.test(o.t) ? pts(o.e.dinero, true) : '', consecuencias(o.e), o.e.dinero && o.e.magnate ? `${pts(o.e.dinero)}` : '', o.ojo].filter(Boolean).join(' · ')}</span></button>`).join('')}</div></article>`;
 }
 
 function consecuencias(e) {
@@ -242,7 +242,7 @@ function consecuencias(e) {
   if (e.orden) l.push(['para', 'mando'].includes(e.orden[0]) ? { para: ['se persigue a los incontrolados', 'los incontrolados campan a sus anchas'], mando: ['la policía, a hablar primero'] }[e.orden[0]][e.orden[1]] : '');
   if (e.autonomia) l.unshift(AUTONOMIA[e.autonomia].texto.replace(/\.$/, ''));
   for (const v of [e.ley, e.ley2]) if (v) l.push(`${LEYES[v[0]].nombre.toLowerCase()}: ${LEYES[v[0]].niveles[v[1]].toLowerCase()}`);
-  if (e.mod) l.push(`${e.mod[0].toLowerCase()} durante ${e.mod[1]} ${e.mod[1] === 1 ? 'mes' : 'meses'}`);
+  if (e.mod) l.push(`«${e.mod[0]}» durante ${e.mod[1]} ${e.mod[1] === 1 ? 'mes' : 'meses'}`);
   return l.join(' · ');
 }
 

@@ -107,3 +107,20 @@
 - `npm run diversion` (`pruebas/medidor.js`) mide señales de diversión: novedades, decisiones con miga, cosas que hacer, meses muertos. `-- sucesos` lista respuestas que sobran.
 - Dinero parado: el límite baja a unos cinco meses de ingresos y Madrid se lleva más.
 - Berlín está en `berlin.html`, unido a `main` (`docs/BERLIN.md`); se entra desde el menú principal.
+
+## Medición de rendimiento
+
+Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se repite con el guardado `pruebas/ciudades/`.
+
+- Memoria de la pestaña: 0,72–0,9 GB. Datos en la tarjeta: unos 80 MB de formas y 14 MB de texturas, sin contar sombras ni pantalla.
+- Triángulos por imagen: 0,6–1,6 millones; hasta 518 órdenes de dibujo de lejos y 113–172 de cerca.
+- La semana costaba hasta 71 ms de golpe. Ahora se reparte en trozos; el mayor es el tráfico, 29 ms de media y 42 el peor en esa ciudad.
+- Sin medir: imágenes por segundo en un equipo con gráfica integrada, en el ThinkPad y en el Pixel 8 Pro. Aquí no hay tarjeta gráfica.
+
+## Historia de 1982 a 2016 y listas de construir (hecho)
+
+- `simulacion/historia2.js`: Mundial 82, Tous, la Ruta, la Lonja, El Cabanyal, La Punta y Fallas en la UNESCO.
+- Las respuestas que dan dinero dicen cuánto. La prueba de sucesos cubre también las grandes obras y estos.
+- En ordenador, la lista de construir se reparte en filas: antes las últimas centrales quedaban fuera de la pantalla.
+- El robot dice qué tapa un botón que no se puede tocar.
+- Bots hasta 2137 con la historia acelerada (`PRISA=20 SALTO=6 node pruebas/equilibrio.mjs normal 91 420`): sin roturas. El avaricioso sigue acumulando demasiado dinero.

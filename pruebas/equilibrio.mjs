@@ -92,7 +92,7 @@ function jugar() {
     if (!novato && P.capitulos.includes('compra') && D.huerta > 10 && P.despensa() < 0.5 && libres(4) < 4) zonas(4, 4);
     if (B.impuestos && P.luna() === 14) for (const i in P.impuestos) P.impuesto(i, B.impuestos);
     if (B.azar && P.luna() > 14 && P.luna() % 7 === 0) { const l = Object.keys(P.impuestos); P.impuesto(l[Math.floor(P.azar() * l.length)], Math.floor(P.azar() * 20)); const k = Object.keys(P.leyes)[Math.floor(P.azar() * Object.keys(P.leyes).length)]; if (P.abierto('politica')) P.ley(k, Math.floor(P.azar() * 3)); }
-    if (!B.azar && !novato && P.saldo < -20 && P.luna() % 3 === 0) { const l = Object.keys(P.impuestos).sort((a, b) => P.impuestos[a] - P.impuestos[b])[0]; P.impuesto(l, P.impuestos[l] + 1); }
+    if (!B.azar && !novato && (P.saldo < -20 || (P.dinero < 0 && P.saldo < 60)) && P.luna() % 3 === 0) { const l = Object.keys(P.impuestos).sort((a, b) => P.impuestos[a] - P.impuestos[b])[0]; P.impuesto(l, P.impuestos[l] + 1); }
     if (P.dinero < (B.colchon ?? 0) && P.luna() > 30) return;
     if (B.pie && P.abierto('peatonal') && P.luna() % 6 === 0 && P.dinero > 2500) { const t = [...P.red.tramos.values()].filter((q) => q.tipo === 1 && !q.peatonal && !q.alto).sort((a, b) => b.pie - a.pie)[0]; if (t) P.peatonal(t); }
     const sinSuelo = () => L().filter((p) => !p.z && !p.f && tipo(p) && mio(p)).length < 10, urge = D.vivienda > 60 && libres(1) < 3, guarda = !urge && P.abierto('proyectos') && !P.enCurso && P.puntos.desarrollo > 30 ? 1300 : 0; // si faltan casas, primero las calles
