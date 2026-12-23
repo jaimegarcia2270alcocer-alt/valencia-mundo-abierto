@@ -45,6 +45,7 @@ import * as menus from './interfaz/menus.js';
 import * as paneles from './interfaz/paneles.js';
 import { mesesCarbon, RESERVAS } from './simulacion/carbon.js';
 import { ESCALONES } from './vista/calidad.js';
+import { dejarRecado, recado, RECADOS } from './simulacion/recados.js';
 import { fichaObras } from './interfaz/obras.js';
 import { mejorable, mejorar, modernizar, modernizarTodo, ser } from './simulacion/mejoras.js';
 import { barra, enEuros, enMoneda, esc, icono, kilo, num, ponMoneda, pts } from './interfaz/formato.js';
@@ -162,6 +163,15 @@ const juego = {
     const guiado = this.P.tutorial < PASOS.length, DE = [[/agua|sed/i, 'agua'], [/luz|apag/i, 'luz'], [/atasc|coche|calle/i, 'trafico'], [/dinero|deuda|caja|p[ée]rdida/i, 'dinero'], [/madrid/i, 'madrid'], [/paro|trabaj|obrer|puesto/i, 'maletin'], [/casa|vivienda|piso|chabol/i, 'casas'], [/barro|riada|r[ií]o/i, 'rio'], [/vecin|apoyo|protest/i, 'gente']], dib = (t) => pintado(DE.find(([e]) => e.test(t))?.[1] ?? 'telegrama');
     const html = guiado && !this.aviso ? '' : `${!guiado && l.length > 1 ? `<div class="fila">${l.slice(0, 6).map(([c, t], i) => `<span class="chapita ${c}" id="av-${i}" data-g="Aviso|${esc(t)}">${dib(t)}</span>`).join('')}</div>` : ''}${l.slice(0, 1).map(([c, t]) => `<p class="${c}">${esc(t)}</p>`).join('')}`;
     if (html !== this.ultimoAviso) $('avisos').innerHTML = this.ultimoAviso = html;
+  },
+
+  /** El recado de ahora: quién pide qué, cuánto lleva y dónde es. */
+  recado() {
+    const { P } = this, e = $('recado'), r = P.tutorial >= PASOS.length ? recado(P) : null, f = P.recados.fin; this.vista.senalar(P);
+    if (f && f !== this.pagado) { if (this.pagado !== undefined && P.luna() - f.luna < 2) { suena('logro'); e.innerHTML = `<div class="hecho"><small>Recado cumplido · +${pts(f.paga)}</small><b>${RECADOS[f.id].titulo}</b><p>${RECADOS[f.id].gracias}</p></div>`; e.hidden = false; this.finRecado = performance.now() + 11000; } this.pagado = f; } this.pagado ??= null;
+    if (performance.now() < (this.finRecado ?? 0)) return; if (!r) { e.hidden = true; e.dataset.h = ''; return; }
+    const v = (n) => (r.dinero ? pts(n) : `${n}${r.unidad ?? ''}`), h = `<div><i>${pintado(r.icono)}</i><small>${r.quien}</small><b>${r.titulo}</b><p>${r.texto}</p><p class="quiere">${r.pide}</p><div class="va"><span><i style="width:${Math.round((r.van / r.piden) * 100)}%"></i></span><em>${r.piden > 1 ? `${r.unidad ? r.van : v(r.van)} de ${v(r.piden)} · ` : ''}${r.queda === 1 ? 'queda 1 mes' : `quedan ${r.queda} meses`}</em></div><div class="fila"><button data-a="irRecado">Ver dónde</button><button data-a="dejarRecado">Ahora no</button></div><button class="pliega" data-a="pliegaRecado" aria-label="Encoger o abrir el recado"></button></div>`;
+    if (e.dataset.h !== h) { if (!e.dataset.h || !e.dataset.h.includes(r.titulo)) { suena('toque'); e.classList.toggle('corto', innerWidth < 900); } e.dataset.h = h; e.innerHTML = h; } e.hidden = false;
   },
 
   /** Una tira de papel con lo que se comenta. No para el tiempo; al tocarla te lleva allí. */
@@ -297,18 +307,18 @@ const juego = {
   abrir(k) { if (k === 'periodico') { this.portada = 'hoy'; $('radio').hidden = true; suena('toque'); return this.cartel(); } if (!this.P.abierto(k)) return; this.panel = this.panel === k ? null : k; if (k === 'avance') this.hecho('avance'); suena('toque'); this.nuevas.delete(k); if (!this.P.abierto(this.pestana)) this.pestana = 'gobierno'; if (k === 'politica') for (const n of ['proyectos', 'fiestas']) if (this.nuevas.delete(n)) this.pestana = n; if (k === 'politica' && !this.sel) this.sel = Object.keys(PROYECTOS).find((i) => !this.P.pega(i)) ?? 'plansur'; if (this.panel && innerWidth < 900) $('ficha').hidden = true; this.paneles(); this.secciones(); this.vista.calles.verLineas(this.P, this.panel === 'trafico' || this.h.activa === 'bus'); },
 
   poner(P) {
-    this.P = P; this.panel = null; this.nuevas.clear(); this.nota = null; this.pestana = 'gobierno'; this.ultimoCartel = this.ultimoAviso = null; this.calor = false; this.portada = this.oido = this.leido = undefined; $('radio').hidden = true; this.vista.calles.verCalor(P.red, false);
+    this.P = P; this.panel = null; this.nuevas.clear(); this.nota = null; this.pestana = 'gobierno'; this.ultimoCartel = this.ultimoAviso = null; this.calor = false; this.portada = this.oido = this.leido = this.pagado = undefined; this.finRecado = 0; $('recado').dataset.h = ''; $('radio').hidden = true; this.vista.calles.verCalor(P.red, false);
     this.vista.coches.vivos = [];
     this.vista.actualizar(P, true); this.vista.avisar(P); this.pendientes = []; this.elegir('mirar'); this.todo();
   },
 
-  todo() { this.barra(); this.secciones(); this.avisos(); this.guia(); this.paneles(); this.cartel(); },
+  todo() { this.barra(); this.secciones(); this.avisos(); this.recado(); this.guia(); this.paneles(); this.cartel(); },
 
   semana() {
     if (this.P.suceso || !this.P.avanzarPoco()) return; // cada fotograma, un trozo de la semana
     const { P } = this;
     if (P.semana % 4 === 0) { this.presentar(); this.vista.avisar(P); if (['agua', 'luz'].includes(this.h.activa)) { this.vista.calles.verRed(P, this.h.activa); this.herramientas(); } }
-    this.barra(); this.avisos(); if (P.semana % 4 === 0) this.radio();
+    this.barra(); this.avisos(); this.recado(); if (P.semana % 4 === 0) this.radio();
     if (P.semana % 4 === 0) {
       this.secciones();
       if (this.panel && !['partida', 'historia'].includes(this.panel) && !document.activeElement?.matches?.('input[type=range]')) this.paneles();
@@ -440,6 +450,7 @@ const ACCIONES = {
   cerrarPortada: () => { juego.portada = undefined; juego.cartel(); },
   irFamilia: (v) => { const f = juego.P.gente.familias.find((x) => x.id === v), p = juego.P.red.parcelas.get(f?.p); if (!p) return; juego.vista.irA(p.x, p.y, 150, 0.95); ACCIONES.cerrar(); },
   irCadena: (v) => { const p = juego.P.red.parcelas.get(juego.P.magnates[v]?.l[0]); if (p) { juego.vista.irA(p.x, p.y, 120, 0.9); if (innerWidth < 900) ACCIONES.cerrar(); } },
+  irRecado: () => { const a = juego.P.recados.act; if (a) juego.vista.irA(a.x, a.y, 190, 0.95); }, dejarRecado: () => { dejarRecado(juego.P); juego.recado(); }, pliegaRecado: () => $('recado').classList.toggle('corto'),
   irRadio: () => { const r = juego.P.gente.radio[0]; $('radio').hidden = true; if (r?.x !== undefined) juego.vista.irA(r.x, r.y, 190, 0.95); else if (juego.panel !== 'vecinos') juego.abrir('vecinos'); },
   graficos: (v) => { juego.vista.calidad.elegir(v); juego.ventana(); },
   ajuste: (v, d) => { if (d.k === 'volumen') subir(+v); else juego.vista.calidad.ajustar(d.k, +v); juego.ventana(); juego.barra(); },

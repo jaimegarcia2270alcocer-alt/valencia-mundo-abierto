@@ -24,6 +24,8 @@
 - [x] Siete tipos de persona y seis animales de modelado propio (`figuras.js`), finos de cerca y sencillos de lejos; ajuste «Multitud» en Opciones. Solo se dibuja a quien cae en pantalla
 - [x] Reloj de la ciudad (`src/vista/horas.js`): un día son 24 minutos y se elige en Opciones. Horas punta con sentido (ida por la mañana, vuelta por la tarde), colas y semáforos; los coches se crean donde se mira. Viajeros y aforo por línea, y reparto de cómo se mueve la gente. Quitada la carta de 2020
 
+- [x] Recados (`recados.js`): vecinos con nombre piden cosas pequeñas con plazo; pagan y dejan huella en la calle. Uno cada vez, más seguidos los dos primeros años
+- [x] Segunda subida de gráficos: ventanas hundidas de verdad (se calcula en `detalle.js`), paredes laterales con ventanas, pretiles, trastos y coladas en azoteas y fachadas, árboles de hojas también en Altos y maleza detrás de las casas. «Realista» tiene luz propia: sol bajo, sombra dura y color de película. Cuesta un 22 % más de triángulos en Medios y un 30 % en Altos
 - [x] Berlín desde 1945, prototipo jugable aparte (`berlin.html`, rama `berlin`): dos bandos, rival, 1989 y ciudad entera. Diseño, fuentes y lo que falta en [BERLIN.md](BERLIN.md)
 
 ## Siguiente

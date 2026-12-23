@@ -60,7 +60,7 @@ export class Escena {
     this.transportes = new Transportes(modelos); this.marcha = new Marcha(); this.marcha.humo.malla.material.uniforms.alto = this.humo.malla.material.uniforms.alto; this.escena.add(this.transportes.grupo, this.marcha.grupo);
     this.riada = new Riada(this.terreno, this.calles.boca); this.tendido = new Tendido(this.escena); this.escena.add(this.riada.grupo);
     this.ambiente = new Ambiente(this.escena, this.sol, relleno);
-    this.signos = { agua: signo('#1f7fc4', 'M48 18C40 34 30 44 30 56a18 18 0 0036 0C66 44 56 34 48 18z'), luz: signo('#d98a00', 'M54 14L28 52h16l-6 30 28-40H50z') };
+    this.signos = { agua: signo('#1f7fc4', 'M48 18C40 34 30 44 30 56a18 18 0 0036 0C66 44 56 34 48 18z'), luz: signo('#d98a00', 'M54 14L28 52h16l-6 30 28-40H50z'), recado: signo('#a8572c', 'M42 20h12l-2 34h-8zM42 62h12v12H42z') };
     this.guia = null; this.version = -1; this.hechos = '';
     this.rayo = new THREE.Raycaster(); this.plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.calidad = new Calidad(this); this.talla();
@@ -82,7 +82,7 @@ export class Escena {
   distancia() { return this.camara.position.distanceTo(this.control.target); }
 
   /** Árboles de hojas sueltas para el modo realista, también en la huerta. */
-  frondoso(si) { const e = this.edificios, h = this.huerta.naranjos; e.frondoso(si); h.geometry = si ? e.hojas['naranjo-lejos'] : e.modelos['naranjo-lejos']; h.material = si ? e.matFronda : e.matArbol; this.sombrear = true; }
+  frondoso(si) { const e = this.edificios, h = this.huerta.naranjos; e.frondoso(si); h.geometry = si ? e.hojas['naranjo-lejos'] : e.modelos['naranjo-lejos']; h.material = si ? e.matFronda : e.matArbol; if (si) { this.huerta.linde.geometry = e.hojas['arbol-lejos']; this.huerta.linde.material = e.matFronda; } this.sombrear = true; }
 
   /** Una foto en sepia de lo que se ve ahora, para los sucesos. */
   foto() {
@@ -122,6 +122,12 @@ export class Escena {
   }
 
   quitarCapa(k) { const m = this[k]; if (m) { this.escena.remove(m); m.geometry.dispose(); m.material.dispose(); this[k] = null; } }
+
+  /** Una señal en el sitio donde alguien ha pedido algo. */
+  senalar(P) {
+    const a = P.recados.act, k = a && P.tutorial >= 7 ? `${a.x},${a.y}` : ''; if (k === this.senalado) return; this.senalado = k; if (this.recado) { this.escena.remove(this.recado); this.recado.geometry.dispose(); this.recado = null; } if (!k) return;
+    const p = P.red.parcelas.get(a.p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([a.x, (p?.n && p.z !== ZONA.HUERTA ? altura(p) : 3) + 12, -a.y], 3)); this.recado = new THREE.Points(g, this.signos.recado); this.recado.renderOrder = 7; this.recado.frustumCulled = false; this.escena.add(this.recado);
+  }
 
   /** Un dibujo sobre cada edificio al que no le llega bien el agua o la luz. */
   avisar(P) {

@@ -3,7 +3,7 @@ import { pasosNivel } from '../simulacion/vias.js';
 import * as THREE from 'three';
 import { Piezas } from './geometria.js';
 import { TIPOS, ZONA } from '../simulacion/red.js';
-import { utilitario } from './coches.js';
+import { chapa, COCHES as MODELOS, modelo, vehiculo } from './vehiculos.js';
 import { andante, perro, persona, TIPOS_GENTE } from './figuras.js';
 
 const azar = (n) => { const s = Math.sin(n * 78.233) * 43758.5453; return s - Math.floor(s); };
@@ -18,9 +18,9 @@ import { marea } from './horas.js';
 export class Vida {
   constructor() {
     this.grupo = new THREE.Group(); this.sitio = null; this.paseantes = []; this.cuanta = 1;
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const mat = chapa();
     const crea = (s, n) => { const m = new THREE.InstancedMesh(s.malla(mat).geometry, mat, n); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); return m; };
-    this.coches = crea(utilitario(), COCHES); this.anda = andante({ serie: true }); this.fino = 70;
+    this.coches = Object.fromEntries(MODELOS.map((k) => [k, crea(vehiculo(k), COCHES)])); this.anda = andante({ serie: true }); this.fino = 70;
     const figura = (g, n) => { g.setAttribute('serie', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); const m = new THREE.InstancedMesh(g, this.anda, n); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); return m; };
     this.lejos = Array.from({ length: TIPOS_GENTE }, (_, k) => figura(persona(k, false).geometria(), GENTE * 2)); this.cerca = Array.from({ length: TIPOS_GENTE }, (_, k) => figura(persona(k).geometria(), GENTE)); this.perros = figura(perro().geometria(), PERROS);
     this.gente = [...this.lejos, ...this.cerca, this.perros];
@@ -31,14 +31,14 @@ export class Vida {
     const { red } = P, vecinos = new Map(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), uno = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
     for (const p of red.parcelas.values()) if (p.n && p.z !== ZONA.HUERTA && Math.abs(p.x - x) < RADIO + 60 && Math.abs(p.y - y) < RADIO + 60) vecinos.set(p.t, (vecinos.get(p.t) ?? 0) + 1);
     const hay = Math.min(1, P.pob / 400), motor = hay * Math.min(0.75, 0.07 + Math.max(0, P.anyo() - 1964) * 0.04, 0.08 + Math.max(0, (P.pibCap ?? 0) - 15000) / 60000 + Math.max(0, P.mes() - 0) / 700);
-    const pasos = pasosNivel(P); let n = 0; this.paseantes = []; const cuantos = Array(TIPOS_GENTE).fill(0), tope = GENTE * this.cuanta, pocos = Math.min(1, this.cuanta), T = Math.max(0, Math.min(1, (P.anyo() - 1966) / 45)), peso = [0.33, 0.33 - T * 0.2, 0.12, 0.09 - T * 0.03, 0.12 - T * 0.1, T * 0.18, 0.01 + T * 0.2], suma = peso.reduce((a, b) => a + b, 0); let canes = 0;
+    const pasos = pasosNivel(P), van = Object.fromEntries(MODELOS.map((k) => [k, 0])), anyo = P.anyo(); let n = 0; this.paseantes = []; const cuantos = Array(TIPOS_GENTE).fill(0), tope = GENTE * this.cuanta, pocos = Math.min(1, this.cuanta), T = Math.max(0, Math.min(1, (P.anyo() - 1966) / 45)), peso = [0.33, 0.33 - T * 0.2, 0.12, 0.09 - T * 0.03, 0.12 - T * 0.1, T * 0.18, 0.01 + T * 0.2], suma = peso.reduce((a, b) => a + b, 0); let canes = 0;
     for (const [id, casas] of vecinos) {
       const t = red.tramos.get(id); if (!t || !t.tipo || t.puente) continue;
       const a = red.nodos.get(t.a), b = red.nodos.get(t.b), ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, m = TIPOS[t.tipo].medio, da = red.despeje(t, t.a), db = red.despeje(t, t.b), lleno = Math.min(1, (casas * 26) / (t.largo * 2)), ra = Math.max(20, da + 5, db + 5);
       if (t.tipo < 3 && t.tipo && !t.peatonal) for (const l of [-1, 1]) for (let d = ra; d < t.largo - ra; d += 5.6) {
         const s = id * 31 + d * 7 + l; if (azar(s) > motor * (0.4 + lleno) || n >= COCHES * pocos || (t.pasos && pasos.some((p) => p.t === id && Math.abs(p.s - d) < 16))) continue;
         const k = l * (m - 1.05); M.compose(v.set(a.x + ux * d - uy * k, 0.28, -(a.y + uy * d + ux * k)), q.setFromAxisAngle(Y, Math.atan2(uy, ux) + (l > 0 ? Math.PI : 0) + (azar(s + 1) - 0.5) * 0.06), uno);
-        this.coches.setMatrixAt(n, M); this.coches.setColorAt(n, c.set(CHAPA[Math.floor(azar(s + 2) * CHAPA.length)])); n++;
+        const k2 = modelo(azar(s + 3), anyo), m2 = this.coches[k2]; m2.setMatrixAt(van[k2], M); m2.setColorAt(van[k2]++, c.set(CHAPA[Math.floor(azar(s + 2) * CHAPA.length)])); n++;
       }
       // tanta gente como pasa a pie por esa calle: la acera de la escuela se llena y la del polígono no
       const pasan = (t.pie ?? 0) / 9 + casas * 0.7, g = Math.min(Math.round(hay * pasan * (t.largo / 90) * Math.max(1, this.cuanta)), t.largo / (t.peatonal ? 0.8 : 1.6));
@@ -49,7 +49,7 @@ export class Vida {
         this.paseantes.push({ t: id, k, can, id: s % 997, rgb: [c.r, c.g, c.b], a, ux, uy, ini, l: t.largo - ini * 2, w: ancho, d: azar(s + 3) * (t.largo - ini * 2), v: (k === 3 ? 0.7 : 1) * (0.9 + azar(s + 4) * 0.6) * (azar(s + 5) > 0.5 ? 1 : -1), e: 0.94 + azar(s + 7) * 0.12 });
       }
     }
-    this.coches.count = n; this.coches.instanceMatrix.needsUpdate = this.coches.instanceColor.needsUpdate = true;
+    for (const [k, m] of Object.entries(this.coches)) { m.count = van[k]; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
   }
 
   mover(P, x, y, dt, distancia, camara, hora = null, cierra = null) {

@@ -60,3 +60,4 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 - Bots que juegan de muchas maneras, un robot que toca todo y un inspector que busca fallos de dibujo.
 - Un catálogo con todos los edificios numerados para que el autor los corrija de un vistazo.
 - Capturas a menudo, con textos cortos.
+- **Nivel gráfico de referencia (dicho por el usuario):** el de un juego de ciudades moderno: azoteas llenas, ventanas con fondo, sol bajo, colores sobrios. Las paredes laterales nunca lisas ni a chorretones. El modo «Realista» tiene que notarse mucho frente a Altos.

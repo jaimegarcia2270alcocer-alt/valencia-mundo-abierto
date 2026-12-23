@@ -54,6 +54,14 @@ npm run berlin:equilibrio -- 1 12    # partidas enteras hasta 2005 con las dos m
 
 `berlin.html?prueba&semilla=5` deja `window.juego` a la vista. La partida se guarda en el navegador con la clave `esto-lo-arreglo-yo-berlin`, distinta de la de Valencia.
 
+## Dibujo
+
+- **Árboles** (`vista/arboles.js`): tilo, plátano, abedul, pino y mata, con tronco, ramas y hojas. Amarillean en otoño, en invierno se quedan en ramas (también en la sombra) y cogen nieve. De lejos llevan una forma con menos piezas, y las matas ni se dibujan.
+- **Suelo** (`vista/texturas.js`): calles de adoquín con bordillo de granito; las avenidas pasan a asfalto entre 1952 y 1962. No hay pintura en la calzada antes de 1954, salvo la raya de la linde. La nieve deja las rodadas a la vista.
+- **Agua y muelles, vías y parque** (`vista/terreno.js`): el Spree con hielo en invierno, muelles de sillería, raíles justo debajo de los tranvías y sendas que los árboles respetan.
+- **Casas** (`vista/edificios.js`): cornisa, hastiales, miradores o balcones según la casa; patios con leñera, cubos y matas; ruinas con muros de medio metro, restos de pisos y chimeneas en pie. Los edificios de después de 1946 llevan testero de hormigón.
+- **Noche**: farolas con charco de luz, más flojas en la posguerra.
+
 ## Mapa
 
 `public/datos/berlin.json` sale de OpenStreetMap a través de Overture Maps (ODbL): agua, parques, límites de distritos y calles principales, simplificados. La frontera se saca de los distritos actuales. Se regenera con `tools/berlin-mapa.py` y `tools/berlin-ciudad.mjs`. El plano es el de hoy, encogido (se reducen las distancias y no los edificios: cada casa hace de unas diez): el trazado de 1945 no es exacto y hay calles posteriores.

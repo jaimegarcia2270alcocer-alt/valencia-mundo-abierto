@@ -60,6 +60,7 @@ export function fachadas() {
     const t = fachada((g, i, j) => {
       g.fillStyle = 'rgba(70,25,10,.13)';
       for (let y = 0; y < L; y += 6) { g.fillRect(0, y, L, 1); for (let x = (y / 6) % 2 * 6; x < L; x += 12) g.fillRect(x, y, 1, 6); }
+      g.fillStyle = '#e6dfd0'; g.fillRect(0, 0, L, 9); g.fillStyle = 'rgba(40,20,10,.38)'; g.fillRect(0, 9, L, 3); // el canto del forjado
       g.fillStyle = '#f0ebe0'; g.fillRect(30, 26, 68, 74);
       cristal(g, 35, 31, 27, 64, i + j); cristal(g, 66, 31, 27, 64, i + j * 2);
       if ((i + j * 2) % 3 === 0) { g.fillStyle = '#e2dccd'; g.fillRect(35, 31, 58, 36); }
@@ -104,10 +105,13 @@ export function fachadas() {
     g.fillStyle = 'rgba(90,60,40,.22)'; for (let y = 0; y < 512; y += 16) g.fillRect(0, y, 512, 1.5); for (let x = 0; x < 512; x += 32) g.fillRect(x, 0, 1.5, 512);
     for (let i = 0; i < 16; i++) { const x = (i * 197) % 460, y = (i * 311) % 460, d = g.createRadialGradient(x + 30, y + 30, 4, x + 30, y + 30, 46); d.addColorStop(0, 'rgba(70,50,35,.24)'); d.addColorStop(1, 'rgba(70,50,35,0)'); g.fillStyle = d; g.fillRect(x - 20, y - 20, 100, 100); }
   });
-  const medianera = plana(0, (g) => { // pared sin vecinos: revoco viejo, chorretones y ventanucos (16 m por repetición)
-    for (let i = 0; i < 60; i++) { const x = (i * 83) % 512, w = 4 + (i % 5) * 5, y = (i * 47) % 380, d = g.createLinearGradient(0, y, 0, y + 150); d.addColorStop(0, 'rgba(70,55,40,.2)'); d.addColorStop(1, 'rgba(70,55,40,0)'); g.fillStyle = d; g.fillRect(x, y, w, 150); }
-    g.fillStyle = 'rgba(80,60,45,.12)'; for (let y = 0; y < 512; y += 106) g.fillRect(0, y, 512, 3);
-    for (const [x, y] of [[120, 34], [120, 140], [120, 246], [120, 352], [368, 140], [368, 352]]) { g.fillStyle = '#efe9dc'; g.fillRect(x - 3, y - 3, 34, 44); cristal(g, x, y, 28, 38, x); }
+  const medianera = fachada((g, i, j) => { // pared lateral: lisa, con el canto de cada piso y dos columnas de ventanas, la del baño y la de una habitación
+    g.fillStyle = 'rgba(255,255,255,.32)'; g.fillRect(0, 0, L, 8); g.fillStyle = 'rgba(40,25,15,.26)'; g.fillRect(0, 8, L, 2.5);
+    const ventana = (x, y, w, h, hojas) => {
+      g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(x - 4, y + 4, w + 12, h + 6); g.fillStyle = '#ece5d6'; g.fillRect(x - 5, y - 5, w + 10, h + 10); g.fillStyle = '#d3cab8'; g.fillRect(x - 8, y + h + 4, w + 16, 5);
+      for (let k = 0; k < hojas; k++) cristal(g, x + (w / hojas) * k + (k ? 2 : 0), y, w / hojas - (hojas > 1 ? 2 : 0), h, i + j + k);
+    };
+    if (i === 1) ventana(48, 40, 26, 34, 1); else if (i === 3) { ventana(36, 34, 54, 58, 2); if ((j * 5) % 4 === 1) { g.fillStyle = '#ddd6c6'; g.fillRect(36, 34, 54, 30); g.fillStyle = 'rgba(0,0,0,.12)'; for (let y = 38; y < 64; y += 4) g.fillRect(36, y, 54, 1); } }
   });
   return { balcon, ladrillo, moderna, oficina, nave, bajos, teja, terraza, medianera };
 }

@@ -48,8 +48,8 @@ export class Cine {
           float s = texture2D(ao, uv2).x; c *= mix(vec3(.15, .16, .23), vec3(1.), pow(s, 1.3));
           // bruma: más espesa cerca del suelo y dorada hacia el sol
           vec3 w = (mundo * vec4(p, 1.)).xyz, o = mundo[3].xyz, r = w - o; float L = length(r), medio = max(20., (w.y + o.y) * .5);
-          float f = 1. - exp(-max(0., L - 350.) * mix(.000062, .00012, noche) * mix(1.25, .55, clamp(medio / 900., 0., 1.))); f = min(f${viva ? ' * .5' : ''}, .72);
-          float g = pow(max(dot(r / L, normalize(de)), 0.), 5.); c = mix(c, aire + sol * g * .55, f);
+          float f = 1. - exp(-max(0., L - 350.) * mix(${viva ? '.000062' : '.000105'}, .00014, noche) * mix(1.25, .55, clamp(medio / 900., 0., 1.))); f = min(f${viva ? ' * .5' : ''}, .72);
+          float g = pow(max(dot(r / L, normalize(de)), 0.), 5.); c = mix(c, aire + sol * (g * .55${viva ? '' : ' + .10'}), f);
         }
         c += texture2D(brillo, uv2).rgb * mix(.05, .10, noche);
         gl_FragColor = vec4(c, 1.);
@@ -57,8 +57,8 @@ export class Cine {
         #include <colorspace_fragment>
         // revelado: menos color chillón, verdes de verdad, luces cálidas y sombras frías
         c = gl_FragColor.rgb; float l = dot(c, vec3(.2126, .7152, .0722)); float verde = clamp((c.g - max(c.r, c.b)) * 5., 0., 1.);
-        c = mix(vec3(l), c, ${viva ? 'mix(1.34, 1.12, verde)' : 'mix(1.12, .82, verde)'}); c.r += verde * ${viva ? '.03' : '.018'}; c = mix(c, c * c * (3. - 2. * c), ${viva ? '.52' : '.60'});
-        c *= mix(vec3(.93, .985, 1.09), vec3(1.0, 1.0, .985), smoothstep(.1, .75, l));
+        c = mix(vec3(l), c, ${viva ? 'mix(1.16, .98, verde)' : 'mix(1.10, .80, verde)'}); c.r += verde * ${viva ? '.03' : '.018'}; c = mix(c, c * c * (3. - 2. * c), ${viva ? '.52' : '.78'});
+        c *= mix(vec3(.95, .985, 1.05), vec3(1.0, 1.0, .985), smoothstep(.1, .75, l));
         vec2 q = uv2 - .5; c *= 1. - dot(q, q) * ${viva ? '.22' : '.42'}; c += (az(gl_FragCoord.xy + grano) - .5) * ${viva ? '.008' : '.022'};
         gl_FragColor = vec4(c, 1.);
       }`, { toneMapped: true });

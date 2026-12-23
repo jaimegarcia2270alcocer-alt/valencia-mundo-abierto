@@ -70,7 +70,33 @@ function azotea(o, u0, v0, u1, v1, h, s) {
   const f = o.por('fino'), en = (a, b, z) => [...o.en(u0 + (u1 - u0) * a, v0 + (v1 - v0) * b), h + z], n = 2 + (s % 3);
   for (let i = 0; i < n; i++) { const a = 0.12 + azar(s + i) * 0.76, b = 0.62 + azar(s + i * 3) * 0.3, z = 2.6 + azar(s + i * 5) * 2; f.tinte('#6d6f70').barra(en(a, b, 0), en(a, b, z), 0.09); for (const q of [0.2, 0.6, 1]) { const [x, y] = en(a, b, 0); f.barra([x - 0.7, y, h + z - q], [x + 0.7, y, h + z - q], 0.06); } }
   for (let i = 0; i < 1 + (s % 2); i++) { const [x, y] = en(0.2 + i * 0.5, 0.82, 0); f.tinte('#b9b7ae').barra([x, y, h], [x, y, h + 1.7], 1.5); f.tinte('#a6a49b').barra([x, y, h + 1.7], [x, y, h + 1.85], 1.65); }
+  // trastos: claraboyas, casetones, tubos de ventilación y una bajante que cruza el suelo
+  const A = Math.abs((u1 - u0) * (v1 - v0)), caja = (a, b, l, w, z, c, t) => { const [X, Y] = [u0 + (u1 - u0) * a, v0 + (v1 - v0) * b], q = (i, j, k) => [...o.en(X + i * l, Y + j * w), h + k]; f.tinte(c); for (const [i, j, i2, j2, n] of [[0, 0, 1, 0, [0, -1]], [1, 0, 1, 1, [1, 0]], [1, 1, 0, 1, [0, 1]], [0, 1, 0, 0, [-1, 0]]]) f.cuadro(q(i, j, 0), q(i2, j2, 0), q(i2, j2, z), q(i, j, z), o.n(...n)); f.tinte(t).cuadro(q(0, 0, z), q(1, 0, z), q(1, 1, z), q(0, 1, z), [0, 0, 1]); };
+  for (let i = 0; i < Math.min(9, A / 28); i++) {
+    const a = 0.08 + azar(s + i * 7.1) * 0.78, b = 0.1 + azar(s + i * 9.7) * 0.74, k = Math.floor(azar(s + i * 3.3) * 5);
+    if (k === 0) caja(a, b, 1.5, 1, 0.5, '#d8d4c8', '#7f9aa6'); else if (k === 1) caja(a, b, 1.1, 0.8, 1.1, '#bdb8ab', '#a5a094'); else if (k === 2) caja(a, b, 0.55, 0.55, 1.5, '#b98a6c', '#5d5148');
+    else if (k === 3) { const [X, Y] = en(a, b, 0); f.tinte('#8f9290').barra([X, Y, h], [X, Y, h + 1.2], 0.28); f.tinte('#6d6f70').barra([X, Y, h + 1.2], [X, Y, h + 1.4], 0.5); } else f.tinte('#8d8f8e').barra(en(a, b, 0.2), en(Math.min(0.95, a + 0.3), b, 0.2), 0.16);
+  }
+  if (A > 110 && s % 3 !== 1) { const l = Math.min(6, (u1 - u0) * 0.4); tendida(o, u0 + (u1 - u0) * 0.1, v0 + (v1 - v0) * 0.42, l, h, s); }
   const [x, y] = en(0.86, 0.3, 0); f.tinte('#c79a7c').barra([x, y, h], [x, y, h + 2], 0.8); f.tinte('#8a5a44').barra([x, y, h + 2], [x, y, h + 2.25], 1.05);
+}
+
+const PRENDAS = ['#f4f2ea', '#e9e4d6', '#7fb3c4', '#c0574a', '#f4f2ea', '#d9b25f', '#50708c', '#dcd6c8'];
+/** Tendedero de azotea: dos palos, la cuerda y la colada. */
+function tendida(o, u, v, l, h, s) {
+  const f = o.por('fino'), q = (x, z) => [...o.en(x, v), z]; f.tinte('#77706a'); for (const x of [u, u + l]) f.barra(q(x, h), q(x, h + 2), 0.09); f.barra(q(u, h + 1.95), q(u + l, h + 1.95), 0.04);
+  for (let i = 0.3, k = 0; i + 1 < l; k++) { const a = 0.55 + azar(s + k) * 0.75, z = 0.7 + azar(s + k * 3) * 0.6; if (azar(s + k * 5) > 0.2) f.tinte(PRENDAS[(s + k) % 8]).cuadro(q(u + i, h + 1.93 - z), q(u + i + a, h + 1.93 - z), q(u + i + a, h + 1.93), q(u + i, h + 1.93), o.n(0, -1)); i += a + 0.12; }
+}
+
+/** Lo que cuelga de una fachada con gente dentro: coladas, toldos verdes y persianas de esparto. «lado» −1 es la calle y 1 el patio. */
+function vecindad(o, u0, u1, v, h0, h1, s, lado = -1, cuanto = 0.2, balcon = 0) {
+  const f = o.por('fino'), n = Math.max(1, Math.round((u1 - u0) / 3.6)), w = (u1 - u0) / n, pisos = Math.max(1, Math.round((h1 - h0) / PLANTA)), P = (h1 - h0) / pisos;
+  for (let j = 0; j < pisos; j++) for (let i = 0; i < n; i++) {
+    const t = Math.floor(Math.abs(s) + i * 31 + j * 57), d = azar(t * 1.37); if (d > cuanto) continue;
+    const x = u0 + i * w + w * 0.24, a = w * 0.54, z = h0 + j * P, q = (X, D, Z) => [...o.en(lado < 0 ? X : 2 * x + a - X, v + lado * D), Z], N = o.n(0, lado);
+    if (d < cuanto * 0.6) { f.tinte('#6f7476').barra(q(x, 0.42, z + 0.72), q(x + a, 0.42, z + 0.72), 0.05); for (const b of [x, x + a]) f.barra(q(b, -0.75, z + 0.72), q(b, 0.44, z + 0.72), 0.05); for (let k = 0; k < 4; k++) { const b = x + (a / 4) * k, l = 0.45 + azar(t + k) * 0.5; f.tinte(PRENDAS[(t + k * 3) % 8]).cuadro(q(b + 0.04, 0.42, z + 0.72 - l), q(b + a / 4 - 0.04, 0.42, z + 0.72 - l), q(b + a / 4 - 0.04, 0.42, z + 0.72), q(b + 0.04, 0.42, z + 0.72), N); } }
+    else { const c = ['#3f6b52', '#6d7f8c', '#b5a998'][s % 3]; f.tinte(c).cuadro(q(x - 0.1, 0.95, z + 1.75), q(x + a + 0.1, 0.95, z + 1.75), q(x + a + 0.1, -balcon - 0.05, z + 2.75), q(x - 0.1, -balcon - 0.05, z + 2.75), [...o.n(0, lado * 0.7).slice(0, 2), 0.7]); }
+  }
 }
 
 /** Balcones de verdad, con su losa y su barandilla. */
@@ -109,7 +135,8 @@ function finca(o, p, nivel, sitios) {
     o.caja(u, v, u + a, v + f, 0, 4, '#e8dcc2', 'bajos', null, 'fir');
     o.caja(u, v, u + a, v + f, 4, alt, c, nivel === 2 ? 'balcon' : 'ladrillo', '#c08c6c', 'ir');
     o.caja(u, v - 0.5, u + a, v + 0.2, alt - 0.2, alt + 0.7, '#efe4cb', 'liso', '#efe4cb');
-    balcones(o, u, v, a, alt, 4, '#d9cdb4'); azotea(o, u, v, u + a, v + f, alt, s);
+    balcones(o, u, v, a, alt, 4, '#d9cdb4'); vecindad(o, u, u + a, v - 0.7, 4, alt, s, -1, 0.16, 0.7); vecindad(o, u, u + a, v + f, 4, alt, s + 5, 1, 0.24); azotea(o, u, v, u + a, v + f, alt, s);
+    if (azar(s + 9) > 0.35) sitios.push({ k: azar(s) > 0.8 ? 'palmera' : 'arbol', u: u + a * (0.25 + azar(s + 4) * 0.5), v: v + f + 5, e: 5 + azar(s + 2) * 3 }); // el patio de atrás
     const k = u + a * 0.3; // caseta de la escalera, como los miramares
     o.caja(k, v + 5, k + 4.4, v + 10, alt, alt + (nivel === 2 && s % 4 === 0 ? 5.6 : 3), '#ecdcb8', 'liso', TEJAS[s % 3]);
   }
@@ -177,7 +204,7 @@ function torreLujo(o, p, sitios) {
 /** Vivienda barata: bloques iguales, sin adornos, con los bajos cerrados. */
 function bloqueBarato(o, p, nivel) {
   const v = -FONDO / 2, F = FRENTE / 2, plantas = nivel === 2 ? 5 : 10, alt = 1 + plantas * PLANTA, c = ['#c9a98a', '#cdbf9f', '#b9917a', '#c7b9a2'][p.t % 4]; // toda la calle del mismo color
-  for (const [a, b] of [[v, v + 10.5], [v + 14.5, v + 25]]) { o.caja(-F + 0.6, a, F - 0.6, b, 0, 1, '#8f8778'); o.caja(-F + 0.6, a, F - 0.6, b, 1, alt, c, 'ladrillo', '#9c9184', 'ir'); o.caja(-1.6, a + 3, 1.6, a + 7, alt, alt + 2.4, '#a79c8d', 'liso', '#8f8778'); azotea(o, -F + 0.6, a, F - 0.6, b, alt, p.s + a); }
+  for (const [a, b] of [[v, v + 10.5], [v + 14.5, v + 25]]) { o.caja(-F + 0.6, a, F - 0.6, b, 0, 1, '#8f8778'); o.caja(-F + 0.6, a, F - 0.6, b, 1, alt, c, 'ladrillo', '#9c9184', 'ir'); o.caja(-1.6, a + 3, 1.6, a + 7, alt, alt + 2.4, '#a79c8d', 'liso', '#8f8778'); azotea(o, -F + 0.6, a, F - 0.6, b, alt, p.s + a); o.caja(-F + 0.35, a - 0.25, F - 0.35, a, alt - 0.3, alt, '#a79c8d'); vecindad(o, -F + 0.6, F - 0.6, a, 1, alt, p.s, -1, 0.3); vecindad(o, -F + 0.6, F - 0.6, b, 1, alt, p.s + 3, 1, 0.3); }
   o.caja(-1.4, v - 0.12, 1.4, v, 1, alt, '#8a7f70'); // la caja de la escalera
 }
 
@@ -187,6 +214,7 @@ function fincaCara(o, p, nivel) {
   o.suelo(-F, -FONDO / 2, F, FONDO / 2, 0.18, '#86a84e'); o.suelo(-1.8, -FONDO / 2, 1.8, v, 0.24, '#e0cfa6');
   o.caja(-F + 2, v, F - 2, v + 14, 0, 3.6, '#7d6a55', 'liso'); o.caja(-F + 2, v, F - 2, v + 14, 3.6, alt, c, 'moderna', '#c9a183');
   for (let h = 3.6; h < alt - 1; h += PLANTA) o.caja(-F + 1.2, v - 1.7, F - 1.2, v, h - 0.25, h + 0.75, '#ffffff', 'liso', '#d8c6a4');
+  for (const u of [-F + 1.2, F - 1.5]) o.caja(u, v - 1.7, u + 0.3, v + 0.3, 3.3, alt, '#f3efe6', 'liso', '#f3efe6'); // las terrazas se cierran por los lados
   o.caja(-F + 5, v + 3, F - 5, v + 11, alt, alt + 3.2, c, 'moderna', '#c06d45');
   o.caja(5, v + 16.5, 11, v + 20, 0.1, 0.35, '#e8f0ee', 'liso', '#4fb0c9'); // piscina
   azotea(o, -F + 5, v + 3, F - 5, v + 11, alt + 3.2, p.s);
@@ -338,6 +366,11 @@ export class Edificios {
       else if (p.n) {
         this.alzar(o, p, sitios); if (p.mo !== undefined) { const k = o.k; o.k = APRIETA; enReforma(o, p); o.k = k; }
       }
+      if (p.n && !p.obra && !p.f && (p.z === 1 || p.z === 2 || p.z === 6)) for (let i = 0; i < 12; i++) { // detrás de las casas crece lo que nadie ha plantado
+        const corro = i >> 2, u = (azar(p.s + corro * 3.1) - 0.5) * 34 + (azar(p.s + i * 2.3) - 0.5) * 9, v = FONDO / 2 + 3 + azar(p.s + corro * 5.7) * 30 + azar(p.s + i * 6.1) * 7; o.k = 1; const [x, y] = o.en(u, v), g = azar(p.s * 1.7 + i);
+        if (azar(p.s + i * 8.3) > 0.72 || [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].some(([a, b]) => { const c = this.red.celda(x + a, y + b); return this.red.que(x + a, y + b) || (this.red.base[c] && this.red.base[c] !== 4); })) continue;
+        (inst[g > 0.86 ? 'pino' : 'arbol'] ??= []).push([x, y, 0.05, g < 0.45 ? 1.7 + g * 2.4 : 4.5 + g * 4, g * 6.28]);
+      }
       if (p.dano) o.suelo(-FRENTE / 2 - 2, -FONDO / 2 - 8, FRENTE / 2 + 2, FONDO / 2, 1.3, '#8c6b42');
       for (const s of sitios) { const [x, y] = o.en(s.u, s.v); (inst[s.k] ??= []).push([x, y, 0.1, s.e, p.r + (s.k.startsWith('nave') ? 0 : s.u * 3), s.naranjas]); }
     }
@@ -387,7 +420,7 @@ export class Edificios {
   afinar(k, c) {
     const s = new Piezas(); this.levantar(k, (q) => (q === 'fino' ? s : NADA), {}); c.fino = true;
     if (!s.pos.length) return;
-    const m = fundirCapas({ liso: s }, this.capa, this.mat); m.receiveShadow = true; m.geometry.computeBoundingSphere(); m.name = 'fino'; c.g.add(m);
+    const m = fundirCapas({ liso: s }, this.capa, this.mat); m.castShadow = (this.alcance ?? 1) > 1; m.receiveShadow = true; m.geometry.computeBoundingSphere(); m.name = 'fino'; c.g.add(m);
   }
 
   rehacer(k) {
