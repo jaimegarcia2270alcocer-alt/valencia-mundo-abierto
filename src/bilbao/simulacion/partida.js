@@ -42,14 +42,14 @@ export function estado(P) {
   const hornos = listas(P.hornos).length; peones += hornos * O.horno.peones; const brazos = P.gente.obrera * 0.46, plantilla = peones ? Math.min(1, brazos / peones) : 0, paro = brazos ? Math.max(0, 1 - peones / brazos) : 0;
   const { arbitrio: a, jornal: j, consumos } = P.tasas, interes = lim(1.16 - 0.46 * a ** 1.6 - (j - 2.5) * 0.16, 0.15, 1.15), cub = (k) => (pob ? Math.min(1, (sirve[k] ?? 0) / pob) : 0);
   const humo = lim(hornos * 24 + cortas * 1.6 + (P.lineas.tren?.n ? 4 : 0) + listas(P.muelles).length * 1.5);
-  return { cabe, agua: pob ? Math.min(1, agua / pob) : 1, aguaTotal: agua, lleva, peones, brazos, plantilla, paro, mes, renta, vejez: lim(vejez + (viv ? (viejas / viv) * 45 : 0)), viejas, viv, cortas, hornos, interes, humo, barracones: cabe.obrera ? camas / cabe.obrera : 0, cub, consumos, pob };
+  return { cabe, agua: pob ? Math.min(1, agua / pob) : 1, aguaTotal: agua, lleva, peones, brazos, plantilla, paro, mes, renta, vejez: lim(Math.min(vejez, 44) + (viv ? (viejas / viv) * 45 : 0)), viejas, viv, cortas, hornos, interes, humo, barracones: cabe.obrera ? camas / cabe.obrera : 0, cub, consumos, pob };
 }
 /** Los vecinos que Madrid espera encontrar en una villa tan antigua. */
 export const esperado = (P) => 30 + 2300 * (P.dia / (165 * MES)) ** 1.35;
 export const metas = (P, s = estado(P)) => {
   const ef = (k) => P.efectos.filter((e) => e.k === k && e.hasta > P.dia).reduce((t, e) => t + e.v, 0), obr = s.pob ? P.gente.obrera / s.pob : 0, exp = esperado(P);
   return { animo: lim(50 + (s.agua - 0.7) * 34 - (P.tasas.consumos - 1) * 13 + (P.tasas.jornal - 2.5) * 20 * obr + s.cub('taberna') * 6 + s.cub('mercado') * 7 + s.cub('iglesia') * 5 + s.cub('escuela') * 7 - s.barracones * 16 - s.paro * 14 - s.humo * 0.16 + ef('animo')),
-    salud: lim(48 + (s.agua - 0.5) * 36 + s.cub('lavadero') * 11 + s.cub('hospital') * 18 - s.barracones * 18 - s.humo * 0.3 + ef('salud')), sospecha: lim(46 + (62 * (exp - s.pob)) / exp - s.vejez * 0.42 + ef('sospecha')) };
+    salud: lim(48 + (s.agua - 0.5) * 36 + s.cub('lavadero') * 11 + s.cub('hospital') * 18 - s.barracones * 18 - s.humo * 0.3 + ef('salud')), sospecha: lim(46 + 62 * Math.max(-0.35, (exp - s.pob) / exp) + Math.min(18, (P.baja ?? 0) / 900) - s.vejez * 0.42 + ef('sospecha')) };
 };
 
 // ---- levantar ----
@@ -66,7 +66,7 @@ export function impide(P, k, sitio) {
 }
 export function construir(P, k, sitio) {
   const no = impide(P, k, sitio); if (no) return no; P.din -= precio(P, k, sitio); P.cambios.push(sitio);
-  if (k === 'calle') { P.calles.push(sitio); P.cambios.push('calles'); const c = P.L.calles.find((q) => q.id === sitio); hecho(P, `Se abre ${c.nombre}`, 1, [(c.a[0] + c.z[0]) / 2, (c.a[1] + c.z[1]) / 2]); return ''; }
+  if (k === 'calle') { P.calles.push(sitio); P.cambios.push('calles'); const c = P.L.calles.find((q) => q.id === sitio); hecho(P, `Ya hay calle: ${c.nombre}`, 1, [(c.a[0] + c.z[0]) / 2, (c.a[1] + c.z[1]) / 2]); return ''; }
   if (E[k]) P.casas[+sitio] = { k, q: E[k].d, viejo: 0 }; else { const o = O[k], l = P[o.sitio === 'linea' ? 'lineas' : o.sitio], a = l[sitio] ?? { n: 0 }; l[sitio] = { k, n: a.n, q: o.d[a.n], de: o.d[a.n] }; } return '';
 }
 export const PATINA = 160;
@@ -104,7 +104,7 @@ function mineral(P) {
 function mes(P) {
   const s = estado(P), G = P.gente, M = metas(P, s); for (const k of ['animo', 'salud', 'sospecha']) P[k] += (M[k] - P[k]) * (k === 'sospecha' ? 0.09 : 0.14);
   const gana = lim((P.animo - 22) / 50, 0, 1) * lim((P.salud - 15) / 45, 0, 1), falta = s.peones / 0.46 - G.obrera; for (const [k, tira] of [['casco', 1], ['obrera', s.peones ? lim(falta / 60, 0.1, 1) : 0.15], ['rica', G.obrera > 150 ? 0.7 : 0.25]]) { const l = s.cabe[k] - G[k]; G[k] = Math.max(0, l < 0 ? s.cabe[k] : G[k] + Math.min(l, Math.ceil(l * 0.42 * gana * tira))); if (P.animo < 26) G[k] = Math.floor(G[k] * 0.97); }
-  const c = { consumos: (G.casco + G.obrera * 0.7 + G.rica * 14) * P.tasas.consumos * 2.4, mineral: P.mineral ?? 0, negocios: s.renta * Math.min(1, s.pob / 250), horno: ((P.fundido ?? 0) / O.horno.come) * O.horno.renta, gastos: -s.mes - 60 - P.calles.length * 9 }; P.mineral = 0; P.fundido = 0;
+  const c = { consumos: (G.casco + G.obrera * 0.7 + G.rica * 14) * P.tasas.consumos * 2.4, mineral: P.mineral ?? 0, negocios: s.renta * Math.min(1, s.pob / 250), horno: ((P.fundido ?? 0) / O.horno.come) * O.horno.renta, gastos: -s.mes - 60 - P.calles.length * 9 - s.pob * Math.min(1.1, s.pob / 2600) }; P.mineral = 0; P.fundido = 0;
   P.din += c.consumos + c.negocios + c.horno + c.gastos; c.total = c.consumos + c.mineral + c.negocios + c.horno + c.gastos; P.cuentas = c;
   if (P.din < 0 && !(P.m.deuda > P.dia)) { P.m.deuda = P.dia + 180; P.din += 9000; P.sospecha = lim(P.sospecha + 6); aviso(P, 'La caja está vacía. Un banquero de Santander presta 9.000 pesetas y pregunta demasiado.', 'mal'); }
   const e = ENCARGOS[P.enc], cu = e?.senal && hay(P, e.senal) ? precio(P, e.senal, e.senal) : 0; // si uno se queda sin blanca a medio encargo, alguien adelanta dinero: una vez y con sonrisa
@@ -114,7 +114,7 @@ function mes(P) {
   editar(P); mirarSucesos(P);
 }
 /** El encargo en curso: cuando se cumple, se cobra y se abre lo siguiente. */
-function encargo(P) { const e = ENCARGOS[P.enc]; if (!e || e.va(P) < e.n || (e.desde && P.dia < cuando(...e.desde))) return; P.enc++; P.m.encDia = P.dia; if (e.din) P.din += e.din; desbloquea(P, ...(e.abre ?? [])); aviso(P, `Encargo cumplido: ${e.t}${e.din ? ` Entran ${e.din.toLocaleString('es-ES', { useGrouping: 'always' })} pesetas.` : ''}`, 'bien'); P.m.nuevo = e.abre ?? []; }
+function encargo(P) { const e = ENCARGOS[P.enc]; if (!e || e.va(P) < e.n || (e.desde && P.dia < cuando(...e.desde))) return; P.enc++; P.m.encDia = P.dia; if (e.din) P.din += e.din; desbloquea(P, ...(e.abre ?? [])); aviso(P, `Encargo cumplido: ${e.t}.${e.din ? ` Entran ${e.din.toLocaleString('es-ES', { useGrouping: 'always' })} pesetas.` : ''}`, 'bien'); P.m.nuevo = e.abre ?? []; }
 
 // ---- decisiones ----
 export function elegir(P, i) {

@@ -21,6 +21,6 @@ export const OBRAS = {
   tren: { nombre: 'Ferrocarril minero', sitio: 'linea', p: [46000], d: [150], lleva: 30000, peones: 40, da: 'Baja 30.000 toneladas al mes. Los bueyes se jubilan.', nota: 'Ancho de vía: el que han dicho los ingleses.' },
   hierro: { nombre: 'Muelle de Hierro', sitio: 'linea', p: [40000], d: [260], peones: 0, da: 'Doma la barra de Portugalete: entran barcos el doble de grandes y no encallan.', nota: 'Cientos de metros de muelle para que la arena se lo piense.' },
   aereo: { nombre: 'Tranvía aéreo', sitio: 'linea', p: [24000], d: [80], lleva: 9000, peones: 14, da: 'Baja 9.000 toneladas al mes en cubos colgados de un cable.', nota: 'Sombrero recomendado debajo.' },
-  horno: { nombre: 'Alto horno', sitio: 'hornos', p: [110000], d: [240], come: 3000, renta: 5200, peones: 210, da: 'Convierte 3.000 toneladas al mes en 5.200 pesetas, 210 empleos y mucho humo.', nota: 'No se apaga nunca. Los vecinos lo usan de reloj.' },
+  horno: { nombre: 'Alto horno', sitio: 'hornos', p: [110000], d: [240], come: 3000, renta: 3400, peones: 210, da: 'Convierte 3.000 toneladas al mes en 3.400 pesetas, 210 empleos y mucho humo.', nota: 'No se apaga nunca. Los vecinos lo usan de reloj.' },
 };
 export const pieza = (k) => EDIFICIOS[k] ?? OBRAS[k];
