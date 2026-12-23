@@ -28,9 +28,13 @@
 - [x] Segunda subida de gráficos: ventanas hundidas de verdad (se calcula en `detalle.js`), paredes laterales con ventanas, pretiles, trastos y coladas en azoteas y fachadas, árboles de hojas también en Altos y maleza detrás de las casas. «Realista» tiene luz propia: sol bajo, sombra dura y color de película. Cuesta un 22 % más de triángulos en Medios y un 30 % en Altos
 - [x] Berlín desde 1945, prototipo jugable aparte (`berlin.html`, rama `berlin`): dos bandos, rival, 1989 y ciudad entera. Diseño, fuentes y lo que falta en [BERLIN.md](BERLIN.md)
 
+- [x] Mandos (23-12-2026): pestañas grandes en columna, proyectos con el botón siempre a la vista y «Cómo se consigue», árbol que se arrastra, pantalla completa (F), esconder mandos (H), tamaño de los mandos en Opciones, avisos con botón «Ir» y lista de promesas pendientes (`pendientes.js`)
+- [x] Sonido según la zona que se mira (`entorno` y `mezcla` en `sonido.js`), cámara que frena al soltar y árboles nuevos de copa llena
+
 ## Siguiente
 
-0. Pulir Valencia (cruces del carril bici, solares vacíos, orilla del mar) y después empezar Bilbao (`CIUDADES.md`).
+0. **Solo Valencia** (usuario, 23-12-2026). Bilbao y Berlín quedan aparcados, a medias y sin probar, en las ramas `bilbao`, `bilbao-ria` y `berlin-graficos`. No seguir con ellos hasta que lo pida.
+   - Sabido: en cruces muy cerrados alguna esquina de casa roza la acera (unas 3 de cada 3.400). Cambiar la regla movería casas de partidas guardadas.
 
 **Rumbo (usuario): sin final, como Cities: Skylines. La clave es que la ciudad tenga vida propia.** Ampliar solo cuando esté pulido.
 

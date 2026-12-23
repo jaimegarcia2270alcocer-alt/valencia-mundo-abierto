@@ -330,6 +330,9 @@ function enObras(o, p) {
   s.barra([...o.en(F - 2, v1 + 3), 0], [...o.en(F - 2, v1 + 3), h], 0.9); s.barra([...o.en(F + 3, v1 + 3), h], [...o.en(-F, v1 + 3), h], 0.8);
 }
 
+/** Cada árbol, de su color: unos más secos, otros más oscuros. */
+const verdor = (k) => new THREE.Color(0.86 + k * 0.3, 0.88 + ((k * 7) % 1) * 0.2, 0.78 + ((k * 13) % 1) * 0.3);
+
 export class Edificios {
   /** Cambia los árboles entre los sencillos y los de hojas sueltas del modo realista. */
   frondoso(si) { this.fronda = si; if (si) { this.hojas ??= frondosos(); this.matFronda ??= matFronda(); } this.grupo.traverse((o) => { if (o.userData.clase) this.vestir(o); }); }
@@ -343,8 +346,8 @@ export class Edificios {
     this.matSolar = conDetalle(Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { defines: { SOLAR: 1 } }), 'obra', true, { capas: textura }); // la tierra de los solares, con el borde comido por la hierba
     this.matArbol = matHojas();
     this.matNave = new THREE.MeshLambertMaterial({ map: modelos.paleta });
-    const o = new THREE.IcosahedronGeometry(0.075, 0), pos = [];
-    for (let i = 0; i < 9; i++) { const a = i * 2.4, h = 0.45 + (i % 4) * 0.15; pos.push(o.clone().translate(Math.cos(a) * 0.36, h, Math.sin(a) * 0.32)); }
+    const o = new THREE.IcosahedronGeometry(0.05, 0), pos = [];
+    for (let i = 0; i < 14; i++) { const a = i * 2.4, h = 0.42 + (i % 5) * 0.1; pos.push(o.clone().translate(Math.cos(a) * 0.42, h, Math.sin(a) * 0.42)); }
     this.frutas = new THREE.BufferGeometry(); // naranjas del árbol, todas en una pieza
     this.frutas.setAttribute('position', new THREE.Float32BufferAttribute(pos.flatMap((g) => [...g.attributes.position.array]), 3)); this.frutas.computeVertexNormals();
     this.matFruta = new THREE.MeshLambertMaterial({ color: '#f07f13' });
@@ -467,7 +470,7 @@ export class Edificios {
     };
     for (const [c, l] of Object.entries(inst)) {
       const nave = c.startsWith('nave'), m = siembra(this.modelos[c], nave ? this.matNave : this.matArbol, l);
-      if (!nave) { m.setColorAt(0, new THREE.Color('#fff')); l.forEach((s, i) => m.setColorAt(i, new THREE.Color().setScalar(0.84 + azar(s[0] * 0.13 + s[1] * 0.7) * 0.32))); m.userData.arbol = [this.modelos[c], this.modelos[`${c}-lejos`]]; m.userData.clase = c; this.vestir(m); }
+      if (!nave) { m.setColorAt(0, new THREE.Color('#fff')); l.forEach((s, i) => m.setColorAt(i, verdor(azar(s[0] * 0.13 + s[1] * 0.7)))); m.userData.arbol = [this.modelos[c], this.modelos[`${c}-lejos`]]; m.userData.clase = c; this.vestir(m); }
       const frutales = l.filter((s) => s[5]);
       if (frutales.length) { const m = siembra(this.frutas, this.matFruta, frutales); m.castShadow = false; m.userData.detalle = 900; }
     }
@@ -482,7 +485,7 @@ export class Edificios {
       const [i, j] = k.split(',').map(Number), d = Math.hypot((i + 0.5) * LADO - camara.x, (j + 0.5) * LADO + camara.z, camara.y) - LADO * 0.7, A = this.alcance ?? 1;
       for (const m of c.g.children) {
         if (m.userData.detalle) m.visible = d < m.userData.detalle * A;
-        if (m.userData.arbol) m.geometry = m.userData.arbol[d < (this.fronda ? 620 : 330 * A) ? 0 : 1]; // de lejos, árboles de pocas piezas
+        if (m.userData.arbol) m.geometry = m.userData.arbol[d < (this.fronda ? A > 1 ? 330 + 90 * Math.min(3, A) : 190 : 330 * A) ? 0 : 1]; // de lejos, árboles de pocas piezas
       }
       if (d < 420 * A) { if (!c.fino && d < cerca) { cerca = d; mejor = [k, c]; } } else if (c.fino && d > 620 * A) { const m = c.g.getObjectByName('fino'); if (m) { c.g.remove(m); m.geometry.dispose(); } c.fino = false; }
     }

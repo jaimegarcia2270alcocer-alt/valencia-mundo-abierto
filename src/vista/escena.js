@@ -258,6 +258,7 @@ export class Escena {
 
   pintar(P, dt, reloj, corre) {
     if (this.dedos.d.size || this.dedos.zoom || this.dedos.va.x || this.dedos.va.z) this.dedos.paso(Math.max(0.004, dt));
+    this.control.dampingFactor = 1 - Math.exp(-Math.max(0.004, dt) * 30); // con el ratón se para casi al soltar, igual a 30 que a 144 imágenes por segundo
     this.control.update();
     const t = this.control.target, [x0, y0, x1, y1] = this.mapa.limite, x = THREE.MathUtils.clamp(t.x, x0 + 200, x1 - 100), z = THREE.MathUtils.clamp(t.z, -y1 + 100, -y0 - 100);
     if (x !== t.x || z !== t.z || t.y) { this.camara.position.x += x - t.x; this.camara.position.z += z - t.z; this.camara.position.y -= t.y; t.set(x, 0, z); }

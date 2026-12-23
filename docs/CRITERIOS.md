@@ -78,3 +78,13 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 - **Se empieza de cero**: todo destruido, escombros ya retirados, y nada construido. Los monumentos y lo demás se desbloquean más adelante.
 - Llega dinero de fuera según el lado: americanos y Plan Marshall en el Oeste, soviéticos en el Este.
 - **Cartas del otro lado**: se sabe a medias cómo viven. La calle dice una cosa y el gobierno puede hacer creer otra. Si la gente cree que allí se vive mejor, se va, hasta que en 1961 se levanta el Muro justo en el límite.
+
+## Mandos, sonido y cámara (dicho por el usuario, 23-12-2026)
+
+- El sonido cambia según la zona: en una calle de casas no puede ser fuerte.
+- Pestañas grandes. Los menús tienen que ser ágiles: el botón de hacer algo, siempre a la vista, y si no se puede, decir cómo se consigue.
+- Que se pueda jugar a pantalla completa.
+- La cámara no debe seguir sola al soltar.
+- Lo prometido sale como tarea pendiente. Cumplirlo o no lo decide quien juega.
+- Los árboles tienen que verse bien, con copa llena.
+- **Primero se acaba Valencia.** Berlín y Bilbao, para más adelante.

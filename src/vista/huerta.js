@@ -101,7 +101,7 @@ export class Huerta {
       if (f.t === 2) {
         for (let X = 5.5; X < f.w - 3; X += 5.5) for (let Z = 5.5; Z < f.l - 3 && b < 5200; Z += 5.5) {
           const P = f.en(X, Z), k = mezcla(f.h, X * 97 + Z * 13); if (k % 19 === 0 || !limpio(P)) continue;
-          this.naranjos.setMatrixAt(b, M4.compose(p.set(P[0], 0, -P[1]), q.setFromAxisAngle(Y, k % 7), e.setScalar(2.9 + (k % 100) / 110))); this.naranjos.setColorAt(b++, c.setScalar(0.85 + ((k >>> 8) % 100) / 330));
+          this.naranjos.setMatrixAt(b, M4.compose(p.set(P[0], 0, -P[1]), q.setFromAxisAngle(Y, k % 7), e.setScalar(3.9 + (k % 100) / 85))); this.naranjos.setColorAt(b++, c.setScalar(0.85 + ((k >>> 8) % 100) / 330));
         }
       } else if (ALTO[f.t]) {
         const paso = f.t === 4 ? 2.6 : 2.4, trozo = f.l > 90 ? 3 : 2, L = (f.l - 5) / trozo;
