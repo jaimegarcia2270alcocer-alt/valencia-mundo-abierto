@@ -55,7 +55,7 @@ const TUTEO = [['Circula un chiste sobre ti', 'Circula un chiste sobre el alcald
 const seco = (t) => { if (!t) return t; for (const [a, b] of TUTEO) { t = t.replaceAll(a, b).replaceAll(min(a), min(b)); } return t.replace(/\btu lista\b/g, 'la lista del alcalde').replace(/\btus\b/g, 'los').replace(/\btu\b/g, 'el').replace(/\bTus\b/g, 'Los').replace(/\bTu\b/g, 'El'); };
 /** Lo que cada lado ha levantado desde el último número, de lo más nuevo a lo más visto. */
 function obras(P, R) {
-  const L = [], de = P.unida ? [P.unida] : P.lados; for (const l of de) { const v = (R.obras ??= {})[l.k] ?? {}; for (const k in l.hechas) { const n = l.hechas[k] - (v[k] ?? 0); if (n > 0 && OBRAS[k] && !(['limpiar', 'reparar'].includes(k) && n < 6)) L.push({ k, n, l: l.k, v: R.cuenta?.[`${l.k}${k}`] ?? 0 }); } R.obras[l.k] = { ...l.hechas }; }
+  const L = [], de = P.unida ? [P.unida] : P.lados; for (const l of de) { const v = (R.obras ??= {})[l.k] ?? {}; for (const k in l.hechas) { const n = l.hechas[k] - (v[k] ?? 0); if (n > 0 && OBRAS[k]) L.push({ k, n, l: l.k, v: R.cuenta?.[`${l.k}${k}`] ?? 0 }); } R.obras[l.k] = { ...l.hechas }; }
   const mia = (o) => (P.unida || o.l === P.lado ? 0 : 3); return L.sort((a, b) => a.v + mia(a) - b.v - mia(b) || b.n - a.n);
 }
 function deObra(P, R, o, casa) { const T = OBRAS[o.k], b = P.mapa.barrios[P.hizo?.[`${o.l}${o.k}`]]?.[0], x = casa === 2 ? T[4] : o.l === casa ? T[casa] : T[casa === 0 ? 2 : 3]; if (!x) return null; return Array.isArray(x) ? { t: llena(P, x[0], casa, b, o.n), x: llena(P, x[1], casa, b, o.n), id: `obra-${o.k}` } : { t: llena(P, x, casa, b, o.n), x: pon(P, casa, CUERPO, 'q'), id: `obra-${o.k}` }; }
