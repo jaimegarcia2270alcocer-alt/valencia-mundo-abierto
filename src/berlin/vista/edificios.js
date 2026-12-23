@@ -43,7 +43,7 @@ class Taller {
   /** Tejado berlinés: faldón empinado a la calle y cubierta casi plana hacia el patio. */
   tejado(u0, v0, u1, v1, h, color, alto = 3.6) {
     const c = v0 + (v1 - v0) * 0.34, f = h + alto * 0.45; this.agua('teja', color, [u0, v0 - 0.4, h], [u1, v0 - 0.4, h], [u1, c, h + alto], [u0, c, h + alto]); this.agua('tela', '#5d5a5a', [u0, c, h + alto], [u1, c, h + alto], [u1, v1, f], [u0, v1, f]);
-    for (const [u, s] of [[u0, -1], [u1, 1]]) { const P = [[u, v0, h], [u, v1, h], [u, v1, f], [u, c, h + alto]]; const q = this.de('sorda', '#83756a'), N = this.no(s, 0, 0), o = s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; for (const i of o) q.vertice(...this.en(...P[i]), N, P[i][1] * 0.045, P[i][2] * 0.045); }
+    for (const [u, s] of [[u0, -1], [u1, 1]]) { const P = [[u, v0, h], [u, v1, h], [u, v1, f], [u, c, h + alto]]; const q = this.de('sorda', '#c4b69e'), N = this.no(s, 0, 0), o = s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; for (const i of o) q.vertice(...this.en(...P[i]), N, P[i][1] * 0.045, P[i][2] * 0.045); }
     this.cara('altbau', '#8f8575', [u1, v1], [u0, v1], h, f, 40, 40);
   }
   barra(capa, color, a, b, g, alto) { this.de(capa, color).barra(this.en(...a), this.en(...b), g, alto); }
@@ -51,10 +51,10 @@ class Taller {
 
 const casaVieja = (t, F, p, fachada, color, pisos, teja, zoc = 'bajos') => {
   const H = 4.6 + pisos * 3.8, n = azar(t.m * 3) < 0.5 ? 1 : -1, piel = fachada;
-  t.cara(zoc, color, [-13, -12.4], [13, -12.4], 0.1, 4.6, 4.6, 6.5, Math.floor(azar(t.m) * 4) / 4); t.cara(piel, color, [-13, -12.4], [13, -12.4], 4.6, H); t.cara('trasera', elige(['#b3a792', '#a89a88', '#bcae98', '#a7a294'], t.m * 6), [13, -0.6], [-13, -0.6], 0.1, H);
-  for (const [u, a, b] of [[13, -12.4, -0.6], [-13, -0.6, -12.4]]) t.cara('sorda', elige(['#a99c8a', '#b5a690', '#9f978a'], t.m * 2), [u, a], [u, b], 0.1, H, 5.5, 5.5);
-  t.bloque(n > 0 ? 4 : -13, -0.6, n > 0 ? 13 : -4, 12.6, 0.1, H - 3.8, [null, n > 0 ? 'sorda' : 'trasera', 'trasera', n > 0 ? 'trasera' : 'sorda'], elige(['#ada08c', '#b8a78c', '#a29a8c'], t.m * 4), { techo: null, cSorda: '#a39685' });
-  { const a = n > 0 ? 4 : -13, b = n > 0 ? 13 : -4, h = H - 3.8, alta = n > 0 ? b : a, baja = n > 0 ? a : b, P = (u, v) => [u, v, u === alta ? h + 1.7 : h]; t.agua('tela', '#6d6863', P(a, -0.6), P(b, -0.6), P(b, 12.8), P(a, 12.8)); t.cara('sorda', '#a39685', [alta, n > 0 ? -0.6 : 12.6], [alta, n > 0 ? 12.6 : -0.6], h, h + 1.7, 5.5, 5.5); for (const [v, s] of [[12.6, 1]]) t.tri('sorda', '#a39685', ...(n > 0 ? [[b, v, h], [a, v, h]] : [[b, v, h], [a, v, h]]), [alta, v, h + 1.7], [0, s, 0]); void baja; if (F) { const c = (a + b) / 2, z = h + 0.9; F.bloque(c - 0.7, 3, c + 0.7, 4.4, z - 0.6, z + 1.9, 'liso', '#8a5543', { techo: 'liso', cTecho: '#2a2220' }); F.bloque(c - 2.6, 7, c - 1.2, 8.8, z - 0.7, z + 0.35, 'liso', '#8d9296', { techo: 'liso', cTecho: '#33444f' }); F.barra('liso', '#6f7478', [n > 0 ? 3.9 : -3.9, 12.5, 0.1], [n > 0 ? 3.9 : -3.9, 12.5, h], 0.14); } }
+  t.cara(zoc, color, [-13, -12.4], [13, -12.4], 0.1, 4.6, 4.6, 6.5, Math.floor(azar(t.m) * 4) / 4); t.cara(piel, color, [-13, -12.4], [13, -12.4], 4.6, H); t.cara('trasera', elige(['#cdbfa4', '#c4b59c', '#d3c2a2', '#c0b9a6'], t.m * 6), [13, -0.6], [-13, -0.6], 0.1, H);
+  for (const [u, a, b] of [[13, -12.4, -0.6], [-13, -0.6, -12.4]]) t.cara('sorda', elige(['#cfc1a6', '#d6c4a2', '#c6bca8', '#cbb59a'], t.m * 2), [u, a], [u, b], 0.1, H, 5.5, 5.5);
+  t.bloque(n > 0 ? 4 : -13, -0.6, n > 0 ? 13 : -4, 12.6, 0.1, H - 3.8, [null, n > 0 ? 'sorda' : 'trasera', 'trasera', n > 0 ? 'trasera' : 'sorda'], elige(['#cbbda2', '#d0bd9c', '#c0b7a4'], t.m * 4), { techo: null, cSorda: '#c9bca4' });
+  { const a = n > 0 ? 4 : -13, b = n > 0 ? 13 : -4, h = H - 3.8, alta = n > 0 ? b : a, baja = n > 0 ? a : b, P = (u, v) => [u, v, u === alta ? h + 1.7 : h]; t.agua('tela', '#6d6863', P(a, -0.6), P(b, -0.6), P(b, 12.8), P(a, 12.8)); t.cara('sorda', '#c9bca4', [alta, n > 0 ? -0.6 : 12.6], [alta, n > 0 ? 12.6 : -0.6], h, h + 1.7, 5.5, 5.5); for (const [v, s] of [[12.6, 1]]) t.tri('sorda', '#c9bca4', ...(n > 0 ? [[b, v, h], [a, v, h]] : [[b, v, h], [a, v, h]]), [alta, v, h + 1.7], [0, s, 0]); void baja; if (F) { const c = (a + b) / 2, z = h + 0.9; F.bloque(c - 0.7, 3, c + 0.7, 4.4, z - 0.6, z + 1.9, 'liso', '#8a5543', { techo: 'liso', cTecho: '#2a2220' }); F.bloque(c - 2.6, 7, c - 1.2, 8.8, z - 0.7, z + 0.35, 'liso', '#8d9296', { techo: 'liso', cTecho: '#33444f' }); F.barra('liso', '#6f7478', [n > 0 ? 3.9 : -3.9, 12.5, 0.1], [n > 0 ? 3.9 : -3.9, 12.5, h], 0.14); } }
   t.tejado(-13, -12.4, 13, -0.6, H, teja);
   // cornisa a la calle: se ve de lejos porque parte la luz
   const M = '#efe8d8', est = Math.floor(azar(t.m * 13) * 5); { t.barra('liso', M, [-13, -12.72, H - 0.15], [13, -12.72, H - 0.15], 0.7, 0.55); t.barra('liso', color, [-13, -12.6, H - 0.7], [13, -12.6, H - 0.7], 0.4, 0.5); }
@@ -127,6 +127,14 @@ function andamio(t, F, p, x) { // la obra crece piso a piso, con su andamio y su
   if (alto > 20) { const g = alto + 12; t.barra('liso', '#c89a2a', [9, 8, 0], [9, 8, g], 0.9); t.barra('liso', '#c89a2a', [15, 14, g], [-9, -10, g], 0.7); if (F) F.barra('liso', '#3a3a3a', [-5, -6, g], [-5, -6, H + 4], 0.12); }
 }
 
+/** Paredes ciegas donde cabe un mural: [u de la pared, v desde, v hasta, altura desde, altura hasta]. */
+const CIEGA = { altbau: [13, -11.2, -1.8, 6.6, 15.6], casita: [13, -10, -2, 1.6, 8.4], privada: [13, -11, -1.2, 5.4, 14.6], pisos: [13, -8, 2, 3, 12], social: [12, -6.4, 3.4, 11, 20.6] };
+/** Un mural en alguna medianera: en el Oeste se vende café; en el Este, paciencia. */
+function mural(t, p, x) {
+  const c = CIEGA[p.k], n = azar(t.m * 8.3 + 2); if (!c || x.anyo < 1951 || x.anyo > 2004 || n > (x.este ? 0.24 : 0.34) || (x.este && x.anyo > 1990)) return; const [U, a, b, h0, h1] = c, s = p.id % 2 ? 1 : -1, u = s * (U + 0.07), A = s > 0 ? [u, a] : [u, b], B = s > 0 ? [u, b] : [u, a], q = Math.floor(azar(t.m * 5.1) * 4), i = (q % 2) / 2, j = q > 1 ? 0 : 0.5;
+  t.de(x.este ? 'lema' : 'anuncio', '#ffffff').cuadro(t.en(...A, h0), t.en(...B, h0), t.en(...B, h1), t.en(...A, h1), t.no(s, 0, 0), [[i + 0.004, j + 0.004], [i + 0.496, j + 0.004], [i + 0.496, j + 0.496], [i + 0.004, j + 0.496]]);
+}
+
 export class Edificios {
   constructor() {
     const { textura, capa } = pila(); this.capa = capa; this.textura = textura; this.grupo = new THREE.Group(); this.cuadros = new Map(); this.sucios = new Set(); this.ver = 900;
@@ -150,7 +158,7 @@ export class Edificios {
   }
   rehacer(P, k) {
     const lista = this.lista.get(k) ?? [], C = {}, D = {}, anyo = 1945 + (P.mes + 6) / 12, x = { anyo, luces: [], arboles: [], humos: [], este: 0 };
-    for (const p of lista) { if (p.tapa) continue; x.este = p.l; const t = new Taller(C, p), F = new Taller(D, p); if (p.obra) andamio(t, F, p, x); else if (p.d === 3 || !p.k) (this.campos?.includes(p.id) ? campamento : solar)(t, F, p, x); else if (p.d === 2) derribo(t, F, p); else { x.cartel = null; TIPOS[p.k]?.(t, F, p, x); if (p.d < 2) detallar(p.k, obraDe(p, t, F), p, t, x); } }
+    for (const p of lista) { if (p.tapa) continue; x.este = p.l; const t = new Taller(C, p), F = new Taller(D, p); if (p.obra) andamio(t, F, p, x); else if (p.d === 3 || !p.k) (this.campos?.includes(p.id) ? campamento : solar)(t, F, p, x); else if (p.d === 2) derribo(t, F, p); else { x.cartel = null; TIPOS[p.k]?.(t, F, p, x); if (!p.d) mural(t, p, x); if (p.d < 2) detallar(p.k, obraDe(p, t, F), p, t, x); } }
     for (const q of this.patios.get(k) ?? []) { x.este = q.de.l; patio(new Taller(C, q), new Taller(D, q), q, x); }
     const v = this.cuadros.get(k); if (v) for (const m of v.m) { this.grupo.remove(m); m.geometry.dispose(); }
     const m = [C, D].map((c, i) => { const q = fundirCapas(c, this.capa, this.mat); if (q) { q.castShadow = q.receiveShadow = true; q.userData.fino = i; q.geometry.computeBoundingSphere(); this.grupo.add(q); } return q; }).filter(Boolean);
