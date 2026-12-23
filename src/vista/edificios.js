@@ -9,7 +9,7 @@ import { RAMOS } from '../simulacion/industria.js';
 import { LADRILLOS, REVOCOS, TEJAS } from './colores.js';
 import { HUMO, PLANTAS, tubo } from './plantas.js';
 import { Obra } from './obra.js';
-import { APRIETA, azar, enReforma, epoca } from './enseres.js';
+import { APRIETA, azar, caj, enReforma, epoca, lin } from './enseres.js';
 import { despachos, nave, tallerViejo, tiendas } from './trabajo.js';
 import './plantas2.js';
 import './plantas3.js';
@@ -36,6 +36,7 @@ function casas(o, p, sitios) {
     else { o.suelo(u, v, u + a, v + f, alt, '#c98f6c'); o.caja(u, v, u + a, v + 0.4, alt, alt + 0.9, c); ropa(o, u + 1, v + f * 0.6, a - 2, alt); }
     o.caja(u + a / 2 - 0.7, v - 0.08, u + a / 2 + 0.7, v, 0, 2.4, ['#2f6b4f', '#1b3f8b', '#7a4a2b', '#b5402f'][s % 4]); // la puerta
     if (azar(s + 2) > 0.5) o.caja(u + 0.5, v + f, u + a * 0.6, v + f + 6, 0, 3.4, c, 'liso', TEJAS[s % 3]);
+    trasera(o, u, u + a, v + f, s, false);
     if (p.e === 1 && azar(s + 7) > 0.55) sitios.push({ k: 'naranjo', u: u + a / 2, v: v + f + 8.5, e: 3.4, naranjas: true }); // el corral
   }
 }
@@ -56,12 +57,21 @@ function alqueria(o, p, sitios) {
   for (const [a, b] of [[-9, 8], [-3, 9], [3, 8], [9, 9]]) sitios.push({ k: 'naranjo', u: a, v: b, e: 3.4, naranjas: true }); sitios.push({ k: 'palmera', u: 10, v: v - 0.5, e: 8 });
 }
 
+/** Piscina: borde ancho de piedra, agua más baja que el borde, zona poco honda, escalerilla y tumbonas. */
+function piscina(o, u0, v0, u1, v1) {
+  o.suelo(u0 - 1.8, v0 - 1.6, u1 + 1.8, v1 + 1.6, 0.26, '#cdbfa4');
+  for (const [a, b, c, d] of [[u0 - 0.5, v0 - 0.5, u1 + 0.5, v0], [u0 - 0.5, v1, u1 + 0.5, v1 + 0.5], [u0 - 0.5, v0, u0, v1], [u1, v0, u1 + 0.5, v1]]) o.caja(a, b, c, d, 0.1, 0.46, '#e9e2d3', 'liso', '#efe9dc');
+  const m = u0 + (u1 - u0) * 0.35; o.suelo(m, v0, u1, v1, 0.3, '#2f7f92'); o.suelo(u0, v0, m, v1, 0.3, '#5aa3ab');
+  for (const q of [0.35, 0.95]) o.caja(u1 - 0.1, v0 + q, u1 + 0.35, v0 + q + 0.08, 0.3, 1.15, '#c9ced1', 'liso', '#c9ced1');
+  for (const q of [0.25, 0.62]) { const u = u0 + (u1 - u0) * q; o.caja(u, v1 + 0.75, u + 0.7, v1 + 1.55, 0.26, 0.6, '#f2eee4', 'liso', '#f5f1e8'); }
+}
+
 /** Vivienda cara de baja densidad: chalet con jardín y piscina. */
 function chalet(o, p, sitios) {
   const c = ['#f6f1e6', '#f0dcb4', '#eef0ea'][p.s % 3];
   o.suelo(-FRENTE / 2, -FONDO / 2, FRENTE / 2, FONDO / 2, 0.16, '#86b04e'); o.suelo(-1.2, -FONDO / 2, 1.2, -4, 0.22, '#e0cfa6'); o.caja(-12.8, -13, 12.8, -12.7, 0, 1.1, '#f7f1e3');
   o.caja(-8, -5, 4, 4, 0, 6.8, c, 'moderna', null); o.tejado(-8, -5, 4, 4, 6.8, 2.6, TEJAS[p.s % 3], 1); o.caja(4, -3, 9, 4, 0, 3.6, c, 'moderna', '#e8dcc2'); o.caja(-3.6, -7, -0.4, -5, 2.8, 3.2, TEJAS[1]);
-  o.caja(-7, 6.5, 1, 11, 0.1, 0.35, '#e8f0ee', 'liso', '#46b4d2'); for (const [k, u, v, e] of [['palmera', 9, -9, 8], ['pino', 8, 9, 7], ['arbol', -10, 9, 5], ['naranjo', -10, -9, 3.4]]) sitios.push({ k, u, v, e, naranjas: k === 'naranjo' });
+  piscina(o, -6, 7, 0.5, 10.5); for (const [k, u, v, e] of [['palmera', 9, -9, 8], ['pino', 8, 9, 7], ['arbol', -10, 9, 5], ['naranjo', -10, -9, 3.4]]) sitios.push({ k, u, v, e, naranjas: k === 'naranjo' });
 }
 
 /** Lo que hay en una azotea: antenas, depósitos de uralita, chimeneas y tendederos. Solo se ve de cerca. */
@@ -110,6 +120,18 @@ function balcones(o, u, v, a, alt, desde, color) {
   }
 }
 
+/** Patio de atrás: tapia encalada, suelo de barro o tierra, lavadero, trastero, parra y macetas. v0 es la pared de la casa. */
+function trasera(o, u0, u1, v0, s, cobertizo = true) {
+  const v1 = FONDO / 2 - 0.1, q = Math.floor(azar(s * 1.3) * 4), c = ['#e9dfc8', '#dccdb0', '#e4d3bd', '#cfc3ab'][q], h = 1.9 + azar(s + 3) * 0.5, k = '#b9694a';
+  o.suelo(u0, v0, u1, v1, 0.15, ['#b98a68', '#a99a78', '#c2b190', '#8f9a5a'][(q + (s & 1)) % 4], q ? 'liso' : 'terraza', 1 / 8);
+  o.caja(u0, v1 - 0.25, u1, v1, 0, h, c, 'liso', k); o.caja(u0, v0, u0 + 0.22, v1, 0, h, c, 'liso', k); o.caja(u1 - 0.22, v0, u1, v1, 0, h, c, 'liso', k);
+  const a = s % 2 ? u0 + 0.3 : u1 - 3.3, l = Math.min(3, u1 - u0 - 1);
+  if (cobertizo && azar(s + 6) > 0.35) { o.caja(a, v1 - 2.9, a + l, v1 - 0.25, 0, 2.7, ['#d8c6a4', '#c9a98a', '#e6dac0'][s % 3], 'liso', s % 3 ? TEJAS[s % 4] : '#8d9499'); caj(o, a + l * 0.35, v1 - 2.96, a + l * 0.65, v1 - 2.9, 0.1, 2.1, '#3f5f4a'); }
+  const b = s % 2 ? u1 - 2.4 : u0 + 0.5; caj(o, b, v0 + 0.1, b + 1.7, v0 + 0.9, 0.15, 0.95, '#d9d4c4', '#9fb4b8'); // la pila de lavar
+  for (let i = 0; i < 5; i++) { const u = u0 + 0.5 + azar(s + i * 2.7) * (u1 - u0 - 1), v = i % 2 ? v0 + 0.5 : v1 - 0.6; caj(o, u - 0.2, v - 0.2, u + 0.2, v + 0.2, 0.15, 0.55, k, null); caj(o, u - 0.32, v - 0.32, u + 0.32, v + 0.32, 0.55, 1 + azar(s + i) * 0.4, ['#4f7a35', '#6b8d3e', '#b8443a'][i % 3]); }
+  if (azar(s + 8) > 0.55) { const m = (u0 + u1) / 2, w = Math.min(2.6, (u1 - u0) / 2 - 0.6); for (const x of [m - w, m + w]) lin(o, '#6b5236', 0.12, [x, v0 + 3.2, 0.1], [x, v0 + 3.2, 2.5]); o.caja(m - w - 0.2, v0, m + w + 0.2, v0 + 3.4, 2.45, 2.75, '#55773a', 'liso', '#6c8f42'); } // la parra
+}
+
 /** Ciutat Vella: fachadas estrechas y pegadas, cada una de su padre y de su madre, con patio detrás. */
 function fincaVieja(o, p, nivel) {
   const n = 3, a = FRENTE / n, v = -FONDO / 2;
@@ -136,7 +158,7 @@ function finca(o, p, nivel, sitios) {
     o.caja(u, v, u + a, v + f, 4, alt, c, nivel === 2 ? 'balcon' : 'ladrillo', '#c08c6c', 'ir');
     o.caja(u, v - 0.5, u + a, v + 0.2, alt - 0.2, alt + 0.7, '#efe4cb', 'liso', '#efe4cb');
     balcones(o, u, v, a, alt, 4, '#d9cdb4'); vecindad(o, u, u + a, v - 0.7, 4, alt, s, -1, 0.16, 0.7); vecindad(o, u, u + a, v + f, 4, alt, s + 5, 1, 0.24); azotea(o, u, v, u + a, v + f, alt, s);
-    if (azar(s + 9) > 0.35) sitios.push({ k: azar(s) > 0.8 ? 'palmera' : 'arbol', u: u + a * (0.25 + azar(s + 4) * 0.5), v: v + f + 5, e: 5 + azar(s + 2) * 3 }); // el patio de atrás
+    trasera(o, u, u + a, v + f, s); if (azar(s + 9) > 0.35) sitios.push({ k: azar(s) > 0.8 ? 'palmera' : 'arbol', u: u + a * (0.25 + azar(s + 4) * 0.5), v: v + f + 5, e: 5 + azar(s + 2) * 3 }); // el patio de atrás
     const k = u + a * 0.3; // caseta de la escalera, como los miramares
     o.caja(k, v + 5, k + 4.4, v + 10, alt, alt + (nivel === 2 && s % 4 === 0 ? 5.6 : 3), '#ecdcb8', 'liso', TEJAS[s % 3]);
   }
@@ -158,7 +180,7 @@ function modernista(o, p) {
   for (const u of [-7.4, 4.2]) { o.caja(u, v - 1.25, u + 3.2, v, 4.6, alt - 1.2, '#f7f1e3', 'moderna', cer); o.caja(u - 0.2, v - 1.45, u + 3.4, v, alt - 1.2, alt - 0.8, cer); }
   o.caja(-F, v - 0.25, F, v + 0.05, 4.2, 4.6, cer); o.caja(-F, v - 0.5, F, v + 0.2, alt - 0.3, alt + 0.5, '#efe4cb', 'liso', '#efe4cb'); for (let u = -F + 1.2; u < F - 1; u += 2.6) o.caja(u, v - 0.4, u + 1, v, alt + 0.5, alt + 1.5, cer);
   const e = p.s % 2 ? -F : F - 5; o.caja(e, v - 0.3, e + 5, v + 5, alt, alt + 4, c, 'balcon', null); tubo(o, e + 2.5, v + 2.4, 2.9, alt + 4, alt + 5, cer, 2.7, 10); tubo(o, e + 2.5, v + 2.4, 2.7, alt + 5, alt + 7.6, cer, 0.9, 10); tubo(o, e + 2.5, v + 2.4, 0.18, alt + 7.6, alt + 10, '#6d6f70', 0.05, 5);
-  azotea(o, -F + 6, v + 5, F - 6, v + 17, alt, p.s);
+  azotea(o, -F + 6, v + 5, F - 6, v + 17, alt, p.s); trasera(o, -F, 0, v + 17, p.s); trasera(o, 0, F, v + 17, p.s + 5);
 }
 
 /** Torre de los setenta: ladrillo caravista, bandas blancas de terraza y toldos verdes. */
@@ -216,7 +238,7 @@ function fincaCara(o, p, nivel) {
   for (let h = 3.6; h < alt - 1; h += PLANTA) o.caja(-F + 1.2, v - 1.7, F - 1.2, v, h - 0.25, h + 0.75, '#ffffff', 'liso', '#d8c6a4');
   for (const u of [-F + 1.2, F - 1.5]) o.caja(u, v - 1.7, u + 0.3, v + 0.3, 3.3, alt, '#f3efe6', 'liso', '#f3efe6'); // las terrazas se cierran por los lados
   o.caja(-F + 5, v + 3, F - 5, v + 11, alt, alt + 3.2, c, 'moderna', '#c06d45');
-  o.caja(5, v + 16.5, 11, v + 20, 0.1, 0.35, '#e8f0ee', 'liso', '#4fb0c9'); // piscina
+  piscina(o, 5, v + 16.2, 10.6, v + 18.9);
   azotea(o, -F + 5, v + 3, F - 5, v + 11, alt + 3.2, p.s);
 }
 
@@ -317,6 +339,7 @@ export class Edificios {
     this.modelos = modelos; this.grupo = new THREE.Group(); this.cuadros = new Map(); this.sucios = new Set();
     const { textura, capa } = pila(matchMedia('(pointer: coarse)').matches ? 512 : 1024); this.capa = capa; this.textura = textura;
     this.mat = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'obra', true, { capas: textura });
+    this.matSolar = conDetalle(Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { defines: { SOLAR: 1 } }), 'obra', true, { capas: textura }); // la tierra de los solares, con el borde comido por la hierba
     this.matArbol = matHojas();
     this.matNave = new THREE.MeshLambertMaterial({ map: modelos.paleta });
     const o = new THREE.IcosahedronGeometry(0.075, 0), pos = [];
@@ -359,7 +382,7 @@ export class Edificios {
       const o = new Obra(p, por), sitios = [];
       if (p.z !== 4 && (p.n || p.obra) && !p.f) { // el suelo de ciudad se come el campo que queda dentro de las manzanas, sin asomarse al agua
           const seco = [[-20, 40], [20, 40], [0, 26], [-20, 0], [20, 0]].every(([u, v]) => { const q = this.red.base[this.red.celda(...o.en(u, v))]; return !q || q === 4; });
-          o.suelo(seco ? -20 : -FRENTE / 2, -FONDO / 2, seco ? 20 : FRENTE / 2, FONDO / 2 + (seco ? 27 : 6), 0.07, '#b0a07e');
+          const a = seco ? 20 : FRENTE / 2, b = FONDO / 2 + (seco ? 27 : 6), s = o.por('suelto'); if (s !== NADA) s.tinte('#b0a07e').cuadro([...o.en(-a, -FONDO / 2), 0.07], [...o.en(a, -FONDO / 2), 0.07], [...o.en(a, b), 0.07], [...o.en(-a, b), 0.07], [0, 0, 1], [[-a, 0], [a, 0], [a, b + FONDO / 2], [-a, b + FONDO / 2]].map(([u, v]) => [u / a, v / (b + FONDO / 2)]));
         }
       if (p.obra && p.z !== 4) enObras(o, p);
       else if (p.obra) o.suelo(-FRENTE / 2 + 1, -10, FRENTE / 2 - 1, 10, 0.15, '#8a6a45');
@@ -432,6 +455,7 @@ export class Edificios {
       if (e.k === 'chabola') chabola(new Obra(e, por), e);
       else (inst[e.k] ??= []).push([e.x, e.y, e.h, e.e, e.g]);
     }
+    const solar = fundirCapas({ suelto: capas.suelto ?? new Piezas() }, this.capa, this.matSolar); delete capas.suelto; if (solar) { solar.receiveShadow = true; solar.geometry.computeBoundingSphere(); g.add(solar); }
     const todo = fundirCapas(capas, this.capa, this.mat); if (todo) { todo.castShadow = todo.receiveShadow = true; todo.geometry.computeBoundingSphere(); g.add(todo); }
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), e = new THREE.Vector3(), v = new THREE.Vector3();
     const siembra = (geo, mat, lista) => {

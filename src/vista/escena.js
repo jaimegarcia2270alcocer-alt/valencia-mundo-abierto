@@ -109,7 +109,7 @@ export class Escena {
     const ch = Math.min(70, Math.ceil((P.chabolas[0] + P.chabolas[1]) / 5));
     if (todo || this.version !== P.red.cambio || this.hechos !== h || Math.abs(ch - this.nch) > 1 || (!ch && this.nch)) {
       this.version = P.red.cambio; this.hechos = h; this.nch = ch;
-      this.calles.rehacer(P.red, pasosNivel(P)); this.murallas.rehacer(P.red); this.terreno.estado(P.hechos);
+      this.calles.rehacer(P.red, pasosNivel(P), Object.values(P.estaciones ?? {}).flat()); this.murallas.rehacer(P.red); this.terreno.estado(P.hechos);
       this.edificios.repartir(P.red, [...arboleda(P.red), ...sitiosChabolas(P.red, ch), ...this.calles.arboles, ...this.murallas.arboles, ...this.terreno.arboles(P.hechos, P.red)]);
       this.coches.buses(P);
       if (todo) for (const k of [...this.edificios.lista.keys(), ...this.edificios.extra.keys()]) this.edificios.sucios.add(k);

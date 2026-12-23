@@ -72,7 +72,7 @@ export class Huerta {
     mat.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM; varying float vAlto;').replace('#include <project_vertex>', '#include <project_vertex>\nvM = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz; vAlto = position.y;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vM; varying float vAlto; float az(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
-        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat k = az(floor(vM * 3.2)); if (vAlto > .35 && k * .75 > 1.25 - vAlto) discard; diffuseColor.rgb *= (.55 + .55 * vAlto) * (.8 + .4 * k);');
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat lj = distance(vM, cameraPosition), k = az(floor(vM * 3.2)), f1 = az(floor(vM * 9.)), f2 = az(floor(vM * vec3(17., 13., 17.))), ho = f1 * .55 + f2 * .45, cr = 1. - smoothstep(110., 320., lj); if (vAlto > .2 && ho * cr + k * .5 * (1. - cr) > 1.32 - vAlto * .82) discard; diffuseColor.rgb *= (.42 + .72 * vAlto) * (.86 + .28 * k) * mix(1., .62 + .76 * ho, cr);');
     };
     this.surcos = new THREE.InstancedMesh(g, mat, 5200); this.naranjos = new THREE.InstancedMesh(naranjo, matArbol, 5200);
     for (const m of [this.surcos, this.naranjos]) { m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); }
@@ -90,6 +90,9 @@ export class Huerta {
     const libre = (P) => dentro(P) && !enMuelle(this.mapa, P[0], P[1]) && !red.que(P[0], P[1]) && !intramuros(P[0], P[1]);
     const intramuros = (X, Z) => { let si = false; for (let i = 0, W = this.muro, j = W.length - 1; i < W.length; j = i++) if (W[i][1] > Z !== W[j][1] > Z && X < ((W[j][0] - W[i][0]) * (Z - W[i][1])) / (W[j][1] - W[i][1]) + W[i][0]) si = !si; return si; };
     const limpio = (P) => libre(P) && [[2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6]].every(([a, b]) => !red.que(P[0] + a, P[1] + b)); // ni en la acera ni pegado a una casa
+    // ni surcos en los solares de detrás de las casas
+    const solares = new Map(), CU = 48; for (const s of red.parcelas.values()) if ((s.n || s.obra) && s.z !== 4 && !s.f && Math.hypot(s.x - x, s.y - y) < R + 60) { const k = `${Math.floor(s.x / CU)},${Math.floor(s.y / CU)}`; if (!solares.has(k)) solares.set(k, []); solares.get(k).push(s); }
+    const solar = (P) => { const a = Math.floor(P[0] / CU), b = Math.floor(P[1] / CU); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of solares.get(`${a + i},${b + j}`) ?? []) { const X = P[0] - s.x, Z = P[1] - s.y, c = Math.cos(s.r), n = Math.sin(s.r), u = X * c + Z * n, v = Z * c - X * n; if (Math.abs(u) < 21 && v > -14 && v < 39) return true; } return false; };
     const cerca = [];
     for (let i = Math.floor((u - R) / M); i <= Math.floor((u + R) / M); i++) for (let j = Math.floor((v - R) / M); j <= Math.floor((v + R) / M); j++) for (const f of parcelas(i, j)) {
       const m = f.en(f.w / 2, f.l / 2), d = Math.hypot(m[0] - x, m[1] - y); if (d < R && !esArrozal(m[0], m[1] - 40)) cerca.push([d, f]);
@@ -103,7 +106,7 @@ export class Huerta {
       } else if (ALTO[f.t]) {
         const paso = f.t === 4 ? 2.6 : 2.4, trozo = f.l > 90 ? 3 : 2, L = (f.l - 5) / trozo;
         for (let X = paso; X < f.w - 1.6; X += paso) for (let n = 0; n < trozo && a < 5200; n++) {
-          const A = f.en(X, 2.5 + n * L), B = f.en(X, 2.5 + (n + 1) * L); const l = Math.hypot(B[0] - A[0], B[1] - A[1]), N = Math.ceil(l / 5); let cabe = true; for (let k = 0; k <= N && cabe; k++) cabe = limpio([A[0] + ((B[0] - A[0]) * k) / N, A[1] + ((B[1] - A[1]) * k) / N]); if (!cabe) continue;
+          const A = f.en(X, 2.5 + n * L), B = f.en(X, 2.5 + (n + 1) * L); const l = Math.hypot(B[0] - A[0], B[1] - A[1]), N = Math.ceil(l / 5); let cabe = true; for (let k = 0; k <= N && cabe; k++) { const Q = [A[0] + ((B[0] - A[0]) * k) / N, A[1] + ((B[1] - A[1]) * k) / N]; cabe = limpio(Q) && !solar(Q); } if (!cabe) continue;
           this.surcos.setMatrixAt(a, M4.compose(p.set(A[0], 0, -A[1]), q.setFromAxisAngle(Y, Math.atan2(B[0] - A[0], -(B[1] - A[1]))), e.set(f.t === 4 ? 2.5 : 1.7, ALTO[f.t], l))); this.surcos.setColorAt(a++, c.set(VERDE[f.t][n % 2]).multiplyScalar(0.9 + (f.h % 100) / 500));
         }
       }

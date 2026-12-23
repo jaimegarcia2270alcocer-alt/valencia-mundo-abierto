@@ -61,3 +61,18 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 - Un catálogo con todos los edificios numerados para que el autor los corrija de un vistazo.
 - Capturas a menudo, con textos cortos.
 - **Nivel gráfico de referencia (dicho por el usuario):** el de un juego de ciudades moderno: azoteas llenas, ventanas con fondo, sol bajo, colores sobrios. Las paredes laterales nunca lisas ni a chorretones. El modo «Realista» tiene que notarse mucho frente a Altos.
+
+## Bilbao (dicho por el usuario)
+
+- Empieza en 1876. El alcalde es el jugador y luego su familia: en los 60 muere el padre y vuelve el hijo.
+- Los sucesos reales ocurren en su fecha, pero llegan distintos según el PIB, la inversión y lo que haya decidido el jugador.
+- Bilbao puede pesar mucho en España: ayudar a otras comarcas, influir en Madrid. Se mide por PIB y se compara con el PIB real de la época. No es la capital.
+- **Bilbao no entra en ninguna guerra.** La Guerra Civil pasa fuera.
+- Con Franco puede quedar a su aire, irse de España hasta que muera, o unirse a Francia un tiempo.
+- «La Suiza del sur»: reserva de oro propia, para guardar o vender cuando hay guerra en Europa.
+- **Comercio marítimo y relaciones con el mundo, extensos**: rutas de barcos, cartas y regalos a ciudades de fuera, delegaciones vascas. Mucho peso en Sudamérica, en Norteamérica a tope y también en Europa. Todo cambia con la historia mundial.
+
+## Berlín (dicho por el usuario)
+
+- **Se empieza de cero**: todo destruido, escombros ya retirados, y nada construido. Los monumentos y lo demás se desbloquean más adelante.
+- Llega dinero de fuera según el lado: americanos y Plan Marshall en el Oeste, soviéticos en el Este.

@@ -42,7 +42,7 @@ export class Ambiente {
   poner(a, b, k) {
     const c = (q, x) => x.copy(a[q]).lerp(b[q], k), n = (q) => a[q] + (b[q] - a[q]) * k;
     c('sol', this.sol.color); this.sol.intensity = n('fuerza'); c('arriba', this.relleno.color); c('abajo', this.relleno.groundColor); this.relleno.intensity = n('relleno');
-    if (realista.si) { const no = n('noche'); this.sol.intensity *= 1.42 - 0.3 * no; this.relleno.intensity *= 0.8 + 0.14 * no; if (realista.pleno) { this.sol.intensity *= 1.3 - 0.3 * no; this.relleno.intensity *= 0.95 + 0.05 * no; } }
+    if (realista.si) { const no = n('noche'); this.sol.intensity *= 1.42 - 0.3 * no; this.relleno.intensity *= 0.8 + 0.14 * no; if (realista.pleno) { this.sol.intensity *= 1.5 - 0.92 * no; this.relleno.intensity *= 0.95 - 0.42 * no; this.sol.color.r *= 1.04; this.sol.color.g *= 0.90 + 0.10 * no; this.sol.color.b *= 0.66 + 0.34 * no; this.relleno.color.r *= 0.84 + 0.16 * no; this.relleno.color.g *= 0.95 + 0.05 * no; this.relleno.color.b *= 1.14 - 0.14 * no; } }
     c('alto', this.u.alto.value); c('bajo', this.u.bajo.value); c('sol', this.u.luz.value).multiplyScalar(1 - 0.8 * n('noche')); c('niebla', this.escena.fog.color);
     noche.value = n('noche'); nubes.value = 1 - noche.value * 0.8;
     // al anochecer el sol baja; la luna entra cuando ya no queda sol, para que las sombras no den un salto

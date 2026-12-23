@@ -174,3 +174,12 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - `red.cebras()` coloca solos los pasos de peatones: de acera a acera, uno en los tramos cortos y ninguno donde no cabe. Las rayas y los semáforos se apartan de ellos.
 - Gráficos de los dos juegos un escalón arriba. «Media» tiene sombra en los rincones y más nitidez; «Alta» y «Ultra» usan relieve, reflejos y luz del modo realista con colores vivos. El ordenador empieza en «Alta» y el automático baja si no puede; el móvil empieza en «Media».
 - Queda: medir «Alta» en el portátil del usuario (aquí no hay tarjeta gráfica) y las islas pequeñas de los cruces muy cerrados.
+
+## Realista que se nota, patios, tierra y árboles de calle (hecho)
+
+- El modo «Realista» lleva sol bajo y cálido, sombras frías, bruma dorada, el fondo algo desenfocado, más contraste y noches de verdad. Todo en `cine.js` y `ambiente.js`; solo con `pleno`.
+- Calles y avenidas con árboles en su alcorque. Las casas tienen patio trasero con tapia, trastero, pila, macetas y a veces parra (`trasera` en `edificios.js`). Piscinas con borde y tumbonas.
+- Tierra en «Altos» y «Realista»: arcilla y polvo, sendas con rodadas, piedras y bultos con su lado en sombra (`detalle.js`). El suelo de los solares acaba en un borde irregular (`matSolar`). Los surcos ya no crecen detrás de las casas.
+- Coches, camiones y tranvía modelados que cambian con la época (`vehiculos.js`). `clic.js` salva los clics que caían justo al redibujar un botón.
+- Medido a 300 m en la ciudad de 1973, triángulos por cuadro: Media 3,3 M, Alta 4,5 M, Realista 6,4 M. La fluidez en un ordenador con tarjeta gráfica está sin medir.
+- Bilbao 1876 está en el menú; su plan largo está en `docs/BILBAO.md`.
