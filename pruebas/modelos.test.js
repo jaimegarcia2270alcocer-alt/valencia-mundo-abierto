@@ -5,15 +5,16 @@ import { PLANTAS } from '../src/vista/plantas.js';
 import { Edificios, Obra } from '../src/vista/edificios.js';
 import { Piezas } from '../src/vista/geometria.js';
 import { SERVICIOS } from '../src/simulacion/economia.js';
+import { MEJORAS } from '../src/simulacion/mejoras.js';
 import '../src/vista/plantas2.js';
 import '../src/vista/plantas3.js';
 
 /** Hace de lápiz: apunta lo que cada modelo dibuja en vez de dibujarlo. */
-function apuntar(modelo, s) {
+function apuntar(modelo, s, mj = 0, an = 1964) {
   const cajas = [], barras = [], capa = new Proxy({}, { get: (_, k) => (k === 'barra' ? (a, b, g, h) => { barras.push([a, b, Math.max(g, h ?? 0)]); return capa; } : () => capa) });
   const o = { p: { x: 0, y: 0, r: 0, s }, c: 1, s: 0, por: () => capa, en: (u, v) => [u, v], n: (u, v) => [u, v, 0], suelo() {}, caja: (a, b, c, d, h0, h1) => cajas.push([a, b, c, d, () => h0, () => h1]),
     tejado: (a, b, c, d, h, alto) => { const m = (b + d) / 2; cajas.push([a, b, c, d, () => h - 0.2, (u, v) => h + alto * (1 - Math.abs(v - m) / (m - b))]); } };
-  modelo(new Proxy(o, { get: (t, k) => t[k] ?? (() => capa) }), { s, id: s, x: 0, y: 0, r: 0, n: 1 }, []); return { cajas, barras };
+  modelo(new Proxy(o, { get: (t, k) => t[k] ?? (() => capa) }), { s, id: s, x: 0, y: 0, r: 0, n: 1, mj, an }, []); return { cajas, barras };
 }
 export function atraviesan({ cajas, barras }) {
   const mal = [];
@@ -22,8 +23,9 @@ export function atraviesan({ cajas, barras }) {
   return mal;
 }
 test('ningún cable ni poste atraviesa su propio edificio', () => {
-  const l = []; for (const [k, m] of Object.entries(PLANTAS)) for (let s = 0; s < 6; s++) for (const q of atraviesan(apuntar(m, s))) l.push(`${k}: ${q}`);
-  assert.deepEqual([...new Set(l)], []); assert.ok(Object.keys(PLANTAS).length > 15);
+  const l = []; for (const [k, m] of Object.entries(PLANTAS)) for (let mj = 0; mj <= MEJORAS[k].length; mj++) for (const an of [1964, 1985, 2005, 2030]) for (const q of atraviesan(apuntar(m, mj, mj, an))) l.push(`${k} +${mj}: ${q}`);
+  if (process.env.VER) console.log([...new Set(l)].join('\n'));
+  assert.deepEqual([...new Set(l)].slice(0, 60), []); assert.ok(Object.keys(PLANTAS).length > 15);
 });
 test('el inspector de piezas reconoce el fallo de la caseta vieja', () => {
   const vieja = (o) => { o.tejado(-2.6, -7, 2.6, -1.8, 8.6, 1.6); o.caja(-2.6, -7, 2.6, -1.8, 0, 8.6); o.por('liso').barra([6, -6, 8.9], [-7, 2, 8.9], 0.12); };
@@ -40,13 +42,17 @@ function cajasDe(p) {
 }
 /** Grupos de piezas que se tocan entre sí pero no llegan al suelo. */
 function flotando(l, m = 0.3) {
-  const visto = new Set(); const mal = [];
-  for (let i = 0; i < l.length; i++) { if (visto.has(i)) continue; const cola = [i]; let bajo = 1e9, n = 0; visto.add(i); while (cola.length) { const a = l[cola.pop()]; n++; bajo = Math.min(bajo, a[2]); for (let j = 0; j < l.length; j++) if (!visto.has(j) && [0, 1, 2].every((k) => a[k] < l[j][k + 3] + m && l[j][k] < a[k + 3] + m)) { visto.add(j); cola.push(j); } } if (bajo > 0.6) mal.push(`${n} piezas a ${bajo.toFixed(1)} m, en ${l[i].slice(0, 2).map((x) => x.toFixed(1))}`); }
+  // une las piezas que se tocan, buscándolas por casillas de 2 m para no comparar todas con todas
+  const padre = l.map((_, i) => i), raiz = (i) => { while (padre[i] !== i) i = padre[i] = padre[padre[i]]; return i; }, malla = new Map(), mal = [], grupos = new Map();
+  l.forEach((a, i) => { for (let x = Math.floor((a[0] - m) / 2); x <= (a[3] + m) / 2; x++) for (let y = Math.floor((a[1] - m) / 2); y <= (a[4] + m) / 2; y++) { const k = x * 1000 + y, c = malla.get(k) ?? malla.set(k, []).get(k); for (const j of c) { const b = l[j]; if (a[0] < b[3] + m && b[0] < a[3] + m && a[1] < b[4] + m && b[1] < a[4] + m && a[2] < b[5] + m && b[2] < a[5] + m) { const p = raiz(i), q = raiz(j); if (p !== q) padre[p] = q; } } c.push(i); } });
+  l.forEach((a, i) => { const r = raiz(i), g = grupos.get(r) ?? grupos.set(r, [0, 1e9, a]).get(r); g[0]++; g[1] = Math.min(g[1], a[2]); });
+  for (const [n, bajo, a] of grupos.values()) if (bajo > 0.6) mal.push(`${n} piezas a ${bajo.toFixed(1)} m, en ${a.slice(0, 2).map((x) => x.toFixed(1))}`);
   return mal;
 }
 test('en ningún edificio hay piezas flotando ni fuera de su parcela', () => {
-  const mal = new Set(), mira = (n, p) => { const l = cajasDe(p); for (const q of flotando(l)) mal.add(`${n}: ${q}`); if (!['molino', 'marina'].includes(n)) for (const c of l) if (Math.max(-c[0], c[3]) > 15.6 || Math.max(-c[1], c[4]) > 18.6) mal.add(`${n}: se sale hasta ${c.map((x) => x.toFixed(1))}`); };
-  for (const sv of Object.keys(SERVICIOS)) if (sv !== 'politecnica') for (const s of [0, 1, 2]) mira(sv, { z: 5, sv, s });
-  for (const z of [1, 2, 3, 6]) for (const n of [1, 2, 3]) for (let s = 0; s < 12; s++) for (const e of z === 1 ? [0, 1, 2, 3] : [1]) for (const tierra of z === 1 ? [0, 1] : [0]) mira(`zona ${z} densidad ${n} clase ${e}${tierra ? ' vieja' : ''}`, { z, n, e, s, id: s, c: s % 4, tierra });
-  assert.deepEqual([...mal]  .slice(0, 60), []);
+  const mal = new Set(), mira = (n, p) => { const l = cajasDe(p); for (const q of flotando(l)) mal.add(`${n}: ${q}`); if (!/^(molino|marina) /.test(n)) for (const c of l) if (Math.max(-c[0], c[3]) > 15.6 || Math.max(-c[1], c[4]) > 18.6) mal.add(`${n}: se sale hasta ${c.map((x) => x.toFixed(1))}`); };
+  for (const sv of Object.keys(SERVICIOS)) for (let mj = 0; mj <= MEJORAS[sv].length; mj++) for (const an of [1964, 1985, 2005, 2030]) mira(`${sv} +${mj}`, { z: 5, sv, s: 1 + mj, mj, an });
+  for (const z of [1, 2, 3, 6]) for (const n of [1, 2, 3]) for (let s = 0; s < 12; s++) for (const e of z === 1 ? [0, 1, 2, 3] : [1]) for (const tierra of z === 1 ? [0, 1] : [0]) for (const an of z === 1 ? [1964] : [1964, 1985, 2005, 2030]) mira(`zona ${z} densidad ${n} clase ${e} de ${an}${tierra ? ' vieja' : ''}`, { z, n, e, s, id: s, c: s % 5, tierra, an });
+  if (process.env.VER) console.log([...mal].join('\n'));
+  assert.deepEqual([...mal].slice(0, 60), []);
 });

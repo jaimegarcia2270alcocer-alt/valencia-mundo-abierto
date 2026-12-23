@@ -1,4 +1,3 @@
-import { SERVICIOS } from './economia.js';
 // Orden público: delincuencia, disturbios, policía y los que hacen el trabajo sucio.
 // La delincuencia sale de la desigualdad, el paro y las chabolas. La policía la tapa; el barrio la cura. Nada de esto sale gratis.
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -33,7 +32,7 @@ export function cambiarOrden(P, k, v) {
   P.gastar('politica', 4); P.orden[k] = v; return '';
 }
 
-const sedes = (P, s) => Object.entries(P.sedes).reduce((t, [k, n]) => t + Math.max(0, (SERVICIOS[k].crimen ?? 0) * s) * 8 * Math.min(4, n), 0);
+const sedes = (P, s) => Math.abs(P.sumas?.crimen[s > 0 ? 'baja' : 'sube'] ?? 0) * 8;
 /** Por qué hay la delincuencia que hay: [causa, puntos]. */
 export function causas(P) {
   const O = P.orden, a = P.anyo(), V = P.vida;

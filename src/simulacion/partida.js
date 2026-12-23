@@ -21,6 +21,7 @@ import { imprimir, marcar } from './portada.js';
 import { bautizar } from './callejero.js';
 import { callesBajoVia, ESTACIONES, VIAS, sitioEstaciones, solarEstacion, SUELO } from './vias.js';
 import { cerrarOrden, costeOrden, DISTURBIOS, efectosOrden, nuevoOrden } from './orden.js';
+import { avanzarMejoras, cargarMejoras, guardarMejoras } from './mejoras.js';
 import { AZAR_CAJA } from './caja.js';
 import { AZAR_CARBON, cerrarCarbon, nuevoCarbon } from './carbon.js';
 import { aGrande, AZAR_GRANDES, cerrarGrandes, nuevasGrandes, reservar } from './grandes.js';
@@ -62,7 +63,7 @@ export class Partida {
   constructor(mapa, semilla = 57) {
     this.red = new Red(mapa);
     Object.assign(this, {
-      semilla, cuna: semilla, vuelos: nuevosVuelos(), albufera: nuevaAlbufera(), grandes: nuevasGrandes(), carbon: nuevoCarbon(), expats: nuevosExpats(), estaciones: {}, opinion: nuevaOpinion(), cabecera: null, semana: 0, avance: 0, compas: 0, inercia: 0, empuje: 0, planes: {}, decada: 0, puntos: { desarrollo: 4, politica: 10, sociedad: 6 }, gastado: { desarrollo: 0, politica: 0, sociedad: 0 }, logros: [], quieto: 0, dinero: 3000, saldo: 0, corrupcion: 0, madrid: 62, nombre: 'Amadeo Cuñat', epoca: 1, tutorial: 0, libre: false, rio: nuevoRio(), ciencia: nuevaCiencia(), tendido: nuevoTendido(), fuera: { compra: 0, vende: 0 }, sedes: {}, efectos: [], tierra: {}, crecida: null, oposicion: null, intervenida: 0, rescates: 0, tropiezos: [], golpe: null, gente: nuevaGente(), pulso: nuevoPulso(), memoria: {}, portadas: [], marca: null, cola: [],
+      semilla, cuna: semilla, vuelos: nuevosVuelos(), albufera: nuevaAlbufera(), grandes: nuevasGrandes(), carbon: nuevoCarbon(), expats: nuevosExpats(), estaciones: {}, opinion: nuevaOpinion(), cabecera: null, semana: 0, avance: 0, compas: 0, inercia: 0, empuje: 0, planes: {}, decada: 0, puntos: { desarrollo: 4, politica: 10, sociedad: 6 }, gastado: { desarrollo: 0, politica: 0, sociedad: 0 }, logros: [], quieto: 0, dinero: 3000, saldo: 0, corrupcion: 0, madrid: 62, nombre: 'Amadeo Cuñat', epoca: 1, tutorial: 0, libre: false, rio: nuevoRio(), ciencia: nuevaCiencia(), tendido: nuevoTendido(), fuera: { compra: 0, vende: 0 }, sedes: {}, sumas: { ciencia: 0, crimen: {}, malestar: {} }, efectos: [], tierra: {}, crecida: null, oposicion: null, intervenida: 0, rescates: 0, tropiezos: [], golpe: null, gente: nuevaGente(), pulso: nuevoPulso(), memoria: {}, portadas: [], marca: null, cola: [],
       impuestos: { vivienda: 9, comercio: 9, taller: 9, huerta: 6 }, prestamos: [], lineas: [], hechos: [], enCurso: null, ordenanzas: [], magnates: {}, ultimoMagnate: -99, carta: null, prensa: [], regalo: null, leyes: { cuidado: 0, pensiones: 0, joven: 0, campo: 0, tienda: 0, empresas: 0, prensa: 0, calle: 0, sindicatos: 0, industria: 1, salario: 0, alquiler: 0, reparto: 0, lengua: 0 }, gabinete: {}, parlamento: null, exterior: { europa: 32, eeuu: 55, catalunya: 50, euskadi: 48 }, viajes: {}, fiestas: [], autonomia: null, tension: 20, mods: [], suceso: null, vistos: {}, malos: 0,
       grupos: { vecinos: 55, comercio: 52, huerta: 50, empresa: 52 }, precios: {}, mundo: {}, historia: [], diario: [],
       trafico: { coches: 0, media: 90, peor: 0, atasco: 0, bus: 0, andando: 0 }, pob: 0, paro: 5, calidad: 50, exporta: 0, importa: 0, comercioExterior: {}, valorHuerta: 0, valorTaller: 0, pib: 0, pibCap: 0, sectores: {}, redes: [],
@@ -502,7 +503,7 @@ export class Partida {
     if (this.pegaServicio(p, sv)) return false;
     this.dinero -= S.coste;
     if (p.n) { this.expropiar(1); this.dinero -= PRECIO_CAMPO[this.justo ? 'justo' : 'poco']; }
-    Object.assign(p, { z: ZONA.SERVICIO, sv, n: 0, o: 0, obra: 1, p: 0.3 });
+    Object.assign(p, { z: ZONA.SERVICIO, sv, n: 0, o: 0, obra: 1, p: 0.3, mj: 0, an: 0, at: 0, mo: undefined });
     this.cambiadas.add(p.id);
     return true;
   }
@@ -527,7 +528,7 @@ export class Partida {
     if (p.z === ZONA.HUERTA && p.n) this.grupos.huerta = limitar(this.grupos.huerta - 0.25, 0, 100);
     this.dinero -= p.n * 6;
     if (p.z === ZONA.HUERTA && p.n) this.dinero -= PRECIO_CAMPO[this.justo ? 'justo' : 'poco'];
-    Object.assign(p, { z: 0, n: 0, g: [0, 0, 0], o: 0, p: 0, obra: 0, sv: undefined, dano: 0 });
+    Object.assign(p, { z: 0, n: 0, g: [0, 0, 0], o: 0, p: 0, obra: 0, sv: undefined, dano: 0, mj: 0, an: 0, at: 0, mo: undefined, mq: undefined });
     this.cambiadas.add(p.id);
   }
 
@@ -669,13 +670,13 @@ export class Partida {
     const n = this.trozo ?? 0; this.trozo = n + 1;
     if (n === 0) { this.semana++; repartirNormas(this); if (this.semana % 2 === 0) { calcularTrafico(this); return false; } this.trozo = 2; }
     if (n <= 1) { calcularBarrios(this); return false; }
-    contar(this); crecer(this); this.trozo = 0;
+    contar(this); crecer(this); avanzarMejoras(this); this.trozo = 0;
     if (this.semana % SEMANAS === 0) this.cerrarMes();
     return true;
   }
 
   cerrarMes() {
-    mercado(this); calcularVida(this); cerrarCarbon(this); cuentas(this); cerrarCiencia(this); for (const [k, n] of Object.entries(this.sedes)) if (SERVICIOS[k].malestar) this.lucha.malestar = limitar(this.lucha.malestar + SERVICIOS[k].malestar * Math.min(3, n), 0, 100); if (this.capitulos.includes('orden')) cerrarOrden(this); cerrarFuturo(this); this.politica(); bautizar(this.red); cerrarGente(this); cerrarBarrios(this); cerrarMagnates(this); cerrarPulso(this); cerrarVuelos(this); cerrarAlbufera(this); cerrarGrandes(this); cerrarExpats(this); cerrarOpinion(this); cerrarPeriodico(this); if (this.capitulos.includes('sindicatos')) cerrarLucha(this); this.historiaAvanza(); this.mirarLogros();
+    mercado(this); calcularVida(this); cerrarCarbon(this); cuentas(this); cerrarCiencia(this); for (const v of Object.values(this.sumas.malestar)) this.lucha.malestar = limitar(this.lucha.malestar + v, 0, 100); if (this.capitulos.includes('orden')) cerrarOrden(this); cerrarFuturo(this); this.politica(); bautizar(this.red); cerrarGente(this); cerrarBarrios(this); cerrarMagnates(this); cerrarPulso(this); cerrarVuelos(this); cerrarAlbufera(this); cerrarGrandes(this); cerrarExpats(this); cerrarOpinion(this); cerrarPeriodico(this); if (this.capitulos.includes('sindicatos')) cerrarLucha(this); this.historiaAvanza(); this.mirarLogros();
     for (const m of this.mods) m.meses--;
     this.mods = this.mods.filter((m) => m.meses > 0);
     this.historia.push([this.luna(), this.pob, Math.round(this.dinero), Math.round(this.saldo), Math.round(this.confianza()), Math.round(this.paro * 10) / 10, Math.round(this.exporta), Math.round(this.importa), Math.round(this.pib * 10) / 10, Math.round(this.pibCap / 100) / 10, Math.round(this.vida.real * 1000), Math.round(this.vida.gini * 1000) / 1000, Math.round(this.vida.coste * 10) / 10]);
@@ -811,6 +812,7 @@ export class Partida {
     if (this.capitulos.includes('compra') && this.despensa() < 0.3) a.push(['ojo', `Casi toda la comida viene de fuera: solo el ${Math.round(this.despensa() * 100)} % es tuya. Pinta huerta o pon dinero en una comarca.`]);
     if (this.capitulos.includes('sindicatos') && this.lucha.malestar > 55) a.push(['mal', 'Hay mucho malestar en la calle. Mira cómo vive la gente en Economía.']);
     if (this.regimen() === 'transicion') { const e = this.encuesta().escanos; a.push([e.tuyo > Math.max(e.vecinos, e.comercio, e.huerta) ? 'bien' : 'mal', `Si se votara hoy sacarías ${e.tuyo} de 99 escaños. Se vota en junio de 1977.`]); }
+    if (this.capitulos.includes('mejoras')) { const viejos = [...this.red.parcelas.values()].filter((p) => p.z === 3 && p.at > 1).length; if (viejos > 5) a.push(['ojo', `${viejos} fábricas se han quedado viejas y rinden menos. Toca una para modernizarla.`]); }
     if (this.abierto('politica') && !Object.keys(this.gabinete).length) a.push(['bien', 'No tienes ministros. Nombra a alguien en Política, aunque sea tu primo.']);
     if (this.abierto('fiestas') && !this.pegaFiesta('fallas')) a.push(['bien', 'Los vecinos quieren plantar una falla. Mira Fiestas, en Política.']);
     if (this.abierto('proyectos') && !this.enCurso && this.puntos.desarrollo > 35) a.push(['bien', 'Tienes puntos de desarrollo de sobra. Elige un proyecto en Política.']);
@@ -825,11 +827,11 @@ export class Partida {
     while (this.trozo) this.avanzarPoco(); // nunca se guarda media semana
     const r1 = (v) => Math.round(v * 100) / 100, { red } = this, s = {};
     for (const k of ['semilla', 'cuna', 'vuelos', 'albufera', 'grandes', 'carbon', 'expats', 'opinion', 'cabecera', 'semana', 'avance', 'compas', 'inercia', 'empuje', 'planes', 'decada', 'puntos', 'gastado', 'logros', 'quieto', 'pib', 'pibCap', 'sueldo', 'alquiler', 'chabolas', 'sinCasa', 'apoyo', 'justo', 'ultimaVotacion', 'ultimaVerbena', 'dinero', 'saldo', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'libre', 'oposicion', 'intervenida', 'rescates', 'tropiezos', 'golpe', 'gente', 'pulso', 'memoria', 'portadas', 'magnates', 'ultimoMagnate', 'carta', 'prensa', 'regalo', 'marca', 'cola', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta', 'importa', 'comercio', 'empresas', 'distritos', 'cuadros', 'orden', 'futuro', 'complejidad', 'moneda', 'burbuja', 'quemado', 'lucha', 'capitulos', 'ultimoCapitulo', 'uso', 'vida', 'ventas']) s[k] = this[k];
-    s.acera = 1; s.lejos = 1; s.ciencia = this.ciencia; s.estaciones = this.estaciones; s.tendido = this.tendido; s.rio = this.rio; s.tierra = this.tierra; s.terrenos = [...red.terrenos]; s.muralla = [...red.muralla];
+    s.acera = 1; s.lejos = 1; s.epocas = 1; s.ciencia = this.ciencia; s.estaciones = this.estaciones; s.tendido = this.tendido; s.rio = this.rio; s.tierra = this.tierra; s.terrenos = [...red.terrenos]; s.muralla = [...red.muralla];
     return JSON.stringify({ v: VERSION, s, sig: red.siguiente,
       n: [...red.nodos.values()].map((n) => [n.id, r1(n.x), r1(n.y), n.c ?? 0, ...(n.nivel ? [n.nivel] : [])]),
       t: [...red.tramos.values()].map((t) => [t.id, t.a, t.b, t.tipo, t.nombre ?? '', [...t.flujo, t.pie ?? 0].map(Math.round), ...(t.bici || t.peatonal || t.alto ? [(t.bici ? 1 : 0) + (t.peatonal ? 2 : 0)] : []), ...(t.alto ? [t.nivel] : [])]),
-      p: [...red.parcelas.values()].map((p) => [p.id, p.x, p.y, Math.round(p.r * 1e5) / 1e5, p.f, p.t, p.z, p.n, r1(p.o), r1(p.p), r1(p.q), p.obra ?? 0, p.c ?? 0, p.sv ?? 0, p.dano ?? 0, p.d ?? 1, p.e ?? 1, ...p.g.map(r1)]) });
+      p: [...red.parcelas.values()].map((p) => [p.id, p.x, p.y, Math.round(p.r * 1e5) / 1e5, p.f, p.t, p.z, p.n, r1(p.o), r1(p.p), r1(p.q), p.obra ?? 0, p.c ?? 0, p.sv ?? 0, p.dano ?? 0, p.d ?? 1, p.e ?? 1, ...p.g.map(r1), ...guardarMejoras(p)]) });
   }
 
   static cargar(mapa, texto) {
@@ -852,7 +854,7 @@ export class Partida {
       red.tramos.set(id, { id, a, b, tipo, nombre, flujo: flujo.slice(0, 3), pie: flujo[3] ?? 0, bici: bici & 1, peatonal: bici & 2 ? 1 : 0, largo: Math.hypot(A.x - B.x, A.y - B.y) });
       A.tramos.push(id); B.tramos.push(id); red.asentar(red.tramos.get(id), nivel);
     }
-    for (const [id, x, y, r, f, t, z, n, o, p, q, obra, c, sv, dano, den, e, ...g] of d.p) red.parcelas.set(id, { id, x, y, r, f, t, z, n, o, p, q, obra, c, sv: sv || undefined, dano, d: den, e, g, s: (id * 7919) % 1000, v: 0.3 });
+    for (const [id, x, y, r, f, t, z, n, o, p, q, obra, c, sv, dano, den, e, ...g] of d.p) { const q2 = { id, x, y, r, f, t, z, n, o, p, q, obra, c, sv: sv || undefined, dano, d: den, e, g: g.slice(0, 3), s: (id * 7919) % 1000, v: 0.3 }; cargarMejoras(q2, g.slice(3), d.s.epocas ? 0 : P.anyo()); red.parcelas.set(id, q2); }
     red.siguiente = d.sig; P.estaciones = d.s.estaciones ?? {}; if (!d.s.lejos) P.abrirCaminos(true);
     for (const h of P.hechos) if (SUELO[h] && h !== 'aeropuerto') for (const p of red.pisaVia(...SUELO[h])) red.parcelas.delete(p.id); // en las curvas quedaban edificios sobre la vía
     if (!d.s.acera) { const l = [...red.tramos.values()].filter((t) => t.tipo === 1 && red.ceder(t)); red.repasar(l, false); } // al asfaltar un camino las casas se quedaban sin acera

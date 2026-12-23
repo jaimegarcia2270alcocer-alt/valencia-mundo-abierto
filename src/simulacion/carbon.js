@@ -1,6 +1,6 @@
 // El carbón de las primeras centrales. La Zona empieza con una reserva; cuando baja, se compra lo que se quema.
 // Precio real de partida: 523 pesetas por tonelada para centrales térmicas en 1967 (docs/DATOS.md). El resto es del juego.
-import { SERVICIOS } from './economia.js';
+import { ser } from './mejoras.js';
 
 export const RESERVAS = [1, 3, 6], INICIAL = 120;
 export const nuevoCarbon = () => ({ t: INICIAL, reserva: 3, quema: 0, pago: 0, corte: 0 });
@@ -10,7 +10,7 @@ const hay = (P, ...l) => l.some((k) => P.hechos.includes(k));
 export const precioCarbon = (P) => { const y = P.anyo(); return 0.6 * (y < 1973 ? 1 : y < 1986 ? 1.4 : 1.15) * (hay(P, 'trengrau', 'trensur', 'puerto') ? 0.85 : 1); };
 /** Toneladas que se queman al mes con la luz que se está gastando. */
 export function quema(P) {
-  let t = 0; for (const p of P.red.parcelas.values()) { const S = p.sv && p.n ? SERVICIOS[p.sv] : null; if (!S?.carbon) continue; const r = P.redes[P.red.tramos.get(p.t)?.red]?.luz; if (r?.da) t += S.luz * S.carbon * Math.min(1, r.pide / r.da); }
+  let t = 0; for (const p of P.red.parcelas.values()) { const S = p.sv && p.n ? ser(p) : null; if (!S?.carbon) continue; const r = P.redes[P.red.tramos.get(p.t)?.red]?.luz; if (r?.da) t += S.luz * S.carbon * Math.min(1, r.pide / r.da); }
   return t;
 }
 export const mesesCarbon = (P) => { const q = quema(P); return q > 0.05 ? P.carbon.t / q : Infinity; };

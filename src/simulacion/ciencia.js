@@ -42,7 +42,7 @@ const abrePor = Object.fromEntries(Object.entries(TECNICAS).flatMap(([id, t]) =>
 export const tecnicaDe = (k) => abrePor[k];
 
 export const nuevaCiencia = () => ({ hechas: [], curso: null, llevo: 0, sueldo: 1, gente: 0, fama: 0 });
-export const plazas = (P) => { let n = 0; for (const [sv, k] of Object.entries(P.sedes)) n += (sv === 'politecnica' ? 40 : SERVICIOS[sv].ciencia ?? 0) * k; return P.sedes.politecnica ? n : 0; };
+export const plazas = (P) => (P.sedes.politecnica ? P.sumas.ciencia : 0);
 export const titulados = (P) => P.cuenta.gente?.[2] ?? 0;
 /** Cuánta gente querría investigar aquí: manda el sueldo, los titulados que hay, cómo se vive y la fama ganada. */
 export const quieren = (P) => titulados(P) * 0.055 * SUELDOS[P.ciencia.sueldo][2] * limitar(P.calidad / 52, 0.5, 1.4) * limitar(1.5 - P.alquiler * 0.45, 0.55, 1.15) + P.ciencia.hechas.length * 1.6 * SUELDOS[P.ciencia.sueldo][2];

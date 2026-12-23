@@ -44,6 +44,8 @@ import * as menus from './interfaz/menus.js';
 import * as paneles from './interfaz/paneles.js';
 import { mesesCarbon, RESERVAS } from './simulacion/carbon.js';
 import { ESCALONES } from './vista/calidad.js';
+import { fichaObras } from './interfaz/obras.js';
+import { mejorable, mejorar, modernizar, modernizarTodo, ser } from './simulacion/mejoras.js';
 import { barra, enEuros, enMoneda, esc, icono, kilo, num, ponMoneda, pts } from './interfaz/formato.js';
 
 const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo', RITMO = [0, 5, 2, 0.6]; // segundos por semana de juego
@@ -247,7 +249,7 @@ const juego = {
       const cad = de === ZONA.COMERCIO && cadenaDe(P, p.id); if (cad) h += `<p class="real"><b>De ${MAGNATES[cad].persona}.</b> Tiene ${P.magnates[cad].l.length} ${P.magnates[cad].l.length === 1 ? 'local' : 'locales'} en la ciudad.</p>`;
       if (fam.length) h += fam.map((q) => `<p class="real"><b>Aquí viven ${losDe(q)}.</b> ${esc(q.vida[0]?.[1] ?? '')}</p>`).join('');
       if (p.dano) falta.push(p.fuego ? 'Cerrado: ardió en los disturbios' : 'Está lleno de barro por la riada');
-      const puestos = p.n && !V ? (de === ZONA.SERVICIO ? SERVICIOS[p.sv].empleo : EMPLEO[de][p.n]) : 0;
+      const puestos = p.n && !V ? (de === ZONA.SERVICIO ? ser(p).empleo : EMPLEO[de][p.n]) : 0;
       if (puestos && p.o < puestos * 0.6) falta.push('Faltan trabajadores');
       if (p.n && V && !p.da && P.abierto('servicio')) falta.push('No hay escuela, jardín ni ambulatorio cerca');
       if (p.n && V && (p.ruido ?? 0) > 13) falta.push('Demasiado ruido o humo');
@@ -255,11 +257,15 @@ const juego = {
       if (p.n || (!p.obra && falta.length)) h += `<div class="falta ${falta.length ? '' : 'nada'}"><b>${falta.length ? 'Le falta' : 'No le falta nada'}</b>${falta.length ? `<ul>${falta.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}</div>`;
       if (p.n && V) h += dl([['Vecinos', `${num(p.o)} de ${caben(p)}`], ...quienVive(p).map(([a, b]) => [`· ${a}`, num(b)]), ['Calidad de vida', num(p.q)], ['Valor del suelo', num((p.v ?? 0) * 100)]]);
       else if (p.n && de === ZONA.HUERTA) h += dl([['Trabajan', `${num(p.o)} de 3`], ['Precio', `${kilo(P.precios[CULTIVOS[p.c ?? 0]])} el kilo`], ['Esta tierra da', `${num(C.tierra(CULTIVOS[p.c ?? 0], p.x, p.y) * 100)} %`]]);
-      else if (p.n) h += dl([['Trabajan', `${num(p.o)} de ${puestos}`], ...(de === ZONA.SERVICIO ? [['Cuesta', `${pts(SERVICIOS[p.sv].mes)} al mes`], ...(SERVICIOS[p.sv].gana ? [['Deja', `${pts(ganaUno(P, p.sv))} al mes`]] : []), ...(p.sv === 'politecnica' ? [['Investigan', num(P.ciencia.gente)]] : []), ...(p.sv === 'enlace' ? [['Red nacional', P.enchufada ? 'Unida' : 'Sin unir: tiende postes'], ['Se compra', `${num(P.fuera.compra)} kW`], ['Se vende', `${num(P.fuera.vende)} kW`]] : [])] : [['Valor del suelo', num((p.v ?? 0) * 100)]])]);
+      else if (p.n) h += dl([['Trabajan', `${num(p.o)} de ${puestos}`], ...(de === ZONA.SERVICIO ? [['Cuesta', `${pts(ser(p).mes)} al mes`], ...(SERVICIOS[p.sv].gana ? [['Deja', `${pts(ganaUno(P, p.sv, p))} al mes`]] : []), ...(p.sv === 'politecnica' ? [['Investigan', num(P.ciencia.gente)]] : []), ...(p.sv === 'enlace' ? [['Red nacional', P.enchufada ? 'Unida' : 'Sin unir: tiende postes'], ['Se compra', `${num(P.fuera.compra)} kW`], ['Se vende', `${num(P.fuera.vende)} kW`]] : [])] : [['Valor del suelo', num((p.v ?? 0) * 100)]])]);
     } else if (t) { const c = carga(t); h = `<h3>${esc(t.nombre || 'Calle nueva')}</h3>${dl([['Tipo', TIPOS[t.tipo].nombre], ['Va al', `${num(c * 100)} %`], ...(t.bici ? [['Carril bici', 'Sí']] : []), ...(t.peatonal ? [['Peatonal', 'Sí']] : []), ...(t.tipo && !t.alto ? [['Pasan a pie', num(t.pie ?? 0)]] : []), ...(t.pasos ? [['Paso a nivel', t.pasos > 1 ? `${t.pasos}` : 'Sí']] : []), ['Al trabajo', num(t.flujo[0])], ['De compras', num(t.flujo[1])], ['Camiones', num(t.flujo[2])]])}${t.pasos && t.tipo ? '<p>Cuando pasa el tren hay que esperar. Un puente o un túnel lo arregla, pero cuesta bastante más.</p>' : ''}${c > 0.85 ? '<p>Va muy llena. Ensánchala o abre otra calle cerca.</p>' : ''}${t.tipo && cargaPie(t) > 1 ? '<p>La gente no cabe en la acera. En Calles puedes hacerla peatonal.</p>' : ''}`; }
+    if (p && !hito && !muro) h += fichaObras(P, p); this.mirado = p?.id ?? null;
     f.hidden = !h; if (p?.n) this.hecho('mirar'); if (h) suena('toque');
     f.innerHTML = h && `${h}<button class="cerrar" data-a="cerrarFicha" aria-label="Cerrar">${icono('quitar')}</button>`;
   },
+
+  /** Una obra pedida desde la ficha: se paga, suena y se vuelve a pintar lo que ha cambiado. */
+  obra(id, f) { const p = this.P.red.parcelas.get(+id); if (!p) return; const mal = f(this.P, p); if (mal) return this.avisa(mal); suena('obra'); this.mirar(p, null, p); this.barra(); },
 
   // ---- órdenes ----
   elegir(k, op) { this.nuevas.delete(k); this.h.elegir(k, op); if (k !== 'mirar') $('ficha').hidden = true; this.herramientas(); this.vista.calles.verLineas(this.P, k === 'bus' || (this.panel === 'trafico')); if (['agua', 'luz'].includes(k)) this.vista.calles.verRed(this.P, k); else this.vista.calles.verCalor(this.P.red, this.calor); },
@@ -345,6 +351,7 @@ const ACCIONES = {
   irA: (que, a) => {
     if (que === 'orden' || que === 'distritos' || que === 'futuro') { juego.pestana = que; if (juego.panel !== 'politica') juego.abrir('politica'); juego.pestana = que; return juego.paneles(); }
     juego.panel = null; juego.paneles(); juego.secciones(); juego.plegado = false;
+    if (que === 'mejoras') { const p = mejorable(juego.P); if (p) { juego.elegir('mirar'); juego.vista.irA(p.x, p.y, 170, 0.9); juego.mirar(p, null, p); } return; }
     if (que === 'trafico') return juego.abrir('trafico');
     if (que === 'zona6') { juego.h.norma = { z: 6, d: 2, e: 1 }; juego.elegir('zona'); } else if (que === 'rio') { juego.elegir('rio'); if (juego.P.rio.prot === null) juego.estudiar(); } else if (que === 'bici') { juego.elegir('calle', 'bici'); juego.plegar(); } else if (que === 'transporte') juego.elegir('bus', a); else if (que === 'luz') { const L = juego.P.red.mapa.linea ?? [-4830, -760]; juego.elegir('luz', 'enlace'); juego.vista.irA(L[0] + 900, L[1], 2600); }
   },
@@ -397,6 +404,7 @@ const ACCIONES = {
     if (v === 'fin') { juego.h.cerrarLinea(); juego.elegir('mirar'); return juego.avisa('Línea lista. Cambia sus autobuses en Tráfico.'); } juego.elegir(juego.h.activa, /^\d$/.test(v) ? +v : v); juego.plegar(); },
   panel: (v) => juego.abrir(v),
   cerrar: () => { juego.panel = null; juego.paneles(); juego.secciones(); },
+  mejorar: (v) => juego.obra(v, mejorar), modernizar: (v) => juego.obra(v, modernizar), modernizarTodo: (v) => juego.obra(v, modernizarTodo),
   cerrarFicha: () => { $('ficha').hidden = true; },
   paso: () => { juego.P.tutorial++; juego.guia(); juego.barra(); juego.secciones(); juego.avisos(); }, saltar: () => { juego.P.tutorial = PASOS.length; juego.guia(); juego.herramientas(); juego.todo(); },
   prestamo: (v) => { juego.P.prestamo(+v); juego.todo(); },

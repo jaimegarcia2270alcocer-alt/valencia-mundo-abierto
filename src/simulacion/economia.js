@@ -1,4 +1,5 @@
 import { MAS } from './catalogo.js';
+import { conServicios, epocaDe, rinde, ser } from './mejoras.js';
 import { nomina } from './ciencia.js';
 import { precioLuz, RECARGO } from './electrica.js';
 import { parado } from './tropiezos.js';
@@ -74,27 +75,30 @@ export const SERVICIOS = {
   tanque: { nombre: 'Tanque de tormentas', coste: 2600, mes: 14, empleo: 3, texto: 'Se traga 150.000 m³ de la calle cuando llega el agua. Protege su barrio, no la ciudad.' },
   inundable: { nombre: 'Parque inundable', coste: 900, mes: 14, empleo: 3, radio: 420, da: 6, texto: 'Un jardín hundido: casi siempre es parque y, en la riada, guarda 60.000 m³.' },
   ...MAS,
-  politecnica: { tema: 'ciencia', nombre: 'Escuela Politécnica', coste: 7000, mes: 180, empleo: 150, radio: 900, da: 8, unica: true, pide: 'politecnico', texto: 'El centro de todo lo que viene: 40 plazas de investigación, ingenieros y técnicas nuevas en el panel Ciencia.' },
+  politecnica: { tema: 'ciencia', nombre: 'Escuela Politécnica', coste: 7000, mes: 180, empleo: 150, radio: 900, da: 8, ciencia: 40, unica: true, pide: 'politecnico', texto: 'El centro de todo lo que viene: 40 plazas de investigación, ingenieros y técnicas nuevas en el panel Ciencia.' },
 };
+conServicios(SERVICIOS);
 
 export function calcularBarrios(P) {
   calcularRedes(P);
   const { red } = P, servicios = [], humos = [], bus = coberturaBus(P);
-  P.sedes = {}; for (const p of red.parcelas.values()) if (p.sv && p.n) P.sedes[p.sv] = (P.sedes[p.sv] ?? 0) + 1;
-  P.efectos = Object.entries(P.sedes).flatMap(([k, n]) => (SERVICIOS[k].m ? Array(Math.min(n, SERVICIOS[k].tope ?? 1)).fill(SERVICIOS[k].m) : []));
+  P.sedes = {}; const T = (P.sumas = { ciencia: 0, crimen: {}, malestar: {} }), publicos = [], epoca = epocaDe(P.anyo());
+  for (const p of red.parcelas.values()) { p.at = p.n && p.z !== 1 && p.z !== 4 ? Math.max(0, epoca - epocaDe(p.an || 1964)) : 0; if (!p.sv || !p.n) continue; publicos.push(p); P.sedes[p.sv] = (P.sedes[p.sv] ?? 0) + 1; }
+  publicos.sort((a, b) => (b.mj ?? 0) - (a.mj ?? 0) || a.id - b.id); const van = {}; P.efectos = []; // si solo cuentan unos pocos, cuentan los mejores
+  for (const p of publicos) { const S = ser(p), k = p.sv, i = (van[k] = (van[k] ?? 0) + 1); if (i <= (SERVICIOS[k].tope ?? 1)) P.efectos.push(...S.ms); T.ciencia += S.ciencia ?? 0; if (S.crimen && i <= 4) (T.crimen[S.crimen > 0 ? 'baja' : 'sube'] = (T.crimen[S.crimen > 0 ? 'baja' : 'sube'] ?? 0) + S.crimen); if (S.malestar && i <= 3) T.malestar[k] = (T.malestar[k] ?? 0) + S.malestar; }
   const nube = P.mod('humo', 1);
   let vivos = 0, sq = 0;
   const zonas = new Map(), sitio = (p) => `${Math.round(p.x / 150)},${Math.round(p.y / 150)}`; // cómo es la vivienda de alrededor
   for (const p of red.parcelas.values()) {
     if (!p.n) continue;
     if (p.z === ZONA.VIVIENDA) { const k = zonas.get(sitio(p)) ?? [0, 0, 0]; k[0] += Math.min(1.5, (p.e ?? 1) - 1); k[1]++; k[2] += p.e === 0; zonas.set(sitio(p), k); }
-    if (p.z === ZONA.SERVICIO) { if (SERVICIOS[p.sv].da) servicios.push(p); if (SERVICIOS[p.sv].humo) humos.push([p, SERVICIOS[p.sv].humo, 420]); }
-    if (p.z === ZONA.TALLER) humos.push([p, (p.n === 3 ? 1.6 : 0.8) * RAMOS[p.c ?? 0].humo * nube * (p.dn?.humos ? 0.35 : 1), 170]);
+    if (p.z === ZONA.SERVICIO) { const S = ser(p); if (S.da) servicios.push(p); if (S.humo) humos.push([p, S.humo, 420]); }
+    if (p.z === ZONA.TALLER) humos.push([p, (p.n === 3 ? 1.6 : 0.8) * (p.at ? 1 : epoca ? 0.75 : 1) * RAMOS[p.c ?? 0].humo * nube * (p.dn?.humos ? 0.35 : 1), 170]);
   }
   const murallas = red.lienzos.flatMap((l) => (red.muralla[l.i] === 2 ? [] : l.trozos.flatMap((t) => { const n = Math.ceil(t.largo / 120); return Array.from({ length: n }, (_, i) => { const s = ((i + 0.5) / n - 0.5) * t.largo; return { x: t.x + Math.cos(t.r) * s, y: t.y + Math.sin(t.r) * s, R: red.muralla[l.i] ? 210 : 100, da: red.muralla[l.i] ? 7 : -3 }; }); }))).sort((a, b) => b.da - a.da);
   // cada servicio y cada humo se apunta en los cuadros a los que alcanza: así cada parcela solo mira los suyos
   const cerca = (l, sitio, radio) => { const m = new Map(); for (const e of l) { const [x, y] = sitio(e), R = radio(e); for (let i = Math.floor((x - R) / 200); i <= (x + R) / 200; i++) for (let j = Math.floor((y - R) / 200); j <= (y + R) / 200; j++) { const k = i * 4096 + j, q = m.get(k); if (q) q.push(e); else m.set(k, [e]); } } return m; };
-  const deServicio = cerca(servicios, (s) => [s.x, s.y], (s) => SERVICIOS[s.sv].radio), deHumo = cerca(humos, (h) => [h[0].x, h[0].y], (h) => h[2]);
+  const deServicio = cerca(servicios, (s) => [s.x, s.y], (s) => ser(s).radio), deHumo = cerca(humos, (h) => [h[0].x, h[0].y], (h) => h[2]);
   const M = { ruido: P.mod('ruido', 1), valor: P.mod('valor', 0), calidad: P.mod('calidad', 0) }, conMercado = P.hechos.includes('mercado');
   const { hitos, casco } = P.red.mapa, comida = P.precios.hortaliza / BIENES.hortaliza.base - 1;
   const agobio = 5.5 * Math.log(Math.max(1, P.pob / 6000)); // una ciudad grande agobia, pero cada vecino más pesa menos
@@ -106,7 +110,7 @@ export function calcularBarrios(P) {
     let da = 0, verde = 0;
     const visto = {};
     for (const s of deServicio.get(cuadro) ?? []) {
-      const S = SERVICIOS[s.sv], d = Math.hypot(p.x - s.x, p.y - s.y);
+      const S = ser(s), d = Math.hypot(p.x - s.x, p.y - s.y);
       if (d < S.radio && !visto[s.sv]) { visto[s.sv] = 1; da += S.da; if (s.sv === 'parque') verde = 1; }
     }
     if (enMuro) for (const w of murallas) { const d = (p.x - w.x) ** 2 + (p.y - w.y) ** 2; if (d < w.R * w.R) { da += w.da; break; } } // una muralla cuidada da gusto; en ruinas, no
@@ -137,10 +141,10 @@ export function contar(P) {
     if (p.obra) c.obra += 5;
     if (!p.n) continue;
     if (p.z === ZONA.VIVIENDA) { c.enCasa += p.o; c.cabe += caben(p); c.casas++; c.renta += p.o * CLASES_CASA[p.e ?? 1].renta * (0.75 + p.v * 0.5) * (p.dn ? [1, 0.7, 1.3][p.dn.impuesto] * (p.dn.alquiler ? 0.92 : 1) : 1); for (let l = 0; l < 3; l++) c.gente[l] += p.g[l]; }
-    else if (p.z === ZONA.SERVICIO) { c.servicio += SERVICIOS[p.sv].empleo; if (SERVICIOS[p.sv].huerta) c.tomas++; pon(SERVICIOS[p.sv].empleo, MEZCLA.servicio); }
+    else if (p.z === ZONA.SERVICIO) { const S = ser(p); c.servicio += S.empleo; if (S.huerta) c.tomas++; pon(S.empleo, MEZCLA.servicio); }
     else if (p.z === ZONA.HUERTA) { if (P.red.esMio(p.x, p.y)) { c.huerta += 3; c.campos++; pon(3, MEZCLA.huerta); } }
-    else if (p.z === ZONA.COMERCIO) { c.comercio += EMPLEO[2][p.n]; c.caja += EMPLEO[2][p.n] * (p.dn ? [1, 1.25, 0.9][p.dn.ocio] * [1, 0.85, 1.15][p.dn.impuesto] : 1); pon(EMPLEO[2][p.n], MEZCLA.comercio); }
-    else if (p.z === ZONA.OFICINA) { c.oficina += EMPLEO[6][p.n]; pon(EMPLEO[6][p.n], MEZCLA.despacho); }
+    else if (p.z === ZONA.COMERCIO) { c.comercio += EMPLEO[2][p.n]; c.caja += EMPLEO[2][p.n] * rinde(p) * (p.dn ? [1, 1.25, 0.9][p.dn.ocio] * [1, 0.85, 1.15][p.dn.impuesto] : 1); pon(EMPLEO[2][p.n], MEZCLA.comercio); }
+    else if (p.z === ZONA.OFICINA) { c.oficina += EMPLEO[6][p.n]; c.despacho = (c.despacho ?? 0) + EMPLEO[6][p.n] * rinde(p); pon(EMPLEO[6][p.n], MEZCLA.despacho); }
     else { const n = EMPLEO[3][p.n]; c.taller += n; c.ramos[p.c ?? 0] += n; pon(n, RAMOS[p.c ?? 0].mezcla); }
   }
   c.pob = c.enCasa + P.chabolas[0] + P.chabolas[1];
@@ -176,7 +180,7 @@ export function crecer(P) {
     const p = orden[(inicio + k) % orden.length];
     if (p.obra) {
       p.p += ritmo(p) * plazo;
-      if (p.p >= 1) { p.p = 0; p.n = p.obra; p.obra = 0; P.cambiadas.add(p.id); } else if (Math.floor(p.p * 3) !== Math.floor((p.p - ritmo(p) * plazo) * 3)) P.cambiadas.add(p.id);
+      if (p.p >= 1) { p.p = 0; p.n = p.obra; p.obra = 0; p.an = P.anyo(); P.cambiadas.add(p.id); } else if (Math.floor(p.p * 3) !== Math.floor((p.p - ritmo(p) * plazo) * 3)) P.cambiadas.add(p.id);
       continue;
     }
     if (!p.z) continue;
@@ -195,7 +199,7 @@ export function crecer(P) {
       }
     }
     if (!p.n || p.z === ZONA.VIVIENDA) continue;
-    if (p.z === ZONA.SERVICIO) p.o = SERVICIOS[p.sv].empleo * cubre(P, MEZCLA.servicio);
+    if (p.z === ZONA.SERVICIO) p.o = ser(p).empleo * cubre(P, MEZCLA.servicio);
     else if (p.z === ZONA.HUERTA) p.o += (3 * P.cubierto[0] - p.o) * 0.1;
     else {
       const taller = p.z === ZONA.TALLER, despacho = p.z === ZONA.OFICINA, marcha = limitar(1 + D[taller ? 'taller' : despacho ? 'oficina' : 'comercio'] / 160, 0.35, 1) * (0.4 + 0.6 * llega(P, p, 'luz'));
@@ -221,7 +225,7 @@ export function mercado(P) {
       if (P.azar() < 0.012) { const n = elegirCultivo(P, p); if (n !== p.c) { p.c = n; P.cambiadas.add(p.id); } }
       if (P.red.esMio(p.x, p.y)) hace[CULTIVOS[p.c ?? 0]] += (p.f ? 2.6 : 1.8) * tierra(CULTIVOS[p.c ?? 0], p.x, p.y) * P.mod('cosecha', 1) * limitar(p.o / 3, 0.15, 1);
     }
-    if (p.z === ZONA.TALLER) obreros[p.c ?? 0] += p.o * (p.dn?.humos ? 0.9 : 1);
+    if (p.z === ZONA.TALLER) obreros[p.c ?? 0] += p.o * rinde(p) * (p.dn?.humos ? 0.9 : 1);
   }
   const fluidez = 1 - 0.35 * P.trafico.atasco, mundo = P.mundo;
   RAMOS.forEach((R, k) => {
@@ -256,7 +260,7 @@ export function mercado(P) {
   P.exporta = ventaFuera; P.importa = compraFuera;
   // PIB: lo que añade cada actividad en un año
   const tiendas = Math.min(c.comercio * cubre(P, MEZCLA.comercio), c.pob * 0.16);
-  P.sectores = { Huerta: P.valorHuerta, Industria: P.valorTaller, Comercios: tiendas * (c.comercio ? c.caja / c.comercio : 1) * 6.4 * P.mod('ventas', 1) * (1 + Math.min(0.12, (P.expats?.n ?? 0) / Math.max(1, P.pob) * 1.4)), ...(c.oficina ? { Oficinas: Math.min(c.oficina, quierenDespacho(P) * 1.15) * cubre(P, MEZCLA.despacho) * 8.2 * P.mod('oficinas', 1) } : {}), 'Servicios y administración': (c.servicio + c.otros) * cubre(P, MEZCLA.servicio) * 5.4, Obras: c.obra * P.cubierto[0] * 5, Alquileres: c.renta * 0.32 * P.alquiler, Turismo: P.mod('turismo', 0) * 1.5 };
+  P.sectores = { Huerta: P.valorHuerta, Industria: P.valorTaller, Comercios: tiendas * (c.comercio ? c.caja / c.comercio : 1) * 6.4 * P.mod('ventas', 1) * (1 + Math.min(0.12, (P.expats?.n ?? 0) / Math.max(1, P.pob) * 1.4)), ...(c.oficina ? { Oficinas: Math.min(c.oficina, quierenDespacho(P) * 1.15) * (c.despacho / c.oficina) * cubre(P, MEZCLA.despacho) * 8.2 * P.mod('oficinas', 1) } : {}), 'Servicios y administración': (c.servicio + c.otros) * cubre(P, MEZCLA.servicio) * 5.4, Obras: c.obra * P.cubierto[0] * 5, Alquileres: c.renta * 0.32 * P.alquiler, Turismo: P.mod('turismo', 0) * 1.5 };
   const pib = (Object.values(P.sectores).reduce((a, b) => a + Math.max(0, b), 0) * 12) / 1000 * P.productividad();
   P.pib += (pib - P.pib) * 0.35; // en millones de pesetas al año
   P.pibCap = P.pob > 20 ? (P.pib * 1e6) / P.pob : 0;
@@ -266,7 +270,10 @@ export function mercado(P) {
 export const costeNorma = (P, k, nivel = P.leyes[k]) => P.pob * (LEYES[k].coste?.[nivel] ?? 0) * P.productividad();
 
 /** Lo que deja al mes un negocio del Ayuntamiento. El segundo del mismo tipo ya gana menos: se quitan clientes. */
-export function ganaUno(P, k) { const S = SERVICIOS[k]; if (!S.gana) return 0; const n = Math.max(1, P.sedes[k] ?? 1); return S.gana * (S.gasta ? 1 : limitar(P.pob / S.para, 0.12, 1.5)) * (S.de === 'turismo' ? limitar(0.35 + P.mod('turismo', 0) / 260, 0.35, 1.7) : 1) * (S.gasta ? limitar(0.55 + (P.anyo() - 1995) * 0.02, 0.5, 1.4) : 1) * (1 + (P.anyo() - 1964) * 0.012) / (1 + (n - 1) * 0.35); }
+export function ganaUno(P, k, p) { const S = p ? ser(p) : SERVICIOS[k]; if (!S.gana) return 0; const n = Math.max(1, P.sedes[k] ?? 1); return S.gana * (S.gasta ? 1 : limitar(P.pob / S.para, 0.12, 1.5)) * (S.de === 'turismo' ? limitar(0.35 + P.mod('turismo', 0) / 260, 0.35, 1.7) : 1) * (S.gasta ? limitar(0.55 + (P.anyo() - 1995) * 0.02, 0.5, 1.4) : 1) * (1 + (P.anyo() - 1964) * 0.012) / (1 + (n - 1) * 0.35); }
+
+/** Lo que dejan entre todos, con sus mejoras. */
+const negocios = (P) => { let s = 0; for (const p of P.red.parcelas.values()) if (p.sv && p.n && ser(p).gana) s += ganaUno(P, p.sv, p); return s; };
 
 export function cuentas(P) {
   const c = P.cuenta, I = P.impuestos, e = {}, g = {};
@@ -284,7 +291,7 @@ export function cuentas(P) {
   if (P.aduana > 0) e.Aduana = P.aduana * cobro;
   if (P.valorComarcas > 0) e.Comarcas = P.valorComarcas * 0.05 * cobro;
   e['Dinero de Madrid'] = P.asignacion() + P.mod('ayuda', 0);
-  const negocio = Object.entries(P.sedes).reduce((s, [k, n]) => s + ganaUno(P, k) * n, 0); if (negocio) e['Negocios propios'] = negocio;
+  const negocio = negocios(P); if (negocio) e['Negocios propios'] = negocio;
   if (P.fuera.vende > 1) e['Luz vendida'] = P.fuera.vende * precioLuz(P); if (P.fuera.compra > 1) g['Luz de fuera'] = P.fuera.compra * precioLuz(P) * RECARGO;
   if (P.sedes.politecnica && P.ciencia.gente > 0.5) g['Investigación'] = nomina(P);
   if (P.mod('turismo', 0)) e.Turismo = P.mod('turismo', 0);
@@ -294,7 +301,7 @@ export function cuentas(P) {
   g.Calles = 0;
   for (const t of P.red.tramos.values()) if (t.tipo && (t.tipo !== 4 || P.red.esMio((P.red.nodos.get(t.a).x + P.red.nodos.get(t.b).x) / 2, (P.red.nodos.get(t.a).y + P.red.nodos.get(t.b).y) / 2))) g.Calles += t.largo * TIPOS[t.tipo].cuidado * (t.puente ? 2.5 : t.alto ? CUIDADO_NIVEL(t.nivel || 1) : 1);
   g.Servicios = 0; g['Agua y luz'] = 0;
-  for (const p of P.red.parcelas.values()) if (p.z === ZONA.SERVICIO) { const S = SERVICIOS[p.sv]; if (S.basura && g['Limpieza y luces']) g['Limpieza y luces'] *= 0.88; if (S.grupo) g['Agua y luz'] += S.mes; else g.Servicios += S.mes * P.mod('servicios', 1); }
+  for (const p of P.red.parcelas.values()) if (p.z === ZONA.SERVICIO) { const S = ser(p); if (S.basura && g['Limpieza y luces']) g['Limpieza y luces'] *= 0.88; if (S.grupo) g['Agua y luz'] += S.mes; else g.Servicios += S.mes * P.mod('servicios', 1); }
   if (P.carbon.pago) g['Carbón'] = P.carbon.pago;
   g.Autobuses = P.lineas.reduce((s, l) => s + (l.paradas.length > 1 && !l.tipo ? l.buses * 38 + l.paradas.length * 4 : 0), 0);
   const railes = P.lineas.reduce((s, l) => s + (l.paradas.length > 1 && l.tipo ? l.buses * TRANSPORTE[l.tipo].unidad + (largoLinea(P, l) / 1000) * TRANSPORTE[l.tipo].mes : 0), 0); if (railes) g['Metro y tranvía'] = railes;

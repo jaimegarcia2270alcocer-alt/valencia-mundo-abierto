@@ -115,8 +115,7 @@ export class Escena {
     for (const id of P.cambiadas) { const p = P.red.parcelas.get(id); if (p) this.edificios.ensuciar(p); }
     P.cambiadas.clear(); this.sombrear = true;
     this.transportes.estado(P); this.marcha.estado(P); this.riada.estado(P, relieve(P)); this.tendido.estado(P); if (!this.grandes) this.escena.add((this.grandes = new Grandes(this.mapa)).grupo); this.grandes.estado(P); this.lago ??= this.nuevoLago(P); this.lago.estado(P, this.terreno.lago); sembrarArroz(P.semana / 4);
-    const c = Math.cos, s = Math.sin; // de dónde sale humo: talleres con chimenea y centrales
-    this.humo.poner([...P.red.parcelas.values()].filter((p) => p.n && !p.dano && (p.z === 3 || ['termica', 'incineradora', 'caseta'].includes(p.sv))).map((p) => (p.sv === 'caseta' ? (P.carbon.t > 0 ? [p.x + 6 * c(p.r) + 2.5 * s(p.r), p.y + 6 * s(p.r) - 2.5 * c(p.r), 20] : null) : p.sv === 'incineradora' ? [p.x + 8 * c(p.r) - 8 * s(p.r), p.y + 8 * s(p.r) + 8 * c(p.r), 32] : p.sv ? [p.x + 9.4 * c(p.r) + 6 * s(p.r), p.y + 9.4 * s(p.r) - 6 * c(p.r), 34] : this.edificios.boca(p))).filter(Boolean));
+    this.humo.poner([...P.red.parcelas.values()].filter((p) => p.n && !p.dano && (p.z === 3 || p.z === 5) && !(p.sv === 'caseta' && P.carbon.t <= 0)).flatMap((p) => this.edificios.bocas(p)));
   }
 
   quitarCapa(k) { const m = this[k]; if (m) { this.escena.remove(m); m.geometry.dispose(); m.material.dispose(); this[k] = null; } }

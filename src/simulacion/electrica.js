@@ -14,7 +14,7 @@ export function apoyos(P) {
 function grupo(P, desde) { const v = new Set([desde]), cola = [desde]; while (cola.length) { const a = cola.pop(); for (const [x, y] of P.tendido.cables) { const o = x === a ? y : y === a ? x : null; if (o && !v.has(o)) { v.add(o); cola.push(o); } } } return v; }
 /** Parcelas de enlace que ya tocan la red nacional. */
 export const enchufadas = (P) => { const g = grupo(P, 'O'); return [...P.red.parcelas.values()].filter((p) => p.sv === 'enlace' && p.n && g.has(`s${p.id}`)); };
-export const potencia = (P) => (P.ciencia.hechas.includes('alta') ? 60000 : 6000);
+export const potencia = (P) => (P.ciencia.hechas.includes('alta') ? 60000 : 6000) * (1 + 0.5 * P.mod('tendido', 0));
 /** Lo que se paga por cada kW al mes, en miles de pesetas. Sube con la crisis del petróleo y con la de 2022. */
 export const precioLuz = (P) => { const y = P.anyo(); return 0.032 * (y < 1973 ? 1 : y < 1982 ? 1.35 : y < 1998 ? 1.15 : y < 2008 ? 1.05 : y < 2021 ? 1.25 : y < 2024 ? 1.9 : 1.3) * (1 + 0.08 * Math.sin(P.luna() * 0.7)); };
 export const RECARGO = 1.7; // comprar sale más caro que vender

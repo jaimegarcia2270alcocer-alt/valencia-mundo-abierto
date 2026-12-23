@@ -1,5 +1,6 @@
 // El agua cuando se sale: un mapa de casillas de 40 m por el que baja el Turia según la altura del terreno, los cauces y los diques.
 // Solo se calcula mientras dura la riada. Es la cuenta de «aguas someras» sin la parte cara: cada casilla da agua a la vecina más baja, con rozamiento.
+import { ser } from './mejoras.js';
 export const L = 40, G = 9.81, PASO_AGUA = 3, DURA = 3800; // metros por casilla, gravedad, segundos por paso y pasos que dura
 export const HONDO_CAUCE = 6, TIERRA = 8;
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -46,7 +47,7 @@ export function crecida(P, Q = caudal(P.rio.n), op = {}) {
   for (let k = 0; k < n; k++) if (R.tipo[k] === (plan ? 3 : 2) && k % R.w && k % R.w <= ini + 1) entra.push(k);
   const [bx, by] = [-6440, -2300]; for (let j = -2; j <= 2; j++) barranco.push(R.casilla(bx, by + j * L)); // un barranco que casi siempre está seco
   if (op.sacos) for (let k = R.w; k < n - R.w; k++) if (!R.tipo[k] && [k - 1, k + 1, k - R.w, k + R.w].some((q) => R.tipo[q] === 2 || R.tipo[q] === 3)) z[k] += 0.7;
-  const tanques = []; for (const p of P.red.parcelas.values()) { const g = p.sv && p.n && !p.dano ? GUARDA[p.sv] : 0; if (g) tanques.push({ k: R.casilla(p.x, p.y), queda: g }); }
+  const tanques = []; for (const p of P.red.parcelas.values()) { const g = p.sv && p.n && !p.dano ? GUARDA[p.sv] * (1 + (ser(p).guarda ?? 0)) : 0; if (g) tanques.push({ k: R.casilla(p.x, p.y), queda: g }); }
   return { R, Q, seco: P.rio.n >= 3 || op.dana ? Q * 0.2 : 0, plan, z, m, h: new Float32Array(n), qx: new Float32Array(n), qy: new Float32Array(n), max: new Float32Array(n), entra, barranco, tanques, aviso: !!op.aviso, paso: 0, lo: new Int16Array(R.h).fill(R.w), hi: new Int16Array(R.h).fill(-1) };
 }
 /** Metros cúbicos que se traga cada obra. */

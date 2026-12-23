@@ -7,7 +7,9 @@ import { pila } from './texturas.js';
 import { FONDO, FONDO_HUERTA, FRENTE } from '../simulacion/red.js';
 import { RAMOS } from '../simulacion/industria.js';
 import { LADRILLOS, REVOCOS, TEJAS } from './colores.js';
-import { PLANTAS, tubo } from './plantas.js';
+import { HUMO, PLANTAS, tubo } from './plantas.js';
+import { azar, enReforma, epoca } from './enseres.js';
+import { despachos, nave, tiendas } from './trabajo.js';
 import './plantas2.js';
 import './plantas3.js';
 
@@ -17,7 +19,6 @@ const BORDE_CLASE = ['#7a5230', null, '#ffffff', '#f0c040'];
 // lo que ocupa cada nave por metro de escala: oeste, este, norte y sur; así se centra en su parcela y no pisa la calle
 const PLANTA_NAVE = { d: [-0.44, 0.44, -0.8, 0.62], h: [-1.24, 0.08, -0.38, 0.93], n: [-0.94, 0.04, -0.15, 1.27], i: [-0.95, 0.08, -0.38, 0.92], o: [-0.88, 0, 0, 1.24], k: [-0.65, 0.65, -0.46, 0.45], p: [-0.84, 0.84, -0.5, 0.5] };
 const NAVES = ['d', 'h', 'i', 'k', 'n', 'o', 'p'];
-const azar = (n) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s); };
 
 /** Herramientas para construir en coordenadas de la parcela: u a lo largo de la calle, v hacia el fondo. */
 export class Obra {
@@ -308,28 +309,6 @@ function barraca(o, u, v) { // la casa de la huerta: paredes blancas y tejado de
   s.tinte('#3f6b86').cuadro([...o.en(u - 0.7, v - l - 0.06), 0.2], [...o.en(u + 0.7, v - l - 0.06), 0.2], [...o.en(u + 0.7, v - l - 0.06), 2.3], [...o.en(u - 0.7, v - l - 0.06), 2.3], o.n(0, -1));
 }
 
-const SERVICIO = {
-  ...PLANTAS,
-  escuela(o, p, sitios) {
-    o.suelo(-13, -13, 13, 13, 0.14, '#c9a27a');
-    o.caja(-13, -12, 13, -3, 0, 7.6, '#d39a6e', 'ladrillo', '#b7795a'); o.caja(-13, -3, -5, 11, 0, 7.6, '#d39a6e', 'ladrillo', '#b7795a');
-    o.suelo(-3, 0, 12, 11, 0.2, '#b5694a'); for (const [u, v] of [[0, 9], [10, 9], [10, 0]]) sitios.push({ k: 'arbol', u, v, e: 4.5 });
-  },
-  ambulatorio(o, p, sitios) {
-    o.suelo(-13, -13, 13, 13, 0.14, '#cfc6b2'); o.caja(-12, -9, 12, 5, 0, 13.4, '#f3f1ea', 'moderna', '#d8d4c8');
-    o.caja(-2.2, -9.5, 2.2, -9, 9.6, 11, '#c8342b'); o.caja(-0.7, -9.5, 0.7, -9, 8.1, 12.5, '#c8342b');
-    for (const u of [-10, 10]) sitios.push({ k: 'palmera', u, v: 9, e: 6 });
-  },
-  parque(o, p, sitios) {
-    o.suelo(-13, -13, 13, 13, 0.16, '#86a84e'); o.suelo(-13, -1.6, 13, 1.6, 0.22, '#e0cb9b'); o.suelo(-1.6, -13, 1.6, 13, 0.22, '#e0cb9b');
-    o.caja(-2.8, -2.8, 2.8, 2.8, 0.2, 0.9, '#d8cfb8', 'liso', '#5b9bb0');
-    for (let i = 0; i < 9; i++) { const u = -10.5 + (i % 3) * 10.5, v = -10.5 + Math.floor(i / 3) * 10.5; if (i !== 4) sitios.push({ k: ['arbol', 'palmera', 'pino'][(i + p.s) % 3], u: u * 0.9 + (i % 2 ? 2.5 : 0), v: v * 0.9, e: 5.5 + azar(i + p.s) * 2 }); }
-  },
-  mercado(o) {
-    o.suelo(-13, -13, 13, 13, 0.14, '#cdbf9f'); o.caja(-12, -11, 12, 9, 0, 5, '#cf9568', 'bajos', null, 'f'); o.tejado(-12, -11, 12, 9, 5, 5.4, '#5f8f8a', 0.8); o.caja(-3, -11.8, 3, -10, 0, 9, '#ecdcb8', 'liso', '#d79b3a');
-  },
-};
-
 function enObras(o, p) {
   const F = FRENTE / 2 - 1.5, plantas = p.obra === 1 ? 2 : p.obra === 2 ? 5 : 9, alto = Math.max(1, Math.round(plantas * Math.min(1, p.p + 0.25))), v0 = -FONDO / 2 + 0.5, v1 = v0 + 14;
   o.suelo(-FRENTE / 2, -FONDO / 2, FRENTE / 2, FONDO / 2, 0.14, '#b18f62');
@@ -396,7 +375,7 @@ export class Edificios {
       if (p.obra && p.z !== 4) enObras(o, p);
       else if (p.obra) o.suelo(-FRENTE / 2 + 1, -10, FRENTE / 2 - 1, 10, 0.15, '#8a6a45');
       else if (p.n) {
-        this.alzar(o, p, sitios);
+        this.alzar(o, p, sitios); if (p.mo !== undefined) enReforma(o, p);
       }
       if (p.dano) o.suelo(-FRENTE / 2 - 2, -FONDO / 2 - 8, FRENTE / 2 + 2, FONDO / 2, 1.3, '#8c6b42');
       for (const s of sitios) { const [x, y] = o.en(s.u, s.v); (inst[s.k] ??= []).push([x, y, 0.1, s.e, p.r + (s.k.startsWith('nave') ? 0 : s.u * 3), s.naranjas]); }
@@ -404,16 +383,20 @@ export class Edificios {
   }
 
   /** Boca de la chimenea de un taller, si la tiene. */
-  boca(p) { return p.n > 1 || (RAMOS[p.c ?? 0].id === 'azulejo' && p.s % 2) ? [...new Obra(p, null).en(10, 10), p.n === 3 ? 27 : 18] : null; }
+  boca(p) { const e = epoca(p); if (e > 1) return null; if (e === 1) return p.n > 1 ? [...new Obra(p, null).en(10, p.n === 3 ? 13.4 : 10), p.n === 3 ? 24 : 17] : null; return p.n > 1 || (RAMOS[p.c ?? 0].id === 'azulejo' && p.s % 2) ? [...new Obra(p, null).en(10, 10), p.n === 3 ? 27 : 18] : null; }
+
+  /** Sitios de los que sale humo en una parcela. */
+  bocas(p) { if (p.z === 3) { const b = this.boca(p); return b ? [b] : []; } const o = new Obra(p, null); return (HUMO[p.sv]?.(p) ?? []).map(([u, v, h]) => [...o.en(u, v), h]); }
 
   /** El edificio terminado de una parcela. */
   alzar(o, p, sitios) {
     if (p.z === 1) this.red.tramos.get(p.t)?.tipo === 4 && p.e ? fincaVieja(o, p, p.n) : p.n === 1 ? casas(o, p, sitios) : finca(o, p, p.n, sitios);
-    if (p.z === 2) comercio(o, p, this.rotulos?.get(p.id));
-    if (p.z === 3) taller(o, p, sitios);
-    if (p.z === 6) oficinas(o, p);
+    const vieja = !epoca(p); // las de los 60 se dibujan aquí y las demás en trabajo.js
+    if (p.z === 2) (vieja ? comercio : tiendas)(o, p, this.rotulos?.get(p.id));
+    if (p.z === 3) (vieja ? taller : nave)(o, p, sitios);
+    if (p.z === 6) (vieja ? oficinas : despachos)(o, p);
     if (p.z === 4) huerta(o, p, sitios);
-    if (p.z === 5) SERVICIO[p.sv](o, p, sitios);
+    if (p.z === 5) PLANTAS[p.sv](o, p, sitios);
   }
 
   /** Un edificio suelto en el origen: para la vista previa del ratón y para las miniaturas del menú. «mat» cambia los materiales. */
