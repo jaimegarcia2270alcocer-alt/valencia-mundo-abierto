@@ -12,7 +12,7 @@ import '../src/vista/plantas3.js';
 /** Hace de lápiz: apunta lo que cada modelo dibuja en vez de dibujarlo. */
 function apuntar(modelo, s, mj = 0, an = 1964) {
   const cajas = [], barras = [], capa = new Proxy({}, { get: (_, k) => (k === 'barra' ? (a, b, g, h) => { barras.push([a, b, Math.max(g, h ?? 0)]); return capa; } : () => capa) });
-  const o = { p: { x: 0, y: 0, r: 0, s }, c: 1, s: 0, por: () => capa, en: (u, v) => [u, v], n: (u, v) => [u, v, 0], suelo() {}, caja: (a, b, c, d, h0, h1) => cajas.push([a, b, c, d, () => h0, () => h1]),
+  const o = { p: { x: 0, y: 0, r: 0, s }, k: 1, c: 1, s: 0, por: () => capa, en: (u, v) => [u, v], n: (u, v) => [u, v, 0], suelo() {}, caja: (a, b, c, d, h0, h1) => cajas.push([a, b, c, d, () => h0, () => h1]),
     tejado: (a, b, c, d, h, alto) => { const m = (b + d) / 2; cajas.push([a, b, c, d, () => h - 0.2, (u, v) => h + alto * (1 - Math.abs(v - m) / (m - b))]); } };
   modelo(new Proxy(o, { get: (t, k) => t[k] ?? (() => capa) }), { s, id: s, x: 0, y: 0, r: 0, n: 1, mj, an }, []); return { cajas, barras };
 }
@@ -37,7 +37,7 @@ function cajasDe(p) {
   const l = []; class Lapiz extends Piezas { vertice(x, y, h, ...m) { super.vertice(x, y, h, ...m); let c = this.c; if (!c) { this.k = (this.k ?? -1) + 1; if (this.k % 3 === 0) l.push(this.t = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]); c = this.t; } if (c) { c[0] = Math.min(c[0], x); c[1] = Math.min(c[1], y); c[2] = Math.min(c[2], h); c[3] = Math.max(c[3], x); c[4] = Math.max(c[4], y); c[5] = Math.max(c[5], h); } } }
   for (const k of ['cuadro', 'barra', 'tapa', 'paredes']) { const f = Piezas.prototype[k]; Lapiz.prototype[k] = function (...a) { const mia = !this.c; if (mia) this.c = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; const r = f.apply(this, a); if (mia) { if (this.c[0] < 1e9) l.push(this.c); this.c = null; } return r; }; }
   const capas = {}, q = { x: 0, y: 0, r: 0, id: 1, s: 1, n: 1, e: 1, v: 0.5, t: 4, ...p };
-  const o = new Obra(q, (c) => (capas[c] ??= new Lapiz())), caja = o.caja; o.caja = (u0, v0, u1, v1, h0, h1, ...m) => { l.push([Math.min(u0, u1), Math.min(v0, v1), h0, Math.max(u0, u1), Math.max(v0, v1), h1]); return caja.call(o, u0, v0, u1, v1, h0, h1, ...m); }; // una caja es maciza, no cuatro paredes
+  const o = new Obra(q, (c) => (capas[c] ??= new Lapiz())), caja = o.caja; o.caja = (u0, v0, u1, v1, h0, h1, ...m) => { { const [a, b] = [o.en(u0, v0), o.en(u1, v1)]; l.push([Math.min(a[0], b[0]), Math.min(a[1], b[1]), h0, Math.max(a[0], b[0]), Math.max(a[1], b[1]), h1]); } return caja.call(o, u0, v0, u1, v1, h0, h1, ...m); }; // una caja es maciza, no cuatro paredes
   Edificios.prototype.alzar.call({ red: { tramos: new Map([[4, { tipo: p.tierra ? 4 : 1 }]]) } }, o, q, []); return l;
 }
 /** Grupos de piezas que se tocan entre sí pero no llegan al suelo. */
@@ -50,7 +50,7 @@ function flotando(l, m = 0.3) {
   return mal;
 }
 test('en ningún edificio hay piezas flotando ni fuera de su parcela', () => {
-  const mal = new Set(), mira = (n, p) => { const l = cajasDe(p); for (const q of flotando(l)) mal.add(`${n}: ${q}`); if (!/^(molino|marina) /.test(n)) for (const c of l) if (Math.max(-c[0], c[3]) > 15.6 || Math.max(-c[1], c[4]) > 18.6) mal.add(`${n}: se sale hasta ${c.map((x) => x.toFixed(1))}`); };
+  const mal = new Set(), mira = (n, p) => { const l = cajasDe(p); for (const q of flotando(l)) mal.add(`${n}: ${q}`); if (!/^(molino|marina) /.test(n)) for (const c of l) if ((c[2] < 2.6 && (Math.max(-c[0], c[3]) > 13.6 || Math.max(-c[1], c[4]) > 14.3)) || Math.max(-c[0], c[3]) > 15.6 || Math.max(-c[1], c[4]) > 15.2) mal.add(`${n}: se sale hasta ${c.map((x) => x.toFixed(1))}`); };
   for (const sv of Object.keys(SERVICIOS)) for (let mj = 0; mj <= MEJORAS[sv].length; mj++) for (const an of [1964, 1985, 2005, 2030]) mira(`${sv} +${mj}`, { z: 5, sv, s: 1 + mj, mj, an });
   for (const z of [1, 2, 3, 6]) for (const n of [1, 2, 3]) for (let s = 0; s < 12; s++) for (const e of z === 1 ? [0, 1, 2, 3] : [1]) for (const tierra of z === 1 ? [0, 1] : [0]) for (const an of z === 1 ? [1964] : [1964, 1985, 2005, 2030]) mira(`zona ${z} densidad ${n} clase ${e} de ${an}${tierra ? ' vieja' : ''}`, { z, n, e, s, id: s, c: s % 5, tierra, an });
   if (process.env.VER) console.log([...mal].join('\n'));

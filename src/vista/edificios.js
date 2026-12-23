@@ -8,25 +8,25 @@ import { FONDO, FONDO_HUERTA, FRENTE } from '../simulacion/red.js';
 import { RAMOS } from '../simulacion/industria.js';
 import { LADRILLOS, REVOCOS, TEJAS } from './colores.js';
 import { HUMO, PLANTAS, tubo } from './plantas.js';
-import { azar, enReforma, epoca } from './enseres.js';
-import { despachos, nave, tiendas } from './trabajo.js';
+import { APRIETA, azar, enReforma, epoca } from './enseres.js';
+import { despachos, nave, tallerViejo, tiendas } from './trabajo.js';
 import './plantas2.js';
 import './plantas3.js';
 
 const LADO = 520, PLANTA = 3.3;
 export const COLOR_ZONA = { 1: ['#9ad07a', '#5fae4b', '#2c7a34'], 2: ['#7fbbe4', '#2d86c4', '#15578a'], 3: ['#f0c75a', '#e0a11b', '#b87208'], 4: ['#a4692f', '#a4692f', '#a4692f'], 5: ['#9b59a8', '#9b59a8', '#9b59a8'], 6: ['#74cfc6', '#2fa79c', '#14716a'] };
 const BORDE_CLASE = ['#7a5230', null, '#ffffff', '#f0c040'];
-// lo que ocupa cada nave por metro de escala: oeste, este, norte y sur; así se centra en su parcela y no pisa la calle
-const PLANTA_NAVE = { d: [-0.44, 0.44, -0.8, 0.62], h: [-1.24, 0.08, -0.38, 0.93], n: [-0.94, 0.04, -0.15, 1.27], i: [-0.95, 0.08, -0.38, 0.92], o: [-0.88, 0, 0, 1.24], k: [-0.65, 0.65, -0.46, 0.45], p: [-0.84, 0.84, -0.5, 0.5] };
-const NAVES = ['d', 'h', 'i', 'k', 'n', 'o', 'p'];
+
+/** Los edificios públicos y los de trabajo desde los 80 están dibujados para 36 m de fondo; la parcela tiene 26. */
+const aprieto = (p) => (p.z === 5 ? (['pozo', 'caseta', 'molino'].includes(p.sv) ? 1 : APRIETA) : p.z !== 1 && p.z !== 4 && epoca(p) ? APRIETA : 1);
 
 /** Herramientas para construir en coordenadas de la parcela: u a lo largo de la calle, v hacia el fondo. */
 export class Obra {
   constructor(p, por) {
-    this.c = Math.cos(p.r); this.s = Math.sin(p.r); this.p = p; this.por = por;
+    this.c = Math.cos(p.r); this.s = Math.sin(p.r); this.p = p; this.por = por; this.k = 1; // k: cuánto se aprieta el fondo
   }
 
-  en(u, v) { return [this.p.x + u * this.c - v * this.s, this.p.y + u * this.s + v * this.c]; }
+  en(u, w) { const v = w * this.k; return [this.p.x + u * this.c - v * this.s, this.p.y + u * this.s + v * this.c]; }
 
   n(u, v) { return [u * this.c - v * this.s, u * this.s + v * this.c, 0]; }
 
@@ -131,7 +131,7 @@ function fincaVieja(o, p, nivel) {
     o.caja(u, v, u + a, v + f, 0, 3.8, ['#d9c7a2', '#cdb892', '#e6dac0'][s % 3], 'bajos', null, 'fir'); o.caja(u, v, u + a, v + f, 3.8, alt, c, 'balcon', null, 'ir');
     o.caja(u, v - 0.35, u + a, v + 0.1, alt - 0.35, alt + 0.15, '#efe4cb', 'liso', '#efe4cb'); balcones(o, u, v, a, alt, 3.8, '#d9cdb4');
     if (azar(s + 5) > 0.35) o.tejado(u, v, u + a, v + f, alt, 1.9, TEJAS[s % 4]); else { o.suelo(u, v, u + a, v + f, alt, '#c08c6c', 'terraza', 1 / 8); azotea(o, u, v, u + a, v + f, alt, s); }
-    if (azar(s + 2) > 0.3) { const h = 3.4 + (s % 2) * PLANTA; o.caja(u, v + f, u + a, FONDO / 2 + 5, 0, h, c, 'medianera', null); o.tejado(u, v + f, u + a, FONDO / 2 + 5, h, 1.3, TEJAS[(s + 1) % 4], 0.2); }
+    if (azar(s + 2) > 0.3) { const h = 3.4 + (s % 2) * PLANTA; o.caja(u, v + f, u + a, FONDO / 2 + 1, 0, h, c, 'medianera', null); o.tejado(u, v + f, u + a, FONDO / 2 + 1, h, 1.3, TEJAS[(s + 1) % 4], 0.2); }
   }
 }
 
@@ -281,7 +281,7 @@ function taller(o, p, sitios) {
       s.tinte(TEJAS[p.s % 3]).cuadro(q(0, v + 1, alt + 3), q(a, v + 1, alt), q(a, v + 21, alt), q(0, v + 21, alt + 3), [...o.n(0.4, 0).slice(0, 2), 0.92]);
       s.tinte(c); for (const [y, d] of [[v + 1, -1], [v + 21, 1]]) for (const w of [q(0, y, alt), q(a, y, alt), q(0, y, alt + 3)]) s.vertice(...w, o.n(0, d));
     }
-  } else { const k = NAVES[(p.s + (R === 'maquina' ? 3 : 0)) % NAVES.length], [a, b, c, d] = PLANTA_NAVE[k], e = Math.min(p.n === 1 ? 10.5 : 13, 19 / (b - a), 21 / (d - c)); sitios.push({ k: `nave-${k}`, u: -2.6 - ((a + b) / 2) * e, v: 0.5 + ((c + d) / 2) * e, e }); }
+  } else tallerViejo(o, p);
   PATIOS[R](o, p);
   if (p.n > 1 || (R === 'azulejo' && p.s % 2)) chimenea(o, 10, 10, p.n === 3 ? 27 : 18);
 }
@@ -375,7 +375,7 @@ export class Edificios {
       if (p.obra && p.z !== 4) enObras(o, p);
       else if (p.obra) o.suelo(-FRENTE / 2 + 1, -10, FRENTE / 2 - 1, 10, 0.15, '#8a6a45');
       else if (p.n) {
-        this.alzar(o, p, sitios); if (p.mo !== undefined) enReforma(o, p);
+        this.alzar(o, p, sitios); if (p.mo !== undefined) { const k = o.k; o.k = APRIETA; enReforma(o, p); o.k = k; }
       }
       if (p.dano) o.suelo(-FRENTE / 2 - 2, -FONDO / 2 - 8, FRENTE / 2 + 2, FONDO / 2, 1.3, '#8c6b42');
       for (const s of sitios) { const [x, y] = o.en(s.u, s.v); (inst[s.k] ??= []).push([x, y, 0.1, s.e, p.r + (s.k.startsWith('nave') ? 0 : s.u * 3), s.naranjas]); }
@@ -383,13 +383,14 @@ export class Edificios {
   }
 
   /** Boca de la chimenea de un taller, si la tiene. */
-  boca(p) { const e = epoca(p); if (e > 1) return null; if (e === 1) return p.n > 1 ? [...new Obra(p, null).en(10, p.n === 3 ? 13.4 : 10), p.n === 3 ? 24 : 17] : null; return p.n > 1 || (RAMOS[p.c ?? 0].id === 'azulejo' && p.s % 2) ? [...new Obra(p, null).en(10, 10), p.n === 3 ? 27 : 18] : null; }
+  boca(p) { const e = epoca(p); if (e > 1) return null; if (e === 1) return p.n > 1 ? [...new Obra(p, null).en(10, (p.n === 3 ? 13.4 : 10) * APRIETA), p.n === 3 ? 24 : 17] : null; return p.n > 1 || (RAMOS[p.c ?? 0].id === 'azulejo' && p.s % 2) ? [...new Obra(p, null).en(10, 10), p.n === 3 ? 27 : 18] : null; }
 
   /** Sitios de los que sale humo en una parcela. */
-  bocas(p) { if (p.z === 3) { const b = this.boca(p); return b ? [b] : []; } const o = new Obra(p, null); return (HUMO[p.sv]?.(p) ?? []).map(([u, v, h]) => [...o.en(u, v), h]); }
+  bocas(p) { if (p.z === 3) { const b = this.boca(p); return b ? [b] : []; } const o = new Obra(p, null); o.k = aprieto(p); return (HUMO[p.sv]?.(p) ?? []).map(([u, v, h]) => [...o.en(u, v), h]); }
 
   /** El edificio terminado de una parcela. */
   alzar(o, p, sitios) {
+    o.k = aprieto(p);
     if (p.z === 1) this.red.tramos.get(p.t)?.tipo === 4 && p.e ? fincaVieja(o, p, p.n) : p.n === 1 ? casas(o, p, sitios) : finca(o, p, p.n, sitios);
     const vieja = !epoca(p); // las de los 60 se dibujan aquí y las demás en trabajo.js
     if (p.z === 2) (vieja ? comercio : tiendas)(o, p, this.rotulos?.get(p.id));
@@ -402,11 +403,11 @@ export class Edificios {
   /** Un edificio suelto en el origen: para la vista previa del ratón y para las miniaturas del menú. «mat» cambia los materiales. */
   maqueta(como, mat = (m) => m) {
     const p = { x: 0, y: 0, r: 0, id: 1, s: 1, n: 1, e: 1, v: 0.5, ...como }, g = new THREE.Group(), capas = {}, sitios = [];
-    this.alzar(new Obra(p, (c) => (capas[c] ??= new Piezas())), p, sitios);
+    const o = new Obra(p, (c) => (capas[c] ??= new Piezas())); this.alzar(o, p, sitios);
     const m = fundirCapas(capas, this.capa, mat(this.mat, 'obra')); if (m) g.add(m);
     for (const s of sitios) {
       const nave = s.k.startsWith('nave'), m = new THREE.Mesh(this.modelos[s.k], mat(nave ? this.matNave : this.matArbol, nave ? 'nave' : 'arbol'));
-      m.position.set(s.u, 0.1, -s.v); m.rotation.y = nave ? 0 : s.u * 3; m.scale.setScalar(s.e); g.add(m);
+      m.position.set(s.u, 0.1, -s.v * o.k); m.rotation.y = nave ? 0 : s.u * 3; m.scale.setScalar(s.e); g.add(m);
     }
     return g;
   }

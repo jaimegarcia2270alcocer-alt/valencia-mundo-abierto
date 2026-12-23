@@ -133,3 +133,12 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - `tools/catalogo.cjs` hace hojas numeradas con todos los edificios para que el usuario los revise. Repetirlo cuando cambien modelos.
 - Gráficos: fuera las bandas del suelo en Alta, Ultra y Realista (la sombra de contacto leía entre dos píxeles); colores menos chillones en todos los niveles; el automático sube la nitidez si al equipo le sobra fuerza.
 - Menos coches aparcados en los sesenta: suben con los años.
+
+## Mejoras, épocas y modelos nuevos (hecho)
+
+- Cada edificio público tiene entre dos y nueve mejoras (`mejoras.js`): cuestan, tardan, cambian lo que da y añaden piezas al edificio. La Politécnica tiene nueve y la nuclear cinco.
+- Fábricas, tiendas y oficinas envejecen: hay modelos de los 60, los 80, los 2000 y del futuro (`trabajo.js`). Se modernizan uno a uno o el polígono entero; las casas no.
+- Los modelos se dibujan a 36 m de fondo y `Obra.k` los encaja en la parcela de 26. Lo redondo, los coches y la gente usan `suelto()` para no aplastarse. La prueba de modelos comprueba la medida real.
+- Las barras (torres, tuberías, banderas) recibían la luz del revés y salían oscuras: corregido en `geometria.js`.
+- Los bots compran mejoras. En 480 meses acelerados el normal hizo 266 y le quedaron pocos meses sin en qué gastar.
+- Queda: torre de la muralla que pisa la calzada (−143,1004) y tres edificios de partidas viejas junto a las vías.

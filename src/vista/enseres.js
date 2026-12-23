@@ -5,8 +5,16 @@ import { epocaDe } from '../simulacion/mejoras.js';
 export const BLANCO = '#f7f1e3', GRIS = '#8f958f', TEJA = '#c5764e';
 export const azar = (n) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s); };
 
+/** Lo que mide el fondo de un modelo dibujado a 36 m en una parcela de 26. */
+export const APRIETA = 0.735;
+/** Las parcelas aprietan el fondo de los edificios (o.k). Lo que está en (u, v) y es redondo, o se conoce de memoria, no se aplasta: se dibuja entero alrededor de su sitio, a escala e. */
+export function suelto(o, u, v, e = o.k) {
+  if ((o.k ?? 1) === 1) return o; const [x, y] = o.en(u, v), q = Object.create(o); q.k = 1;
+  q.en = (a, b) => { const d = (a - u) * e, f = (b - v) * e; return [x + d * o.c - f * o.s, y + d * o.s + f * o.c]; }; return q;
+}
+
 /** Cilindro de n lados. r1 es el radio de arriba. */
-export function tubo(o, u, v, r, h0, h1, color, r1 = r, n = 12, tapa = color, capa = 'liso') {
+export function tubo(o, u, v, r, h0, h1, color, r1 = r, n = 12, tapa = color, capa = 'liso') { o = suelto(o, u, v);
   const s = o.por(capa), q = (k, t, h) => [...o.en(u + k * Math.cos(t), v + k * Math.sin(t)), h];
   for (let i = 0; i < n; i++) {
     const [a, b] = [i, i + 1].map((j) => (j / n) * 6.2832), m = (a + b) / 2;
@@ -16,7 +24,7 @@ export function tubo(o, u, v, r, h0, h1, color, r1 = r, n = 12, tapa = color, ca
 }
 
 /** Cuerpo torneado con la piel lisa: perfil es una lista de [radio, altura] de abajo arriba. Sirve para torres, cúpulas y depósitos. */
-export function torno(o, u, v, perfil, color, n = 24, capa = 'liso', de = 0, a = 6.2832) {
+export function torno(o, u, v, perfil, color, n = 24, capa = 'liso', de = 0, a = 6.2832) { o = suelto(o, u, v);
   const s = o.por(capa).tinte(color), N = perfil.map((_, i) => { const p = perfil[Math.max(0, i - 1)], q = perfil[Math.min(perfil.length - 1, i + 1)], dr = q[0] - p[0], dh = q[1] - p[1], l = Math.hypot(dr, dh) || 1; return [dh / l, -dr / l]; });
   for (let i = 0; i < n; i++) for (let j = 0; j + 1 < perfil.length; j++) {
     const t0 = de + ((a - de) * i) / n, t1 = de + ((a - de) * (i + 1)) / n;
@@ -40,10 +48,10 @@ export function viga(o, color, g, ...ps) { const s = o.por('liso').tinte(color);
 const plano = (o, color, capa, ps, n) => o.por(capa).tinte(color).cuadro(...ps.map(([u, v, h]) => [...o.en(u, v), h]), n);
 
 // ---- suelo y verde ----
-export const base = (o, c = '#cfc6b2') => o.suelo(-13, -18, 13, 18, 0.14, c);
+export const base = (o, c = '#cfc6b2') => { const f = 13 / (o.k ?? 1); o.suelo(-13, -f, 13, f, 0.14, c); };
 export const verde = (sitios, ...l) => { for (const [u, v, k = 'arbol', e = 5.5] of l) sitios.push({ k, u, v, e, naranjas: k === 'naranjo' }); };
 export function seto(o, u0, v0, u1, v1, h = 0.8, c = '#5f8038') { caj(o, u0, v0, u1, v1, 0.1, h, c, '#74984a'); }
-export function macizo(o, u, v, r = 1.2, s = 1) { tubo(o, u, v, r, 0.1, 0.45, '#d8cfb8', r, 10, '#6f8f3e', 'fino'); for (let i = 0; i < 6; i++) { const a = i * 1.05 + s, k = r * (0.35 + 0.35 * (i % 2)); caj(o, u + Math.cos(a) * k - 0.14, v + Math.sin(a) * k - 0.14, u + Math.cos(a) * k + 0.14, v + Math.sin(a) * k + 0.14, 0.4, 0.75, ['#d9503f', '#f0c04a', '#e58aa0', '#f7f1e3'][(i + s) % 4]); } }
+export function macizo(o, u, v, r = 1.2, s = 1) { o = suelto(o, u, v); tubo(o, u, v, r, 0.1, 0.45, '#d8cfb8', r, 10, '#6f8f3e', 'fino'); for (let i = 0; i < 6; i++) { const a = i * 1.05 + s, k = r * (0.35 + 0.35 * (i % 2)); caj(o, u + Math.cos(a) * k - 0.14, v + Math.sin(a) * k - 0.14, u + Math.cos(a) * k + 0.14, v + Math.sin(a) * k + 0.14, 0.4, 0.75, ['#d9503f', '#f0c04a', '#e58aa0', '#f7f1e3'][(i + s) % 4]); } }
 export const camino = (o, u0, v0, u1, v1, c = '#d9cbaa', h = 0.2) => o.suelo(u0, v0, u1, v1, h, c);
 /** Cierre de un recinto: muro bajo, postes y malla, con la puerta delante. */
 export function valla(o, h = 2, V = 12.6, F = 17.6, puerta = 3) {
@@ -57,16 +65,16 @@ export function valla(o, h = 2, V = 12.6, F = 17.6, puerta = 3) {
 /** Barandilla por los puntos [u, v] a la altura h. */
 export function baranda(o, h, puntos, color = '#6f7a80', alto = 1) { for (let i = 0; i + 1 < puntos.length; i++) { const [a, b] = [puntos[i], puntos[i + 1]], L = Math.hypot(a[0] - b[0], a[1] - b[1]), n = Math.max(1, Math.round(L / 1.6)); for (const k of [0.5, 1]) lin(o, color, 0.06, [...a, h + alto * k], [...b, h + alto * k]); for (let j = 0; j <= n; j++) { const t = j / n, u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t; lin(o, color, 0.06, [u, v, h - 0.05], [u, v, h + alto]); } } }
 /** Aros, escalera y barandilla de un depósito redondo. */
-export function tanque(o, u, v, r, h, color, { n = 20, techo = 0.12, aros = 3, banda, h0 = 0 } = {}) {
+export function tanque(o, u, v, r, h, color, { n = 20, techo = 0.12, aros = 3, banda, h0 = 0 } = {}) { o = suelto(o, u, v);
   torno(o, u, v, [[r, h0], [r, h0 + h]], color, n); torno(o, u, v, [[r, h0 + h], [r * 0.5, h0 + h * (1 + techo * 0.7)], [0.02, h0 + h * (1 + techo)]], color, n);
   if (banda) tubo(o, u, v, r + 0.05, h0 + h * 0.68, h0 + h * 0.84, banda, r + 0.05, n, null);
   for (let i = 0; i < aros; i++) tubo(o, u, v, r + 0.08, h0 + (h * (i + 0.5)) / aros, h0 + (h * (i + 0.5)) / aros + 0.14, '#a9b0ae', r + 0.08, n, null, 'fino');
   gato(o, u, v - r - 0.2, h0, h0 + h); const p = []; for (let i = 0; i <= 10; i++) p.push([u + r * 0.94 * Math.cos(i * 0.6283), v + r * 0.94 * Math.sin(i * 0.6283)]); baranda(o, h0 + h, p, '#8b9499', 0.9);
 }
 /** Escalera de gato con sus aros. */
-export function gato(o, u, v, h0, h1, c = '#7a8288') { lin(o, c, 0.07, [u - 0.28, v, h0], [u - 0.28, v, h1 + 0.8]); lin(o, c, 0.07, [u + 0.28, v, h0], [u + 0.28, v, h1 + 0.8]); for (let h = h0 + 0.4; h < h1; h += 0.5) lin(o, c, 0.05, [u - 0.28, v, h], [u + 0.28, v, h]); for (let h = h0 + 2.4; h < h1 + 0.6; h += 1.4) lin(o, c, 0.05, [u - 0.3, v, h], [u - 0.3, v - 0.55, h], [u + 0.3, v - 0.55, h], [u + 0.3, v, h]); }
+export function gato(o, u, v, h0, h1, c = '#7a8288') { o = suelto(o, u, v); lin(o, c, 0.07, [u - 0.28, v, h0], [u - 0.28, v, h1 + 0.8]); lin(o, c, 0.07, [u + 0.28, v, h0], [u + 0.28, v, h1 + 0.8]); for (let h = h0 + 0.4; h < h1; h += 0.5) lin(o, c, 0.05, [u - 0.28, v, h], [u + 0.28, v, h]); for (let h = h0 + 2.4; h < h1 + 0.6; h += 1.4) lin(o, c, 0.05, [u - 0.3, v, h], [u - 0.3, v - 0.55, h], [u + 0.3, v - 0.55, h], [u + 0.3, v, h]); }
 /** Chimenea grande: franjas, plataforma, escalera y luces rojas. */
-export function chimenea(o, u, v, r, h, color = '#d5cdbd', franja = '#c0341d', r1 = r * 0.66) {
+export function chimenea(o, u, v, r, h, color = '#d5cdbd', franja = '#c0341d', r1 = r * 0.66) { o = suelto(o, u, v);
   torno(o, u, v, [[r * 1.15, 0], [r * 1.05, 1.2], [r, 1.6], [r1, h]], color, 14); tubo(o, u, v, r1 * 0.78, h - 0.4, h - 0.3, '#2b2624', r1 * 0.78, 14);
   if (franja) for (const [a, b] of [[0.7, 0.78], [0.86, 0.94]]) { const R = (k) => r + (r1 - r) * k; tubo(o, u, v, R(a) + 0.06, h * a, h * b, franja, R(b) + 0.06, 14, null); }
   const k = 0.82, R = r + (r1 - r) * k + 0.7; tubo(o, u, v, R, h * k, h * k + 0.15, '#6f7a80', R, 14, '#6f7a80', 'fino'); const p = []; for (let i = 0; i <= 8; i++) p.push([u + R * Math.cos(i * 0.7854), v + R * Math.sin(i * 0.7854)]); baranda(o, h * k + 0.12, p, '#7a8288', 0.9);
@@ -104,7 +112,7 @@ export function entrada(o, u, v, w = 4, h = 3, { marco = '#33424a', marquesina =
 /** Portón de nave con sus nervios. */
 export function porton(o, u, v, w, h, color = '#5f7480', fondo = '#4a4f52') { o.caja(u - w / 2, v - 0.12, u + w / 2, v + 0.02, 0, h, fondo, 'liso', fondo); for (let z = 0.3; z < h - 0.1; z += 0.5) caj(o, u - w / 2 + 0.12, v - 0.2, u + w / 2 - 0.12, v - 0.1, z, z + 0.36, color); for (const x of [-w / 2 - 0.12, w / 2 - 0.05]) caj(o, u + x, v - 0.26, u + x + 0.17, v, 0, h + 0.2, '#e0b02c'); caj(o, u - w / 2 - 0.12, v - 0.3, u + w / 2 + 0.12, v, h, h + 0.28, '#d9d4c4'); }
 export const cruz = (o, u, v, h, c = '#c8342b', e = 1) => { o.caja(u - 2.2 * e, v - 0.4, u + 2.2 * e, v, h + 1.5 * e, h + 2.9 * e, c); o.caja(u - 0.7 * e, v - 0.45, u + 0.7 * e, v, h, h + 4.4 * e, c); };
-export const bandera = (o, u, v, h, h0 = 0) => { const s = o.por('liso'); s.tinte('#e6e3da').barra([...o.en(u, v), h0], [...o.en(u, v), h], 0.2); s.tinte('#f0b429').barra([...o.en(u, v), h - 0.9], [...o.en(u + 2.4, v), h - 1.1], 0.1, 1.4); caj(o, u - 0.4, v - 0.4, u + 0.4, v + 0.4, h0, h0 + 0.35, '#cfc6b2'); };
+export const bandera = (o, u, v, h, h0 = 0) => { const s = o.por('liso'); s.tinte('#e6e3da').barra([...o.en(u, v), h0], [...o.en(u, v), h], 0.2); for (const [a, b, c] of [[1.5, 1.13, '#d8342b'], [1.13, 0.57, '#ffc42e'], [0.57, 0.2, '#d8342b']]) caj(o, u, v - 0.05, u + 2.3, v + 0.05, h - a, h - b, c); caj(o, u - 0.4, v - 0.4, u + 0.4, v + 0.4, h0, h0 + 0.35, '#cfc6b2'); };
 
 // letras de 3×5 puntos: bastan para leer un rótulo
 const TIPO = { A: '757' + '55', B: '65656', C: '74447', D: '65556', E: '74647', F: '74644', G: '74557', H: '55755', I: '72227', J: '11157', K: '55655', L: '44447', M: '57755', N: '57775', O: '75557', P: '75744', Q: '75571', R: '75655', S: '74717', T: '72222', U: '55557', V: '55552', X: '55255', Y: '55222', Z: '71247', '1': '26227', '2': '71747', ' ': '00000', '·': '00200', '-': '00700', '%': '51245', '+': '02720' };
@@ -121,8 +129,8 @@ export function clima(o, u0, v0, u1, v1, h, n = 3, s = 1) { for (let i = 0; i < 
 export function claraboyas(o, u0, v0, u1, v1, h, n = 3) { for (let i = 0; i < n; i++) { const u = u0 + ((u1 - u0) * (i + 0.5)) / n, w = ((u1 - u0) / n) * 0.36, m = (v0 + v1) / 2; caj(o, u - w, v0, u + w, v1, h, h + 0.35, '#d9d4c4'); plano(o, '#8fc0d2', 'fino', [[u - w, v0, h + 0.35], [u + w, v0, h + 0.35], [u + w, m, h + 1], [u - w, m, h + 1]], [...o.n(0, -0.4).slice(0, 2), 0.9]); plano(o, '#7fb0c4', 'fino', [[u - w, m, h + 1], [u + w, m, h + 1], [u + w, v1, h + 0.35], [u - w, v1, h + 0.35]], [...o.n(0, 0.4).slice(0, 2), 0.9]); } }
 /** Placas solares en filas sobre un tejado plano. */
 export function placas(o, u0, v0, u1, v1, h, capa = 'liso') { const n = Math.max(1, Math.floor((v1 - v0) / 2.4)); for (let i = 0; i < n; i++) { const v = v0 + 0.3 + i * 2.4; plano(o, '#1d3f73', capa, [[u0, v, h + 0.25], [u1, v, h + 0.25], [u1, v + 1.6, h + 1.1], [u0, v + 1.6, h + 1.1]], [...o.n(0, -0.45).slice(0, 2), 0.89]); for (let u = u0; u <= u1 + 0.01; u += Math.max(1.4, (u1 - u0) / 7)) lin(o, '#c9d6e2', 0.06, [u, v, h + 0.28], [u, v + 1.6, h + 1.13]); for (const u of [u0 + 0.2, u1 - 0.2]) lin(o, '#7a8288', 0.08, [u, v + 1.5, h - 0.05], [u, v + 1.5, h + 1.05]); lin(o, '#7a8288', 0.08, [u0, v + 0.1, h + 0.1], [u1, v + 0.1, h + 0.1]); } }
-export function antena(o, u, v, h, alto = 5) { lin(o, '#7a8288', 0.12, [u, v, h], [u, v, h + alto]); for (const [k, w] of [[0.6, 0.9], [0.8, 0.7], [0.95, 0.5]]) lin(o, '#7a8288', 0.06, [u - w, v, h + alto * k], [u + w, v, h + alto * k]); caj(o, u - 0.1, v - 0.1, u + 0.1, v + 0.1, h + alto, h + alto + 0.2, '#e0402c'); }
-export function aljibe(o, u, v, h) { caj(o, u - 0.9, v - 0.9, u + 0.9, v + 0.9, h, h + 0.4, '#a79c8d'); tubo(o, u, v, 0.8, h + 0.35, h + 1.9, '#b9b7ae', 0.8, 10, '#a6a49b', 'fino'); }
+export function antena(o, u, v, h, alto = 5) { o = suelto(o, u, v, 1); lin(o, '#7a8288', 0.12, [u, v, h], [u, v, h + alto]); for (const [k, w] of [[0.6, 0.9], [0.8, 0.7], [0.95, 0.5]]) lin(o, '#7a8288', 0.06, [u - w, v, h + alto * k], [u + w, v, h + alto * k]); caj(o, u - 0.1, v - 0.1, u + 0.1, v + 0.1, h + alto, h + alto + 0.2, '#e0402c'); }
+export function aljibe(o, u, v, h) { o = suelto(o, u, v); caj(o, u - 0.9, v - 0.9, u + 0.9, v + 0.9, h, h + 0.4, '#a79c8d'); tubo(o, u, v, 0.8, h + 0.35, h + 1.9, '#b9b7ae', 0.8, 10, '#a6a49b', 'fino'); }
 /** Techo verde con hierba y matas. */
 export function techoVerde(o, u0, v0, u1, v1, h, s = 1) { o.suelo(u0, v0, u1, v1, h + 0.06, '#7f9f4c'); for (let i = 0; i < 12; i++) { const u = u0 + 0.5 + azar(s + i) * (u1 - u0 - 1), v = v0 + 0.5 + azar(s + i * 3.7) * (v1 - v0 - 1); tubo(o, u, v, 0.45, h, h + 0.7, '#5f8a3a', 0.1, 5, null, 'fino'); } }
 
@@ -144,30 +152,30 @@ export function alDia(o, p, u0, v0, u1, v1, h, s = 1) {
 // ---- calle: coches, farolas, gente ----
 const PINTURA = ['#c8342b', '#f1efe8', '#2d6f8c', '#e0a72c', '#5e6b70', '#2f5d46', '#d9d4c8'];
 /** Coche aparcado. giro: 0 a lo largo de v, 1 a lo largo de u. */
-export function coche(o, u, v, giro = 0, color = 0, tipo = '') {
+export function coche(o, u, v, giro = 0, color = 0, tipo = '') { o = suelto(o, u, v, 1);
   const c = typeof color === 'string' ? color : PINTURA[color % 7], q = (a, b, x, y, h0, h1, k, t) => (giro ? caj(o, u + b, v + a, u + y, v + x, h0, h1, k, t) : caj(o, u + a, v + b, u + x, v + y, h0, h1, k, t));
   const L = tipo === 'furgo' || tipo === 'ambulancia' ? 2.5 : 2; q(-0.85, -L, 0.85, L, 0.45, 1.05, c); if (L > 2) { q(-0.85, -L + 0.8, 0.85, L, 1.05, 2.2, c); q(-0.75, -L + 0.72, 0.75, -L + 0.82, 1.15, 1.9, '#2f3e46'); } else { q(-0.74, -0.9, 0.74, 1.4, 1.05, 1.5, '#2f3e46', c); }
   if (tipo === 'ambulancia') { q(-0.87, -0.6, 0.87, 2, 1.35, 1.55, '#e07a2c'); q(-0.4, -1.3, 0.4, -1, 2.2, 2.45, '#2d6fd0'); }
   for (const a of [-0.88, 0.6]) for (const b of [-L + 0.45, L - 1.05]) q(a, b, a + 0.28, b + 0.6, 0.12, 0.7, '#23282a');
 }
-export function camion(o, u, v, giro = 0, color = '#d9a53a', caja = '#e6e6e0', larga = 5.5) { const q = (a, b, x, y, h0, h1, k, t) => (giro ? caj(o, u + b, v + a, u + y, v + x, h0, h1, k, t) : caj(o, u + a, v + b, u + x, v + y, h0, h1, k, t)); q(-1.1, -larga / 2 - 1.9, 1.1, -larga / 2 - 0.1, 0.6, 2.6, color); q(-1, -larga / 2 - 1.98, 1, -larga / 2 - 1.88, 1.6, 2.4, '#2f3e46'); q(-1.15, -larga / 2, 1.15, larga / 2, 0.95, 3.1, caja); q(-0.9, -larga / 2 - 1.5, 0.9, larga / 2 - 0.2, 0.6, 1, '#3a3f41'); for (const a of [-1.15, 0.8]) for (const b of [-larga / 2 - 1.5, larga / 2 - 2.1, larga / 2 - 1]) q(a, b, a + 0.35, b + 0.85, 0.12, 0.98, '#23282a'); }
+export function camion(o, u, v, giro = 0, color = '#d9a53a', caja = '#e6e6e0', larga = 5.5) { o = suelto(o, u, v, 1); const q = (a, b, x, y, h0, h1, k, t) => (giro ? caj(o, u + b, v + a, u + y, v + x, h0, h1, k, t) : caj(o, u + a, v + b, u + x, v + y, h0, h1, k, t)); q(-1.1, -larga / 2 - 1.9, 1.1, -larga / 2 - 0.1, 0.6, 2.6, color); q(-1, -larga / 2 - 1.98, 1, -larga / 2 - 1.88, 1.6, 2.4, '#2f3e46'); q(-1.15, -larga / 2, 1.15, larga / 2, 0.95, 3.1, caja); q(-0.9, -larga / 2 - 1.5, 0.9, larga / 2 - 0.2, 0.6, 1, '#3a3f41'); for (const a of [-1.15, 0.8]) for (const b of [-larga / 2 - 1.5, larga / 2 - 2.1, larga / 2 - 1]) q(a, b, a + 0.35, b + 0.85, 0.12, 0.98, '#23282a'); }
 /** Plazas pintadas en el suelo, con algunos coches. */
 export function aparca(o, u0, v0, n, { w = 2.4, d = 4.6, lleno = 0.6, s = 1 } = {}) { for (let i = 0; i <= n; i++) caj(o, u0 + i * w - 0.05, v0, u0 + i * w + 0.05, v0 + d, 0.1, 0.24, '#f1efe8'); for (let i = 0; i < n; i++) if (azar(s + i * 2.3) < lleno) coche(o, u0 + (i + 0.5) * w, v0 + d / 2, 0, Math.floor(azar(s + i) * 7)); }
-export function farola(o, u, v, h = 5) { lin(o, '#4a5a62', 0.13, [u, v, 0], [u, v, h]); lin(o, '#4a5a62', 0.08, [u - 0.6, v, h], [u + 0.6, v, h]); for (const q of [-0.6, 0.6]) caj(o, u + q - 0.2, v - 0.14, u + q + 0.2, v + 0.14, h - 0.12, h + 0.06, '#fff3c8', '#4a5a62'); }
-export function banco(o, u, v, giro = 0) { const q = (a, b, x, y, h0, h1, k) => (giro ? caj(o, u + b, v + a, u + y, v + x, h0, h1, k) : caj(o, u + a, v + b, u + x, v + y, h0, h1, k)); q(-0.9, -0.25, 0.9, 0.25, 0.42, 0.52, '#8a5a33'); q(-0.9, 0.2, 0.9, 0.28, 0.52, 0.95, '#8a5a33'); for (const a of [-0.75, 0.6]) q(a, -0.2, a + 0.15, 0.25, 0.1, 0.45, '#4a5a62'); }
-export function persona(o, u, v, i = 0) { caj(o, u - 0.17, v - 0.12, u + 0.17, v + 0.12, 0.1, 0.85, ['#33424a', '#6b5236', '#2f4a6b'][i % 3]); caj(o, u - 0.22, v - 0.14, u + 0.22, v + 0.14, 0.85, 1.45, ['#d9503f', '#f1efe8', '#5f8f8a', '#e0a72c', '#7d5a8c'][i % 5]); caj(o, u - 0.12, v - 0.12, u + 0.12, v + 0.12, 1.45, 1.75, '#d9a582', ['#3a2a20', '#7a5a3a', '#c9b48f'][i % 3]); }
+export function farola(o, u, v, h = 5) { o = suelto(o, u, v, 1); lin(o, '#4a5a62', 0.13, [u, v, 0], [u, v, h]); lin(o, '#4a5a62', 0.08, [u - 0.6, v, h], [u + 0.6, v, h]); for (const q of [-0.6, 0.6]) caj(o, u + q - 0.2, v - 0.14, u + q + 0.2, v + 0.14, h - 0.12, h + 0.06, '#fff3c8', '#4a5a62'); }
+export function banco(o, u, v, giro = 0) { o = suelto(o, u, v, 1); const q = (a, b, x, y, h0, h1, k) => (giro ? caj(o, u + b, v + a, u + y, v + x, h0, h1, k) : caj(o, u + a, v + b, u + x, v + y, h0, h1, k)); q(-0.9, -0.25, 0.9, 0.25, 0.42, 0.52, '#8a5a33'); q(-0.9, 0.2, 0.9, 0.28, 0.52, 0.95, '#8a5a33'); for (const a of [-0.75, 0.6]) q(a, -0.2, a + 0.15, 0.25, 0.1, 0.45, '#4a5a62'); }
+export function persona(o, u, v, i = 0) { o = suelto(o, u, v, 1); caj(o, u - 0.17, v - 0.12, u + 0.17, v + 0.12, 0.1, 0.85, ['#33424a', '#6b5236', '#2f4a6b'][i % 3]); caj(o, u - 0.22, v - 0.14, u + 0.22, v + 0.14, 0.85, 1.45, ['#d9503f', '#f1efe8', '#5f8f8a', '#e0a72c', '#7d5a8c'][i % 5]); caj(o, u - 0.12, v - 0.12, u + 0.12, v + 0.12, 1.45, 1.75, '#d9a582', ['#3a2a20', '#7a5a3a', '#c9b48f'][i % 3]); }
 export const gente = (o, s, ...l) => l.forEach(([u, v], i) => persona(o, u, v, i + s));
 
 // ---- electricidad ----
-export function torreta(o, u, v, h) { // torre de alta tensión con celosía y aisladores
+export function torreta(o, u, v, h) { o = suelto(o, u, v); // torre de alta tensión con celosía y aisladores
   const s = o.por('liso').tinte('#8b9499'), E = [[-1, -1], [1, -1], [1, 1], [-1, 1]], R = (k) => 1.8 - 1.5 * k;
   for (const [a, b] of E) s.barra([...o.en(u + a * 1.8, v + b * 1.8), 0], [...o.en(u + a * 0.3, v + b * 0.3), h], 0.26);
   for (const k of [0.72, 0.86, 0.98]) { s.barra([...o.en(u - 4 * k, v), h * k], [...o.en(u + 4 * k, v), h * k], 0.26); for (const q of [-4, 4]) { lin(o, '#8b9499', 0.09, [u + q * k, v, h * k], [u + Math.sign(q) * 0.4, v, h * Math.min(1, k + 0.09)]); lin(o, '#7c4a38', 0.2, [u + q * k, v, h * k], [u + q * k, v, h * k - 0.9]); } }
   for (let i = 0; i < 6; i++) { const [k, m] = [i / 7, (i + 1) / 7]; for (let j = 0; j < 4; j++) { const [a, b] = E[j], [c, d] = E[(j + 1) % 4]; lin(o, '#8b9499', 0.08, [u + a * R(k), v + b * R(k), h * k], [u + c * R(m), v + d * R(m), h * m]); lin(o, '#8b9499', 0.08, [u + a * R(m), v + b * R(m), h * m], [u + c * R(m), v + d * R(m), h * m]); } }
 }
-export function poste(o, u, v, h) { const s = o.por('liso').tinte('#6b5236'); s.barra([...o.en(u, v), 0], [...o.en(u, v), h], 0.36); s.barra([...o.en(u - 1.6, v), h - 0.8], [...o.en(u + 1.6, v), h - 0.8], 0.22); s.tinte('#e9f0f0'); for (const d of [-1.4, 0, 1.4]) s.barra([...o.en(u + d, v), h - 0.7], [...o.en(u + d, v), h - 0.1], 0.26); }
+export function poste(o, u, v, h) { o = suelto(o, u, v, 1); const s = o.por('liso').tinte('#6b5236'); s.barra([...o.en(u, v), 0], [...o.en(u, v), h], 0.36); s.barra([...o.en(u - 1.6, v), h - 0.8], [...o.en(u + 1.6, v), h - 0.8], 0.22); s.tinte('#e9f0f0'); for (const d of [-1.4, 0, 1.4]) s.barra([...o.en(u + d, v), h - 0.7], [...o.en(u + d, v), h - 0.1], 0.26); }
 /** Transformador con radiadores y aisladores sobre su bancada. */
-export function trafo(o, u, v, e = 1, color = '#6f8f8a') { const k = (x) => x * e; o.caja(u - k(2.2), v - k(2.9), u + k(2.2), v + k(2.9), 0, 0.4, '#cfc9bb', 'liso', '#bdb7aa'); o.caja(u - k(1.4), v - k(2), u + k(1.4), v + k(2), 0.4, k(3), color, 'liso', mezcla(color, '#2f3e3c', 0.2)); for (const q of [-1, 1]) for (let i = 0; i < 6; i++) caj(o, u + (q > 0 ? k(1.4) : -k(1.95)), v - k(1.8) + k(i * 0.62), u + (q > 0 ? k(1.95) : -k(1.4)), v - k(1.55) + k(i * 0.62), 0.6, k(2.7), mezcla(color, '#ffffff', 0.15)); tubo(o, u, v + k(1), k(0.5), k(3.4), k(4.2), '#c9cfcc', k(0.5), 10, '#a9b0ae', 'fino'); lin(o, '#7a8288', 0.12, [u, v + k(1), k(2.9)], [u, v + k(1), k(3.6)]); for (const d of [-0.9, 0, 0.9]) { for (let i = 0; i < 4; i++) tubo(o, u + k(d), v - k(0.8), k(0.24 - i * 0.03), k(3) + i * 0.32, k(3) + i * 0.32 + 0.3, i % 2 ? '#a8643c' : '#8a4f2e', k(0.18 - i * 0.03), 7, '#8a4f2e'); } }
+export function trafo(o, u, v, e = 1, color = '#6f8f8a') { o = suelto(o, u, v); const k = (x) => x * e; o.caja(u - k(2.2), v - k(2.9), u + k(2.2), v + k(2.9), 0, 0.4, '#cfc9bb', 'liso', '#bdb7aa'); o.caja(u - k(1.4), v - k(2), u + k(1.4), v + k(2), 0.4, k(3), color, 'liso', mezcla(color, '#2f3e3c', 0.2)); for (const q of [-1, 1]) for (let i = 0; i < 6; i++) caj(o, u + (q > 0 ? k(1.4) : -k(1.95)), v - k(1.8) + k(i * 0.62), u + (q > 0 ? k(1.95) : -k(1.4)), v - k(1.55) + k(i * 0.62), 0.6, k(2.7), mezcla(color, '#ffffff', 0.15)); tubo(o, u, v + k(1), k(0.5), k(3.4), k(4.2), '#c9cfcc', k(0.5), 10, '#a9b0ae', 'fino'); lin(o, '#7a8288', 0.12, [u, v + k(1), k(2.9)], [u, v + k(1), k(3.6)]); for (const d of [-0.9, 0, 0.9]) { for (let i = 0; i < 4; i++) tubo(o, u + k(d), v - k(0.8), k(0.24 - i * 0.03), k(3) + i * 0.32, k(3) + i * 0.32 + 0.3, i % 2 ? '#a8643c' : '#8a4f2e', k(0.18 - i * 0.03), 7, '#8a4f2e'); } }
 /** Pórtico de una subestación: dos postes, viga y tres cables que bajan a los aparatos. */
 export function portico(o, u0, u1, v, h, baja = 4.4) { viga(o, '#8b9499', 0.24, [u0, v, 0], [u0, v, h]); viga(o, '#8b9499', 0.24, [u1, v, 0], [u1, v, h]); viga(o, '#8b9499', 0.24, [u0, v, h], [u1, v, h]); for (let i = 1; i < 4; i++) { const u = u0 + ((u1 - u0) * i) / 4; lin(o, '#7c4a38', 0.2, [u, v, h], [u, v, h - 1]); lin(o, '#2b2f31', 0.05, [u, v, h - 0.9], [u, v, baja]); tubo(o, u, v, 0.22, 0, baja - 1.2, '#a9b0ae', 0.16, 6, null); tubo(o, u, v, 0.26, baja - 1.3, baja + 0.1, '#a8643c', 0.18, 7, '#8a4f2e'); } }
 export const tuberia = (o, color, g, ...ps) => { viga(o, color, g, ...ps); for (let i = 0; i + 1 < ps.length; i++) { const [a, b] = [ps[i], ps[i + 1]], L = Math.hypot(...a.map((x, k) => x - b[k])), n = Math.floor(L / 3); for (let j = 1; j <= n; j++) { const t = j / (n + 1), p = a.map((x, k) => x + (b[k] - x) * t), d = a.map((x, k) => ((b[k] - x) / L) * 0.1); lin(o, mezcla(color, '#22282a', 0.3), g * 1.28, p.map((x, k) => x - d[k]), p.map((x, k) => x + d[k])); } } };

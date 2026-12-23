@@ -4,6 +4,7 @@
 import { cortarCinta, empezarGrande, GRANDES, pararGrande } from '../src/simulacion/grandes.js';
 import { Medidor } from './medidor.js';
 import { abrirRuta, COMPANIAS, cuesta, pegaRuta, RUTAS } from '../src/simulacion/aerolineas.js';
+import { atraso, costeModernizar, mejorar, modernizar, pegaMejora, pegaModernizar, siguiente } from '../src/simulacion/mejoras.js';
 import * as L from '../src/simulacion/albufera.js';
 import { tratoExpats } from '../src/simulacion/expats.js';
 import { spawn } from 'node:child_process';
@@ -34,6 +35,12 @@ const JUGADORES = {
 function jugarGrandes(P, modo) {
   for (const k in P.grandes.obras) { const o = P.grandes.obras[k]; if (o.quieta && P.dinero > 3000) pararGrande(P, k); if ((modo === 'avaricioso' || o.hecho >= 1) && !o.buena) cortarCinta(P, k); }
   const c = { avaricioso: 'conocida', novato: 'barata', industrial: 'conocida', caotico: 'barata' }[modo] ?? 'concurso'; for (const k in GRANDES) if (P.dinero > GRANDES[k].coste * 0.5 + 1500 && !empezarGrande(P, k, c)) break;
+}
+/** Mejoras: una obra cada vez, y solo con dinero de sobra. El novato no se entera de que existen; el industrial pone al día sus naves. */
+function jugarMejoras(P, modo) {
+  if (modo === 'novato') return; const l = [...P.red.parcelas.values()], caja = { prudente: 4, avaricioso: 5 }[modo] ?? 2.2;
+  if (l.filter((p) => p.mq === 'mejora').length < 3) { const p = l.filter((q) => q.sv && siguiente(q) && P.dinero > siguiente(q)[2] * caja && !pegaMejora(P, q)).sort((a, b) => siguiente(a)[2] - siguiente(b)[2])[0]; if (p) mejorar(P, p); }
+  const v = l.find((p) => !pegaModernizar(P, p) && P.dinero > costeModernizar(p) * (modo === 'industrial' ? 6 : 12)); if (v) modernizar(P, v);
 }
 /** Cómo lleva la Albufera cada uno: comprarla si sobra dinero, un embarcadero, barcas que se llenen y las obras que quepan. */
 function jugarLago(P, modo) {
@@ -78,6 +85,7 @@ function jugar() {
   console.log(`# ${modo.padEnd(11)} ${P.anyo()} ${P.tropiezos.length ? `tropiezos: ${P.tropiezos.map(([m, t]) => `${t} ${Math.floor(m / 12)}`).join(', ')}` : 'sin tropiezos'} · pob ${P.pob} (${e}) · caja ${R(P.dinero)}, saldo ${R(P.saldo)}, rojo ${rojo} sem., mínima ${R(min)}\n#   paro ${R(P.paro)} %, real ${R(V.real * 235)} €, Gini ${V.gini.toFixed(2)}, ahogo ${R(V.ahogo)} %, malestar ${R(P.lucha.malestar)}, apoyo ${R(P.confianza())}, Madrid ${R(P.madrid)}, crimen ${R(P.orden?.crimen ?? 0)}, atasco ${R(P.trafico.atasco * 100)} %, a pie ${P.trafico.andando}\n#   sucesos ${sucesos.length}, distintos ${new Set(sucesos.map((x) => x.split(':')[1])).size}, sin elección real ${sinDar.solas}; meses sin novedad: ${sinDar.quieto} (racha ${sinDar.peor}); meses forrado sin saber en qué gastar: ${sinDar.ricos}`);
   { const A = P.albufera; console.log(A.mia === null ? '#   la Albufera, sin comprar' : `#   Albufera desde el mes ${A.mia}: agua ${R(A.agua)}, ${A.barcas} barcas, ${A.gente} visitas, entra ${R(A.ingreso)} y cuesta ${R(A.gasto)}, turismo ${R(A.turismo)}; ${Object.entries(A.voz).map(([k, v]) => `${k} ${R(v)}`).join(', ')}; obras ${A.obras.join(' ') || 'ninguna'}`); }
 
+  { const l = [...P.red.parcelas.values()], n = l.reduce((s, p) => s + (p.mj ?? 0), 0); if (P.abierto('mejoras')) console.log(`#   mejoras hechas ${n}; de ${l.filter((p) => p.n && [2, 3, 6].includes(p.z)).length} sitios de trabajo, viejos ${l.filter((p) => p.z !== 5 && atraso(P, p)).length}`); }
   { const g = Object.entries(P.grandes.obras); if (g.length) console.log(`#   grandes obras: ${g.map(([k, o]) => `${k} ${R(o.hecho * 100)} %${o.quieta ? ' parada' : ''}, costó ${R(o.pagado)} (${R((o.pagado / GRANDES[k].coste) * 100)} %)`).join('; ')}`); }
 
   function turno() {
@@ -86,7 +94,7 @@ function jugar() {
     if (!S.luz.da) pon('caseta');
     for (const [r, l] of [['agua', ['bombeo', 'deposito', 'pozo']], ['luz', ['fusion', 'nuclear', 'marina', 'gas', 'termosolar', 'termica', 'molino', 'incineradora', 'solar', 'subestacion', 'caseta'].filter((s) => SERVICIOS[s].coste < P.dinero * 0.7 || s === 'caseta')]]) if (S[r].pide > S[r].da * 0.8 && !L().some((p) => l.includes(p.sv) && p.obra)) for (const s of l) if (P.abierto(s) && pon(s)) break;
     if (D.vivienda > 10 && libres(1) < 6) zonas(1, 6); if (P.abierto('zona2') && D.comercio > 20 && libres(2) < 2) zonas(2, 2); if (P.abierto('zona3') && D.taller > 10 / (B.taller ?? 1) && libres(3) < 3 * (B.taller ?? 1)) zonas(3, 3 * (B.taller ?? 1)); if (P.abierto('zona6') && D.oficina > 15 && libres(6) < 2) zonas(6, 2);
-    if (P.abierto('albufera')) jugarLago(P, modo); if (P.abierto('grandes')) jugarGrandes(P, modo);
+    if (P.abierto('albufera')) jugarLago(P, modo); if (P.abierto('grandes')) jugarGrandes(P, modo); if (P.abierto('mejoras')) jugarMejoras(P, modo);
     if (P.abierto('aerolineas') && P.luna() % 4 === 0 && P.influencia > 40) for (const k in RUTAS) { const c = Object.keys(COMPANIAS).find((x) => cuesta(P, k, x) < Math.max(0, P.saldo) * 0.2 && !P.vuelos.rutas[k] && !pegaRuta(P, k, x)); if (c) { abrirRuta(P, k, c); break; } }
     if (P.abierto('expats') && P.expats.alquiler > 0.09 && P.expats.trato !== 2) tratoExpats(P, 2);
     if (!novato && P.capitulos.includes('compra') && D.huerta > 10 && P.despensa() < 0.5 && libres(4) < 4) zonas(4, 4);

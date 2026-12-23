@@ -1,10 +1,19 @@
 // Fábricas, comercios y oficinas de los 80, de los 2000 y del siglo que viene. Las de los 60 están en edificios.js.
-import { alDia, antena, aparca, azar, BLANCO, caj, camion, claraboyas, clima, entrada, epoca, mezcla, peto, placas, porton, rotulo, seto, tanque, techoVerde, tubo, viga } from './enseres.js';
+import { APRIETA, alDia, antena, aparca, azar, BLANCO, caj, camion, claraboyas, clima, entrada, epoca, lin, mezcla, peto, placas, porton, rotulo, seto, tanque, techoVerde, tubo, viga } from './enseres.js';
 import { RAMOS } from '../simulacion/industria.js';
 
 const ROTULO = { mueble: 'MOBLES', seda: 'SEDA', conserva: 'CONSERVES', azulejo: 'TAULELLS', maquina: 'MAQUINES' };
 const TONO = { mueble: '#b0703a', seda: '#a8406a', conserva: '#3f8f5a', azulejo: '#1b5f9a', maquina: '#d9782c' };
 const V = -18, F = 13;
+
+/** Taller de los 60: naves de ladrillo a dos aguas, con óculo, portón de madera y ventiladores. */
+export function tallerViejo(o, p) { o.k = APRIETA;
+  const R = RAMOS[p.c ?? 0].id, n = p.n === 1 ? 1 : 2, h = p.n === 3 ? 8 : 5.4, a = 17 / n, v1 = p.n === 1 ? 0 : 4, muro = ['#c08a5e', '#d8c39a', '#b9754f', '#cfa67a'][p.s % 4];
+  for (let i = 0; i < n; i++) { const u0 = -F + i * a, u1 = u0 + a, m = (u0 + u1) / 2, s = o.por('liso'), q = (u, v, z) => [...o.en(u, v), z], t = h + a * 0.26; o.caja(u0, V + 1, u1, v1, 0, h, muro, 'ladrillo', null); s.tinte(['#b5653f', '#a55a38', '#8f8778'][p.s % 3]); s.cuadro(q(u0 - 0.2, V + 0.7, h), q(m, V + 0.7, t), q(m, v1 + 0.3, t), q(u0 - 0.2, v1 + 0.3, h), [...o.n(-0.45, 0).slice(0, 2), 0.9]); s.cuadro(q(m, V + 0.7, t), q(u1 + 0.2, V + 0.7, h), q(u1 + 0.2, v1 + 0.3, h), q(m, v1 + 0.3, t), [...o.n(0.45, 0).slice(0, 2), 0.9]); s.tinte(muro); for (const [v, d] of [[V + 1, -1], [v1, 1]]) for (const w of [q(u0, v, h), q(u1, v, h), q(m, v, t)]) s.vertice(...w, o.n(0, d));
+    for (const d of [-1, 1]) lin(o, '#e9dfc6', 0.3, [m + d * a / 2, V + 0.9, h], [m, V + 0.9, t]); caj(o, m - 0.8, V + 0.88, m + 0.8, V + 1, h + 0.5, h + 1.7, '#3f5661', '#e9dfc6'); porton(o, m, V + 0.95, 3, 3.6, ['#4f7a6a', '#7a4a2b', '#2f4f6f'][p.s % 3]); for (const d of [-1, 1]) { const x = m + d * a * 0.33; caj(o, x - 0.8, V + 0.84, x + 0.8, V + 1, 1.6, 4, '#e9dfc6'); caj(o, x - 0.62, V + 0.76, x + 0.62, V + 0.9, 1.8, 3.8, '#3f5661'); } for (let v = V + 5; v < v1 - 2; v += 6) { tubo(o, m, v, 0.45, t - 0.5, t + 0.7, '#8b9499', 0.45, 8, null, 'fino'); tubo(o, m, v, 0.7, t + 0.7, t + 1.1, '#6f7a80', 0.2, 8, '#6f7a80', 'fino'); } }
+  if (n === 1) { rotulo(o, ROTULO[R], -F + 8.5, V + 0.9, h - 0.9, 0.7, '#f7f1e3', TONO[R]); } else rotulo(o, ROTULO[R], -F + 8.5, V + 0.9, h - 0.95, 0.75, '#f7f1e3', TONO[R]);
+  o.caja(-F, v1, -F + 6, v1 + 4.4, 0, 3.2, '#e6d3a8', 'bajos', '#a55a38'); tubo(o, -F + 9, v1 + 2, 1.1, 0, 3, '#8b9499', 1.1, 12, '#6f7a80'); o.k = 1;
+}
 
 /** Nave de un polígono: de hormigón en los 80, de chapa y cristal en los 2000, y con paredes verdes después. */
 export function nave(o, p) {
@@ -56,7 +65,7 @@ export function tiendas(o, p, k) {
     o.caja(-13, V, 13, fondo, 0, 4.4, '#cfc6b4', 'bajos', null, 'fir'); if (p.n === 1) o.caja(-13, V, 13, fondo, 4.4, h, '#d9d2c0', 'liso', '#a99f8f'); else if (p.n === 2) { o.caja(-13, V, 13, fondo, 4.4, h, ['#c9b48f', '#b9b4a8', '#a9694a'][g], g ? 'liso' : 'moderna', '#a99f8f'); for (let u = -11.6; u < 12 && g; u += 2.9) caj(o, u, V - 0.25, u + 0.5, V, 4.8, h - 0.8, mezcla(c, '#ffffff', 0.5)); } else torre(o, p, -11, V + 1, 11, fondo - 1, 4.4, h, g, 1);
     o.caja(-13, V - 0.35, 13, V, 4, 5.6, c, 'liso', c); rotulo(o, NOM, -6, V - 0.38, 4.3, 0.95, '#ffffff'); rotulo(o, NOM === 'BAR' ? 'PIZZA' : 'OFERTES', 6, V - 0.38, 4.4, 0.75, '#ffe08a'); for (const z of [3.95, 5.6]) caj(o, -13, V - 0.45, 13, V - 0.35, z, z + 0.1, '#ff8ac0'); peto(o, -13, V, 13, fondo, p.n < 3 ? h : 4.4, '#e6dfcc', 0.6, 0.35, 0); if (p.n < 3) alDia(o, p, -12, V + 1, 12, fondo - 1, h, p.s);
   } else if (e === 2) {
-    if (p.n === 3) { o.caja(-13, V, 13, fondo, 0, 9, '#8fb3c0', 'oficina', '#cfd8da'); torre(o, p, -10, V + 2, 10, fondo - 2, 9, h, g, 2); } else { o.caja(-13, V, 13, fondo, 0, h + 1, p.n === 1 ? '#8fb3c0' : '#e6e9ea', p.n === 1 ? 'oficina' : 'liso', '#cfd8da'); if (p.n === 2) { o.caja(-13.1, V - 0.12, 13.1, V, 0, 4.4, '#7fa9b8', 'bajos', null, 'f'); o.caja(g === 0 ? -5 : g === 1 ? -12 : 3, V - 0.4, g === 0 ? 5 : g === 1 ? -3 : 12, V, 4.8, h, '#6f9fb8', 'oficina', '#cfd8da'); } }
+    if (p.n === 3) { o.caja(-13, V, 13, fondo, 0, 9, '#8fb3c0', 'oficina', '#cfd8da'); torre(o, p, -10, V + 2, 10, fondo - 2, 9, h, g, 2); } else { o.caja(-13, V, 13, fondo, 0, h + 1, p.n === 1 ? '#8fb3c0' : '#e6e9ea', p.n === 1 ? 'oficina' : 'liso', '#cfd8da'); if (p.n === 2) { o.caja(-13.1, V - 0.12, 13.1, V, 0, 4.4, '#7fa9b8', 'bajos', null, 'f'); o.caja(g === 0 ? -5 : g === 1 ? -12 : 3, V - 0.15, g === 0 ? 5 : g === 1 ? -3 : 12, V, 4.8, h, '#6f9fb8', 'oficina', '#cfd8da'); } }
     o.caja(-4.4, V - 0.3, -3.6, V, 0, 8, c, 'liso', c); o.caja(3.6, V - 0.3, 4.4, V, 0, 8, c, 'liso', c); o.caja(-4.4, V - 0.3, 4.4, V, 6.2, 8.6, c, 'liso', c); rotulo(o, NOM, 0, V - 0.32, 6.7, 1.4, '#ffffff'); peto(o, -13, V, 13, fondo, p.n === 3 ? 9 : h + 1, '#ffffff', 0.7, 0.35, 0); if (p.n < 3) alDia(o, p, -12, V + 1, 12, fondo - 1, h + 1, p.s);
   } else {
     o.caja(-12.6, V + 0.8, 12.6, fondo, 0, 4.6, '#a9cfd2', 'bajos', null, 'fir'); if (p.n === 3) torre(o, p, -10.6, V + 2, 10.6, fondo - 1, 4.6, h, g, 3); else o.caja(-12.6, V + 0.8, 12.6, fondo, 4.6, h + 0.6, p.n === 1 ? '#b98a58' : '#8fc0c4', p.n === 1 ? 'liso' : 'oficina', '#dfe5e4'); for (let u = -12.4; u < 12.6; u += 0.9) caj(o, u, V + 0.3, u + 0.22, V + 0.8, 2.9, p.n === 1 ? 6.4 : 5.4, '#c08a50'); o.caja(-12.8, V, 12.8, V + 0.9, 2.7, 2.95, '#c08a50', 'liso', '#c08a50'); if (p.n === 2) for (const z of [8, 11.4]) { o.caja(-12.6, V, 12.6, V + 0.9, z, z + 0.3, '#f7f7f2'); for (let i = 0; i < 6; i++) caj(o, -12 + i * 4.1, V + 0.1, -10 + i * 4.1, V + 0.7, z + 0.3, z + 1 + azar(i + z), '#5f8f3f', '#86b45a'); }

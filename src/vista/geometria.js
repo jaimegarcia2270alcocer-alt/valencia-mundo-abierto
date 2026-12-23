@@ -65,7 +65,7 @@ export class Piezas {
     esquinas.forEach(([s, t], i) => {
       const [s2, t2] = esquinas[(i + 1) % 4], n = new THREE.Vector3()
         .addScaledVector(lado, (s + s2) / 2).addScaledVector(alza, (t + t2) / 2).normalize();
-      this.cuadro(en(a, s, t), en(b, s, t), en(b, s2, t2), en(a, s2, t2), [n.x, n.y, n.z]);
+      this.cuadro(en(b, s, t), en(a, s, t), en(a, s2, t2), en(b, s2, t2), [n.x, n.y, n.z]);
     });
   }
 
