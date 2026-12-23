@@ -30,7 +30,7 @@ export const costeGestion = (P, k) => Math.round(GESTIONES[k].inf * (1 + Math.ma
 
 export function impideComarca(P, k) { const c = P.comarcas[k]; if (!c) return 'No está en el mapa.'; if (c.q > 0) return `Faltan ${Math.ceil(c.q / 30)} meses para acabar lo empezado.`; if (c.n >= 3) return 'Ya no necesitan nada. Mandan recuerdos.'; return costeComarca(P, k) > P.din ? 'No llega el dinero.' : ''; }
 export function ayudar(P, k) { const no = impideComarca(P, k); if (no) return no; const p = costeComarca(P, k), c = P.comarcas[k]; P.din -= p; P.gastado = (P.gastado ?? 0) + p * 0.4; c.q = 240; c.rel = lim(c.rel + 14); return ''; }
-export function impideGestion(P, k) { const g = GESTIONES[k]; if (ley(P, k)) return `Ya está conseguido. Dura ${Math.ceil((P.leyes[k] - P.dia) / 360)} años.`; if (g.pide && nivel(P, g.pide[0]) < g.pide[1]) return `Antes hay que ayudar a ${COMARCAS[g.pide[0]].nombre}.`; return P.infl < costeGestion(P, k) ? 'Falta influencia.' : ''; }
+export function impideGestion(P, k) { const g = GESTIONES[k]; if (ley(P, k)) return `Ya está conseguido. Dura ${Math.ceil((P.leyes[k] - P.dia) / 360)} años.`; if (g.pide && nivel(P, g.pide[0]) < g.pide[1]) return `Antes hay que ayudar a ${COMARCAS[g.pide[0]].nombre}.`; return P.infl < costeGestion(P, k) ? `Falta influencia (${Math.ceil(costeGestion(P, k) - P.infl)}). Se gana ayudando a comarcas y prestando al Estado.` : ''; }
 /** Consigue algo de Madrid. Siempre hay alguien a quien le sienta mal. */
 export function gestionar(P, k) {
   const no = impideGestion(P, k); if (no) return no; const g = GESTIONES[k]; P.infl -= costeGestion(P, k); P.leyes[k] = P.dia + g.anyos * 360; P.sospecha = lim(P.sospecha + g.recelo); P.m.gestiones = (P.m.gestiones ?? 0) + 1;

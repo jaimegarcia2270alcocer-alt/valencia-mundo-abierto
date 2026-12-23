@@ -194,7 +194,7 @@ const vale = (v, P) => (typeof v === 'function' ? v(P) : v), cuanto = (P, v, fij
 export function suceso(P, s = P.decision && SUCESOS.find((q) => q.id === P.decision.id)) {
   if (!s) return null; return { ...s, titulo: vale(s.titulo, P), texto: vale(s.texto, P), porque: vale(s.porque, P) ?? '', op: vale(s.op, P).map((o) => {
     const e = vale(o.ef, P) ?? {}, cuesta = cuanto(P, vale(o.cuesta, P), o.fijo), din = cuanto(P, e.din, o.fijo), dura = e.dura ?? [], ch = [], mete = (k, v, m = 0) => v && ch.push({ k, v, ...(m ? { m } : {}) }); mete('din', din - cuesta); for (const k of ['animo', 'salud', 'sospecha', 'tension', 'clima', 'infl']) mete(k, k === 'infl' ? (e.infl ?? 0) - (o.infl ?? 0) : e[k]); mete('inv', e.inv ? redondo(P.pib.t * e.inv) : 0); for (const [k, v, m] of dura) mete(k, v, m); for (const [k, v] of Object.entries(e.rel ?? {})) mete(`rel:${k}`, v); if (e.arbitrio) mete('arbitrio', e.arbitrio); if (e.jornal) mete('jornal', e.jornal);
-    const no = cuesta > 0 && cuesta > P.din ? 'No llega el dinero.' : (o.infl ?? 0) > P.infl ? 'Falta influencia.' : vale(o.no, P) || ''; return { t: vale(o.t, P), n: vale(o.n, P) || (ch.length ? '' : 'Todo sigue como estaba.'), d: vale(o.d, P), cuesta, din, chips: ch, no, ef: e, infl: o.infl ?? 0 };
+    const no = cuesta > 0 && cuesta > P.din ? 'No llega el dinero.' : (o.infl ?? 0) > P.infl ? `Falta influencia (${Math.ceil(o.infl - P.infl)}). Se gana ayudando a comarcas y prestando al Estado.` : vale(o.no, P) || ''; return { t: vale(o.t, P), n: vale(o.n, P) || (ch.length ? '' : 'Todo sigue como estaba.'), d: vale(o.d, P), cuesta, din, chips: ch, no, ef: e, infl: o.infl ?? 0 };
   }) };
 }
 export function elegir(P, i) {

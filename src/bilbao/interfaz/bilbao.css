@@ -1,4 +1,5 @@
 /* Bilbao: hierro negro, óxido y latón. La chapa y los remaches son los mismos de Berlín; aquí solo cambia lo que es de aquí. */
+@import '../../berlin/interfaz/berlin.css'; /* dentro, y no como hoja aparte: así siempre manda lo de aquí */
 :root { --chapa: #40403d; --chapa2: #242423; --luz: #6b655c; --acento: #c2673a; --fuerte: #8d3f1e; --oro: #e2bd6c; }
 body[data-lado] { --chapa: #40403d; }
 #escudo .emblema { width: 100%; }
@@ -55,6 +56,11 @@ body:has(#opciones:not([hidden])) #plano { visibility: hidden; }
 .columnas { column-count: 2; column-gap: 20px; column-rule: 1px solid #2b241b66; font-size: 16.500px; line-height: 1.34; text-align: justify; hyphens: auto; } .columnas p { margin: 0 0 8px; } .capital::first-letter { float: left; font: 400 49px/.8 Rotulo, Prensa, serif; padding: 5px 6px 0 0; } .separa { border-top: 1px solid; border-bottom: 1px solid; padding: 5px 0; font-style: italic; } .separa b { font-style: normal; }
 .otra { border-top: 3px double; margin-top: 12px; padding-top: 9px; } .otra h3 { font: 700 21px/1.12 Prensa, serif; text-align: center; margin: 0 0 5px; } .otra > p:last-child { font-size: 15.500px; line-height: 1.32; text-align: justify; margin: 0; }
 .diario h4 { font: 700 16px Prensa, serif; text-align: center; } .diario .recuadro { border: 3px double; } .reclamo { border: 2px solid; outline: 1px solid; outline-offset: 2px; margin: 4px 3px; padding: 9px 8px 10px; display: grid; gap: 3px; justify-items: center; text-align: center; font-size: 14.500px; line-height: 1.25; } .reclamo b { font: 400 21px/1.05 Rotulo, serif; } .vineta { width: 74px !important; height: 74px !important; filter: grayscale(1) contrast(1.500) brightness(1.1); mix-blend-mode: multiply; stroke: none; }
-.recorte { width: 640px; padding: 26px 30px 20px; clip-path: polygon(0 7px, 7% 2px, 18% 6px, 31% 0, 47% 5px, 62% 1px, 78% 7px, 91% 2px, 100% 6px, 99.4% 22%, 100% 47%, 99.3% 71%, 100% 99%, 86% 100%, 70% 99.3%, 52% 100%, 33% 99.2%, 15% 100%, 0 99.4%, .7% 74%, 0 48%, .6% 21%); } .fechado { font-size: 14px; font-style: italic; text-align: right; margin: 8px 0 0; } .tijera { min-height: 34px; margin-top: 7px; padding: 2px 12px; font-size: 16px; }
+.diario.recorte { width: 640px; padding: 26px 30px 20px; max-width: 100%; clip-path: polygon(0 7px, 7% 2px, 18% 6px, 31% 0, 47% 5px, 62% 1px, 78% 7px, 91% 2px, 100% 6px, 99.4% 22%, 100% 47%, 99.3% 71%, 100% 99%, 86% 100%, 70% 99.3%, 52% 100%, 33% 99.2%, 15% 100%, 0 99.4%, .7% 74%, 0 48%, .6% 21%); } .fechado { font-size: 14px; font-style: italic; text-align: right; margin: 8px 0 0; } .tijera { min-height: 34px; margin-top: 7px; padding: 2px 12px; font-size: 16px; }
 .diario.grave { filter: none; }
 @media (max-width: 900px) { .diario h1 { font-size: 36px !important; } .diario.e1 h1 { font-size: 27px !important; } .diario h2, .diario.e2 h2, .diario.e3 h2 { font-size: 27px; } .columnas { column-count: 1; } .recorte { padding: 22px 18px 18px; } .diario .linea { font-size: 12.500px; } .tijera { min-height: 42px; } }
+/* ---- mandos a medida, pantalla limpia, pestañas grandes ---- */
+:root { --ui: 1; } .ritmo { grid-template-columns: repeat(6, 1fr); }
+@media (min-width: 901px) { #cabina, #mesa, #plano, #encargo { zoom: var(--ui); } #panel, #avisos, #ficha { zoom: var(--ui); } .pestanas button { min-height: 50px; font-size: 20px; padding: 8px 20px; } }
+#volver { display: none; position: fixed; right: 10px; top: 10px; z-index: 5; opacity: .75; } #volver:hover { opacity: 1; } body.limpio:not(.menu) #volver { display: block; }
+body.limpio:not(.menu) :is(#cabina, #mesa, #plano, #encargo, #avisos, #guia, #ficha, #panel, #kiosco) { display: none !important; }
