@@ -140,7 +140,7 @@ export class Hierba {
     const s = this.sitio; if (s && s.red === red && s.c === red.cambio && s.lleno === lleno && Math.hypot(s.x - x, s.y - y) < 26) return; this.sitio = { red, x, y, c: red.cambio, lleno };
     const R = lleno ? 185 : 150, P = lleno ? 1.7 : 2, tope = lleno ? 34000 : 16000, M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), e = new THREE.Vector3(), c = new THREE.Color(), a = new THREE.Color('#7f8a4a'), b = new THREE.Color('#a89a5c'); let n = 0;
     for (let i = Math.floor((x - R) / P); i <= (x + R) / P; i++) for (let j = Math.floor((y - R) / P); j <= (y + R) / P && n < tope; j++) {
-      const k = mezcla(i, j), u = i * P + (k % 97) / 48, v = j * P + ((k >>> 9) % 97) / 48, corro = Math.sin(u * 0.11 + Math.sin(v * 0.07) * 2) + Math.sin(v * 0.13 + 1.7); if ((k >>> 17) % 100 > 38 + corro * 26 || red.que(u, v)) continue;
+      const k = mezcla(i, j), u = i * P + (k % 97) / 48, v = j * P + ((k >>> 9) % 97) / 48, corro = Math.sin(u * 0.11 + Math.sin(v * 0.07) * 2) + Math.sin(v * 0.13 + 1.7); if ((k >>> 17) % 100 > 38 + corro * 26 || red.que(u, v) || red.que(u + 2.4, v) === 2 || red.que(u - 2.4, v) === 2 || red.que(u, v + 2.4) === 2 || red.que(u, v - 2.4) === 2) continue; // ni en la calle ni encima de la acera
       const t = 0.45 + ((k >>> 5) % 60) / 70; this.malla.setMatrixAt(n, M4.compose(p.set(u, 0, -v), q.setFromAxisAngle(Y, k % 7), e.set(t * 1.5, t, t * 1.5))); this.malla.setColorAt(n++, c.copy(a).lerp(b, ((k >>> 13) % 100) / 100));
     }
     this.malla.count = n; this.malla.instanceMatrix.needsUpdate = true; this.malla.instanceColor.needsUpdate = true;

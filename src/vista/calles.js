@@ -8,7 +8,7 @@ import { TIPOS } from '../simulacion/red.js';
 import { carga, cargaPie, rutaLinea } from '../simulacion/trafico.js';
 
 const LADO = 520;
-const ASFALTO = ['#a58b63', '#5f5d5b', '#525153', '#4a4a4e', '#8f8371'];
+const ASFALTO = ['#a58b63', '#6e6b67', '#63615f', '#59585a', '#8f8371'];
 export const colorCarga = (c) => new THREE.Color().setHSL(0.33 * Math.max(0, 1 - Math.max(0, c - 0.25) / 0.85), 0.82, 0.45);
 export const COLOR_LINEA = ['#c8342b', '#1f6fb2', '#e08a1e', '#2f8a57', '#8b5fb0', '#d86f9a', '#2fa79a', '#b9a02c', '#5a6b8c', '#a3552c', '#6fae3c', '#444b50', '#e0574a'];
 const LISO = () => conHoyos(conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), 'calle'));
