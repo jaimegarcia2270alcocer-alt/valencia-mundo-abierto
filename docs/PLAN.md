@@ -28,9 +28,13 @@
 - [x] Segunda subida de gráficos: ventanas hundidas de verdad (se calcula en `detalle.js`), paredes laterales con ventanas, pretiles, trastos y coladas en azoteas y fachadas, árboles de hojas también en Altos y maleza detrás de las casas. «Realista» tiene luz propia: sol bajo, sombra dura y color de película. Cuesta un 22 % más de triángulos en Medios y un 30 % en Altos
 - [x] Berlín desde 1945, prototipo jugable aparte (`berlin.html`, rama `berlin`): dos bandos, rival, 1989 y ciudad entera. Diseño, fuentes y lo que falta en [BERLIN.md](BERLIN.md)
 
+- [x] Mandos (23-12-2026): pestañas grandes en columna, proyectos con el botón siempre a la vista y «Cómo se consigue», árbol que se arrastra, pantalla completa (F), esconder mandos (H), tamaño de los mandos en Opciones, avisos con botón «Ir» y lista de promesas pendientes (`pendientes.js`)
+- [x] Sonido según la zona que se mira (`entorno` y `mezcla` en `sonido.js`), cámara que frena al soltar y árboles nuevos de copa llena
+
 ## Siguiente
 
-0. Pulir Valencia (cruces del carril bici, solares vacíos, orilla del mar) y después empezar Bilbao (`CIUDADES.md`).
+0. Optimizar Valencia un poco más y retomar Bilbao y Berlín (usuario, 23-12-2026, después de ver Valencia acabada). Ramas `bilbao`, `bilbao-ria` y `berlin-graficos`.
+   - Sabido: en cruces muy cerrados alguna esquina de casa roza la acera (unas 3 de cada 3.400). Cambiar la regla movería casas de partidas guardadas.
 
 **Rumbo (usuario): sin final, como Cities: Skylines. La clave es que la ciudad tenga vida propia.** Ampliar solo cuando esté pulido.
 
@@ -174,3 +178,13 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - `red.cebras()` coloca solos los pasos de peatones: de acera a acera, uno en los tramos cortos y ninguno donde no cabe. Las rayas y los semáforos se apartan de ellos.
 - Gráficos de los dos juegos un escalón arriba. «Media» tiene sombra en los rincones y más nitidez; «Alta» y «Ultra» usan relieve, reflejos y luz del modo realista con colores vivos. El ordenador empieza en «Alta» y el automático baja si no puede; el móvil empieza en «Media».
 - Queda: medir «Alta» en el portátil del usuario (aquí no hay tarjeta gráfica) y las islas pequeñas de los cruces muy cerrados.
+
+## Realista que se nota, patios, tierra y árboles de calle (hecho)
+
+- El modo «Realista» lleva sol bajo y cálido, sombras frías, bruma dorada, el fondo algo desenfocado, más contraste y noches de verdad. Todo en `cine.js` y `ambiente.js`; solo con `pleno`.
+- Calles y avenidas con árboles en su alcorque. Las casas tienen patio trasero con tapia, trastero, pila, macetas y a veces parra (`trasera` en `edificios.js`). Piscinas con borde y tumbonas.
+- Tierra en «Altos» y «Realista»: arcilla y polvo, sendas con rodadas, piedras y bultos con su lado en sombra (`detalle.js`). El suelo de los solares acaba en un borde irregular (`matSolar`). Los surcos ya no crecen detrás de las casas.
+- La tierra tiene zonas secas y húmedas, terrones, piedras y rodadas de carro (`REAL` en `detalle.js`, Alta y Realista).
+- Coches, camiones y tranvía modelados que cambian con la época (`vehiculos.js`). `clic.js` salva los clics que caían justo al redibujar un botón.
+- Medido a 300 m en la ciudad de 1973, triángulos por cuadro: Media 3,3 M, Alta 4,5 M, Realista 6,4 M. La fluidez en un ordenador con tarjeta gráfica está sin medir.
+- Bilbao 1876 está en el menú; su plan largo está en `docs/BILBAO.md`.

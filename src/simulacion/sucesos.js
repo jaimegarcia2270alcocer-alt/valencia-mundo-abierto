@@ -1,6 +1,7 @@
 // Sucesos. «tipo»: real (pasó, con su fecha), basado (inspirado en algo que pasaba) o inventado.
 // Las personas de los sucesos inventados no existen: nunca se atribuye nada falso a personas reales, salvo el encargo
 // de Franco que abre la partida, que es la broma de la que parte esta realidad alternativa y se avisa como tal.
+import { servidos } from './lucha.js';
 import { suerte } from './reparto.js';
 import { caudal } from './agua.js';
 import { SACOS } from './riadas.js';
@@ -120,8 +121,8 @@ const calle = (P) => (P.leyes.calle === 0 ? 0.6 : P.leyes.calle === 2 ? 1.4 : 1)
 export const AZAR = [
   { id: 'casas', de: 'obras', tipo: 'basado', peso: 3, cuando: (P) => P.pob > 400 && P.demanda.vivienda > 55, titulo: 'Faltan casas', texto: 'Llegan familias de los pueblos y de otras provincias y no encuentran piso. Algunas viven varias en una misma casa.', op: [
     { t: 'Alquilar pisos para ellas (400)', e: { dinero: -400, vecinos: 10 } }, { t: 'Dar prisa a las obras', e: { empresa: 6, corrupcion: 5, mod: ['Obras con prisa', 10, { obras: 1.4, calidad: -2 }] } }, { t: 'No hacer nada', e: { vecinos: -10 } }] },
-  { id: 'barrio', de: 'orden', tipo: 'basado', peso: (P) => 3 * calle(P), cuando: (P) => P.grupos.vecinos < 58, titulo: 'Protesta en el barrio', texto: 'Los vecinos cortan la calle: quieren asfalto, luz y una escuela para sus hijos.', op: [
-    { t: 'Asfaltar y poner luz (350)', e: { dinero: -350, vecinos: 11 } }, { t: 'Reunirse y prometer', e: { influencia: -10, vecinos: 4, madrid: -2 } }, { t: 'Mandar a la policía', e: { vecinos: -15, madrid: 7, influencia: -5 } }] },
+  { id: 'barrio', de: 'orden', tipo: 'basado', peso: (P) => 3 * calle(P), cuando: (P) => P.grupos.vecinos < 58 && servidos(P) < 0.78 && !P.lucha.promesas.some((p) => p.que === 'barrio'), titulo: 'Protesta en el barrio', texto: 'Los vecinos cortan la calle: quieren asfalto, luz y una escuela para sus hijos.', op: [
+    { t: 'Asfaltar y poner luz (350)', e: { dinero: -350, vecinos: 11 } }, { t: 'Prometer escuela, médico y jardín: 12 meses para poner servicios cerca de más casas', e: { promesa: 'barrio', influencia: -4, vecinos: 6, madrid: -2 } }, { t: 'Mandar a la policía', e: { vecinos: -15, madrid: 7, influencia: -5 } }] },
   { id: 'sobre', de: 'hacienda', tipo: 'inventado', peso: 2.6, cuando: (P) => P.pob > 900, titulo: 'Un sobre encima de la mesa', texto: 'La constructora Hermanos Belloch, S. A. deja un sobre en tu despacho. Solo pide que nadie mire sus planos demasiado.', op: [
     { t: 'Aceptarlo (+900)', e: { dinero: 900, empresa: 8, corrupcion: 26, mod: ['Obras sin control', 14, { obras: 1.3, calidad: -3 }] } }, { t: 'Devolverlo sin decir nada', e: { empresa: -4 } }, { t: 'Denunciarlo', e: { empresa: -12, vecinos: 9, influencia: 8, corrupcion: -12 } }] },
   { id: 'colocar', de: 'hacienda', tipo: 'inventado', peso: 2, cuando: (P) => P.regimen() !== 'democracia', titulo: 'Tu tía ha llamado', texto: 'Quiere que coloques a su hijo. Que es muy listo. Que ha hecho la mili en oficinas. Que ya le ha dicho que sí.', op: [

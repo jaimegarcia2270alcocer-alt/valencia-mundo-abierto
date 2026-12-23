@@ -129,13 +129,23 @@ function normas(P) {
   <p class="nota">Qué se construye en cada parcela (altura y vivienda barata, normal o cara) se elige con la herramienta Zonas. Los impuestos están en Economía.</p>`;
 }
 
-const detalle = (s, coste, boton, accion, v, no, anyo) => `<article class="proyecto">${portada(v, s.efecto, s.real, anyo)}<h3>${s.nombre}</h3><p class="nota">${coste}</p><button data-a="${accion}" data-v="${v}" class="fuerte" ${no ? 'disabled' : ''}>${no || boton}</button></article>`;
+/** Qué hacer cuando algo todavía no se puede: una frase y, si hay sitio adonde ir, un botón. */
+function comoSeHace(no, id, lista, accion) {
+  if (!no || no === 'Hecho' || no === 'Elegiste el otro camino') return '';
+  const falta = [...(lista[id].pide ?? []), ...(lista[id].pideUno ?? [])][0], b = (a, v, t) => `<button data-a="${a}" data-v="${v}">${t}</button>`;
+  const [t, x] = /^Antes/.test(no) && falta ? ['Este va detrás de otro. Haz primero el anterior.', b(accion, falta, `Ver «${lista[falta].nombre}»`)] : /desarrollo|política|sociedad/.test(no) ? ['Los puntos entran cada mes según cómo vaya la ciudad, y con los logros.', b('panel', 'avance', 'Ver cómo se ganan')] : /dinero/.test(no) ? ['Espera a que entre más dinero, sube un impuesto o pide un préstamo.', b('ir', 'cuentas', 'Ir a Cuentas')] : /vecinos/.test(no) ? ['Hacen falta más casas y más trabajo.', b('ir', 'zona', 'Pintar suelo')] : /Madrid/.test(no) ? ['Madrid tiene que confiar más en ti. Lo ves en Gobierno.', b('ir', 'gobierno', 'Ver Gobierno')] : /marcha/.test(no) ? ['Solo se hace uno a la vez. Cuando acabe el de ahora podrás empezar otro.', ''] : ['Se abrirá más adelante, según avance la historia.', b('panel', 'avance', 'Ver Avance')];
+  return `<div class="como"><p><b>Cómo se consigue.</b> ${t}</p>${x}</div>`;
+}
+const detalle = (s, coste, boton, accion, v, no, anyo, lista, ver) => `<article class="proyecto"><h3>${s.nombre}</h3><p class="nota">${coste}</p>${no === 'Hecho' ? '<p class="ya">Hecho</p>' : `<button data-a="${accion}" data-v="${v}" class="fuerte grande" ${no ? 'disabled' : ''}>${no || boton}</button>`}${comoSeHace(no, v, lista, ver)}${portada(v, s.efecto, s.real, anyo)}</article>`;
+/** Botones para saltar de una rama del árbol a otra. */
+const saltos = (ramas) => `<div class="saltos"><span>Ir a</span>${ramas.map(([n, c]) => `<button data-a="rama" data-v="${c * 178}">${n}</button>`).join('')}</div>`;
 
 function proyectos(P, sel) {
   const s = PROYECTOS[sel];
-  return `<p class="nota">Uno cada vez. Los que se unen con una línea naranja se excluyen: eliges un futuro y pierdes el otro.</p>
-  ${arbol(PROYECTOS, { hechos: P.hechos, pega: (id) => P.pega(id), sel, accion: 'ver', alto: 5, pie: (p) => (p.desde && P.anyo() < p.desde ? `Desde ${p.desde}` : p.cap && !P.abierto(p.cap) ? 'Más adelante' : `${p.meses} meses`), avance: (p) => barra((P.enCurso.lleva / p.meses) * 100, 'bien'), ramas: [['El río', 0, 2], ['Trabajo', 2, 3], ['La ciudad', 5, 2], ['Democracia', 3, 1, 3], ['Trenes y vuelos', 7, 2]] })}
-  ${s ? detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de desarrollo${P.pactar(s.g) ? `, más ${P.pactar(s.g)} de política para pactar` : ''}. Tarda ${s.meses} meses.`, 'Empezar este proyecto', 'empezar', sel, P.pega(sel), P.anyo()) : ''}
+  const ramas = [['El río', 0, 2], ['Trabajo', 2, 3], ['La ciudad', 5, 2], ['Democracia', 3, 1, 3], ['Trenes y vuelos', 7, 2]];
+  return `<p class="nota">Toca uno y dale a <b>Empezar</b>. Va uno cada vez. Los unidos con línea naranja se excluyen: eliges un futuro y pierdes el otro. El árbol se mueve arrastrando.</p>${saltos(ramas)}
+  <div class="dos">${arbol(PROYECTOS, { hechos: P.hechos, pega: (id) => P.pega(id), sel, accion: 'ver', alto: 5, pie: (p) => (p.desde && P.anyo() < p.desde ? `Desde ${p.desde}` : p.cap && !P.abierto(p.cap) ? 'Más adelante' : `${p.meses} meses`), avance: (p) => barra((P.enCurso.lleva / p.meses) * 100, 'bien'), ramas })}
+  ${s ? detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de desarrollo${P.pactar(s.g) ? `, más ${P.pactar(s.g)} de política para pactar` : ''}. Tarda ${s.meses} meses.`, 'Empezar este proyecto', 'empezar', sel, P.pega(sel), P.anyo(), PROYECTOS, 'ver') : ''}</div>
   <h3>Planes de ciudad</h3><p class="nota">Se pueden repetir. Uno cada ${PLAN.espera} meses, ${PLAN.puntos} puntos de desarrollo. El efecto dura tres años.</p>
   <div class="planes">${Object.entries(PLANES).map(([k, x]) => { const no = P.pegaPlan(k); return `<section class="tipo" style="--c:#e8730c"><b>${x.nombre}</b><p>${x.texto}</p><button data-a="plan" data-v="${k}" ${no ? 'disabled' : ''}>${no || pts(P.precioPlan(k))}</button></section>`; }).join('')}</div>`;
 }
@@ -143,8 +153,8 @@ function proyectos(P, sel) {
 function fiestas(P, sel) {
   const s = FIESTAS[sel];
   return `<p class="nota">Se desbloquean al momento y no ocupan tu proyecto. Hace falta gente, algo de dinero y ganas.</p>
-  ${arbol(FIESTAS, { hechos: P.fiestas, pega: (id) => P.pegaFiesta(id), sel, accion: 'verFiesta', alto: 3, pie: (p) => `${num(p.pob)} vecinos` })}
-  ${detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de sociedad.`, 'Desbloquear', 'fiesta', sel, P.pegaFiesta(sel), P.anyo())}`;
+  <div class="dos">${arbol(FIESTAS, { hechos: P.fiestas, pega: (id) => P.pegaFiesta(id), sel, accion: 'verFiesta', alto: 3, pie: (p) => `${num(p.pob)} vecinos` })}
+  ${detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de sociedad.`, 'Desbloquear', 'fiesta', sel, P.pegaFiesta(sel), P.anyo(), FIESTAS, 'verFiesta')}</div>`;
 }
 
 const abreQue = (T) => (T.abre ?? []).map((k) => SERVICIOS[k].nombre.toLowerCase()).join(' y ');
@@ -158,8 +168,8 @@ export function ciencia(P, sel = 'alta') {
   ${C.curso ? `<div class="grupos uno"><div><b>En el laboratorio: ${TECNICAS[C.curso].nombre}</b><span>${num((C.llevo / TECNICAS[C.curso].trabajo) * 100)} %</span>${barra((C.llevo / TECNICAS[C.curso].trabajo) * 100, 'bien')}<small>${C.gente < 1 ? 'Parado: no queda nadie investigando.' : `Quedan unos ${mesesTecnica(P, C.curso)} meses a este ritmo.`}</small></div></div>` : ''}
   <h3>Cuánto cobran</h3><div class="planes tres">${SUELDOS.map(([n, m,, d], i) => `<section class="tipo" style="--c:#0f7a78"><b>${n}</b><p>${d}</p><button data-a="sueldoCiencia" data-v="${i}" aria-pressed="${C.sueldo === i}">${pts(m * (1 + (P.anyo() - 1970) * 0.012))} al mes</button></section>`).join('')}</div>
   <h3>Qué se puede investigar</h3>
-  ${arbol(TECNICAS, { hechos: C.hechas, pega: (id) => P.pegaTecnica(id), sel, accion: 'verTecnica', alto: 5, dibujo: (id) => `<span class="emblema">${TECNICAS[id].abre && foto2(TECNICAS[id].abre[0]) ? `<img src="${foto2(TECNICAS[id].abre[0])}" alt="">` : pintado(TECNICAS[id].icono)}</span>`, pie: (p) => (P.anyo() < p.desde && !P.libre ? `Desde ${p.desde}` : `${pts(p.dinero)}`), avance: (p) => barra((C.llevo / p.trabajo) * 100, 'bien'), ramas: RAMAS })}
-  <article class="proyecto tecnica"><h3>${T.nombre}</h3><p>${T.efecto}</p>${T.abre ? `<p class="nota">Abre: ${abreQue(T)}.</p>` : ''}<p class="real"><b>En la historia real.</b> ${T.real}</p>${hecha ? '<p class="nota"><b>Investigada.</b></p>' : `<p class="nota">Cuesta ${pts(T.dinero)} y ${T.puntos} de desarrollo. Con tu gente de ahora tardaría ${C.gente < 1 ? 'una eternidad' : dura > 24 ? `unos ${num(dura / 12)} años` : `unos ${dura} meses`}.</p><button data-a="investigar" data-v="${sel}" class="fuerte" ${no ? 'disabled' : ''}>${no || 'Investigar esto'}</button>`}</article></div>`;
+  <div class="dos">${arbol(TECNICAS, { hechos: C.hechas, pega: (id) => P.pegaTecnica(id), sel, accion: 'verTecnica', alto: 5, dibujo: (id) => `<span class="emblema">${TECNICAS[id].abre && foto2(TECNICAS[id].abre[0]) ? `<img src="${foto2(TECNICAS[id].abre[0])}" alt="">` : pintado(TECNICAS[id].icono)}</span>`, pie: (p) => (P.anyo() < p.desde && !P.libre ? `Desde ${p.desde}` : `${pts(p.dinero)}`), avance: (p) => barra((C.llevo / p.trabajo) * 100, 'bien'), ramas: RAMAS })}
+  <article class="proyecto tecnica"><h3>${T.nombre}</h3><p>${T.efecto}</p>${T.abre ? `<p class="nota">Abre: ${abreQue(T)}.</p>` : ''}<p class="real"><b>En la historia real.</b> ${T.real}</p>${hecha ? '<p class="nota"><b>Investigada.</b></p>' : `<p class="nota">Cuesta ${pts(T.dinero)} y ${T.puntos} de desarrollo. Con tu gente de ahora tardaría ${C.gente < 1 ? 'una eternidad' : dura > 24 ? `unos ${num(dura / 12)} años` : `unos ${dura} meses`}.</p><button data-a="investigar" data-v="${sel}" class="fuerte" ${no ? 'disabled' : ''}>${no || 'Investigar esto'}</button>`}</article></div></div>`;
 }
 
 export function mundo(P) {
