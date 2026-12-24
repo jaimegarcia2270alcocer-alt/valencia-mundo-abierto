@@ -6,9 +6,9 @@ import { ponRealista } from '../../vista/detalle.js';
 
 /** px es la nitidez; ver, hasta dónde se dibuja lo pequeño. Nombre es lo que se lee en el menú. */
 export const NIVELES = {
-  baja: { nombre: 'Baja', px: 0.8, sombra: 0, ver: 420, gente: 0.4, plantas: 0.6 },
-  media: { nombre: 'Media', px: 1.25, sombra: 2048, ver: 1000, gente: 0.8, plantas: 1, rincones: 1 },
-  alta: { nombre: 'Alta', px: 1.5, sombra: 4096, ver: 1700, gente: 1, plantas: 1, cine: 1 },
+  baja: { nombre: 'Baja', px: 0.8, sombra: 0, ver: 420, gente: 0.4, plantas: 0.3 },
+  media: { nombre: 'Media', px: 1.25, sombra: 2048, ver: 1000, gente: 0.8, plantas: 0.5, rincones: 1 },
+  alta: { nombre: 'Alta', px: 1.5, sombra: 4096, ver: 1500, gente: 1, plantas: 0.8, cine: 1 },
   ultra: { nombre: 'Ultra', px: 2, sombra: 8192, ver: 3000, gente: 1.4, plantas: 1, cine: 1 },
   realista: { nombre: 'Realista', px: 2, sombra: 8192, ver: 3000, gente: 1.4, plantas: 1, cine: 2 },
 };
@@ -22,8 +22,8 @@ export class Calidad {
   }
   elegir(k) { this.elegida = NIVELES[k] ? k : 'auto'; this.fino = 1; this.techo = 2; this.prueba = 0; this.poner(this.elegida === 'auto' ? this.primera() : k); }
   poner(k) {
-    const { r, sol } = this.v, n = NIVELES[k], S = sol.shadow; this.nivel = k; this.a = n; this.suma = this.cuadros = 0; this.espera = 2; ponRealista(!!n.cine);
-    r.toneMapping = n.cine ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = [1.22, 1.95, 2][n.cine ?? 0]; r.shadowMap.enabled = sol.castShadow = !!n.sombra;
+    const { r, sol } = this.v, n = NIVELES[k], S = sol.shadow; this.nivel = k; this.a = n; this.suma = this.cuadros = 0; this.espera = 2; ponRealista(!!n.cine, n.cine === 2);
+    r.toneMapping = n.cine ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = [1.22, 1.95, 2.1][n.cine ?? 0]; r.shadowMap.enabled = sol.castShadow = !!n.sombra;
     const s = Math.min(r.capabilities.maxTextureSize, n.sombra); if (s && S.mapSize.x !== s) { S.map?.dispose(); S.map = null; S.mapSize.set(s, s); } this.v.nivelado(n);
   }
   pixel() { return Math.max(0.5, Math.min(devicePixelRatio, this.a.px) * this.fino); }

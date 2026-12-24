@@ -1,0 +1,76 @@
+// El dinero de la villa: precios de fuera, PIB por sectores, capital que entra o se va, tensión obrera y comparación con España.
+// La historia mueve los precios y la partida decide qué se hace con ellos. Las series de juego son aproximadas; las reales llevan fuente en docs/BILBAO.md.
+import { EDIFICIOS as E, OBRAS as O } from './catalogo.js';
+import { cifra } from './vecinos.js';
+import { ayudaMar, lleva, libres } from './mundo.js';
+
+/** Un vecino, una peseta o una tonelada del juego cuentan por tantos de verdad. */
+export const ESCALA = 25;
+const curva = (L) => (a) => { if (a <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (a <= L[i][0]) { const [x, y] = L[i - 1], [X, Y] = L[i]; return y + ((Y - y) * (a - x)) / (X - x); } return L.at(-1)[1]; };
+// ---- precios y costumbres del juego, no son datos: siguen la forma de cada época ----
+export const MINERAL = curva([[1876, 9], [1879, 10], [1881, 12], [1886, 8.6], [1890, 11], [1894, 8.8], [1899, 13], [1901, 14], [1904, 11], [1907, 14], [1911, 12], [1914, 13], [1915, 11.5], [1917, 18], [1919, 21], [1920, 23], [1921.3, 12], [1923, 14.5]]);
+export const ACERO = curva([[1876, 1], [1882, 1.05], [1887, 0.9], [1892, 1], [1900, 1.2], [1904, 1.02], [1908, 1.08], [1914, 1.16], [1915, 1.35], [1917, 2.1], [1918.5, 2.6], [1920, 2.2], [1921.4, 1.4], [1923, 1.55]]);
+export const FLETE = curva([[1876, 1], [1885, 0.8], [1889, 1.3], [1894, 0.8], [1900, 1.7], [1904, 0.8], [1908, 0.75], [1912, 1.3], [1914, 1.15], [1915.5, 2.3], [1917, 4.4], [1918.7, 5], [1919.8, 3], [1920.8, 1.5], [1921.5, 0.85], [1923, 0.9]]);
+const VETA = curva([[1876, 1], [1899, 1], [1906, 0.86], [1914, 0.7], [1923, 0.55]]), VIDA = curva([[1876, 1], [1890, 1.06], [1899, 1.2], [1906, 1.32], [1914, 1.42], [1916, 1.62], [1918, 2.1], [1920, 2.55], [1923, 2.3]]), CARO = curva([[1876, 1], [1890, 1.18], [1900, 1.45], [1914, 1.8], [1918, 2.7], [1920, 3.2], [1923, 2.9]]);
+// ---- series reales para comparar ----
+/** PIB de España, en millones de pesetas de cada año: Prados de la Escosura (1993) para 1880, 1890, 1900 y 1910. Entre medias se interpola; antes es aproximado. Desde 1914 es estimación nuestra: se alarga con el salto que da otra serie entre 1913 y 1929 (Comín y Díaz: de 19.321 a 52.404). */
+export const ESPANA = curva([[1876, 8900], [1880, 9011], [1890, 8838], [1900, 10258], [1910, 11687], [1914, 12300], [1916, 14800], [1918, 20500], [1920, 26500], [1922, 24500], [1924, 26500]]);
+export const CITADOS = [1880, 1890, 1900, 1910];
+/** Habitantes de España en millones: censos de 1877, 1887, 1897, 1900 y 1910. */
+export const HABITANTES = curva([[1877, 16.63], [1887, 17.56], [1897, 18.13], [1900, 18.62], [1910, 19.93], [1920, 21.3], [1924, 22.1]]);
+/** PIB por habitante en dólares de 1990 (Maddison): solo 1870 y 1913 son dato; en medio, una línea recta. */
+export const POR_CABEZA = { espana: curva([[1870, 1207], [1913, 2056], [1914, 2070]]), ingles: curva([[1870, 3190], [1913, 4921], [1914, 4940]]), frances: curva([[1870, 1876], [1913, 3485], [1914, 3490]]) };
+
+const ANYO0 = 1876 + 7 / 12, lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+export const anyo = (P) => ANYO0 + P.dia / 360;
+const salto = (P, n) => (cifra(P.semilla * 13 + n, Math.floor(P.dia / 30)) - 0.5) * 2 * [0, 0.05, 0.15][P.modo ?? 1];
+export const efecto = (P, k) => P.efectos.reduce((t, e) => t + (e.k === k && e.hasta > P.dia ? e.v : 0), 0);
+export const mercado = (P) => { const a = anyo(P); return { mineral: MINERAL(a) * (1 + salto(P, 1)), acero: ACERO(a) * (1 + salto(P, 2)), flete: FLETE(a) * (1 + salto(P, 3) * 1.6), veta: VETA(a) }; };
+export const nivel = (P, k) => P.comarcas?.[k]?.n ?? 0, ley = (P, k) => (P.leyes?.[k] ?? -1) > P.dia;
+/** Lo que cuesta vivir y el jornal con el que se vive sin apuros. */
+export const vida = (P) => VIDA(anyo(P)) * (ley(P, 'arancel') ? 1.05 : 1) * (1 - nivel(P, 'castilla') * 0.03) * (ley(P, 'ferro') ? 0.97 : 1) * (Object.values(P.casas).some((c) => c.k === 'alhondiga' && c.q <= 0) ? 0.97 : 1) + efecto(P, 'vida') + ayudaMar(P).vida;
+/** El comercio cobra a los precios de cada año: hasta 1914 apenas se nota; con la guerra, del todo. */
+const precios = (P) => { const v = VIDA(anyo(P)); return v < 1.42 ? 0.75 + 0.25 * v : 1.105 * (v / 1.42) ** 1.25; };
+export const digno = (P) => 2.5 * vida(P);
+/** Construir se pone caro con los años. */
+export const caro = (P) => CARO(anyo(P));
+/** Los sucesos cuestan y pagan según lo grande que sea la villa. */
+export const escala = (P) => lim(((P.pib?.t ?? 0) / 450000) ** 0.72, 1, 14);
+export const redondo = (v) => { const a = Math.abs(v), p = a < 1000 ? 10 : a < 10000 ? 100 : a < 100000 ? 1000 : 5000; return Math.round(v / p) * p; };
+
+// ---- PIB ----
+export const SECTORES = { mina: 'La mina', puerto: 'Puerto y navieras', hierro: 'Hierro y talleres', comercio: 'Comercio y banca', obra: 'Construcción' };
+const listas = (P, k) => Object.values(P.casas).filter((c) => c.k === k && c.q <= 0).length;
+export const flota = (P) => (P.flota?.n ?? 0) + (P.flota?.otros ?? 0);
+export function sectores(P, s) {
+  const M = mercado(P), pob = s.pob, up = (k) => 1 + efecto(P, k), rasgo = P.fam?.gen > 1 ? P.fam.rasgo : '', ac = P.lineas.aceria?.n ?? 0, as = P.lineas.astillero?.n ?? 0, para = efecto(P, 'huelga') > 0 ? 0.25 : 1;
+  const hierro = ((P.fundido ?? 0) * 17 + listas(P, 'taller') * 2300 * s.plantilla * para + ac * 30000 * s.plantilla * para + as * 15000 * (0.6 + 0.4 * M.flete) * s.plantilla * para) * M.acero * (ley(P, 'arancel') ? 1.22 : 1) * (1 + nivel(P, 'asturias') * 0.05) * (rasgo === 'maquinas' ? 1.06 : 1);
+  const mar = ayudaMar(P); return { mina: (P.saca ?? 0) * M.mineral * up('mina'), puerto: ((P.salido ?? 0) * 2.4 * M.flete + (libres(P) + (P.flota?.otros ?? 0)) * 1500 * M.flete + (P.brutoMar ?? 0) * 1.25) * (1 + (P.lineas.hierro?.n ? 0.12 : 0) + (ley(P, 'ria') ? 0.12 : 0) + nivel(P, 'santander') * 0.05) * up('puerto'), hierro: hierro * (1 + mar.hierro) * up('hierro'),
+    comercio: (pob * 17 + P.gente.rica * 90) * (1 + Math.min(5, listas(P, 'banco')) * 0.07 + (P.lineas.tranvia?.n ? 0.06 : 0) + (P.lineas.arenal?.n ? 0.04 : 0) + (P.lineas.puentev?.n ? 0.05 : 0) + (ley(P, 'ferro') ? 0.07 : 0) + nivel(P, 'durango') * 0.035 + s.cub('escuela') * 0.06 + (listas(P, 'estacion') ? 0.05 : 0)) * (1 + mar.comercio) * (0.82 + P.animo * 0.003) * precios(P) * up('comercio'), obra: P.gastado ?? 0 };
+}
+/** Una vez al mes: el PIB de un año a este ritmo, sin saltos bruscos. */
+export function cerrarPib(P, s) {
+  const S = sectores(P, s), A = P.pib ?? { t: 0, s: {}, cap: 0 }; let t = 0; for (const k of Object.keys(SECTORES)) { const q = k === 'obra' ? 0.09 : 0.22, v = S[k] * 12; A.s[k] = (A.s[k] ?? 0) + (v - (A.s[k] ?? 0)) * q; t += A.s[k]; } P.gastado = 0; P.salido = 0;
+  A.t = t; A.cap = s.pob > 20 ? t / s.pob : 0; P.pib = A; if (P.dia % 180 === 0) P.pibs.push([P.dia, Math.round(t), Math.round(A.cap), Math.round(A.s.mina), Math.round(A.s.puerto), Math.round(A.s.hierro), Math.round(A.s.comercio), Math.round(A.s.obra)]);
+}
+/** Cuánto pesa Bilbao: parte del PIB de España y PIB por habitante frente a otros. */
+export function peso(P) { const a = anyo(P), esp = ESPANA(a), capE = esp / HABITANTES(a), t = P.pib?.t ?? 0, cap = P.pib?.cap ?? 0, rel = cap / capE; return { a, parte: ((t * ESCALA) / (esp * 1e6)) * 100, real: t * ESCALA, espana: esp, cap, capE, rel, ingles: (rel * POR_CABEZA.espana(a)) / POR_CABEZA.ingles(a), frances: (rel * POR_CABEZA.espana(a)) / POR_CABEZA.frances(a), aprox: !CITADOS.includes(Math.round(a)) }; }
+
+// ---- capital ----
+export const CASAS = { ing: 'Inglés', bel: 'Belga', fra: 'Francés', loc: 'De aquí' };
+/** Por qué el dinero quiere venir o irse. Cada línea sale en la hoja de economía. */
+export function razones(P, s) {
+  const M = mercado(P), t = P.tasas, bancos = Math.min(5, listas(P, 'banco'));
+  return [['Precio del mineral', (M.mineral - 10) * 3], ['Tasa del mineral', -(t.arbitrio - 0.5) * 30], ['Jornales', -(t.jornal - digno(P)) * 13], ['Tensión en el trabajo', -(P.tension - 30) * 0.32], ['Lo que recela Madrid', -Math.max(0, P.sospecha - 40) * 0.35], ['Obras de la ría y vías', (P.lineas.hierro?.n ? 8 : 0) + (P.lineas.tren?.n ? 5 : 0) + (P.lineas.tranvia?.n ? 2 : 0) + (ley(P, 'ria') ? 4 : 0)], ['Bancos y escuelas', bancos * 2.4 + s.cub('escuela') * 4], ['Salud y agua', (s.agua - 0.8) * 10 + (P.salud - 50) * 0.08], ['Amigos de fuera', ayudaMar(P).clima], ['Oro guardado y discreción', P.oro ? Math.min(5, ((P.oro.kg * 3444) / Math.max(1, P.pib?.t ?? 1)) * 40) + P.oro.fama * 0.05 : 0], ['Lo que ha pasado', efecto(P, 'clima')]].map(([n, v]) => [n, Math.round(v * 10) / 10]);
+}
+export function capital(P, s) {
+  const I = P.inv, suma0 = razones(P, s).reduce((t, [, v]) => t + v, -4), meta = lim(50 + 50 * Math.tanh(suma0 / 58)); I.clima += (meta - I.clima) * 0.16; if (s.pob < 40) return;
+  const pib = P.pib.t / 12, g = lim((I.clima - 34) / 40, -0.7, 1.35), gan = (P.pib.s.mina + P.pib.s.hierro + P.pib.s.puerto) / 12, M = mercado(P), reparto = { ing: 0.5 + (P.lineas.tren?.n ? 0.2 : 0), bel: 0.18, fra: 0.2 + (s.hornos ? 0.08 : 0) }; let entra = 0;
+  I.quedan = lim(0.1 + Math.min(5, listas(P, 'banco')) * 0.05 + (P.m.participa ?? 0) * 0.02 + (P.m.bolsa ? 0.06 : 0) + Math.max(0, anyo(P) - 1885) * 0.006 + efecto(P, 'quedan'), 0.05, 0.6);
+  const fuera = pib * 0.085 * g * (0.7 + M.mineral / 33), suma = reparto.ing + reparto.bel + reparto.fra; for (const k of ['ing', 'bel', 'fra']) { const v = (fuera * reparto[k]) / suma, d = Math.max(-I[k], v); I[k] += d; entra += d; } const mio = gan * I.quedan * 0.42 * lim(0.35 + g * 0.65, 0, 1.2); I.loc += mio; entra += mio;
+  I.mes = entra; I.bolsa = lim(I.bolsa + entra, 0, 60000 + P.pib.t * 0.35);
+}
+/** Lo caldeado que está el trabajo: de 0 a 100. */
+export function tensar(P, s) {
+  const a = anyo(P), meta = lim(16 + (digno(P) - P.tasas.jornal) * 30 + s.barracones * 34 + s.paro * 26 + s.humo * 0.1 + (P.m.diez ? 0 : 9) + lim((a - 1886) * 1.1, 0, 14) - s.cub('escuela') * 6 - s.cub('hospital') * 7 - nivel(P, 'margen') * 4 - (P.fam?.gen > 1 && P.fam.rasgo === 'gente' ? 7 : 0) + efecto(P, 'tension')); P.tension += (meta - P.tension) * 0.12; void E; void O; void lleva;
+}
