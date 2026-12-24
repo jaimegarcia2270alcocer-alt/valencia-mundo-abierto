@@ -7,6 +7,8 @@ import { canal, punto } from '../simulacion/canal.js';
 import { Agua } from './agua.js';
 import { Peones } from './peones.js';
 import { Astilleros } from './astilleros.js';
+import { Vecinos } from './astilleros-dos.js';
+import { suelo as deVecinos } from '../simulacion/astilleros-dos.js';
 import { azar, Taller } from './taller.js';
 import { barril, farol } from './piezas.js';
 
@@ -48,11 +50,11 @@ function estaca(m) { m.tubo('#5b4a38', [0, 0, -2.4], [.12, .05, 1.5], .13, .1, 6
 export class Ria {
   constructor(escena) {
     const L = this.L = escena.L; this.e = escena; this.C = canal(L); this.grupo = new THREE.Group(); this.flota = new Flota(L); this.agua = new Agua(L); this.grupo.add(this.agua.malla, this.flota.grupo); escena.suelo.mar.visible = false; const mat = materialBarcos(), pieza = (f) => { const m = new Modelo(2); f(m); return m.geometria(); };
-    this.vag = new THREE.InstancedMesh(pieza(vagoneta), mat, 24); this.vag.frustumCulled = false; this.vag.count = 0; this.vag.castShadow = true; this.grupo.add(this.vag); this.v = new Map(); this.firma = ''; this.orilla(pieza, mat); this.marca = 0; this.ast = new Astilleros(escena, this); this.grupo.add(this.ast.grupo); this.gente = new Peones(160); this.grupo.add(...this.gente.m);
+    this.vag = new THREE.InstancedMesh(pieza(vagoneta), mat, 24); this.vag.frustumCulled = false; this.vag.count = 0; this.vag.castShadow = true; this.grupo.add(this.vag); this.v = new Map(); this.firma = ''; this.orilla(pieza, mat); this.marca = 0; this.ast = new Astilleros(escena, this); this.grupo.add(this.ast.grupo); this.vecinos = new Vecinos(escena, this); this.grupo.add(this.vecinos.grupo); this.gente = new Peones(160); this.grupo.add(...this.gente.m);
   }
   /** Rocas, cañas y estacas a lo largo de las dos orillas: ya estaban antes que nadie. */
   orilla(pieza, mat) {
-    const C = this.C, T = this.L.T, R = [], J = [], E = [], ocupado = (x, y) => Object.values(C.puestos).some((p) => Math.hypot(p.x - x, p.y - y) < (p.clase === 'gabarras' ? 14 : 34)) || Object.values(this.L.sitios).some((s) => s.a && (Math.hypot(s.a[0] - x, s.a[1] - y) < 16 || Math.hypot(s.z[0] - x, s.z[1] - y) < 16)); const M = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion();
+    const C = this.C, T = this.L.T, R = [], J = [], E = [], suyo = deVecinos(), ocupado = (x, y) => suyo.some((q) => Math.hypot(q[0] - x, q[1] - y) < q[2]) || Object.values(C.puestos).some((p) => Math.hypot(p.x - x, p.y - y) < (p.clase === 'gabarras' ? 14 : 34)) || Object.values(this.L.sitios).some((s) => s.a && (Math.hypot(s.a[0] - x, s.a[1] - y) < 16 || Math.hypot(s.z[0] - x, s.z[1] - y) < 16)); const M = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion();
     for (let i = 0; i < 2600; i++) { const s = 1700 + azar(i * 1.7) * (C.s.villa + 60 - 1700), l = i % 2 ? 1 : -1, [cx, cy, r] = punto(C, s); let o = 6; while (o < 150 && T.altura(cx + Math.sin(r) * o * l, cy - Math.cos(r) * o * l) < -.55) o += 1.5; if (o >= 150) continue; const k = azar(i * 5.3), o2 = o + azar(i * 9.1) * 5.5, x = cx + Math.sin(r) * o2 * l, y = cy - Math.cos(r) * o2 * l, h = T.altura(x, y); if (h > 1.3 || h < -1.3 || ocupado(x, y)) continue; const mata = azar(Math.floor(s / 46) * 3.3 + l); if (k < .42) { const z = .35 + azar(i * 3.1) ** 2.4 * 1.6; R.push(M.compose(new THREE.Vector3(x, h - .1, -y), q.setFromEuler(e.set(0, k * 40, 0)), new THREE.Vector3(z * (1 + k), z * .8, z)).clone()); } else if (k < .92) { if (mata < .55 && h > -.2) { const z = .7 + azar(i * 4.7) * .7; J.push(M.compose(new THREE.Vector3(x, h - .05, -y), q.setFromEuler(e.set(0, k * 60, 0)), new THREE.Vector3(z, z, z)).clone()); } } else if (h < .1) E.push(M.compose(new THREE.Vector3(x, h + .6, -y), q.setFromEuler(e.set((k - .95) * 3, k * 60, .06)), new THREE.Vector3(1, 1, 1)).clone()); }
     this.naturales = [[roca, R], [junco, J], [estaca, E]].map(([f, l]) => { const m = new THREE.InstancedMesh(pieza(f), mat, Math.max(1, l.length)); l.forEach((w, i) => m.setMatrixAt(i, w)); m.count = l.length; m.receiveShadow = true; m.castShadow = f === roca; m.computeBoundingSphere(); this.grupo.add(m); return m; });
   }
@@ -70,7 +72,7 @@ export class Ria {
     });
   }
   mover(P, dt, corre, ritmo) {
-    this.obras(P); this.flota.mover(P, dt, corre, this.e.camara, ritmo); const h = this.flota.nivel, a = this.agua; a.malla.position.y = h; a.u.nivelA.value = h; const fuerza = P.barcosIdos ? .35 + Math.min(.65, P.barcosIdos / 60) : Object.values(P.minas).some((q) => q.n) ? .22 : 0; a.u.sucio.value += (fuerza - a.u.sucio.value) * Math.min(1, dt * .3); a.u.corre.value = Math.cos((this.flota.trafico.t / 170) * 6.283); this.vagonetas(P, dt, corre); this.ast.mover(P, dt, corre); this.gente.mover(dt, corre, this.e.camara, this.flota.ver); if (this.e.rodar) this.e.rodar.barcos = this.flota.trafico; for (const m of this.naturales) m.visible = this.e.camara.position.y < this.flota.ver * 1.1;
+    this.obras(P); this.flota.mover(P, dt, corre, this.e.camara, ritmo); const h = this.flota.nivel, a = this.agua; a.malla.position.y = h; a.u.nivelA.value = h; const fuerza = P.barcosIdos ? .35 + Math.min(.65, P.barcosIdos / 60) : Object.values(P.minas).some((q) => q.n) ? .22 : 0; a.u.sucio.value += (fuerza - a.u.sucio.value) * Math.min(1, dt * .3); a.u.corre.value = Math.cos((this.flota.trafico.t / 170) * 6.283); this.vagonetas(P, dt, corre); this.ast.mover(P, dt, corre); this.vecinos.mover(P, dt, corre); this.gente.mover(dt, corre, this.e.camara, this.flota.ver); if (this.e.rodar) this.e.rodar.barcos = this.flota.trafico; for (const m of this.naturales) m.visible = this.e.camara.position.y < this.flota.ver * 1.1;
   }
   /** Las vagonetas van y vuelven solo mientras hay barco cargando; cada vuelco, su polvo. */
   vagonetas(P, dt, corre) {

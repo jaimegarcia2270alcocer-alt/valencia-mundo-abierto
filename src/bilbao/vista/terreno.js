@@ -15,13 +15,15 @@ const hondo = (M, x, y) => { const w = Math.atan2(y - M.y, x - M.x); return Math
 export const FINO = { value: 0 };
 /** Rectángulo del plano sin suelo: el dique seco. */
 export const HUECO = { value: new THREE.Vector4(9e5, 9e5, 9e5, 9e5) };
+/** Otro igual: el dique de Olabeaga. */
+export const HUECO2 = { value: new THREE.Vector4(9e5, 9e5, 9e5, 9e5) };
 function material() { // prado, helecho, roca en lo empinado y barro en la orilla, sin texturas
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    s.uniforms.fino = FINO; s.uniforms.hueco = HUECO; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM; varying float vLlano;').replace('#include <project_vertex>', '#include <project_vertex>\nvM = (modelMatrix * vec4(transformed, 1.)).xyz; vLlano = normal.y;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vM; varying float vLlano; uniform float fino; uniform vec4 hueco; float bulto; ${RUIDO}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    s.uniforms.fino = FINO; s.uniforms.hueco = HUECO; s.uniforms.hueco2 = HUECO2; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM; varying float vLlano;').replace('#include <project_vertex>', '#include <project_vertex>\nvM = (modelMatrix * vec4(transformed, 1.)).xyz; vLlano = normal.y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vM; varying float vLlano; uniform float fino; uniform vec4 hueco, hueco2; float bulto; ${RUIDO}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (fino > .5) { vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float de = dot(sx, r1); vec3 g = sign(de) * (dFdx(bulto) * r1 + dFdy(bulto) * r2); normal = normalize(abs(de) * normal + g * .9); }`).replace('#include <color_fragment>', `#include <color_fragment>
-      if (vM.x > hueco.x && vM.x < hueco.z && -vM.z > hueco.y && -vM.z < hueco.w) discard; // el dique seco, que está cavado
+      if (vM.x > hueco.x && vM.x < hueco.z && -vM.z > hueco.y && -vM.z < hueco.w || vM.x > hueco2.x && vM.x < hueco2.z && -vM.z > hueco2.y && -vM.z < hueco2.w) discard; // el dique seco, que está cavado
       float lejos = distance(vM, cameraPosition), c1 = 1. - smoothstep(120., 900., lejos), c2 = 1. - smoothstep(30., 260., lejos), a = ru2(vM.xz * .011), b = ru2(vM.xz * .05 + 7.), c = ru2(vM.xz * .42), d = ru2(mat2(.8, .6, -.6, .8) * vM.xz * 2.3), e = ru2(mat2(.34, .94, -.94, .34) * vM.xz * 7.1), rojo = smoothstep(1.25, 1.9, diffuseColor.r / max(diffuseColor.g, .001));
       vec2 pc = vM.xz / 62. + vec2(a, b) * .55, ic = floor(pc), fc = fract(pc); float d1 = 9., d2 = 9., tono = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), o = vec2(az2(ic + g), az2(ic + g + 31.7)), r = g + o - fc; float q = max(abs(r.x), abs(r.y)) * .6 + length(r) * .4; if (q < d1) { d2 = d1; d1 = q; tono = az2(ic + g + 9.3); } else if (q < d2) d2 = q; }
       float vega = (1. - smoothstep(70., 130., vM.y)) * smoothstep(3., 7., vM.y) * smoothstep(.93, .98, vLlano), linde = (1. - smoothstep(.02, .075, d2 - d1 - (c - .5) * .04)) * vega; vec3 verde = diffuseColor.rgb * mix(vec3(.74, .86, .74), vec3(1.2, 1.06, .9), a * .6 + b * .4);
