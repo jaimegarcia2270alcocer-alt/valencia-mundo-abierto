@@ -10,6 +10,8 @@ import { patios } from './trazado.js';
 import { INICIO } from '../simulacion/partida.js';
 import { esfera, tubo } from '../../vista/enseres.js';
 
+/** Hasta dónde se dibuja lo menudo de patios y azoteas: colada, leña, antenas y sillas. */
+const MENUDO = 230;
 const CUADRO = 260, CAPAS = ['liso', ...Object.keys(LAMINAS)];
 const azar = (n) => { const s = Math.sin(n * 127.1 + 3.3) * 43758.5453; return s - Math.floor(s); };
 const elige = (l, n) => l[Math.floor(azar(n) * l.length) % l.length];
@@ -182,16 +184,16 @@ export class Edificios {
     for (const k of l) { this.sucios.delete(k); this.rehacer(P, k); } return true;
   }
   rehacer(P, k) {
-    const lista = this.lista.get(k) ?? [], C = {}, D = {}, anyo = 1945 + (P.mes + 6) / 12, x = { anyo, luces: [], arboles: [], humos: [], este: 0 };
-    for (const p of lista) { if (p.tapa) continue; x.este = p.l; const t = new Taller(C, p), F = new Taller(D, p); t.cierre = this.cierre(p); if (p.obra) andamio(t, F, p, x); else if (p.d === 3 || !p.k) (this.campos?.includes(p.id) ? campamento : solar)(t, F, p, x); else if (p.d === 2) derribo(t, F, p); else { x.cartel = null; TIPOS[p.k]?.(t, F, p, x); if (!p.d) mural(t, p, x); if (p.d < 2) detallar(p.k, obraDe(p, t, F), p, t, x); } }
-    for (const q of this.patios.get(k) ?? []) { x.este = q.de.l; patio(new Taller(C, q), new Taller(D, q), q, x); }
+    const lista = this.lista.get(k) ?? [], C = {}, D = {}, G = {}, anyo = 1945 + (P.mes + 6) / 12, x = { anyo, luces: [], arboles: [], humos: [], este: 0 };
+    for (const p of lista) { if (p.tapa) continue; x.este = p.l; const t = new Taller(C, p), F = new Taller(D, p); t.cierre = this.cierre(p); if (p.obra) andamio(t, F, p, x); else if (p.d === 3 || !p.k) (this.campos?.includes(p.id) ? campamento : solar)(t, F, p, x); else if (p.d === 2) derribo(t, F, p); else { x.cartel = null; TIPOS[p.k]?.(t, F, p, x); if (!p.d) mural(t, p, x); if (p.d < 2) { const m = new Taller(G, p); detallar(p.k, obraDe(p, t, F), p, t, x, obraDe(p, m, m)); } } }
+    for (const q of this.patios.get(k) ?? []) { x.este = q.de.l; patio(new Taller(C, q), new Taller(G, q), q, x); }
     const v = this.cuadros.get(k); if (v) for (const m of v.m) { this.grupo.remove(m); m.geometry.dispose(); }
-    const m = [C, D].map((c, i) => { const q = fundirCapas(c, this.capa, this.mat); if (q) { q.castShadow = q.receiveShadow = true; q.userData.fino = i; q.geometry.computeBoundingSphere(); this.grupo.add(q); } return q; }).filter(Boolean);
+    const m = [C, D, G].map((c, i) => { const q = fundirCapas(c, this.capa, this.mat); if (q) { q.castShadow = q.receiveShadow = true; q.userData.fino = i; q.geometry.computeBoundingSphere(); this.grupo.add(q); } return q; }).filter(Boolean);
     if (x.luces.length) { const s = new Piezas(); for (const [a, b, h, c, n] of x.luces) s.tinte(c).cuadro(a, b, [b[0], b[1], b[2] + h], [a[0], a[1], a[2] + h], n); const q = s.malla(this.neon); q.userData.neon = 1; this.grupo.add(q); m.push(q); }
     this.cuadros.set(k, { m, arboles: x.arboles, humos: x.humos }); this.cambio = true;
   }
   /** Los detalles pequeños solo se dibujan cerca, y los letreros solo lucen de verdad de noche. */
-  cerca(cam, ver = this.ver) { for (const { m } of this.cuadros.values()) for (const q of m) { const s = q.geometry.boundingSphere ?? (q.geometry.computeBoundingSphere(), q.geometry.boundingSphere); if (q.userData.fino || q.userData.neon) q.visible = s.center.distanceTo(cam) - s.radius < (q.userData.neon ? ver * 2.4 : ver); } this.neon.color.setScalar(0.42 + 0.75 * noche.value); }
+  cerca(cam, ver = this.ver) { for (const { m } of this.cuadros.values()) for (const q of m) { const s = q.geometry.boundingSphere ?? (q.geometry.computeBoundingSphere(), q.geometry.boundingSphere); if (q.userData.fino || q.userData.neon) q.visible = s.center.distanceTo(cam) - s.radius < (q.userData.neon ? ver * 2.4 : q.userData.fino === 2 ? Math.min(ver, MENUDO) : ver); } this.neon.color.setScalar(0.42 + 0.75 * noche.value); }
   /** Un edificio suelto, para el catálogo, las miniaturas y para verlo antes de ponerlo. */
   velo(no) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.82, color: no ? '#ff8474' : '#ffffff', emissive: no ? '#5a0d05' : '#0a200c' }); return conDetalle(m, 'obra', true, { capas: this.textura }); }
   maqueta(q, anyo = 1950) { const p = { x: 0, y: 0, r: 0, s: 5.3, id: 3, e: 0, d: 0, l: 0, mj: 0, ...q }, C = {}, D = {}, x = { anyo, luces: [], arboles: [], humos: [], este: p.l }, g = new THREE.Group(), [t, F] = trazar(p, C, D, x);

@@ -41,18 +41,19 @@ class Copa {
 }
 
 function hacer(k, lejos) {
-  const s = new Copa(), n = lejos ? 3 : 5, M = lejos ? 0.3 : 1, T = lejos ? 1.6 : 1, N = (x) => Math.max(1, Math.round(x * M));
+  const s = new Copa(), n = lejos ? 3 : 5, M = lejos === 2 ? 0.125 : lejos ? 0.3 : 1, T = lejos === 2 ? 2.35 : lejos ? 1.6 : 1, // 2: a más de medio kilómetro
+    N = (x) => Math.max(1, Math.round(x * M));
   if (k === 'pino') { s.palo(V(0, 0, 0), V(0.02, 0.62, 0), 0.026, 0.017, '#8a5f42', n); if (!lejos) for (let i = 0; i < 7; i++) { const a = i * 2.4, h = 0.42 + i * 0.05; s.palo(V(0.015, h, 0), V(Math.cos(a) * 0.17, h + 0.1, Math.sin(a) * 0.17), 0.009, 0.004, '#8a5f42', 3); } s.fronda([[0.02, 0.84, 0, 0.17, 0.75], [0.13, 0.7, 0.05, 0.14, 0.6], [-0.13, 0.68, -0.05, 0.15, 0.6], [0.02, 0.62, 0.14, 0.12, 0.6], [0.02, 0.64, -0.15, 0.13, 0.6]], 0.07 * T, N(30), 3, '#4f6b45', V(0, 0.6, 0)); return s.geometria(); }
   if (k === 'mata') { for (let i = 0; i < (lejos ? 0 : 5); i++) { const a = i * 1.26; s.palo(V(0, 0, 0), V(Math.cos(a) * 0.35, 0.7, Math.sin(a) * 0.35), 0.03, 0.01, '#5f5145', 3); } s.fronda([[0, 0.55, 0, 0.42, 0.9], [0.32, 0.4, 0.15, 0.34, 0.9], [-0.3, 0.42, -0.12, 0.36, 0.9]], 0.22 * T, lejos ? 4 : 15, 2, '#66804a', V(0, 0.1, 0)); return s.geometria(); }
   const E = { // tronco, copa (centro, radio, alto), color de hoja y ramas
     tilo: { r: 0.03, c: '#5a4c40', h: 0.3, y: 0.62, R: 0.25, Y: 0.33, v: '#66834a', q: 0, b: [[0, 0.8, 0, 0.17], [0.1, 0.62, 0.05, 0.2], [-0.1, 0.6, -0.05, 0.2], [0.02, 0.45, 0.12, 0.16], [0.02, 0.47, -0.13, 0.16]] },
     platano: { r: 0.036, c: '#847a66', h: 0.32, y: 0.62, R: 0.33, Y: 0.28, v: '#7c944d', q: 0, b: [[0.02, 0.77, 0, 0.22], [0.2, 0.62, 0.08, 0.18], [-0.2, 0.63, -0.08, 0.19], [-0.02, 0.6, 0.21, 0.17], [0.05, 0.58, -0.21, 0.17]] },
     abedul: { r: 0.016, c: '#d9d4c8', h: 0.35, y: 0.64, R: 0.17, Y: 0.36, v: '#8fa552', q: 2, b: [[0, 0.86, 0, 0.11], [0.05, 0.7, 0.03, 0.14], [-0.05, 0.56, -0.03, 0.15], [0.03, 0.42, 0.06, 0.12]] } }[k];
-  s.palo(V(0, 0, 0), V(0.008, E.h, 0), E.r * 1.25, E.r, E.c, lejos ? 4 : 7); s.palo(V(0.008, E.h, 0), V(0, E.y + E.Y * 0.55, 0), E.r * 0.85, E.r * 0.2, E.c, n); const puntas = [], R = lejos ? 5 : 13;
+  s.palo(V(0, 0, 0), V(0.008, E.h, 0), E.r * 1.25, E.r, E.c, lejos ? (lejos === 2 ? 3 : 4) : 7); s.palo(V(0.008, E.h, 0), V(0, E.y + E.Y * 0.55, 0), E.r * 0.85, E.r * 0.2, E.c, n); const puntas = [], R = lejos === 2 ? 2 : lejos ? 5 : 13;
   for (let i = 0; i < R; i++) { const f = i / R, a = i * 2.4, y0 = E.h * 0.95 + (E.y + E.Y * 0.4 - E.h) * f, l = E.R * (1.02 - Math.abs(f - 0.3) * 0.7), p0 = V(0, y0, 0), p1 = V(Math.cos(a) * l * 0.62, y0 + l * (0.42 + f * 0.6), Math.sin(a) * l * 0.62); if (!lejos) { s.palo(p0, p1, E.r * (0.5 - f * 0.25), E.r * 0.2, E.c, 4); const b = a + 0.9, p2 = p1.clone().lerp(p0, 0.45), p3 = p2.clone().add(V(Math.cos(b) * l * 0.36, l * 0.3, Math.sin(b) * l * 0.36)); s.palo(p2, p3, E.r * 0.2, E.r * 0.08, E.c, 3); puntas.push([p3, p3.clone().sub(p2).normalize()]); } puntas.push([p1.clone().lerp(p0, 0.25), p1.clone().sub(p0).normalize()]); }
   puntas.push([V(0, E.y + E.Y * 0.4, 0), V(0.05, 1, 0).normalize()]); s.ramaje(puntas, lejos ? E.R * 0.62 : E.R * 0.42, k === 'abedul' ? '#6a5148' : '#6b5c50'); s.fronda(E.b, 0.083 * T * (k === 'abedul' ? 0.8 : 1), N(k === 'abedul' ? 34 : 32), E.q, E.v, V(0, E.y - 0.05, 0)); return s.geometria();
 }
-export function formas() { const m = {}; for (const k of ESPECIES) { m[k] = hacer(k, false); m[`${k}-lejos`] = hacer(k, true); } return m; }
+export function formas() { const m = {}; for (const k of ESPECIES) { m[k] = hacer(k, false); m[`${k}-lejos`] = hacer(k, 1); m[`${k}-mota`] = k === 'mata' ? m['mata-lejos'] : hacer(k, 2); } return m; }
 
 const CAE = `attribute float suerte; uniform float reloj, pelado;
   vec3 vuela(vec3 p, float clase, vec3 sitio) { if (clase > .9 ? suerte < pelado * 1.02 : clase > .5 && pelado < .2) return vec3(0.); float v = sin(reloj * 1.3 + sitio.x * .05 + sitio.z * .04 + p.y * 2.) * .5 + sin(reloj * 2.9 + sitio.x * .4 + p.x * 5.) * .22; p.xz += v * p.y * p.y * .018; return p; }`;

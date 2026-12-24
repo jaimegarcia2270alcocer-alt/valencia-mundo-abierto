@@ -24,6 +24,7 @@ import { retratoDe } from './fotos.js';
 import { agujas, costeCorte, FABRICA, MUNDOS } from '../simulacion/union.js';
 import { barra, esc, icono, lim, mesDe, num, tono } from './util.js';
 import { cara } from './caras.js';
+import { lineas } from './plano.js';
 import { recorteDe } from './periodico.js';
 import { CABECERA } from '../simulacion/prensa.js';
 import { miniatura } from './miniaturas.js';
@@ -67,7 +68,7 @@ function catalogo(P) {
   const falta = (x) => (x.gente && l.tope < x.gente ? `Con ${num(x.gente)} vecinos.` : x.desde && J.fecha(P.mes).a < x.desde ? `Desde ${x.desde}.` : x.hasta && J.fecha(P.mes).a > x.hasta ? 'Ya no se hacen.' : x.solo === 'inversor' ? 'Lo levanta un inversor: conceda permisos.' : x.lado === 2 && !P.unida ? 'Con la ciudad unida.' : '');
   return `<p>Se han levantado ${hay} de ${L.length} clases de edificio.</p>${linea('Catálogo', (hay / L.length) * 100)}<div class="catalogo">${L.map(([k, x], i) => { const no = N[k] ? '' : falta(x); return `<article class="${ya(k) ? '' : 'nada'}"><span><i>${String(i + 1).padStart(2, '0')}</i>${miniatura(k) ? `<img src="${miniatura(k)}" alt="">` : ''}</span><div><h5>${esc(x.nombre)}</h5><small>${N[k] ? `${num(N[k])} en pie` : ya(k) ? 'Hubo, y ya no queda ninguno' : 'Ninguno todavía'}</small><p>${esc(x.texto)}</p><small>${esc(gana(x))}</small>${no ? `<small class="falta">${no}</small>` : ''}</div></article>`; }).join('')}</div>`;
 }
-const barrios = (P) => `<div class="hojas"><button data-a="cata" data-v="0" aria-pressed="${!VACANTE.cata}">Barrios</button><button data-a="cata" data-v="1" aria-pressed="${!!VACANTE.cata}">Catálogo</button></div>${VACANTE.cata ? catalogo(P) : losBarrios(P)}`;
+const barrios = (P) => `<div class="hojas"><button data-a="cata" data-v="0" aria-pressed="${!VACANTE.cata}">Barrios</button><button data-a="cata" data-v="1" aria-pressed="${VACANTE.cata === 1}">Catálogo</button><button data-a="cata" data-v="2" aria-pressed="${VACANTE.cata === 2}">Líneas</button></div>${VACANTE.cata === 2 ? lineas(P, VACANTE.lineas) : VACANTE.cata ? catalogo(P) : losBarrios(P)}`;
 function losBarrios(P) {
   const H = caracteresDe(P, M(P)), l = M(P), B = J.cuentas(P, l.k).barrios, L = Object.entries(B).sort((a, b) => b[1][1] - a[1][1]);
   return `<p>Lo que les sobre a las cuadrillas irá a casas en el barrio marcado, mientras haya ladrillo. Los barrios salen aquí cuando se abre su primera calle.</p><div class="barrios">${L.map(([i, [t, libres, ok]]) => `<div class="${+i === l.foco ? 'marcado' : ''}"><b>${esc(P.mapa.barrios[i][0])}</b><span class="tira"><i class="bien" style="width:${(ok / t) * 100}%"></i></span><small>${num(ok)} en pie · ${libres ? `${num(libres)} libres` : 'lleno'}</small><button data-a="ir-barrio" data-v="${i}">Ver</button><button data-a="foco" data-v="${+i === l.foco ? -1 : i}" ${+i === l.foco ? 'aria-pressed="true"' : ''} ${libres || +i === l.foco ? '' : 'disabled'}>${+i === l.foco ? 'Trabajando' : 'Mandar gente'}</button>${H.length ? `<button class="car" data-a="carb" data-v="${i}" aria-expanded="${VACANTE.barrio === +i}">${l.bar?.[i] ? `<b>${caracter(l.bar[i].id).n}</b>` : 'Darle carácter'}</button>` : ''}</div>${VACANTE.barrio === +i && H.length ? manias(P, l, i, H) : ''}`).join('')}</div>${turnos(l)}${vida(P, l)}`;
