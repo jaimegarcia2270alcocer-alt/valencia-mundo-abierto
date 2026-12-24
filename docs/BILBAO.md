@@ -306,8 +306,8 @@ Reglas en `src/bilbao/simulacion/astilleros.js`, `barcos.js` y `canal.js`. Dibuj
 | La Naval absorbe los Astilleros del Nervión, 1924 | Real | Bilbaopedia |
 | Astilleros Españoles, 1-12-1969. La Wikipedia en inglés da 1967 | Real | Varias |
 | Anuncio del cierre de Euskalduna, octubre de 1983. Más de 2.500 trabajadores | Real | Viento Sur, Naiz |
-| 23-11-1984: la policía entra con fuego real y muere Pablo González Larrazabal, de 53 años. La mayoría habla de un infarto durante la carga; las fuentes no coinciden en el número de heridos | Real | Deia 23-11-2014, Naiz 23-6-2024, Argia, Wikipedia |
-| La plantilla ratifica el cierre el 23-6-1988 | Real | Naiz |
+| 23-11-1984: la policía entra con fuego real y muere Pablo González Larrazabal. Su edad (53, según un resumen de prensa) no está en el juego: falta leer la noticia. La mayoría habla de un infarto durante la carga; las fuentes no coinciden en el número de heridos | Real | Deia 23-11-2014, Naiz 23-6-2024, Argia, Wikipedia |
+| Cierre definitivo en 1988, con protestas hasta junio. La votación del 23-6 (resumen de Naiz) no está en el juego: falta leer la noticia | Real | Hispanopedia, Naiz |
 | Vapores en la flota española: 18 % del tonelaje en 1880, 60 % en 1890, 83 % en 1900 | Real | [Valdaliso, 1992](https://e-archivo.uc3m.es/bitstream/handle/10016/1880/RHE-1992-X-1-Valdaliso.pdf) |
 | Los barcos extranjeros, sobre todo británicos, llevaban casi todo el mineral y el carbón entre 1870 y 1898 | Real | [Torres Villanueva, 1991](https://e-archivo.uc3m.es/bitstream/handle/10016/1838/RHE-1991-IX-1-Torres.Villanueva.pdf) |
 | Grúa Carola, 1957, 60 metros y 30 toneladas | Real | [Turismo Vasco](https://turismovasco.com/bizkaia/que-ver-bizkaia/bilbao-restos-industrializacion/) (el año, solo en esta fuente) |
