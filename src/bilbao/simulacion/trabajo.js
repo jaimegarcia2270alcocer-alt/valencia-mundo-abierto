@@ -7,10 +7,10 @@ export const nivelVida = (P) => (P.tasas.jornal / digno(P)) * 100;
 export const comoVive = (v) => (v > 118 ? 'Se cena, y hay postre los domingos' : v > 100 ? 'Se llega a fin de mes, andando' : v > 86 ? 'Se llega al día 25' : v > 72 ? 'Se fía en la tienda, si el tendero es de fiar' : 'No llega ni al pan');
 export const cesta = (P) => CESTA.map(([n, p]) => [n, p * digno(P) * (n === 'Alquiler' ? 1 + (P.gente.obrera > 0 ? 0.1 : 0) : 1)]);
 export const SOCIEDADES = {
-  mina: { n: 'Sociedad de Mineros La Barrena', icono: 'pico', sector: 'mina', quien: 'Saturnino Cabezas', busto: 'minero', que: 'barrenador. Habla bajo, porque oye mal', si: (P) => Object.values(P.minas).some((q) => q.n) && anyo(P) > 1885 },
-  metal: { n: 'Unión de Fundidores y Caldereros', icono: 'horno', sector: 'hierro', quien: 'Remigio Lozano', busto: 'fundidor', que: 'fundidor. Enciende la pipa con acero', si: (P) => Object.values(P.hornos).some((q) => q.n) && anyo(P) > 1887 },
-  muelle: { n: 'Cargueras y Cargadores de la Ría', icono: 'gabarra', sector: 'puerto', quien: 'Petra Villanueva', busto: 'joven2', que: 'carguera. Lleva ochenta kilos y la contraria', si: (P) => P.export > 60000 && anyo(P) > 1889 },
-  vagon: { n: 'Hermandad del Riel', icono: 'tren', sector: 'comercio', quien: 'Fermín Barrientos', busto: 'joven', que: 'maquinista. Llega puntual a las huelgas', si: (P) => linea(P, 'tranvia') > 0 && anyo(P) > 1898 },
+  mina: { n: 'Sociedad de Mineros La Barrena', icono: 'pico', sector: 'mina', quien: 'Saturnino Cabezas', busto: 'saturnino', que: 'barrenador. Habla bajo, porque oye mal', si: (P) => Object.values(P.minas).some((q) => q.n) && anyo(P) > 1885 },
+  metal: { n: 'Unión de Fundidores y Caldereros', icono: 'horno', sector: 'hierro', quien: 'Remigio Lozano', busto: 'remigio', que: 'fundidor. Enciende la pipa con acero', si: (P) => Object.values(P.hornos).some((q) => q.n) && anyo(P) > 1887 },
+  muelle: { n: 'Cargueras y Cargadores de la Ría', icono: 'gabarra', sector: 'puerto', quien: 'Petra Villanueva', busto: 'petra', que: 'carguera. Lleva ochenta kilos y la contraria', si: (P) => P.export > 60000 && anyo(P) > 1889 },
+  vagon: { n: 'Hermandad del Riel', icono: 'tren', sector: 'comercio', quien: 'Fermín Barrientos', busto: 'fermin', que: 'maquinista. Llega puntual a las huelgas', si: (P) => linea(P, 'tranvia') > 0 && anyo(P) > 1898 },
 };
 export const vivas = (P) => Object.keys(P.soc ?? {});
 export const animoS = (h) => (h > 64 ? 'Con ganas de hablar' : h > 42 ? 'Escuchan' : h > 24 ? 'Reunidos a puerta cerrada' : 'A punto de parar');

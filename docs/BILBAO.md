@@ -196,20 +196,20 @@ El fundador es alcalde desde 1876. Hacia 1908 le sigue su hijo, que hereda la vi
 | 24-9-1888 | Tren a Portugalete | [Archivo Histórico Ferroviario](https://archivo.docutren.com/index.php/ilustracion-de-la-inauguracion-del-ferrocarril-de-bilbao-a-portugalete-de-la-compania-del-ferrocarril-de-bilbao-a-portugalete-celebrada-el-24-de-septiembre-de-1988) |
 | 31-5-1890 | Teatro del Arenal, de Rucoba | [RAH](https://dbe.rah.es/biografias/43635), bizkaia.eus |
 | 30-8-1890 | Botadura del «Infanta María Teresa» | Pie de la lámina de Comba y Rico |
-| 1890 y 1891 | Bolsa de Bilbao | Comprobado en su día; falta apuntar el enlace |
+| 1890 y 1891 | Bolsa de Bilbao | [BME](https://www.bolsasymercados.es/bme-exchange/docs/docsSubidos/Webs-Bolsas/Historia_BME.pdf) (21-7-1890). Primera sesión en 1891: día sin confirmar * |
 | 17-4-1892 | Casas consistoriales | archiseek.com |
 | 28-7-1893 | Puente Vizcaya | euskadi.eus, [RAH](https://dbe.rah.es/biografias/43444) |
-| 9-12-1893 | Mitin contra los tratados | Comprobado en su día; falta apuntar el enlace |
+| 9-12-1893 | Mitin contra los tratados | [Memoria Digital Vasca](https://memoriadigitalvasca.es/handle/10357/4982?locale=en) * |
 | 18-4-1895 | Redención a metálico | boe.es |
-| 1-2-1896 | Tranvía eléctrico a Santurtzi | Comprobado en su día; falta apuntar el enlace |
+| 1-2-1896 | Tranvía eléctrico a Santurtzi | [Euskotren](https://euskotren.eus/en/node/10116), [TMB](https://noticies.tmb.cat/historia/125-anys-primer-vehicle-ferroviari-electric-espanya-tramvia-de-bilbao-santurtzi) * |
 | 1899 | Máximo de mineral, unos 6,5 millones de toneladas | Historia Contemporánea |
 | 28-3-1900 | Ley de utilidades | Gaceta de Madrid |
-| 29-4-1902 | Altos Hornos de Vizcaya | Comprobado en su día; falta apuntar el enlace |
+| 29-4-1902 | Altos Hornos de Vizcaya | [Rialia](https://rialia.trupp.es/en/?p=2813), [Diputación de Bizkaia](https://www.bizkaia.eus/documents/7171139/12295185/03+-+ALTOS+HORNOS+DE+VIZCAYA.pdf) * |
 | Octubre de 1903 | Huelga con muertos y heridos | [Argia](https://www.argia.eus) |
 | 1906 | Naviera Sota y Aznar, 25 barcos | shippingtandy.com |
-| 11-11-1908 | Hospital de Basurto | Comprobado en su día; falta apuntar el enlace |
-| 1909 | Alhóndiga | Comprobado en su día; falta apuntar el enlace |
-| 21-8-1913 | San Mamés, 1 a 1 con el Racing de Irún | Comprobado en su día; falta apuntar el enlace |
+| 11-11-1908 | Hospital de Basurto | [UPV/EHU](https://ehu.eus/documents/1970815/2421082/Hospitales+Civiles+de+Bilbao_Parte3). Otras fuentes dan el 13 de noviembre * |
+| 1909 | Alhóndiga | [Azkuna Zentroa](https://azkunazentroa.eus/en/history-of-the-alhondiga), [RAH](https://dbe.rah.es/biografias/38862/ricardo-bastida-bilbao) * |
+| 21-8-1913 | San Mamés, 1 a 1 con el Racing de Irún | [Athletic Club](https://www.athletic-club.eus/en/news/2021/06/24/108-years-since-the-last-athletic-match-at-jolaseta) * |
 | 7-8-1914 | Neutralidad de España | Gaceta de Madrid, núm. 219 |
 | 29-2-1916 | Lista negra británica | London Gazette 29769, 29928 y 30688 |
 | 3-6-1916 | Proyecto de Alba sobre beneficios de guerra | [Martorell, UC3M](https://e-archivo.uc3m.es) |
@@ -220,29 +220,31 @@ El fundador es alcalde desde 1876. Hacia 1908 le sigue su hijo, que hereda la vi
 | 3-4-1919 | Ocho horas, con efecto el 1-10-1919 | mites.gob.es |
 | Septiembre de 1920 | Plata en Amberes | [RFEF](https://rfef.es/es/palmares/jj-oo-amberes), [FIFA](https://inside.fifa.com/es/news/100-anos-de-la-primera-vez-de-espana) |
 | 1920 y 1921 | Crisis de fletes y bancos | Rojo Cagigal, Historia Contemporánea |
-| 13-9-1923 | Golpe de Primo de Rivera | Comprobado en su día; falta apuntar el enlace |
+| 13-9-1923 | Golpe de Primo de Rivera | [Biografías y Vidas](https://www.biografiasyvidas.com/biografia/p/primo_miguel.htm), [Congreso](https://www.congreso.es/cem/primoriv) * |
 | 26-5-1924 | Ley de inmigración de Estados Unidos | history.state.gov |
 | 1-1-1925 | Deusto y Begoña, parte de Bilbao (Real Decreto de 29-10-1924) | [Deia](https://www.deia.eus/bilbao/2021/10/24/san-pedro-deusto-corazon-templo-1759174.html), [Bidebarrieta](https://ojs.ehu.eus/index.php/Bidebarrieta/article/view/18743/16697) |
 | 10-2-1925 | Suspensión de pagos del Crédito de la Unión Minera; agujero de unos 92 millones | Historia Contemporánea, 5976 (ojs.ehu.eus); sabinoarana.eus |
 | Junio de 1925 | Renovación del Concierto | Erkoreka, Vasconia 907. Cupo y plazo, sin confirmar: el juego no los da |
 | 22-8-1929 | Mercado de la Ribera | [Mercado de la Ribera](https://en.wikipedia.org/wiki/Mercado_de_la_Ribera) |
-| 24 y 29-10-1929 | Hundimiento de la Bolsa de Nueva York | Fecha conocida; falta apuntar el enlace |
+| 24 y 29-10-1929 | Hundimiento de la Bolsa de Nueva York | [Federal Reserve History](https://www.federalreservehistory.org/time-period/great-depression) para el 29. El 24, sin enlace * |
 | 6-9-1930 | Golpe en Argentina contra Yrigoyen | [Infobae](https://www.infobae.com/sociedad/2023/09/06/la-historia-detras-del-golpe-militar-de-1930-traiciones-lealtades-odios-y-una-resistencia-hasta-la-ultima-instancia/) |
 | 8-2-1931 | Athletic 12, Barcelona 1; siete goles de Bata | players.fcbarcelona.com; athletic-club.eus |
 | 14-4-1931 | República; Eibar, primera; Ercoreca, alcalde de Bilbao | euskadi.eus; dialnet 5728791 |
 | 14-6-1931 | Estatuto de Estella | es.wikisource.org |
 | 21-9-1931 | La libra deja el oro | [National Archives](https://www.nationalarchives.gov.uk/education/resources/thirties-britain/going-gold/) |
 | 1930 y 1931 | Altos Hornos: de unas 329.000 a 227.000 toneladas de lingote | Velarde y Allende, repositoriodocumental.mites.gob.es |
-| 4-3-1933 | Toma de posesión de Roosevelt | Fecha conocida; falta apuntar el enlace |
-| 5-11-1933 | Plebiscito del Estatuto; en Álava, sin llegar a la mitad | Historia Contemporánea, 18725. Aprobado por las Cortes el 1-10-1936: falta apuntar el enlace |
+| 4-3-1933 | Toma de posesión de Roosevelt | [National Park Service](https://www.nps.gov/articles/000/franklin-roosevelt-inauguration.htm) * |
+| 5-11-1933 | Plebiscito del Estatuto; en Álava, sin llegar a la mitad | Historia Contemporánea, 18725. Aprobado por las Cortes el 1-10-1936: [Statute of Autonomy, 1936](https://en.wikipedia.org/wiki/Statute_of_Autonomy_of_the_Basque_Country_of_1936), [Gobierno vasco](https://www.euskadi.eus/gobierno-vasco/-/90-anos-de-historia-1936-2026/) * |
 | 19-11-1933 | Las mujeres votan en unas generales | [Historia Autónoma](https://revistas-new.uam.es/historiaautonoma/article/download/8544/8908/18480) |
 | 5-10-1934 | Huelga general revolucionaria; la zona minera de Vizcaya, uno de los focos | elsaltodiario.com. Número de víctimas, sin confirmar: el juego no lo da |
 | Finales de 1936 | Puente de Deusto, de Rotaeche, Ortiz de Artiñano y Bastida | [Deusto Bridge](https://en.wikipedia.org/wiki/Deusto_Bridge) |
-| 18-7-1936 y 19-6-1937 | Empieza la guerra civil; cae Bilbao (en el juego no pasa) | Fechas conocidas; falta apuntar el enlace |
+| 18-7-1936 y 19-6-1937 | Empieza la guerra civil; cae Bilbao (en el juego no pasa) | [Battle of Bilbao](https://en.wikipedia.org/wiki/Battle_of_Bilbao), [Bidebarrieta](https://ojs.ehu.eus/index.php/Bidebarrieta/article/view/18639/16548) * |
 
 **PIB de España.** Serie de Prados de la Escosura recogida por Maluquer (Revista de Economía Aplicada, 49, 2009): 1880, 9.011 millones de pesetas; 1890, 8.838; 1900, 10.258; 1910, 11.687. Para 1913, 19.321 (Comín y Díaz). Las dos series no casan entre sí, y de 1914 a 1923 el juego usa una estimación. La comparación por habitante con Francia y Reino Unido sale de Maddison. **Oro:** una moneda de 25 pesetas de 1868 pesaba 8,0645 gramos de 900 milésimas, o sea 3.444 pesetas el kilo fino.
 
-**Usados como reales y todavía sin apuntar una fuente:** centenario argentino (25-5-1910), Revolución mexicana (20-11-1910), guerra de Cuba (24-2-1895), guerra de 1898 y Tratado de París (10-12-1898). Son fechas conocidas, pero falta el enlace.
+**Fuera de España:** centenario argentino, 25-5-1910 ([Argentina Centennial](https://en.wikipedia.org/wiki/Argentina_Centennial)); Revolución mexicana, 20-11-1910 ([CNDH](https://www.cndh.org.mx/sites/default/files/documentos/2024-10/FRN_NOV_20-2.pdf)); guerra de Cuba, 24-2-1895, y Tratado de París, 10-12-1898 ([History](https://www.history.com/this-day-in-history/december-10/treaty-of-paris-ends-spanish-american-war), [Statutes at Large](https://www.govinfo.gov/link/statute/30/1754)). *
+
+\* Fecha leída en el resumen del buscador el 24-12-2026. La red de trabajo no dejó abrir la página: falta leerla entera.
 
 **El mundo:** Laurak Bat de Montevideo (1876) y de Buenos Aires (13-3-1877), beneficencia de La Habana (1878), Jai Alai de La Habana (3-3-1901), hotel Noriega de Bakersfield (1893), hotel Star de Elko (1910), pánicos de 1890, 1893 y 1907, terremoto de San Francisco (18-4-1906, USGS), canal de Panamá (15-8-1914).
 
@@ -276,6 +278,81 @@ Todas las imágenes vienen de Wikimedia Commons, donde constan en dominio públi
 | `sanmames` | Idilio en los campos de sport | A. Arteta, hacia 1913-1914 |
 | `huelga10` | Facundo Perezagua eta grebalariak, 1910.jpg | Desconocido, 1910 |
 | `amberes` | Selección española - Amberes 1920.jpg | Desconocido, 1920 |
+
+### Caras de los personajes inventados
+
+Fotos de estudio de personas **sin identificar**, de Wikimedia Commons, en `src/bilbao/interfaz/fotos/gente`. Esa gente no tiene nada que ver con los personajes del juego, que son inventados. Solo se han encuadrado y pasado a sepia: la cara no se toca. Cada concejal tiene dos fotos, una para antes de 1916 y otra para después, porque la ropa cambia. Las de Costică Acsinte son de Rumanía y muchas no llevan fecha: alguna puede ser de los primeros años cuarenta.
+
+| Archivo | Se usa en | Ficha en Commons | Autor y año | Licencia |
+|---|---|---|---|---|
+| `alcalde` | El fundador | [1367D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1367D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `martinn` | Martín, de niño | [An unknown child dressed as a sailor](https://commons.wikimedia.org/wiki/File:An_unknown_child_dressed_as_a_sailor.jpg) | Autor desconocido, Australian War Memorial, sin fecha | Sin restricciones conocidas |
+| `martin` | Martín | [Eugène Pirou inconnu vers 1900 PF](https://commons.wikimedia.org/wiki/File:Eug%C3%A8ne_Pirou_inconnu_vers_1900_PF.jpg) | Eugène Pirou, hacia 1900 | CC0 |
+| `nieton` | El pequeño de la casa | [CA 20131210 (11312478944)](https://commons.wikimedia.org/wiki/File:CA_20131210_%2811312478944%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `nieto` | El pequeño, ya mayor | [CA 20131211 (11326758445)](https://commons.wikimedia.org/wiki/File:CA_20131211_%2811326758445%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `archivero` | Don Prudencio | [Unknown member portrait, ante 1894 - Accademia delle Scienze di Torino 0037](https://commons.wikimedia.org/wiki/File:Unknown_member_portrait%2C_ante_1894_-_Accademia_delle_Scienze_di_Torino_0037.jpg) | G. B. Berra, antes de 1894 | Dominio público |
+| `penrose` | Archibald Penrose | [Benque photo émail sur métal](https://commons.wikimedia.org/wiki/File:Benque_photo_%C3%A9mail_sur_m%C3%A9tal.jpg) | Estudio Benque, hacia 1880 | CC0 |
+| `edith` | Edith Penrose | [0001 102 654 Unidentified (9303102608)](https://commons.wikimedia.org/wiki/File:0001_102_654_Unidentified_%289303102608%29.jpg) | Archivos del Estado de Texas, sin fecha | Sin restricciones conocidas |
+| `basaldua` | Fulgencio Basaldúa | [1107D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1107D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `leonor` | Leonor Basaldúa | [Aleksander Landau - Ženski portret](https://commons.wikimedia.org/wiki/File:Aleksander_Landau_-_%C5%BDenski_portret.jpg) | Aleksander Landau, hacia 1900 | Dominio público |
+| `etxaniz` | Crisanto Etxaniz | [1279D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1279D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `etxaniz2` | Crisanto Etxaniz, hijo | [Paul Sescau inconnu PF](https://commons.wikimedia.org/wiki/File:Paul_Sescau_inconnu_PF.jpg) | Paul Sescau, hacia 1910 | CC0 |
+| `regina` | Regina Ugalde | [1949D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1949D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `mendiola` | Plácido Mendiola | [Appert photo cabinet homme PF](https://commons.wikimedia.org/wiki/File:Appert_photo_cabinet_homme_PF.jpg) | Eugène Appert, hacia 1880 | Dominio público |
+| `mendiola2` | Plácido Mendiola, sobrino | [0001 102 636 Unidentified (9300319461)](https://commons.wikimedia.org/wiki/File:0001_102_636_Unidentified_%289300319461%29.jpg) | Archivos del Estado de Texas, sin fecha | Sin restricciones conocidas |
+| `angela` | Ángela Ituarte | [158 - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:158_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `saturnino` | Saturnino Cabezas | [CA 20131203 (11193127754)](https://commons.wikimedia.org/wiki/File:CA_20131203_%2811193127754%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `remigio` | Remigio Lozano | [CA 20131210 (11312408775)](https://commons.wikimedia.org/wiki/File:CA_20131210_%2811312408775%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `petra` | Petra Villanueva | [CA 20131126 (11070633764)](https://commons.wikimedia.org/wiki/File:CA_20131126_%2811070633764%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `fermin` | Fermín Barrientos | [CA 20131204 (11210455935)](https://commons.wikimedia.org/wiki/File:CA_20131204_%2811210455935%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `c0` | Bonifacio Gorostiza (hasta 1915) | [1181D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1181D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c1` | Tomasa Echave (hasta 1915) | [1427D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1427D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c2` | Leandro Iturbe (hasta 1915) | [1068D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1068D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c3` | Hilario Solozábal (hasta 1915) | [1251D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1251D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c4` | Primitivo Careaga (hasta 1915) | [Inconnu vers 1885 photo Nadar](https://commons.wikimedia.org/wiki/File:Inconnu_vers_1885_photo_Nadar.jpg) | Nadar, hacia 1885 | Dominio público |
+| `c5` | Nicanor Bilbatúa (hasta 1915) | [1160D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1160D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c6` | Rufino Aldecoa (hasta 1915) | [1086D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1086D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c7` | Marcelina Orbe (hasta 1915) | [1249D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1249D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c8` | Esteban Gaztelu (hasta 1915) | [1303D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1303D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c9` | Ciríaco Lejarza (hasta 1915) | [Unknown member portrait photograph, post 1889 - Accademia delle Scienze di Torino 0084](https://commons.wikimedia.org/wiki/File:Unknown_member_portrait_photograph%2C_post_1889_-_Accademia_delle_Scienze_di_Torino_0084.jpg) | Eugène Pirou, después de 1889 | Dominio público |
+| `c10` | Anastasio Berriatúa (hasta 1915) | [1233D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1233D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c11` | Prudencia Uría (hasta 1915) | [10208 - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:10208_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c12` | Melitón Azcárate (hasta 1915) | [Inconnu P Petit 1892](https://commons.wikimedia.org/wiki/File:Inconnu_P_Petit_1892.jpg) | Pierre Petit, hacia 1892 | CC0 |
+| `c13` | Benito Larrazabal (hasta 1915) | [111D - 2, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:111D_-_2%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c14` | Dionisio Ormaza (hasta 1915) | [1137D - 1, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1137D_-_1%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c15` | Ildefonso Badiola (hasta 1915) | [1076D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1076D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c16` | Gregorio Mújica (hasta 1915) | [1351D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1351D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c17` | Severiano Elguea (hasta 1915) | [Inconnu vers 1880 photo E Carjat](https://commons.wikimedia.org/wiki/File:Inconnu_vers_1880_photo_E_Carjat.jpg) | Étienne Carjat, hacia 1880 | Dominio público |
+| `c18` | Victorina Lasuén (hasta 1915) | [1975D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1975D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c19` | Jacinto Urquidi (hasta 1915) | [1363D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1363D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c20` | Pantaleón Arrese (hasta 1915) | [108D - 3, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:108D_-_3%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c21` | Lucio Zabaleta (hasta 1915) | [1264D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1264D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c22` | Aniceto Goiri (hasta 1915) | [1297D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1297D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `c23` | Higinia Barroeta (hasta 1915) | [1880D - 01, Acervo do Museu Paulista da USP](https://commons.wikimedia.org/wiki/File:1880D_-_01%2C_Acervo_do_Museu_Paulista_da_USP.jpg) | Militão Augusto de Azevedo, Museu Paulista (USP), hacia 1865-1885 | Dominio público |
+| `d0` | Bonifacio Gorostiza (desde 1916) | [CA 20131204 (11210577293)](https://commons.wikimedia.org/wiki/File:CA_20131204_%2811210577293%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d1` | Tomasa Echave (desde 1916) | [CA 20131211 (11326755805)](https://commons.wikimedia.org/wiki/File:CA_20131211_%2811326755805%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d2` | Leandro Iturbe (desde 1916) | [CA 20131205 (11225575715)](https://commons.wikimedia.org/wiki/File:CA_20131205_%2811225575715%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d3` | Hilario Solozábal (desde 1916) | [CA 20131207 (11256111605)](https://commons.wikimedia.org/wiki/File:CA_20131207_%2811256111605%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d4` | Primitivo Careaga (desde 1916) | [CA 20131207 (11256146194)](https://commons.wikimedia.org/wiki/File:CA_20131207_%2811256146194%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d5` | Nicanor Bilbatúa (desde 1916) | [CA 20131207 (11256138176)](https://commons.wikimedia.org/wiki/File:CA_20131207_%2811256138176%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d6` | Rufino Aldecoa (desde 1916) | [CA 20131207 (11256140486)](https://commons.wikimedia.org/wiki/File:CA_20131207_%2811256140486%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d7` | Marcelina Orbe (desde 1916) | [CA 20131208 (11273476256)](https://commons.wikimedia.org/wiki/File:CA_20131208_%2811273476256%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d8` | Esteban Gaztelu (desde 1916) | [CA 20131207 (11256201303)](https://commons.wikimedia.org/wiki/File:CA_20131207_%2811256201303%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d9` | Ciríaco Lejarza (desde 1916) | [CA 20131208 (11273435305)](https://commons.wikimedia.org/wiki/File:CA_20131208_%2811273435305%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d10` | Anastasio Berriatúa (desde 1916) | [CA 20131211 (11326759705)](https://commons.wikimedia.org/wiki/File:CA_20131211_%2811326759705%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d11` | Prudencia Uría (desde 1916) | [CA 20131207 (11256144644)](https://commons.wikimedia.org/wiki/File:CA_20131207_%2811256144644%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d12` | Melitón Azcárate (desde 1916) | [CA 20131210 (11312449916)](https://commons.wikimedia.org/wiki/File:CA_20131210_%2811312449916%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d13` | Benito Larrazabal (desde 1916) | [CA 20131210 (11312482434)](https://commons.wikimedia.org/wiki/File:CA_20131210_%2811312482434%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d14` | Dionisio Ormaza (desde 1916) | [CA 20131210 (11312485524)](https://commons.wikimedia.org/wiki/File:CA_20131210_%2811312485524%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d15` | Ildefonso Badiola (desde 1916) | [CA 20131210 (11312525533)](https://commons.wikimedia.org/wiki/File:CA_20131210_%2811312525533%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d16` | Gregorio Mújica (desde 1916) | [CA 20131210 (11312527253)](https://commons.wikimedia.org/wiki/File:CA_20131210_%2811312527253%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d17` | Severiano Elguea (desde 1916) | [CA 20131210 (11312527843)](https://commons.wikimedia.org/wiki/File:CA_20131210_%2811312527843%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d18` | Victorina Lasuén (desde 1916) | [CA 20131210 (11312407975)](https://commons.wikimedia.org/wiki/File:CA_20131210_%2811312407975%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d19` | Jacinto Urquidi (desde 1916) | [CA 20131126 (11070631134)](https://commons.wikimedia.org/wiki/File:CA_20131126_%2811070631134%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d20` | Pantaleón Arrese (desde 1916) | [CA 20131211 (11326807656)](https://commons.wikimedia.org/wiki/File:CA_20131211_%2811326807656%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d21` | Lucio Zabaleta (desde 1916) | [CA 20131203 (11193144816)](https://commons.wikimedia.org/wiki/File:CA_20131203_%2811193144816%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d22` | Aniceto Goiri (desde 1916) | [CA 20131204 (11210451925)](https://commons.wikimedia.org/wiki/File:CA_20131204_%2811210451925%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
+| `d23` | Higinia Barroeta (desde 1916) | [CA 20131204 (11210452024)](https://commons.wikimedia.org/wiki/File:CA_20131204_%2811210452024%29.jpg) | Costică Acsinte (archivo Costică Acsinte), 1930-1945, sin fecha exacta | Dominio público |
 
 Descartada: el retrato de Casilda Iturrizar que hay en Commons no dice de dónde sale. Letras del periódico: licencia libre OFL. Mapamundi: Natural Earth (dominio público) a través de world-atlas (ISC).
 
