@@ -22,7 +22,10 @@ const GRIS = { alto: new THREE.Color('#7f8d99'), bajo: new THREE.Color('#c0c4c4'
 
 export class Escena {
   constructor(lienzo, mapa, nivel = 'auto') {
-    this.lienzo = lienzo; this.mapa = mapa; this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, stencil: true, powerPreference: 'high-performance' }); this.r.shadowMap.enabled = true; this.r.shadowMap.autoUpdate = false; this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.22;
+    this.lienzo = lienzo; this.mapa = mapa; this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, stencil: true, powerPreference: 'high-performance' }); this.r.shadowMap.enabled = true; this.r.shadowMap.autoUpdate = false; 
+    // La sombra de un árbol cercano se dibuja con su forma sencilla: la silueta es la misma y cuesta mucho menos.
+    const Z = this.r.shadowMap, dibuja = Z.render; Z.render = (...q) => { if (!Z.needsUpdate && !Z.autoUpdate) return; const l = []; this.escena.traverseVisible((o) => { const g = o.userData.sombra; if (g && g !== o.geometry) { l.push([o, o.geometry]); o.geometry = g; } }); dibuja.apply(Z, q); for (const [o, g] of l) o.geometry = g; };
+    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.22;
     this.escena = new THREE.Scene(); this.escena.fog = new THREE.Fog('#aeb4b5', 700, 5200); this.camara = new THREE.PerspectiveCamera(42, 1, 6, 12000); this.control = new MapControls(this.camara, lienzo); Object.assign(this.control, { minDistance: 70, maxDistance: 3400, maxPolarAngle: 1.36, dampingFactor: 0.12, enableDamping: true, zoomToCursor: true, screenSpacePanning: false }); this.dedos = new Dedos(this); this.irA(60, 20, 560, 1.05);
     const relleno = new THREE.HemisphereLight('#c9def5', '#8d8470', 1.3); this.sol = new THREE.DirectionalLight('#ffe9c4', 3); this.sol.castShadow = true; this.sol.shadow.normalBias = 0.9; this.sol.shadow.bias = -0.0004; this.escena.add(relleno, this.sol, this.sol.target);
     this.terreno = new Terreno(mapa); this.calles = new Calles(); conNieve(this.calles.liso, false, 'calle'); this.calles.liso.color.set('#c6c9cc'); this.edificios = new Edificios(); this.frontera = new Frontera(mapa); this.hitos = new Hitos(mapa); this.vida = new Vida(); this.humo = new Humo(); this.hierba = new Hierba();
