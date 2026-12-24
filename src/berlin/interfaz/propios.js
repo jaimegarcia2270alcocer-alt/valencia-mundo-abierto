@@ -6,15 +6,15 @@ import { icono } from './util.js';
 const PROPIOS = {
   economia: [[[1949, 9, 'salchicha'], [1945, 1, 'mercado']], [[1945, 1, 'plan']]],
   ciudad: [[[1945, 1, 'oso']], [[1958, 1, 'placa'], [1945, 1, 'barrio']]],
-  despacho: [[[1949, 1, 'schoneberg'], [1945, 1, 'despacho']], [[1955, 11, 'rojo'], [1945, 1, 'despacho']]],
+  despacho: [[[1945, 1, 'despacho']], [[1945, 1, 'despacho']]],
   negocios: [[[1945, 1, 'caja']], [[1945, 1, 'engranaje']]],
   gente: [[[1945, 1, 'cafetera']], [[1958, 8, 'trabant'], [1945, 1, 'cartilla']]],
   mundo: [[[1948, 6, 'rosina'], [1945, 1, 'mundo']], [[1969, 10, 'torretv'], [1945, 1, 'mundo']]],
-  calle: [[[1967, 10, 'ubahn'], [1945, 1, 'tranviab']], [[1961, 11, 'semaforo'], [1945, 1, 'tranviab']]],
+  calle: [[[1967, 10, 'ubahn'], [1945, 1, 'tranviab']], [[1969, 1, 'semaforo'], [1945, 1, 'tranviab']]],
   escudo: [[[1949, 1, 'schoneberg'], [1945, 1, 'puerta']], [[1955, 11, 'rojo'], [1945, 1, 'puerta']]],
 };
 export function propio(P, k) {
-  if (k === 'enfrente') return P.unida ? 'aguja' : P.muro === 1 ? 'muro' : 'maleta'; if (P.unida) return { ciudad: 'oso', escudo: 'quadriga', calle: 'ubahn', mundo: 'mundo', despacho: 'despacho', economia: 'mercado', negocios: 'caja', gente: 'gente' }[k];
+  if (k === 'enfrente') return P.unida ? 'aguja' : P.muro === 1 ? 'muro' : P.muro ? 'maleta' : 'sbahn'; if (P.unida) return { ciudad: 'oso', escudo: 'quadriga', calle: 'ubahn', mundo: 'mundo', despacho: 'despacho', economia: 'mercado', negocios: 'caja', gente: 'gente' }[k];
   return PROPIOS[k][P.lado].find(([a, m]) => P.mes >= cuando(a, m) - 0.01)?.[2] ?? PROPIOS[k][P.lado].at(-1)[2];
 }
 /** El escudo de la ciudad: chapa con el color del lado y el ayuntamiento de cada momento. */
