@@ -99,8 +99,8 @@ function azotea(k, o, p, t, x) {
   // el letrero de arriba
   const marca = x.este ? x.anyo > 1951 && x.anyo < 1989.9 && azar(s * 11) < 0.2 : x.anyo > 1951 && azar(s * 11) < (k === 'oficinas' || k === 'comercio' ? 0.42 : 0.16); if (!marca) return;
   const T = x.este ? LEMAS[p.id % 4] : CASAS[Math.floor(azar(s * 17.3 + 4) * CASAS.length)], L = Math.min(w - 3, 5 + T.length * 0.95), h0 = H + 1.7, h1 = h0 + 2.7, c = (u0 + u1) / 2, v = v0 + 0.9; for (let i = 0; i < 4; i++) { const u = c - L / 2 + 0.3 + (i * (L - 0.6)) / 3; lin(o, '#3a3e40', 0.14, [u, v + 0.16, H], [u, v + 0.16, h1]); lin(o, '#3a3e40', 0.1, [u, v + 0.16, h1 - 0.5], [u, v + 2.2, H]); }
-  caj(o, c - L / 2, v, c + L / 2, v + 0.14, h0, h1, x.este ? '#9c2f27' : '#2a2c2e'); if (!x.este) { const q = v - 0.07, N = o.n(0, -1); x.luces.push([[...o.en(c - L / 2 + 0.15, q), h0 + 0.15], [...o.en(c + L / 2 - 0.15, q), h0 + 0.15], h1 - h0 - 0.3, LUZ[p.id % 5], [N[0], N[1], 0]]); }
-  rotulo(o, T, c, v - 0.1, h0 + 0.62, Math.min(1.45, ((L - 1) * 5) / (T.length * 4)), x.este ? '#f4e8cc' : '#2a2420');
+  caj(o, c - L / 2, v - 0.1, c + L / 2, v + 0.14, h0, h1, x.este ? '#9c2f27' : '#2a2c2e'); if (!x.este) { const q = v - 0.12, N = o.n(0, -1); x.luces.push([[...o.en(c - L / 2 + 0.15, q), h0 + 0.15], [...o.en(c + L / 2 - 0.15, q), h0 + 0.15], h1 - h0 - 0.3, LUZ[p.id % 5], [N[0], N[1], 0]]); }
+  rotulo(o, T, c, v + 0.06, h0 + 0.62, Math.min(1.45, ((L - 1) * 5) / (T.length * 4)), x.este ? '#f4e8cc' : '#2a2420');
 }
 export function detallar(k, o, p, t, x) { VER[k]?.(o, p, t, { ...x, mj: p.mj ?? 0, este: p.l === 1 ? 1 : 0, arboles: x.arboles }); azotea(k, o, p, t, x); if (x.cartel) cartel(o, x.cartel, p, x.anyo); }
 export const TIPOS_CON_DETALLE = Object.keys(VER);

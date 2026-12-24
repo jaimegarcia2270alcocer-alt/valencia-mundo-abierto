@@ -207,11 +207,11 @@ Todas de Wikimedia Commons, con la licencia mirada una a una. Se recortan y se p
 | `truman` | [Harry S Truman, bw half-length photo portrait, facing front, 1945 (cropped).jpg](https://commons.wikimedia.org/wiki/File:Harry_S_Truman%2C_bw_half-length_photo_portrait%2C_facing_front%2C_1945_%28cropped%29.jpg) | Edmonston Studio | Dominio público |
 | `ulbricht` | [Bundesarchiv Bild 183-J1231-1002-002 Walter Ulbricht, Neujahrsansprache.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-J1231-1002-002_Walter_Ulbricht%2C_Neujahrsansprache.jpg) | Bundesarchiv, Bild 183-J1231-1002-002 / Hans-Joachim Spremberg | CC BY-SA 3.0 de |
 | `brandvogel` | [Bundesarchiv Bild 183-S92664, Berlin, Trümmerfrau.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-S92664%2C_Berlin%2C_Tr%C3%BCmmerfrau.jpg) | Bundesarchiv, Bild 183-S92664 / Gustav Köhler | CC BY-SA 3.0 de |
-| `harnisch` | [Swedish-American foreman at the SKF roller bearing factory 8d27991v.jpg](https://commons.wikimedia.org/wiki/File:Swedish-American_foreman_at_the_SKF_roller_bearing_factory_8d27991v.jpg) | Marjory Collins | Dominio público |
 | `kroeger` | [Bundesarchiv Bild 183-S85182, Berlin, Abfahrt des ersten Interzonenzuges.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-S85182%2C_Berlin%2C_Abfahrt_des_ersten_Interzonenzuges.jpg) | Bundesarchiv, Bild 183-S85182 / Helmut Rudolph | CC BY-SA 3.0 de |
 | `pagel` | [Chef in Marconi's Restaurant on Mulberry Street 8d23895v.jpg](https://commons.wikimedia.org/wiki/File:Chef_in_Marconi%27s_Restaurant_on_Mulberry_Street_8d23895v.jpg) | Marjory Collins | Dominio público |
 | `schrott` | [Dock worker 8d20105v.jpg](https://commons.wikimedia.org/wiki/File:Dock_worker_8d20105v.jpg) | Marjory Collins | Dominio público |
 | `siebold` | [Swedish-American executive of the SKF roller bearing factory 8d28012v.jpg](https://commons.wikimedia.org/wiki/File:Swedish-American_executive_of_the_SKF_roller_bearing_factory_8d28012v.jpg) | Marjory Collins | Dominio público |
+| `stumpf` | [Swedish-American foreman at the SKF roller bearing factory 8d27991v.jpg](https://commons.wikimedia.org/wiki/File:Swedish-American_foreman_at_the_SKF_roller_bearing_factory_8d27991v.jpg) | Marjory Collins | Dominio público |
 | `alex89` | [Bundesarchiv Bild 183-1989-1104-437, Berlin, Demonstration am 4. November.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-1989-1104-437%2C_Berlin%2C_Demonstration_am_4._November.jpg) | Bundesarchiv, Bild 183-1989-1104-437 / Bernd Settnik | CC BY-SA 3.0 de |
 | `avenida` | [Bundesarchiv Bild 183-13068-0001, Berlin, Bau Karl-Marx-Allee, Block 16, Richtfest.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-13068-0001%2C_Berlin%2C_Bau_Karl-Marx-Allee%2C_Block_16%2C_Richtfest.jpg) | Bundesarchiv, Bild 183-13068-0001 / Gustav Köhler | CC BY-SA 3.0 de |
 | `avion` | [C-54 landing at Tempelhof.jpg](https://commons.wikimedia.org/wiki/File:C-54_landing_at_Tempelhof.jpg) | Henry Ries / USAF | Dominio público |
@@ -270,6 +270,7 @@ Se consultaron resúmenes de búsqueda de estas páginas, no todos los documento
 
 ## Qué falta
 
+- Retratos: faltan 28 de 34 fotos de personajes inventados. Lista ya elegida de fotos de Berlín (Bundesarchiv, CC BY-SA 3.0 de): `pruebas/berlin-caras-pendientes.txt`. Wikimedia rechazó las descargas el 24 de diciembre de 2026.
 - Ajustar con el usuario ritmo, dificultad y chistes: solo lo han jugado robots.
 - «Asociada a Washington» y «ciudad libre» salen poco en partidas automáticas.
 - Medir la fluidez en un móvil y un portátil de verdad.

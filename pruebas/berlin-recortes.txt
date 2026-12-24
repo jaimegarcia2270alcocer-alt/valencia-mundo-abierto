@@ -8,5 +8,5 @@ FOTOS |= { 'muro61': (.5, .55, .92), 'charlie': (.55, .5, .92) }
 FOTOS |= { 'levanta': (.5, .5, 1), 'marienfelde': (.5, .5, 1), 'avenida': (.5, .5, 1), 'alex89': (.5, .55, .9), 'gdr49': (.5, .5, 1), 'trummerbahn': (.5, .5, 1), 'festival51': (.5, .55, .9) }
 FOTOS |= { 'junio53': (.5, .4, .85), 'muro62': (.5, .55, .85), 'trabant': (.45, .4, .8) }
 RETRATOS |= { 'henselmann': (.6, .5, .98) }
-CARAS |= { 'siebold': (.5, .2, .4), 'harnisch': (.65, .38, .42), 'pagel': (.52, .3, .42), 'schrott': (.58, .24, .36) }
+CARAS |= { 'siebold': (.5, .2, .4), 'stumpf': (.65, .38, .42), 'pagel': (.52, .3, .42), 'schrott': (.58, .24, .36) }
 CARAS |= { 'brandvogel': (.33, .22, .3), 'kroeger': (.36, .33, .5) }
