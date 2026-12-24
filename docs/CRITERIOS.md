@@ -88,3 +88,8 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 - Lo prometido sale como tarea pendiente. Cumplirlo o no lo decide quien juega.
 - Los árboles tienen que verse bien, con copa llena.
 - Valencia se dio por lista el 23-12-2026 («está muy bien»). Después: optimizarla un poco más y retomar Bilbao y Berlín.
+
+## Bilbao y Berlín, igual de completas que Valencia (dicho por el usuario, 23-12-2026)
+
+- Recortes de prensa de época, iconos propios de cada ciudad, personajes históricos con retrato de archivo y empresarios con cartas, exigencias y celos. «Todo»: lo que tiene Valencia, con el carácter de cada una.
+- Personas reales, solo hechos documentados. Los empresarios que exigen o hacen trampas son inventados.
