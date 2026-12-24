@@ -334,10 +334,10 @@ Son datos tomados de resúmenes de búsqueda y contrastados entre sí. Se intent
 
 ```bash
 node --test pruebas/bilbao.test.js
+node --test pruebas/bilbao-ria.test.js
 node --test pruebas/bilbao-c.test.js
 node --test pruebas/bilbao-d.test.js
 node --test pruebas/bilbao-gobierno.test.js
-node --test pruebas/bilbao-ria.test.js
 node pruebas/bilbao-robot.mjs 3
 ```
 

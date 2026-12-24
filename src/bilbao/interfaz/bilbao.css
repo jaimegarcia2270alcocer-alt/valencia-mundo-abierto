@@ -106,8 +106,8 @@ body.limpio:not(.menu) :is(#cabina, #mesa, #plano, #encargo, #avisos, #guia, #fi
 .diario svg.curva { width: 100%; height: 84px; max-width: none; opacity: 1; } .v-diario .pie { position: sticky; bottom: 0; z-index: 3; } .barra b, .medida b { white-space: nowrap; }
 .linea-dato > b { white-space: nowrap; }
 #panel:has(> .subs) { grid-template-rows: auto auto minmax(0, 1fr); } .subs { overflow-y: hidden; } @media (max-width: 900px) { .normas { grid-template-columns: 1fr 1fr; } .normas button { padding: 8px; } #panel[class] { width: auto; } .subs button { flex: 1 0 auto; justify-content: center; } .subs { padding-bottom: 4px; } }
-/* mientras se bota un barco, en el móvil no se pone nada delante */
-@media (max-width: 900px) { .botando :is(#avisos, #guia, #encargo, #kiosco) { visibility: hidden; } }
 
 /* ---- la casa del alcalde ---- */
 .aparta { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; } .aparta li { padding: 10px 12px; background: rgba(0, 0, 0, .26); border: 1px solid #0b0b0a; border-left: 4px solid #c99a3b; } .aparta b { display: block; font-size: 18px; } .aparta small { color: #c9b98f; } .aparta p { margin: 4px 0 0; }
+/* mientras se bota un barco, en el móvil no se pone nada delante */
+@media (max-width: 900px) { .botando :is(#avisos, #guia, #encargo, #kiosco) { visibility: hidden; } }

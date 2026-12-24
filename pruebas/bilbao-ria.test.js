@@ -51,6 +51,12 @@ test('las mejoras de otra época no se venden antes de tiempo, y los encargos so
 test('pedirBarco trae uno, y ninguno sale antes de su época', () => {
   const P = villa(2000); assert.equal(pedirBarco(P, 'petrolero'), ''); const id = pedirBarco(P, 'pasaje', 'villa', { nombre: 'Visita' }); assert.equal(id, ''); P.dia = 3000; const b = pedirBarco(P, 'pasaje', 'villa', { nombre: 'Visita' }); assert.ok(barcosEnRia(P).some((q) => q.id === b && q.nombre === 'Visita')); for (const d of [10, 1500, 5000, 13000]) { P.dia = d; for (const q of barcosEnRia(P)) { const a = 1876.6 + d / 360; assert.ok(a >= TIPOS[q.tipo].desde || q.id === b, `${q.tipo} en ${a}`); assert.ok(NAVIERAS[q.casa]); } }
 });
+test('el puente de Deusto se abre antes de que llegue el barco, y nadie roza las pilas', async () => {
+  const { pideDeusto } = await import('../src/bilbao/vista/rodar.js'), { DEUSTO } = await import('../src/bilbao/vista/grandes.js'), { a, z } = L.sitios.puented, D = Math.hypot(z[0] - a[0], z[1] - a[1]), s0 = C.cerca((a[0] + z[0]) / 2, (a[1] + z[1]) / 2);
+  const P = villa(18000); P.lineas.puented = { k: 'puented', n: 1, q: 0 }; const T = new Trafico(L); T.poner(P); let pasan = 0, abre = 0, cerrado = 0;
+  for (let i = 0; i < 24000; i++) { T.paso1(.25); if (i % 40 === 0) T.poner(P); abre += Math.max(-.25 / 6, Math.min(.25 / 6, pideDeusto(T, s0) - abre)); if (!abre) cerrado++; for (const b of T.v) { const v = ((b.x - a[0]) * (z[0] - a[0]) + (b.y - a[1]) * (z[1] - a[1])) / D, w = Math.abs((b.x - a[0]) * (z[1] - a[1]) - (b.y - a[1]) * (z[0] - a[0])) / D; if (w > 4) continue; pasan++; assert.ok(v - b.B / 2 > DEUSTO.p1 * D && v + b.B / 2 < DEUSTO.p2 * D, `${b.id} roza una pila (${v.toFixed(1)} de ${D.toFixed(0)})`); if (b.B >= 3) assert.ok(abre > .9, `${b.id} pasa con el puente al ${(abre * 100).toFixed(0)} %`); } }
+  assert.ok(pasan > 50, 'no ha pasado nadie'); assert.ok(cerrado > 6000, 'no se cierra nunca');
+});
 
 test('la ría se despeja en unos segundos para botar, con el tráfico que haya', () => {
   for (const [dia, grada, tipo] of [[1700, 'ribera', 'bergantin'], [6000, 'hierro', 'vapor'], [9000, 'grande', 'carguero20']]) {
@@ -77,9 +83,8 @@ test('la hoja del astillero tiene su botón en el menú', async () => {
 test('las gradas se consultan también en una partida de antes, sin que haya pasado un día', () => {
   const P = villa(J.cuando(1904)); P.lineas.astillero = { n: 1, q: 0 }; delete P.ria; const l = A.gradasDe(P); assert.equal(l.length, 3); assert.ok(l.every((g) => g.barco === null)); assert.equal(P.ria, undefined);
 });
-test('el puente de Deusto se abre antes de que llegue el barco, y nadie roza las pilas', async () => {
-  const { pideDeusto } = await import('../src/bilbao/vista/rodar.js'), { DEUSTO } = await import('../src/bilbao/vista/grandes.js'), { a, z } = L.sitios.puented, D = Math.hypot(z[0] - a[0], z[1] - a[1]), s0 = C.cerca((a[0] + z[0]) / 2, (a[1] + z[1]) / 2);
-  const P = villa(18000); P.lineas.puented = { k: 'puented', n: 1, q: 0 }; const T = new Trafico(L); T.poner(P); let pasan = 0, abre = 0, cerrado = 0;
-  for (let i = 0; i < 24000; i++) { T.paso1(.25); if (i % 40 === 0) T.poner(P); abre += Math.max(-.25 / 6, Math.min(.25 / 6, pideDeusto(T, s0) - abre)); if (!abre) cerrado++; for (const b of T.v) { const v = ((b.x - a[0]) * (z[0] - a[0]) + (b.y - a[1]) * (z[1] - a[1])) / D, w = Math.abs((b.x - a[0]) * (z[1] - a[1]) - (b.y - a[1]) * (z[0] - a[0])) / D; if (w > 4) continue; pasan++; assert.ok(v - b.B / 2 > DEUSTO.p1 * D && v + b.B / 2 < DEUSTO.p2 * D, `${b.id} roza una pila (${v.toFixed(1)} de ${D.toFixed(0)})`); if (b.B >= 3) assert.ok(abre > .9, `${b.id} pasa con el puente al ${(abre * 100).toFixed(0)} %`); } }
-  assert.ok(pasan > 50, 'no ha pasado nadie'); assert.ok(cerrado > 6000, 'no se cierra nunca');
+test('el tranvía no pisa Deusto, ni su puente levadizo, ni el campo de fútbol', () => {
+  { const e = L.sitios.estadio, c = Math.cos(e.r), n = Math.sin(e.r); for (const [x, y] of L.rutas.tranvia) { const X = x - e.x, Y = y - e.y; assert.ok(Math.abs(X * c + Y * n) > e.w / 2 + 3 || Math.abs(Y * c - X * n) > e.f / 2 + 3, `campo ${x | 0},${y | 0}`); } }
+  const { a, z } = L.sitios.puented, l = Math.hypot(z[0] - a[0], z[1] - a[1]); for (const [x, y] of L.rutas.tranvia) { const k = Math.max(0, Math.min(1, ((x - a[0]) * (z[0] - a[0]) + (y - a[1]) * (z[1] - a[1])) / l / l)); assert.ok(Math.hypot(a[0] + (z[0] - a[0]) * k - x, a[1] + (z[1] - a[1]) * k - y) > 30, `puente ${x | 0},${y | 0}`); }
+  for (const s of L.solares.values()) if (s.b === 'deusto') assert.ok(L.rutas.tranvia.every(([x, y]) => Math.hypot(x - s.x, y - s.y) > 16), `solar ${s.x | 0},${s.y | 0}`);
 });
