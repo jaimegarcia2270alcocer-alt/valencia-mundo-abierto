@@ -49,21 +49,22 @@ export const BARRIOS = {
   desierto: { nombre: 'El Desierto', orilla: 'izquierda', x: 40, y: 130, r: -0.1, calles: [['Calle del Carmen', 0, -110, 110, 'pp'], ['Calle Nueva', 48, -110, 110, 'gp'], ['Calle del Galindo', -48, -110, 110, 'pg']] },
   arenas: { nombre: 'Las Arenas', orilla: 'derecha', x: -330, y: 1010, r: 1.45, calles: [['Paseo de los Tilos', 0, -120, 120, 'gg'], ['Calle Mayor', -62, -120, 120, 'gg']] },
   abando: { nombre: 'El Ensanche', orilla: 'izquierda', x: 1330, y: -1090, r: -0.35, calles: [['Gran Vía', 0, -120, 120, 'gg'], ['Calle de la Estación', 58, -120, 120, 'pp'], ['Calle del Arenal', -58, -120, 120, 'pp']] },
+  portugalete: { nombre: 'Portugalete', orilla: 'izquierda', x: -800, y: 850, r: -0.8, calles: [['Calle de Santa María', 0, -70, 70, 'pp'], ['Calle del Medio', 40, -70, 70, 'pp'], ['La Canilla', -40, -70, 70, 'pg']] },
 };
+/** Calles que llegan con el Ensanche, a partir de 1890. Se numeran al final para que las partidas de antes conserven sus solares. */
+const ENSANCHE = [['Colón de Larreátegui', -116, -120, 120, 'gp'], ['Alameda de Mazarredo', -174, -120, 120, 'gg'], ['Alameda de Urquijo', 116, -120, 120, 'gg']];
+/** Obras con sitio propio. a y z: de orilla a orilla; r: rumbo; w y f: frente y fondo. */
+export const SITIOS = { arenal: { a: [1424, -1196], z: [1642, -1262] }, puentev: { a: [-748, 934], z: [-642, 952] }, aceria: { x: 120, y: -152, r: 0, w: 120, f: 40 }, astillero: { x: 110, y: 440, r: 0, w: 110, f: 60 }, estadio: { x: 1110, y: -1150, r: -0.35, w: 100, f: 66 } };
 /** El muelle de Portugalete, de la orilla hacia el mar, y los dos sitios para hornos, junto al Desierto. */
 export const HIERRO = { a: [-748, 962], z: [-822, 1185] };
-const HORNOS = [[170, -62], [40, -72]];
+const HORNOS = [[170, -62], [40, -72], [-95, -95]];
 /** El sitio de cada mina, en los montes de Triano. */
 const MINAS = [['La Orconera Vieja', -1900, 190], ['Concha', -1800, 330], ['Parcocha', -1960, 20], ['Bodovalle', -2060, 330]];
 
 export function plano(mapa) {
   const T = new Terreno(mapa), solares = new Map(), calles = [], S = mapa.sitios; let id = 1;
   const libre = (p) => { for (const q of solares.values()) if (Math.hypot(p.x - q.x, p.y - q.y) < 42 && pega(p, q)) return false; for (const c of calles) if (c.b === p.b && tocaCalle(p, c)) return false; return true; };
-  for (const [b, B] of Object.entries(BARRIOS)) {
-    const c = Math.cos(B.r), s = Math.sin(B.r), xy = (u, v) => [B.x + u * c - v * s, B.y + u * s + v * c], mias = B.calles.map(([nombre, v, u0, u1, lados], i) => ({ id: `${b}${i}`, b, nombre, a: xy(u0, v), z: xy(u1, v), v, u0, u1, lados }));
-    const V = B.calles.map((k) => k[1]), v0 = Math.min(...V), v1 = Math.max(...V), [, , u0, u1] = B.calles[0]; // las dos calles que cosen el barrio por las puntas
-    if (v0 !== v1) for (const [i, u] of [[0, u0 - 4], [1, u1 + 4]]) calles.push({ id: `${b}x${i}`, b, nombre: i ? 'La Ronda' : 'La Ribera', a: xy(u, v0 - 3), z: xy(u, v1 + 3), lados: '--', cose: 1 });
-    calles.push(...mias);
+  const siembra = (b, B, mias, xy) => {
     for (const k of mias) for (const [i, lado] of [[0, 1], [1, -1]]) {
       const t = k.lados[i] === 'g' ? 1 : 0; if (k.lados[i] === '-') continue; const n = Math.floor((k.u1 - k.u0) / ANCHO[t]), m = (k.u1 - k.u0 - n * ANCHO[t]) / 2;
       for (let j = 0; j < n; j++) {
@@ -71,17 +72,25 @@ export function plano(mapa) {
         if (p.bajo > 1.2 && p.alto - p.bajo < (t ? 9 : 6) && libre(p)) { solares.set(id, p); id++; }
       }
     }
+  };
+  for (const [b, B] of Object.entries(BARRIOS)) {
+    const c = Math.cos(B.r), s = Math.sin(B.r), xy = (u, v) => [B.x + u * c - v * s, B.y + u * s + v * c], mias = B.calles.map(([nombre, v, u0, u1, lados], i) => ({ id: `${b}${i}`, b, nombre, a: xy(u0, v), z: xy(u1, v), v, u0, u1, lados }));
+    const V = B.calles.map((k) => k[1]), v0 = Math.min(...V), v1 = Math.max(...V), [, , u0, u1] = B.calles[0]; // las dos calles que cosen el barrio por las puntas
+    if (v0 !== v1) for (const [i, u] of [[0, u0 - 4], [1, u1 + 4]]) calles.push({ id: `${b}x${i}`, b, nombre: i ? 'La Ronda' : 'La Ribera', a: xy(u, v0 - 3), z: xy(u, v1 + 3), lados: '--', cose: 1 });
+    calles.push(...mias); siembra(b, B, mias, xy);
     // la plaza: en el casco, dos solares grandes al fondo de las calles
     if (b === 'casco') for (const v of [18.5, -18.5, 92, -92]) { const u = 62 + 8 + FONDO[1] / 2, [x, y] = xy(u, v), p = { id, x, y, r: B.r + Math.PI * 1.5, b, calle: `${b}0`, t: 1, n: 100 }; medir(T, p); if (p.bajo > 1.2 && p.alto - p.bajo < 11 && libre(p)) { solares.set(id, p); id++; } }
   }
+  { const b = 'abando', B = BARRIOS[b], c = Math.cos(B.r), s = Math.sin(B.r), xy = (u, v) => [B.x + u * c - v * s, B.y + u * s + v * c], l = ENSANCHE.map(([nombre, v, u0, u1, lados], i) => ({ id: `${b}${B.calles.length + i}`, b, nombre, a: xy(u0, v), z: xy(u1, v), v, u0, u1, lados, nueva: 1 })); calles.push(...l); siembra(b, B, l, xy); }
   const minas = MINAS.map(([nombre, x, y], i) => ({ id: `m${i}`, nombre, x, y, h: T.altura(x, y) }));
   // de la mina al agua y de barrio a barrio
   const M = BARRIOS.mina, tolva = [-1770, 190], muelles = orilla(T, S.luchana[0] - 60, S.luchana[1] - 40), L = muelles[1], casas = [...solares.values()].map((p) => [p.x, p.y]), evita = celdas(T, casas, 26), pie = [L.x - L.nx * 24, L.y - L.ny * 24];
   const carros = camino(T, tolva, pie, 'tierra', 9, evita), junto = celdas(T, carros.slice(6, -5), 30);
   const rutas = { carros, tren: camino(T, [tolva[0] + 40, tolva[1] - 26], [pie[0] - 16, pie[1] - 40], 'tierra', 26, new Set([...evita, ...junto])), ria: camino(T, [-2300, 1990], [L.x + L.nx * 20, L.y + L.ny * 20], 'agua', 0, celdas(T, Array.from({ length: 24 }, (_, i) => [HIERRO.a[0] + ((HIERRO.z[0] - HIERRO.a[0]) * i) / 23, HIERRO.a[1] + ((HIERRO.z[1] - HIERRO.a[1]) * i) / 23]), 34)),
-    sirga: camino(T, [BARRIOS.casco.x - 78, BARRIOS.casco.y + 60], [S.luchana[0] + 40, S.luchana[1] - 60], 'tierra', 9, evita), subida: camino(T, [M.x - 79 * Math.cos(M.r), M.y - 79 * Math.sin(M.r)], tolva, 'tierra', 9, celdas(T, casas, 12)) };
+    sirga: camino(T, [BARRIOS.casco.x - 78, BARRIOS.casco.y + 60], [S.luchana[0] + 40, S.luchana[1] - 60], 'tierra', 9, evita), tranvia: camino(T, [BARRIOS.abando.x - 130 * Math.cos(BARRIOS.abando.r), BARRIOS.abando.y - 130 * Math.sin(BARRIOS.abando.r) - 30], [-700, 880], 'tierra', 14, new Set([...evita, ...celdas(T, HORNOS, 60), ...celdas(T, [[60, -152], [120, -152], [180, -152]], 40)])),
+    subida: camino(T, [M.x - 79 * Math.cos(M.r), M.y - 79 * Math.sin(M.r)], tolva, 'tierra', 9, celdas(T, casas, 12)) };
   const hornos = HORNOS.map(([x, y], i) => ({ id: `h${i}`, x, y, h: T.altura(x, y) })), cable = { a: [tolva[0] + 6, tolva[1] - 46], z: [pie[0] - 8, pie[1] - 86] };
-  return { T, solares, calles, minas, muelles, hornos, cable, hierro: HIERRO, rutas, largos: Object.fromEntries(Object.entries(rutas).map(([k, r]) => [k, largo(r)])), tolva, mapa };
+  return { T, solares, calles, minas, muelles, hornos, cable, hierro: HIERRO, rutas, sitios: SITIOS, largos: Object.fromEntries(Object.entries(rutas).map(([k, r]) => [k, largo(r)])), tolva, mapa };
 }
 
 /** Cuatro puestos de cargadero seguidos en la orilla de Luchana. n apunta al agua. */

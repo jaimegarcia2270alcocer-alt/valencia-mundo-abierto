@@ -1,6 +1,6 @@
 // Lo que decide cómo empieza la partida, todo junto: el año, el dinero y la excusa. Se cambia aquí y en ningún otro sitio.
 export const CARTA = 1300; // carta puebla, 15 de junio de 1300 (real)
-export const INICIO = { anyo: 1876, mes: 8, dinero: 42000, cierre: { anyo: 1890, mes: 5 } };
+export const INICIO = { anyo: 1876, mes: 8, dinero: 42000, primera: { anyo: 1890, mes: 5 }, cierre: { anyo: 1914, mes: 8 }, tercera: { anyo: 1923, mes: 9 } };
 export const EDAD = INICIO.anyo - CARTA;
 export const PROLOGO = {
   lugar: 'Bilbao, agosto de 1876',
