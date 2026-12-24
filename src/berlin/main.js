@@ -193,7 +193,7 @@ function zona() {
 
 let ult = 0;
 function bucle(t) {
-  const dt = Math.min(0.25, (t - ult) / 1000 || 0.016); ult = t; if (U.congela) return requestAnimationFrame(bucle); const corre = U.jugando && U.ritmo && !U.ventana;
+  const dt = Math.min(0.25, (t - ult) / 1000 || 0.016); /* con una ventana delante la ciudad está parada: se dibuja poco y el equipo descansa */ if (U.jugando && U.ventana && !PRUEBA && t - ult < 90) return requestAnimationFrame(bucle); ult = t; if (U.congela) return requestAnimationFrame(bucle); const corre = U.jugando && U.ritmo && !U.ventana;
   if (corre) { U.tiempo += dt; if (U.tiempo >= RITMO[U.ritmo]) { U.tiempo = 0; tic(); } } if (!U.jugando) { const c = escena.camara.position, o = escena.control.target, a = dt * 0.025, x = c.x - o.x, z = c.z - o.z; c.x = o.x + x * Math.cos(a) - z * Math.sin(a); c.z = o.z + x * Math.sin(a) + z * Math.cos(a); }
   if (U.jugando && !U.ventana) andar(dt); escena.pintar(dt, !U.jugando || !!corre); S.ambiente(U.jugando ? P : null, !!corre, U.jugando ? zona : null, dt); requestAnimationFrame(bucle);
 }
