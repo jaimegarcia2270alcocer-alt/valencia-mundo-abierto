@@ -4,6 +4,7 @@ import { casas, estado, fecha } from './partida.js';
 import { digno, flota, ley, peso } from './economia.js';
 import { dureza, fuerza82 } from './sucesos.js';
 import { golpe21 } from './etapac.js';
+import { RECORTES_AST } from './astilleros-historia.js';
 import { oro } from './oro.js';
 const n = (v, d = 0) => Number(v).toLocaleString('es-ES', { maximumFractionDigits: d, useGrouping: 'always' });
 const gente = (P) => n(estado(P).pob), linea = (P, k) => (P.lineas[k]?.n ?? 0) > 0, hornos = (P) => Object.values(P.hornos).filter((h) => h.n > 0).length;
@@ -46,6 +47,7 @@ export const RECORTES = {
   paz18: { en: 'El armisticio', serio: 1, t: ['Barcos con mantas para los dos lados', 'Raíles para volver a empezar', 'La villa presta a los que vuelven'], sub: 'Cesa el fuego en Europa', c: 'El 11 de noviembre de 1918, a las once de la mañana, ha entrado en vigor el armisticio entre los aliados y Alemania.', v: (P, i, o) => `${o.d}${oro(P).kg > 5 ? ` La villa guarda ${n(Math.round(oro(P).kg))} kilos de oro.` : ''} Bilbao no ha mandado a nadie.` },
   ocho: { en: 'El trabajo', t: ['Ocho horas desde hoy', 'Ocho horas en octubre', 'El decreto no ha llegado, dicen'], sub: 'Real decreto de 3 de abril', c: 'Por real decreto de 3 de abril de 1919 se fija en ocho horas al día, o cuarenta y ocho a la semana, la jornada máxima legal, con efecto desde el 1 de octubre.', v: (P, i, o) => o.d },
   crisis21: { en: 'Dinero', serio: 1, t: (P, i) => (i === 1 ? 'El oro de la villa sostiene los bancos' : ['La villa aguanta la crisis', 'Se nota la crisis', 'Barcos parados en la ría', 'Se hunden las navieras del café'][golpe21(P)]), sub: 'Bajan los fletes y sobra hierro', c: 'Muchas empresas vascas fechan a finales de 1920 el principio de la crisis; Altos Hornos de Vizcaya, a comienzos de 1921. Termina así el alza de los años de la guerra.', v: (P, i, o) => o.d, sep: (P, i) => (i === 1 ? 'La reserva de oro de la villa es del juego.' : '') },
+  ...RECORTES_AST,
   golpe23: { en: 'De Madrid', serio: 1, t: (P, i) => [P.infl >= 30 ? 'El Ayuntamiento no se mueve de la silla' : 'El Ayuntamiento resiste, y le va a costar', 'La villa saluda y sigue'][i], sub: 'El general Primo de Rivera toma el poder', c: 'El 13 de septiembre de 1923 el general don Miguel Primo de Rivera ha dado un golpe de Estado que derriba al Gobierno de don Manuel García Prieto.', v: (P, i, o) => o.d, sep: 'En la realidad los ayuntamientos fueron sustituidos. Aquí la historia se separa.' },
 };
 /** Una noticia de fuera, por cable: el hecho real y lo que nos ha tocado según los amigos que hay allí. */

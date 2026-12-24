@@ -3,9 +3,9 @@
 import { cuando } from './partida.js';
 
 /** Hechos con fecha. portu: 3-9-1902, primer barco de Euskalduna. alfonso: quilla 27-4-1916, botadura 14-9-1920. */
-export const FECHAS = { euskalduna: cuando(1900, 3, 27), portu: cuando(1902, 9, 3), solar: cuando(1915, 7), naval: cuando(1916, 4, 27), alfonso: cuando(1920, 9, 14), carola: cuando(1957), cierre: cuando(1988, 1) };
+export const FECHAS = { euskalduna: cuando(1900, 3, 27), portu: cuando(1902, 9, 3), solar: cuando(1915, 7), naval: cuando(1916, 4, 27), alfonso: cuando(1920, 9, 14), carola: cuando(1957), cierre: cuando(1988, 6, 23) };
 /** Las gradas: x, y es lo alto, r hacia dónde baja, l lo que mide hasta el agua, w el ancho, h la altura arriba. */
-export const GRADA_E = { x: 1035, y: -1035, r: Math.atan2(27, -50), l: 57, w: 12, h: 5.3 }, GRADA_N = { x: -76, y: 452, r: 1.152, l: 98, w: 19, h: 6.2 };
+export const GRADA_E = { x: 1035, y: -1035, r: Math.atan2(27, -50), l: 57, w: 12, h: 5.9 }, GRADA_N = { x: -74, y: 456, r: 1.152, l: 94, w: 19, h: 6.2 };
 /** El dique de Olabeaga por dentro, y desde dónde se le abre la boca. */
 export const DIQUE_E = { x0: 898, x1: 950, y0: -1037, y1: -1026, boca: 868 };
 /** 0 nada, 1 en obras, 2 trabajando, 3 cerrado: quedan el dique, la casa de bombas y la grúa. */
@@ -25,5 +25,5 @@ export function enGradaN(d) {
 export function suelo(d = Infinity) {
   const l = [], fila = (G, a, b, v, r) => { const c = Math.cos(G.r), s = Math.sin(G.r); for (let u = a; u <= b; u += r) l.push([G.x + u * c - v * s, G.y + u * s + v * c, r]); };
   if (d >= FECHAS.euskalduna) { fila(GRADA_E, -8, 70, 0, 13); for (let x = 850; x <= 958; x += 10) l.push([x, -1048, 11], [x, x > 890 ? -1032 : -1042, 10]); }
-  if (d >= FECHAS.solar) { fila(GRADA_N, -10, 108, 0, 15); fila(GRADA_N, -14, 38, -25, 13); fila(GRADA_N, 44, 70, 29, 12); } return l;
+  if (d >= FECHAS.solar) { fila(GRADA_N, 3, 104, 0, 13); fila(GRADA_N, 2, 38, -24, 13); fila(GRADA_N, 44, 70, 29, 12); } return l;
 }
