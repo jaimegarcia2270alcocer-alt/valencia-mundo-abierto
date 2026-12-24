@@ -25,7 +25,7 @@ export const fecha = (d) => { const n = INICIO.anyo * 12 + INICIO.mes - 1 + Math
 /** Día de la partida en que cae una fecha. */
 export const cuando = (a, m = 1, d = 1) => ((a - INICIO.anyo) * 12 + m - INICIO.mes) * MES + d - 1;
 /** Último día con historia escrita, y el final de la primera parte. */
-export const FIN = cuando(INICIO.cierre.anyo, INICIO.cierre.mes, 13), FIN_A = cuando(INICIO.primera.anyo, INICIO.primera.mes, 13), FIN_C = cuando(INICIO.tercera.anyo, INICIO.tercera.mes, 14);
+export const FIN = cuando(INICIO.cierre.anyo, INICIO.cierre.mes, 13), FIN_A = cuando(INICIO.primera.anyo, INICIO.primera.mes, 13), FIN_C = cuando(INICIO.tercera.anyo, INICIO.tercera.mes, 14), FIN_D = cuando(INICIO.cuarta.anyo, INICIO.cuarta.mes, 19);
 export const VERSION = 2;
 export const letra = (n) => Math.round(n).toLocaleString('es-ES', { useGrouping: 'always' });
 
@@ -181,6 +181,7 @@ function mes(P) {
   const c = cuentasDe(P, s), sinMineral = Object.entries(c).reduce((t, [k, v]) => t + (k === 'mineral' ? 0 : v), 0); P.din += sinMineral; c.total = sinMineral + c.mineral; P.cuentas = c; mesOro(P); cerrarPib(P, s); P.mineral = P.fundido = P.fundidoMio = 0; tensar(P, s); capital(P, s); mesPrivado(P, s); mesPersonajes(P);
   const pasa = mesPais(P, (k, q) => { aviso(P, `${COMARCAS[k].nombre}: ${COMARCAS[k].pide[q.n - 1].toLowerCase()}. Terminado.`, 'bien'); hecho(P, `Bilbao acaba una obra en ${COMARCAS[k].nombre}: ${COMARCAS[k].pide[q.n - 1].toLowerCase()}`, 2, null, 'inventado', COMARCAS[k].da); }); if (pasa === 'voto') aviso(P, 'Elecciones. Un diputado amigo pierde el escaño y, por el mismo precio, la amistad.', 'mal');
   if (P.din < 0 && !(P.m.deuda > P.dia)) { P.m.deuda = P.dia + 90; const d = Math.max(9000, redondo(-P.din + c.total * -2)); P.din += d; P.sospecha = lim(P.sospecha + 6); P.inv.clima = lim(P.inv.clima - 4); aviso(P, `La caja está vacía. Un banquero de Santander presta ${letra(d)} pesetas y pregunta demasiado.`, 'mal'); P.m.deudas = (P.m.deudas ?? 0) + 1; }
+  if (P.enc > 12 && P.din > 0 && P.din < -c.gastos * 3 && c.total < -c.gastos * 0.06 && !(P.m.justo > P.dia)) { P.m.justo = P.dia + 1440; aviso(P, `Se gasta casi todo lo que entra. ${P.tasas.consumos < 1.5 ? 'En «Cuentas» se pueden subir los consumos: protestarán, y habrá con qué.' : -c.sueldos - c.normas > -c.gastos * 0.08 ? 'Los sueldos del concejo y las normas de barrio pesan. Algo se puede quitar.' : 'Mejorar casas y abrir comercio da más que levantar otra calle.'}`, 'otro'); }
   if (P.m.concierto && !P.m.cajallena && P.din > 60000 + P.pib.t * 0.2) { P.m.cajallena = P.dia; aviso(P, 'Madrid ha visto lo llena que está la caja y sube el cupo. El dinero quieto hace mucho ruido.', 'mal'); }
   const e = activos(P)[0], cu = e?.senal && hay(P, e.senal) ? precio(P, e.senal, e.senal) : 0; // si uno se queda sin blanca a medio encargo, alguien adelanta dinero: una vez y con sonrisa
   if (cu && cu < 60000 && P.dia - (P.m.encDia ?? 0) > 240 && P.din < cu && P.m.adelanto !== e.id) { P.m.adelanto = e.id; const d = Math.round((cu * 0.7) / 100) * 100; P.din += d; P.sospecha = lim(P.sospecha + 3); aviso(P, `Una casa inglesa adelanta ${letra(d)} pesetas para esto: ${e.t}. Sonríe al firmar.`, 'bien'); }

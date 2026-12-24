@@ -1,4 +1,5 @@
 // Lo que toca hacer ahora. Al principio, uno cada vez; luego, dos a la vista. Al cumplirlos se abre lo siguiente y don Prudencio lo explica.
+import { nivelVida } from './trabajo.js';
 import { cuantas, linea, mejoradas, poblacion } from './partida.js';
 import { flota, peso } from './economia.js';
 import { ZONAS, CIUDADES } from './mundo.js';
@@ -60,4 +61,14 @@ export const ENCARGOS = [
   { id: 'pib3', t: 'Que Bilbao sea el 3 % de España', n: 3, d: 2, desde: [1916, 1], va: (P) => peso(P).parte, din: 180000, infl: 12, abre: [], senal: null, di: 'El sobre ya no me cierra. Tres de cada cien pesetas, señoría. Si llegamos, en Madrid van a pedir la cuenta por si acaso.' },
   { id: 'oficios', t: 'Cuatro escuelas de Artes y Oficios', n: 4, desde: [1918, 6], va: (P) => mejoradas(P, 'escuela'), din: 120000, abre: [], senal: 'escuela', di: 'Los barcos se compran y se hunden. Lo que uno sabe hacer flota siempre. Mejore las escuelas, que después de la guerra harán falta manos con cabeza.' },
   { id: 'colchon', t: 'Oro por valor de medio millón', n: 500000, desde: [1919, 1], va: (P) => (P.oro ? valorOro(P) : 0), din: 80000, infl: 8, abre: [], senal: null, di: 'Todo el mundo cree que esto no va a bajar. Mi abuelo decía lo mismo de la marea. Guarde oro ahora, señoría, que cuando baje nos veremos todos el fondo.' },
+  // ---- 1923 a 1936: aguantar, y que se note poco ----
+  { id: 'seis', t: 'Los seis despachos del concejo, ocupados', n: 6, desde: [1923, 11], va: (P) => Object.keys(P.concejo ?? {}).length, din: 60000, infl: 4, abre: [], senal: null, di: 'Con un general en Madrid, señoría, conviene que aquí haya alguien en cada silla. Una silla vacía la ocupa cualquiera.' },
+  { id: 'mercados', t: 'Dos mercados con techo de hierro', n: 2, desde: [1924, 6], va: (P) => mejoradas(P, 'mercado'), din: 70000, abre: [], senal: 'mercado', di: 'El pescado se vende al aire libre y el aire libre, aquí, moja. Dos mercados con techo, y que se oiga gritar los precios sin eco.' },
+  { id: 'cenar', t: 'Que con un jornal se cene: nivel de vida 105', n: 105, desde: [1925, 9], va: (P) => Math.round(nivelVida(P)), din: 90000, abre: [], senal: null, di: 'En «Trabajo» está la cuenta de lo que cuesta vivir. Quiero ver una casa donde sobre algo a fin de mes, aunque sea un domingo.' },
+  { id: 'seisrutas', t: 'Seis barcos trabajando en rutas', n: 6, desde: [1926, 3], va: (P) => P.mundo.rutas.reduce((t, r) => t + r.n, 0), din: 100000, infl: 4, abre: [], senal: null, di: 'El que vende en un solo sitio tiene un cliente. El que vende en seis tiene seis problemas distintos, y eso es seguridad.' },
+  { id: 'ensanche30', t: 'Treinta casas en el Ensanche', n: 30, desde: [1926, 9], va: (P) => cuantas(P, 'ensanche'), din: 120000, abre: [], senal: 'ensanche', di: 'La Gran Vía ya tiene quien la pasee. Falta gente que viva encima y tosa por la noche, que es lo que hace ciudad.' },
+  { id: 'comarcas2', t: 'Quince obras en otras comarcas', n: 15, desde: [1927, 6], va: fuera, din: 140000, infl: 12, abre: [], senal: null, di: 'Vienen años raros. Un vecino agradecido vale más que una muralla, y además la muralla nuestra es de 1884.' },
+  { id: 'reserva', t: 'Oro por valor de un millón', n: 1000000, desde: [1928, 1], va: (P) => (P.oro ? valorOro(P) : 0), din: 120000, infl: 10, abre: [], senal: null, di: 'Un millón en lingotes, señoría. No para gastarlo: para que se sepa que no hace falta.' },
+  { id: 'calma', t: 'La tensión por debajo de 25 en plena crisis', n: 25, desde: [1931, 12], va: (P) => (P.tension <= 25 ? 25 : Math.max(0, Math.round(50 - P.tension))), din: 120000, abre: [], senal: null, di: 'Medio mundo está en la calle gritando. Si aquí la calle sigue siendo para pasear, habremos hecho algo que no sale en los planos.' },
+  { id: 'camas', t: 'Tres hospitales con pabellones', n: 3, desde: [1933, 1], va: (P) => mejoradas(P, 'hospital'), din: 130000, abre: [], senal: 'hospital', di: 'No sé por qué se lo pido, señoría. Leo los periódicos y me da por contar camas.' },
 ];
