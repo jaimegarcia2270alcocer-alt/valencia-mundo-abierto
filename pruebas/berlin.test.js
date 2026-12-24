@@ -45,7 +45,7 @@ test('Berlín: los sucesos están completos, marcados y sin nombres repetidos', 
   for (const k of Object.keys(TITULARES)) { const [id, i] = k.split(':'); assert.ok(id === 'golpe' || TODOS.find((s) => s.id === id)?.op[+i], k); }
 });
 test('Berlín: cada consecuencia usa claves que la partida entiende', () => {
-  const ok = new Set(['din', 'mat', 'com', 'ani', 'pat', 'lib', 'miedo', 'conf', 'hilos', 'pob', 'prd', 'deuda', 'mentira', 'costura', 'mando', 'alq', 'ten', 'des', 'ref', 'bal', 'muro', 'bono', 'm', 'eco', 'rep', 'otro', 'obra', 'pufo', 'jefe', 'car', 'emp', 'prom']); const mira = (e, id) => { for (const k in e ?? {}) { assert.ok(ok.has(k), `${id}: ${k}`); if (k === 'otro') mira(e.otro, id); if (k === 'car') assert.equal(typeof e.car, 'number', id); } };
+  const ok = new Set(['din', 'mat', 'com', 'ani', 'pat', 'lib', 'miedo', 'conf', 'hilos', 'pob', 'prd', 'deuda', 'mentira', 'costura', 'mando', 'alq', 'ten', 'des', 'ref', 'bal', 'muro', 'bono', 'm', 'eco', 'rep', 'otro', 'obra', 'pufo', 'jefe', 'car', 'emp', 'prom', 'del']); const mira = (e, id) => { for (const k in e ?? {}) { assert.ok(ok.has(k), `${id}: ${k}`); if (k === 'otro') mira(e.otro, id); if (k === 'car') assert.equal(typeof e.car, 'number', id); } };
   for (const s of TODOS) { mira(s.e, s.id); for (const o of s.op ?? []) mira(o.e, s.id); } for (const c of CARTAS) { mira(c.bien, c.id); mira(c.mal, c.id); assert.ok(!c.riesgo || (c.mal && c.sale[1]), c.id); assert.ok(c.lado !== undefined || c.sale[0]); }
 });
 test('Berlín: construir pide solar, material y tu lado; los inversores solo entran con permiso', () => {

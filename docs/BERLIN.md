@@ -140,6 +140,9 @@ Donde solo se da el sitio y un número, es el número de la ficha en ese sitio.
 | 24-6-1947 | Reuter, elegido y vetado; reelegido en dic. 1948; muere el 29-9-1953 | bpb.de 131270, history.state.gov, berlin.de |
 | 20-3-1948 | Sokolovski deja el Consejo de Control | cvce.eu, history.state.gov frus1948v02/d526 |
 | Jul. 1948 a jun. 1951 | Plan Marshall en marcha | congress.gov R45079, cvce.eu |
+| Jul. 1948 | Berlín pasa a tener dos policías: Markgraf al Este y Stumm al Oeste | [Policía de Berlín](https://www.berlin.de/polizei/verschiedenes/historie/artikel.89172.php) |
+| 1948-50 | Una banda atraca en el Oeste y huye al Este, donde la otra policía no puede entrar («La banda que conoce muy bien la raya», basado, sin nombres) | [Berliner Zeitung](https://www.berliner-zeitung.de/article/wie-in-chicago-194277), [Tagesspiegel](https://www.tagesspiegel.de/gesellschaft/medien/rbb-film-ueber-die-gladowbande-klein-chicago-an-der-spree/12557998.html) |
+| 20-9-1951 | Acuerdo de Berlín: comercio entre las dos zonas, con «unidades de cuenta». Los lotes del juego son inventados | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131378/20-september-1951/), [bpb, comercio interzonal](https://www.bpb.de/shop/zeitschriften/apuz/archiv/527859/der-interzonenhandel-entwicklung-wirtschaftliche-bedeutung-politische-aspekte/) |
 | 9-9-1948 | Discurso de Reuter ante el Reichstag | germanhistorydocs.org |
 | 30-11-1948 a 5-7-1967 | Friedrich Ebert (hijo), alcalde del Este | berlin.de artikel.4560, bpb.de 131262 |
 | 16-4-1949 | «Desfile de Pascua»: 12.940 toneladas y 1.398 vuelos en un día | upi.com, tagesspiegel.de |
@@ -248,9 +251,9 @@ Se consultaron resúmenes de búsqueda de estas páginas, no todos los documento
 | Nivel de vida, familias, ayudas de fuera | Hecho |
 | Liga y chismes de la calle | Hecho |
 | Distritos con normas propias | Falta |
-| Crimen y policía conectados con todo | Falta |
+| Crimen y policía conectados con todo | Hecho: robos que suben con hambre, paro y colas; tres clases de patrulla; doce casos de comisaría |
 | Tráfico, hora punta y líneas de tren que se trazan | Falta: hay tranvía y tren, pero no se planean líneas |
-| Comercio con otras ciudades | Falta |
+| Comercio con otras ciudades | Hecho con el otro lado («El canje», desde 1951). Con el resto del mundo, falta |
 | Catálogo numerado de edificios | Falta |
 
 ## Qué falta

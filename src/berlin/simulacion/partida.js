@@ -2,6 +2,8 @@
 // Tiempo: P.mes cuenta meses desde julio de 1945 (0). Un paso es una semana hasta 1950, media quincena hasta 1962 y un mes después.
 import { norma as deNorma } from './normas.js';
 import { latir } from './pulso.js';
+import { gastoRonda, orden as deOrden, vivirOrden } from './orden.js';
+import { vivirCanje } from './canje.js';
 import { responder, vivirLucha } from './lucha.js';
 import { CASAS, EDIFICIOS as E, GENTE_BARRIO, GENTE_PERMISOS, LIMPIAR, PERMISOS, OESTE, ESTE } from './catalogo.js';
 import { abrir, dado, limitar as lim, plano, vacia } from './ciudad.js';
@@ -134,7 +136,7 @@ export function cuadrillas(P, l, dt) {
 }
 
 // ---- lo que manda el patrón y lo que se gasta ----
-const bono = (l, k) => l.bonos.reduce((s, b) => s + (b[k] ?? 0), 0) + (l.normas ? deNorma(l, k) : 0);
+const bono = (l, k) => l.bonos.reduce((s, b) => s + (b[k] ?? 0), 0) + (l.normas ? deNorma(l, k) : 0) + (l.ord ? deOrden(l, k) : 0);
 export function tiempo(P) { const { a, m } = fecha(P.mes); return FRIO[m - 1] * (a === 1947 && m < 4 ? 1.55 : a === 1946 && m === 12 ? 1.35 : a === 1979 && m < 3 ? 1.4 : 1); }
 function abasto(P, l, A, dt) {
   const miles = l.pob / 1000, a = P.mes / 12, frio = tiempo(P), cerco = l.k === OESTE && P.bloqueo ? P.bloqueo : 0;
@@ -182,6 +184,7 @@ function paso(P, l, dt) {
     l.bie = lim(A.tie / pob, 0, 1.15) * l.prd * (P.mes < 36 ? 0.45 : 1) * (P.bloqueo ? 0.55 : 1) * (1 - (l.tasa - 20) * 0.006); l.cola_ = P.mes < 36 ? 0.6 : 0;
     inversores(P, l, A, dt);
   }
+  if (l.ord) gasta(l, 'Patrullas', gastoRonda(l) * talla(l) * (l.k ? 1 : l.prd) * dt);
   if (l.normas) { l.pat += deNorma(l, 'pat') * dt; const d = deNorma(l, 'din') * talla(l) * (l.k ? 1 : l.prd) * dt; if (d) (d > 0 ? gana : gasta)(l, 'Normas de la ciudad', Math.abs(d)); }
   if (l.din < 0) { l.deuda += -l.din; l.din = 0; if (l.deuda > (150 + 100 * l.prd) * talla(l)) { l.deuda *= 0.6; l.pat -= 14; l.ani -= 8; P.hitos.quiebra = (P.hitos.quiebra ?? 0) + 1; noticia(P, l.k, 'Los acreedores perdonan una parte y cobran el resto en disgustos.', 'inventado', 3); } } else if (l.deuda && l.din > 40) { const v = Math.min(l.deuda, (l.din - 40) * 0.1 * dt); l.deuda -= v; l.din -= v; }
   const S = l.s; S.tec = lim(A.buena / pob, 0, 1.1); S.tra = lim(1 - l.paro * 2.2, 0, 1); S.ser = 0.35 * cab + 0.35 * lim(A.sal / pob, 0, 1) + 0.15 * lim(A.gus / pob, 0, 1.2) + 0.15 * lim(A.ale / pob, 0, 1.2); S.ser *= 1 - l.vec.falta * 0.4;
@@ -217,7 +220,7 @@ export function aplicar(P, k, e, sub = '') {
   if (!e) return; const l = k === 2 || P.unida ? P.unida : P.lados[k], o = P.unida ?? P.lados[1 - k];
   if (e.din) (e.din > 0 ? gana : gasta)(l, 'Decisiones', Math.abs(e.din) * (P.mes > 200 ? Math.max(1, l.prd * 0.7) : 1) * talla(l)); if (e.mat) l.mat = Math.max(0, l.mat + e.mat * talla(l)); if (e.com) l.com = Math.max(0, l.com + (e.com * l.pob) / 1e6); if (e.car) l.car = Math.max(0, l.car + (e.car * l.pob) / 1e6);
   for (const q of ['ani', 'pat', 'lib', 'miedo', 'conf', 'hilos']) if (e[q] && l[q] !== undefined) l[q] = lim(l[q] + e[q], 0, q === 'hilos' ? 12 : 100);
-  if (e.emp && !P.unida) tratar(l, e.emp); if (e.prom && !P.unida) responder(P, l, e.prom);
+  if (e.del && l.ord) l.ord.v = lim(l.ord.v + e.del, 0, 100); if (e.emp && !P.unida) tratar(l, e.emp); if (e.prom && !P.unida) responder(P, l, e.prom);
   if (e.pob) l.pob *= 1 + e.pob / 100; if (e.prd) l.prd *= 1 + e.prd / 100; if (e.deuda) { l.deuda += e.deuda * talla(l); l.din += e.deuda * talla(l); } if (e.mentira) l.mentira = Math.max(0, (l.mentira ?? 0) + e.mentira); if (e.costura && P.unida) P.unida.costura = lim(P.unida.costura + e.costura, 0, 100); if (e.mando && P.unida) P.unida.mando = lim(P.unida.mando + e.mando, 0, 100); if (e.alq && P.unida) P.unida.alq = lim(P.unida.alq + e.alq, 0, 100);
   for (const [q, n] of [['ten', 100], ['des', 100], ['ref', 100]]) if (e[q]) P[q] = lim(P[q] + (q !== 'ten' && e[q] > 0 ? e[q] * (1 - P[q] / 115) : e[q]), 0, n); if (e.bal) P.bal = lim(P.bal + e.bal * (e.bal * P.bal > 0 ? 1 - Math.abs(P.bal) / 110 : 1), -100, 100);
   if (e.pufo) l.pufo = lim((l.pufo ?? 0) + e.pufo, 0, 45); if (e.jefe && l.gab) for (const [q, v] of Object.entries(e.jefe)) { const g = l.gab[q === 'rival' ? (P.m.golpista && l.gab[P.m.golpista] ? P.m.golpista : rivalDe(l)) : q]; if (g) { if (v.pod) g.pod = lim(g.pod + v.pod, 0, 100); if (v.lea) g.lea = lim(g.lea + v.lea, 0, 100); if (v.visto) g.visto = 1; } }
@@ -311,7 +314,7 @@ export function avanzar(P) {
   const dt = duracion(P.mes); P.mes = Math.round((P.mes + dt) * 100) / 100; P.tic++; contar(P);
   for (const l of P.unida ? [P.unida] : P.lados) l.flujo = Math.floor(P.mes) !== Math.floor(P.mes - dt) ? ((l.ayer = l.flujo), { in: {}, out: {} }) : l.flujo;
   if (P.unida) { vivirUnida(P, dt); intrigar(P, P.unida, dt); } else {
-    for (const l of P.lados) { cuadrillas(P, l, dt); paso(P, l, dt); patron(P, l); intrigar(P, l, dt); vivirEmpresarios(P, l, dt); vivirLucha(P, l); }
+    for (const l of P.lados) { cuadrillas(P, l, dt); paso(P, l, dt); patron(P, l); intrigar(P, l, dt); vivirEmpresarios(P, l, dt); vivirLucha(P, l); vivirOrden(P, l, dt); } vivirCanje(P, dt);
     for (const f of llegan(P)) aviso(P, 'figura', `${f.puesto}: ${f.n}`, { fig: f.k });
     marchas(P, dt); planes(P); programas(P); urnas(P); for (const l of P.lados) vivirRecados(P, l);
     for (const a of P.activos) if (a.cada) { aplicar(P, a.l, Object.fromEntries(Object.entries(a.cada).map(([q, v]) => [q, typeof v === 'number' ? v * dt : Object.fromEntries(Object.entries(v).map(([w, z]) => [w, z * dt]))]))); } P.activos = P.activos.filter((a) => a.hasta > P.mes);

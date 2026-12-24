@@ -19,6 +19,8 @@ import { FIRMAS } from './simulacion/sobres.js';
 import { ponNorma } from './simulacion/normas.js';
 import { CREDITOS, enCommons } from './interfaz/creditos.js';
 import { cartaVecinal, PETICIONES } from './simulacion/lucha.js';
+import { CASOS, ponRonda } from './simulacion/orden.js';
+import { cierra as cierraCanje, deja } from './simulacion/canje.js';
 import { pendientes } from './simulacion/pendientes.js';
 import { esc, icono, lim, MESES, num, tono } from './interfaz/util.js';
 import { escudo, propio } from './interfaz/propios.js';
@@ -152,6 +154,7 @@ const ACC = {
   sigue: () => { P.m.guia = pasoGuia() + 1; guia(); }, calla: () => { $('guia').hidden = true; }, soltar: () => soltar(),
   elige: (v) => { const d = P.decision, o = d?.op[v]; if (!o) return; const r = J.elegir(P, +v); S.suena('sello'); if (r?.d) aviso(r.d, 'eco'); if (!U.grave && !PASOS[pasoGuia()] && Math.random() < 0.7) habla(comenta(P, o.e, P.semilla + Math.round(P.mes)), '', 9000); cierra(); }, diario: () => { U.antesVentana ||= U.ritmo; U.ritmo = 0; diario(); }, edicion: (v) => diario(U.ed + +v), retocar: () => { const v = retocar(P); if (v) { S.suena('sello'); diario(); } },
   mira: (v) => { const [x, y] = v.split(':').map(Number); escena.viaja(x, y, 200); if (innerWidth < 900) U.panel = null; },
+  ronda: (v) => { if (mal(ponRonda(P, mio(), +v))) S.suena('sello'); }, canje: (v) => { if (mal(v === 'no' ? deja(P) : cierraCanje(P, v === 'reg'))) S.suena(v === 'si' ? 'bien' : 'sello'); },
   mesa: (v) => { VACANTE.normas = +v; }, norma: (v) => { const [id, i] = v.split(':'); if (mal(ponNorma(P, mio(), id, +i))) S.suena('sello'); },
   tasa: (v) => { const l = mio(); l.tasa = ajusta(l.tasa, +v.split(':')[1], 8, 34); }, turno: (v) => { mio().turno = +v; }, foco: (v) => { mio().foco = +v; }, 'ir-barrio': (v) => { const a = P.mapa.barrios[v][2].flat(2), xs = a.filter((_, i) => i % 2 === 0), ys = a.filter((_, i) => i % 2); void xs; void ys; const L = [...P.red.parcelas.values()].filter((p) => p.b === +v); escena.viaja(L.reduce((s, p) => s + p.x, 0) / L.length, L.reduce((s, p) => s + p.y, 0) / L.length, 620); if (innerWidth < 900) U.panel = null; },
   reparto: (v) => { const [i, d] = v.split(':').map(Number), r = P.lados[1].rep, q = d * 5; if (r[i] + q < 0) return; const o = [0, 1, 2, 3].filter((j) => j !== i).sort((a, b) => r[b] - r[a]); let falta = q; for (const j of d > 0 ? o : [o[0]]) { const t = Math.min(falta, r[j]); r[j] -= d > 0 ? t : falta; falta -= d > 0 ? t : falta; if (!falta) break; } r[i] += q - falta; },
@@ -228,6 +231,6 @@ function mandos() {
 }
 async function arranca() {
   mapa = await (await fetch('./datos/berlin.json')).json(); const movil = matchMedia('(pointer: coarse)').matches; escena = new Escena($('mapa'), mapa, PRUEBA ? 'media' : lee('berlin-dibujo') ?? 'auto'); escena.ambiente.modo = lee('berlin-luz') ?? 'ciclo'; void movil; demo = J.crear(mapa, { lado: 0, semilla: 77, bots: true }); while (demo.mes < (PRUEBA ? 0 : 84)) J.avanzar(demo); demo.avisos = []; mandos(); portada(revisa()); escena.irA(-470, -640, innerWidth < 700 ? 760 : 560, 1.08); requestAnimationFrame(bucle);
-  if (PRUEBA) window.juego = { get P() { return P; }, J, U, escena, ACC, E, tic, todo, guardar, empieza, suceso, diario, visita: (id) => { const s = id.startsWith('su-') && J.SUCESOS.find((q) => q.id === id.slice(3)); if (s) { P.decision = { ...s, texto: typeof s.texto === 'function' ? s.texto(P) : s.texto, op: s.op }; return suceso(); } J.ponDecision(P, id.startsWith('lu-') ? cartaVecinal(mio(), PETICIONES.find((q) => q.id === id.slice(3))) : cartaDe(P, P.lados[P.lado], id)); P.decision = P.cola.pop(); suceso(); }, foto: () => { escena.r.render(escena.escena, escena.camara); return $('mapa').toDataURL('image/jpeg', 0.8); } };
+  if (PRUEBA) window.juego = { get P() { return P; }, J, U, escena, ACC, E, tic, todo, guardar, empieza, suceso, diario, visita: (id) => { if (id.startsWith('or-')) { P.decision = { ...CASOS.find((q) => q.id === id.slice(3)), id, de: 'Comisaría' }; return suceso(); } const s = id.startsWith('su-') && J.SUCESOS.find((q) => q.id === id.slice(3)); if (s) { P.decision = { ...s, texto: typeof s.texto === 'function' ? s.texto(P) : s.texto, op: s.op }; return suceso(); } J.ponDecision(P, id.startsWith('lu-') ? cartaVecinal(mio(), PETICIONES.find((q) => q.id === id.slice(3))) : cartaDe(P, P.lados[P.lado], id)); P.decision = P.cola.pop(); suceso(); }, foto: () => { escena.r.render(escena.escena, escena.camara); return $('mapa').toDataURL('image/jpeg', 0.8); } };
 }
 arranca().catch((e) => { $('portada').innerHTML = `<div class="centro"><h2>No se ha podido abrir</h2><p>${esc(e.message)}</p></div>`; console.error(e); });
