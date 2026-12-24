@@ -1,6 +1,8 @@
 // El periódico. Cada edición cuenta lo que has decidido como lo contaría su dueño (Oeste) o su censor (Este), y al lado, cómo lo cuentan los de enfrente.
 import { fecha, cuando } from './tiempo.js';
 import { TITULARES } from './titulares.js';
+import { MONUMENTOS, RECORTES } from './monumentos.js';
+import { TITULARES2 } from './decadas.js';
 import { nombra } from './gabinete.js';
 import { balance, cuenta, EPOCAS, toca, verdadDe } from './hemeroteca.js';
 import { ANUNCIOS2, BREVES2, CARTAS2, CUERPO, EDITORIAL, OBRAS, TIEMPO, VACIAS } from './relleno.js';
@@ -35,11 +37,12 @@ const barrioDe = (P, casa) => { const B = P.mapa.barrios.filter((b) => casa === 
 /** Rellena {g} con alguien del despacho y {b} con un barrio. */
 const llena = (P, t, casa, b, n) => { if (!t) return t; const g = Object.values((P.unida ?? P.lados[casa === 2 ? 0 : casa]).gab); return t.replaceAll('{g}', g[Math.floor(P.az() * g.length)].n).replaceAll('{b}', b ?? barrioDe(P, casa)).replaceAll('{n}', n ?? 2); };
 const pon = (P, k, L, t) => llena(P, saca(P, k, L, t)?.[2] ?? null, k);
-const GRAVE = ['junio', 'junio-o', 'muro-e', 'muro-o', 'mu-agosto', 'tunel57', 'ohnesorg', 'invierno', 'archivo'];
+const GRAVE = ['junio', 'junio-o', 'muro-e', 'muro-o', 'mu-agosto', 'tunel57', 'ohnesorg', 'invierno', 'archivo', 'orilla75'];
 const corto = (t) => t.replace(/[.:].*$/s, '');
 const min = (t) => (/^(El Este|El Oeste|Berlín|Washington|Moscú|[A-ZÁÉÍÓÚÑ]{2})/.test(t) ? t : t[0].toLowerCase() + t.slice(1));
 const gira = (P, t, L) => { const U = P.prensa.usadas, v = L.map((_, i) => U[t + i] ?? 0), q = Math.min(...v), r = v.map((x, i) => (x === q ? i : -1)).filter((i) => i >= 0), i = r[Math.floor(P.az() * r.length)]; U[t + i] = P.prensa.n; return L[i]; };
 /** La misma decisión, contada por cada lado. Si no hay titular escrito se arma con lo que elegiste y con el tono de la casa. */
+Object.assign(TITULARES, TITULARES2);
 function titular(P, n, casa) {
   const T = TITULARES[`${n.id}:${n.i}`]; if (T && casa < 2) return T[casa]; const e = corto(n.eleccion ?? ''), t = n.titulo; if (!e || GRAVE.includes(n.id)) return t; const mio = n.k === casa || casa === 2, q = min(e), u = min(t);
   if (casa === 1) return mio ? gira(P, 'ha', [`${t}. Solución: ${q}. Ha sido idea de todos`, `Acierto histórico: ${q}`, `${t}: ${q}, y sin que nadie se enfadara mucho`, `«${e}», decide por unanimidad quien estaba en la sala`, `${t}: asunto resuelto antes de que ocurriera`, `Aprobado «${q}». Se explicará cuando se entienda`, `${e}. El pueblo lo pedía, y desde hoy lo sabe`, `${t}: el Comité elige bien a la primera, tras cuatro intentos`])
@@ -50,7 +53,7 @@ function titular(P, n, casa) {
 /** Las noticias sin título propio se parten: la primera frase, arriba; el resto, debajo. */
 const partir = (P, x, casa) => { const suelto = !x.titulo || ['Ha vuelto', 'Elecciones'].includes(x.titulo), t = suelto ? corto(x.t) : x.titulo, r = suelto ? x.t.slice(t.length).replace(/^[.:]\s*/, '') : x.t; return { t, x: r.length > 24 ? r : pon(P, casa === 2 ? 0 : casa, CUERPO, 'q') }; };
 const cuerpo = (P, n, casa) => { const u = P.noticias.filter((x) => x.titulo === n.titulo && x.mes >= n.mes - 1).pop(); if (GRAVE.includes(n.id)) return u?.t ?? 'La redacción ha decidido publicar hoy la noticia sin comentarios.'; const g = (P.unida ?? A(P, casa === 2 ? 0 : casa)).gab; const f = Object.values(g)[(n.mes | 0) % 4]; return u ? u.t : pon(P, casa === 1 ? 1 : 0, CUERPO, 'q'); };
-export const cada = (P) => (P.mes < 54 ? 2 : P.mes < cuando(1962) ? 3 : 6);
+export const cada = (P) => (P.mes < 54 ? 2 : P.mes < cuando(1962) ? 3 : 5);
 /** El periódico no tutea al alcalde: lo que en la carta decía «tú», aquí es él. */
 const TUTEO = [['Circula un chiste sobre ti', 'Circula un chiste sobre el alcalde'], ['Tu coche llegará en 1984', 'Pide un coche y llegará en 1984'], ['Una empresa que lo sabe todo de ti', 'Una empresa que lo sabe todo de todos'], ['esde hoy eres una capital', 'esde hoy somos una capital'], ['Negarte', 'Negarse'], ['Apartarte y', 'Apartarse y'], ['Tu disturbio', 'El disturbio de ayer'], ['Respuesta a tu pregunta', 'Llega la respuesta'], ['No enterarte', 'No enterarse'], ['Reunirte', 'Reunirse'], ['mejor que el tuyo', 'mejor que el del alcalde'], ['toda tu mitad', 'toda la mitad'], ['con tu nombre', 'con el nombre del alcalde'], ['con tu escudo', 'con el escudo de la ciudad'], ['Tu cabeza', 'La cabeza del alcalde'], ['Has salido bostezando', 'El alcalde ha salido bostezando'], ['Tu rival tiene lema', 'El rival del alcalde tiene lema'], ['Reírte', 'Reírse'], ['Escribirle tú', 'Escribirle'], ['Ha vuelto', 'Vuelve un antiguo cargo con seiscientas páginas'], ['A tu hombre', 'A un hombre'], ['para tu lista. Sigues.', 'para la lista del alcalde. Sigue.'], ['Tus vecinos', 'Muchos vecinos'], ['a tus ', 'a nuestros ']];
 const seco = (t) => { if (!t) return t; for (const [a, b] of TUTEO) { t = t.replaceAll(a, b).replaceAll(min(a), min(b)); } return t.replace(/\btu lista\b/g, 'la lista del alcalde').replace(/\btus\b/g, 'los').replace(/\btu\b/g, 'el').replace(/\bTus\b/g, 'Los').replace(/\bTu\b/g, 'El'); };
@@ -66,6 +69,9 @@ export function imprimir(P) {
   const nueva = P.unida ? null : cambia(P, R), hecho = nueva ? null : toca(P, (R.hechos ??= []), cada(P)), de = (h, k) => ({ ...cuenta(P, h, k), id: `h-${h.id}`, foto: h.foto, real: h.v, grave: !!h.grave });
   if (nueva) { ed.especial = { nombre: nueva.q.nombre, antes: nueva.antes, ahora: nueva.ahora, desde: nueva.desde }; const w = (k) => ({ t: nueva.q.t[k], x: nueva.q.x[k] }); ed.portada = { ...w(casa), id: `epoca-${nueva.q.id}`, grave: !!nueva.q.grave, real: nueva.q.inventada ? 'Nunca pasó: el Este cerró la linde el 13 de agosto de 1961.' : '' }; ed.enfrente = { cab: CABECERA[1 - P.lado][0], ...w(1 - casa) }; if (p) notas.unshift(p); }
   else if (hecho && (!p || fuerte(p) < 9)) { R.hechos.push(hecho.id); if (!p || fuerte(p) < 5 || hecho.grave) { ed.portada = de(hecho, casa); ed.enfrente = { cab: CABECERA[1 - P.lado][0], ...de(hecho, 1 - casa) }; if (p) notas.unshift(p); } else ed.recorte = de(hecho, casa); }
+  const mon = P.unida ? null : otras.findLast((x) => x.mon && RECORTES[x.mon]); // un monumento inaugurado: portada si no hay nada mayor, y si no, segunda noticia; siempre con el recorte de los otros
+  if (mon) { otras.splice(otras.indexOf(mon), 1); const [t, x] = RECORTES[mon.mon][casa], y = { t, x, id: `mon-${mon.mon}`, real: MONUMENTOS[mon.mon].real, otra: 0, inventado: 1 }; if (!ed.portada && !(p && fuerte(p) >= 9)) { const [a, b] = RECORTES[mon.mon][1 - casa]; ed.portada = y; ed.enfrente = { cab: CABECERA[1 - P.lado][0], t: a, x: b }; if (p) notas.unshift(p); } else if (!ed.recorte && !(ed.portada ?? p)?.grave) ed.recorte = y; }
+  if (!nueva && ed.portada && !ed.portada.grave && !ed.recorte) { const h2 = toca(P, R.hechos, cada(P)); if (h2) { R.hechos.push(h2.id); ed.recorte = de(h2, casa); } }
   if (ed.portada) { /* ya hay noticia del día */ }
   else if (p) { const v = verdadDe(p.id, p.i, p.tipo); ed.portada = { t: titular(P, p, casa), x: cuerpo(P, p, casa), id: p.id, grave: GRAVE.includes(p.id), real: v?.[0] ?? '', otra: v?.[1] ?? 0 }; if (!P.unida) ed.enfrente = { cab: CABECERA[1 - P.lado][0], t: titular(P, p, 1 - casa), x: GRAVE.includes(p.id) ? '' : pon(P, 1 - casa, CUERPO, 'z') }; }
   else {

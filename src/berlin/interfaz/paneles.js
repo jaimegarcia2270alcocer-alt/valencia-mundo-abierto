@@ -1,6 +1,6 @@
 // Las hojas del despacho: cuentas, plan, barrios, el otro lado, colaboradores, familias, el mundo y, tras 1989, la costura.
 import { abierto } from './guia.js';
-import { costeMon, faltaMon, MONUMENTOS, recuperado } from '../simulacion/monumentos.js';
+import { costeMon, faltaMon, MONUMENTOS, RECORTES, recuperado } from '../simulacion/monumentos.js';
 import { recadoDe } from '../simulacion/recados.js';
 import * as J from '../simulacion/partida.js';
 import { EDIFICIOS as E, NOMBRE, PATRON, PERMISOS } from '../simulacion/catalogo.js';
@@ -24,6 +24,8 @@ import { retratoDe } from './fotos.js';
 import { agujas, costeCorte, FABRICA, MUNDOS } from '../simulacion/union.js';
 import { barra, esc, icono, lim, mesDe, num, tono } from './util.js';
 import { cara } from './caras.js';
+import { recorteDe } from './periodico.js';
+import { CABECERA } from '../simulacion/prensa.js';
 import { miniatura } from './miniaturas.js';
 
 const M = (P) => J.mio(P), dato = (t, v, c = '') => `<div><dt>${t}</dt><dd class="${c}">${v}</dd></div>`;
@@ -162,10 +164,12 @@ export function ficha(P, p) {
   const da = !x || p.d === 3 || p.obra ? [] : [x.casa && ['Viven', num(x.casa * v)], x.empleo && ['Trabajan', num(x.empleo * (p.d ? v : 1))], x.comida && ['Comida', '+'], x.carbon && ['Guarda carbón', num(x.carbon, 1)], x.agua && ['Agua para', num(x.agua)], x.ladrillo && ['Ladrillo al mes', num(x.ladrillo, 1)]].filter(Boolean);
   return `<header><div><small>${esc(barrio)}${calle ? ` · ${esc(calle)}` : ''}</small><h3>${esc(n)}</h3></div><button data-a="soltar" aria-label="Cerrar">${icono('cruz')}</button></header><p>${p.obra ? `En obras: ${num((1 - p.obra.h / p.obra.t) * 100)} %.${p.obra.q ? ' La paga un inversor.' : ''}` : p.m ? 'Las cuadrillas están recogiendo el cascote.' : p.z ? `Con permiso para ${PERMISOS[p.z].nombre.toLowerCase()}. Falta un inversor.` : `${DANO[p.d]}.${p.pr ? ' La reclaman dos dueños.' : ''}`} ${x && p.d < 2 && !p.obra ? esc(x.texto) : ''}</p>${da.length ? `<dl class="datos">${da.map(([a, c]) => dato(a, c)).join('')}</dl>` : ''}${mia ? obraM : `<p class="nota">Esto lo lleva el otro lado.</p>`}<div class="acciones">${b.map(([a, t, s]) => `<button data-a="${a.split(':')[0]}" data-v="${a.split(':')[1] ?? ''}">${t}${s ? ` <small>${s}</small>` : ''}</button>`).join('')}</div>`;
 }
+/** Lo que publicó cada periódico el día de la inauguración. */
+const recortesMon = (P, k) => `<details class="publicado"><summary>Lo que se publicó aquel día</summary>${[0, 1].map((c) => recorteDe(P, { cab: CABECERA[c][0], t: RECORTES[k][c][0], x: RECORTES[k][c][1] }, c, P.mes)).join('')}<small>Recortes inventados.</small></details>`;
 /** Un monumento: solar vallado con su cartel, obra o, por fin, en pie. */
 export function fichaMon(P, k) {
   const l = M(P), Q = MONUMENTOS[k], mia = P.unida || Q.l === P.lado, o = P.mon[k], pie = recuperado(P, k), c = costeMon(P, k, l), no = mia ? faltaMon(P, k, l) : ''; const da = [Q.ani && 'ánimo', Q.conf && 'confianza de los inversores', Q.tie && `tiendas para ${num(Q.tie)}`, Q.ladrillo && 'ladrillo por tren', Q.e.pat && `buena cara de ${PATRON[Q.l]}`].filter(Boolean).join(', ');
-  return `<header><div><small>${pie ? 'Monumento' : o ? 'Monumento en obras' : 'Solar reservado'}</small><h3>${esc(Q.nombre)}</h3></div><button data-a="soltar" aria-label="Cerrar">${icono('cruz')}</button></header>${pie ? '' : `<p class="cartel">«${esc(Q.cartel)}»</p>`}${o && !pie ? barra((1 - o.h / o.t) * 100, 'bien') : ''}<p><b>En la realidad.</b> ${esc(Q.real)} <i class="sello ${Q.sello}">${SELLO[Q.sello]}</i></p>${pie || !mia ? (mia ? '' : '<p class="nota">Esto lo lleva el otro lado.</p>') : `${da ? `<p>Da ${da}.</p>` : ''}${o ? '' : `<div class="mejora"><small>${icono('ladrillo')}${c.m}${c.d ? ` · ${num(c.d, c.d % 1 ? 1 : 0)} ${moneda(P)}` : ''} · ${num(c.h)} jornadas largas</small>${no ? `<em class="mal">${esc(no)}</em>` : '<button class="fuerte" data-a="recuperar">Recuperarlo</button>'}</div>`}`}`;
+  return `<header><div><small>${pie ? 'Monumento' : o ? 'Monumento en obras' : 'Solar reservado'}</small><h3>${esc(Q.nombre)}</h3></div><button data-a="soltar" aria-label="Cerrar">${icono('cruz')}</button></header>${pie ? '' : `<p class="cartel">«${esc(Q.cartel)}»</p>`}${o && !pie ? barra((1 - o.h / o.t) * 100, 'bien') : ''}<p><b>En la realidad.</b> ${esc(Q.real)} <i class="sello ${Q.sello}">${SELLO[Q.sello]}</i></p>${pie && !P.unida ? recortesMon(P, k) : ''}${pie || !mia ? (mia ? '' : '<p class="nota">Esto lo lleva el otro lado.</p>') : `${da ? `<p>Da ${da}.</p>` : ''}${o ? '' : `<div class="mejora"><small>${icono('ladrillo')}${c.m}${c.d ? ` · ${num(c.d, c.d % 1 ? 1 : 0)} ${moneda(P)}` : ''} · ${num(c.h)} jornadas largas</small>${no ? `<em class="mal">${esc(no)}</em>` : '<button class="fuerte" data-a="recuperar">Recuperarlo</button>'}</div>`}`}`;
 }
 /** Lo que se puede construir ahora mismo. */
 /** Lo que da un edificio, en una línea. */
