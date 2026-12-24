@@ -2,6 +2,7 @@
 import { cuantas, linea, mejoradas, poblacion } from './partida.js';
 import { flota, peso } from './economia.js';
 import { ZONAS, CIUDADES } from './mundo.js';
+import { valorOro } from './oro.js';
 const lista = (l) => Object.values(l), con = (l, n = 1) => lista(l).filter((q) => q.n >= n).length, fuera = (P) => lista(P.comarcas).reduce((t, c) => t + c.n, 0);
 /** Los doce de la primera versión, en su orden: sirve para abrir partidas viejas. */
 export const VIEJOS = ['casas', 'fuente', 'iglesia', 'mina', 'barco', 'gente', 'embarque', 'tren', 'villas', 'escuela', 'hierro', 'horno'];
@@ -49,4 +50,14 @@ export const ENCARGOS = [
   { id: 'continentes', t: 'Rutas con dos continentes', n: 2, desde: [1897, 1], va: (P) => Object.keys(ZONAS).filter((z) => P.mundo.rutas.some((r) => CIUDADES[r.k].zona === z)).length, din: 50000, infl: 5, abre: [], senal: null, di: 'Si todo lo que vendemos va al mismo sitio, cuando ese sitio estornuda nos quedamos en cama. Dos continentes, señoría. Tres, si los barcos quieren.' },
   { id: 'comarcas', t: 'Diez obras en otras comarcas', n: 10, desde: [1904, 1], va: fuera, din: 90000, infl: 10, abre: [], senal: null, di: 'Cuando a una provincia le va bien por culpa nuestra, lo cuenta. Diez obras fuera, señoría, y en Madrid empezarán a preguntar antes de decidir.' },
   { id: 'estadio', t: 'Un campo para el fútbol', n: 1, desde: [1910, 1], va: (P) => linea(P, 'estadio'), din: 40000, abre: [], senal: 'estadio', di: 'Lo trajeron los ingleses junto con el carbón. Se juega con once y se discute con todos. Piden un campo; dicen que será una catedral. Otra.' },
+  // ---- 1908 a 1923: el oro, la guerra de los demás y la factura ----
+  { id: 'camara', t: 'Una cámara con dos llaves', n: 1, desde: [1908, 1], va: (P) => P.oro?.caja ?? 0, din: 40000, infl: 3, abre: [], senal: null, di: 'El dinero de la villa duerme en una caja de galletas. Es una buena caja, pero es de galletas. En «Oro» se puede encargar una cámara con dos llaves, y dos personas que no se hablen.' },
+  { id: 'lingotes', t: 'Oro por valor de 200.000 pesetas', n: 200000, desde: [1909, 6], va: (P) => (P.oro ? valorOro(P) : 0), din: 60000, infl: 5, abre: [], senal: null, di: 'Cuando la gente se asusta, quiere oro. Todavía no está asustada: es el momento. Se compra por lotes y pesa más de lo que parece, como los cuñados.' },
+  { id: 'acero2', t: 'La acería, el doble de grande', n: 2, desde: [1914, 10], va: (P) => linea(P, 'aceria'), din: 90000, abre: [], senal: 'aceria', di: 'En Europa han dejado de hacer raíles para hacer otras cosas. Los raíles los tendrá que hacer alguien. Hace falta una acería más grande, señoría.' },
+  { id: 'neutrales', t: 'Dieciocho barcos neutrales', n: 18, desde: [1915, 1], va: flota, din: 110000, abre: [], senal: null, di: 'Un barco neutral vale hoy lo que pida. Hay que pintarle la bandera bien grande en el costado y rezar. Más navieras y más barcos, y cada nombre de la tripulación, apuntado.' },
+  { id: 'obreras', t: 'Treinta casas obreras con agua', n: 30, desde: [1915, 6], va: (P) => mejoradas(P, 'obrera'), din: 120000, abre: [], senal: 'obrera', di: 'Los fletes suben, el pan sube y los jornales los miran desde abajo. Al menos que en casa haya agua. Mejore las casas obreras; ya sé que son muchas, por eso.' },
+  { id: 'cerradura', t: 'Que nos vean como un sitio discreto', n: 40, desde: [1915, 9], va: (P) => P.oro?.fama ?? 0, din: 100000, infl: 6, abre: [], senal: null, di: 'Hay quien quiere guardar su oro lejos del ruido. Un sitio sirve para eso si no pregunta, no presume y no se inclina. En «Oro» está la balanza: que no se nos caiga hacia ningún lado.' },
+  { id: 'pib3', t: 'Que Bilbao sea el 3 % de España', n: 3, d: 2, desde: [1916, 1], va: (P) => peso(P).parte, din: 180000, infl: 12, abre: [], senal: null, di: 'El sobre ya no me cierra. Tres de cada cien pesetas, señoría. Si llegamos, en Madrid van a pedir la cuenta por si acaso.' },
+  { id: 'oficios', t: 'Cuatro escuelas de Artes y Oficios', n: 4, desde: [1918, 6], va: (P) => mejoradas(P, 'escuela'), din: 120000, abre: [], senal: 'escuela', di: 'Los barcos se compran y se hunden. Lo que uno sabe hacer flota siempre. Mejore las escuelas, que después de la guerra harán falta manos con cabeza.' },
+  { id: 'colchon', t: 'Oro por valor de medio millón', n: 500000, desde: [1919, 1], va: (P) => (P.oro ? valorOro(P) : 0), din: 80000, infl: 8, abre: [], senal: null, di: 'Todo el mundo cree que esto no va a bajar. Mi abuelo decía lo mismo de la marea. Guarde oro ahora, señoría, que cuando baje nos veremos todos el fondo.' },
 ];
