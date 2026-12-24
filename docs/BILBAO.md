@@ -10,7 +10,7 @@ El año, el dinero inicial y todo el prólogo están en un solo archivo: `src/bi
 
 ## Plan para el usuario
 
-Lo que hay hoy se juega de 1876 a 1923 sin cortes. Desde ahí, está pensado y sin hacer.
+Lo que hay hoy se juega de 1876 a julio de 1936 sin cortes. Desde ahí, está pensado y sin hacer.
 
 ### 1876 a 1890: una vaca, una mina y una mentira (hecho)
 
@@ -30,6 +30,13 @@ Lo que hay hoy se juega de 1876 a 1923 sin cortes. Desde ahí, está pensado y s
 - **Pasa:** la neutralidad, la lista negra británica, la huelga de 1917, Oñati, el armisticio, las ocho horas, Amberes, la crisis de 1921 y el golpe de Primo de Rivera.
 - **Decides** a quién vendes, cuánto oro guardas, si aceptas lingotes sin papeles y cómo mantienes la balanza entre los dos bandos.
 
+### 1923 a 1936: el banco, la crisis y la República (hecho)
+
+- **Construyes** un barrio entero, Deusto, que se une a la villa en 1925, y un puente que se abre por la mitad.
+- **Pasa:** el Concierto de 1925, la quiebra del Crédito de la Unión Minera, el mercado de la Ribera, el crac, el doce a uno, la República, Estella, el plebiscito del Estatuto, el voto de las mujeres y octubre de 1934.
+- **Decides** a quién salvas cuando cae un banco (también con oro), cómo se reparte la crisis de 1931, si pides que te voten y dónde estudia tu hijo. La crisis pega menos si hay oro, rutas, comarcas amigas y no se vive solo del hierro.
+- **Acaba** el 18 de julio de 1936: hay guerra en España y Bilbao no va. Se elige cómo quedarse fuera.
+
 ### En todas las épocas (hecho)
 
 - **La Gaceta:** portada, números extraordinarios al cambiar de época, recortes de cada suceso y de cada obra grande, con foto o grabado de la época cuando lo hay.
@@ -43,7 +50,6 @@ Lo que hay hoy se juega de 1876 a 1923 sin cortes. Desde ahí, está pensado y s
 
 | Época | Qué se construye | Qué pasa | Qué decides |
 |---|---|---|---|
-| 1923 a 1936 | Funicular, mercado de la Ribera, puentes que se abren | Primo de Rivera, quiebra del Crédito de la Unión Minera, crisis mundial, República, Estatuto | A quién salvas cuando cae un banco; cuánto pides a Madrid |
 | 1936 a 1945 | Hospitales, almacenes, refugios | La guerra se queda fuera. Llega gente. Luego, la guerra mundial | Cuánta gente acoges, qué comercias y qué oro no quieres |
 | 1945 a 1975 | Barrios nuevos, fábricas, aeropuerto | Tres salidas: autónoma, por libre o con Francia. En los sesenta muere el alcalde y vuelve el hijo | Tu sitio en el mundo, según el peso de Bilbao medido con el PIB real de España |
 | Desde 1975 | Ría limpia, metro | Volver, quedarse fuera o algo en medio | Qué ciudad se deja a los hijos |
@@ -57,6 +63,7 @@ Lo que hay hoy se juega de 1876 a 1923 sin cortes. Desde ahí, está pensado y s
 | Consejeros que se nombran y se echan | Hecho: «Concejo» |
 | Empresarios que piden y amenazan | Hecho |
 | Normas por distrito | Hecho: «Barrios» |
+| La familia y en qué se aparta la historia | Hecho: «La casa» |
 | Sindicatos, nivel de vida, sueldo mínimo | Hecho: «Trabajo» |
 | Cartas al alcalde y promesas con plazo | Hecho: «Correo» |
 | Pueblos de alrededor | Hecho: «Comarcas» |
@@ -98,7 +105,7 @@ Cinco ideas mandan en todo lo demás.
 | A. Mina y cargaderos | 1876 a 1890 | Fundar la villa, sacar mineral, calmar a Madrid | **Jugable** |
 | B. Hierro, dinero y mando | 1890 a 1914 | PIB e inversión, altos hornos, Ensanche, Puente Vizcaya, tranvía, bancos, navieras; influencia en Madrid; siete comarcas; primer relevo de la familia | **Jugable** |
 | C. La neutralidad | 1914 a 1923 | Fletes, astilleros, compra y venta de oro, presión de los dos bandos, resaca de 1921 | **Jugable** |
-| D. Años 20 y 30 | 1923 a 1936 | Dictadura de Primo de Rivera, quiebra del Crédito de la Unión Minera, obras, crisis, República y Estatuto | Diseñada |
+| D. Años 20 y 30 | 1923 a 1936 | Dictadura de Primo de Rivera, quiebra del Crédito de la Unión Minera, Deusto, crisis, República y Estatuto | **Jugable** |
 | E. Bilbao neutral | 1936 a 1945 | La guerra se queda fuera: refugiados, bloqueo, hospitales, comida; luego la guerra mundial y el oro con preguntas | Diseñada |
 | F. El estatus | 1945 a 1975 | Autónoma, por libre o con Francia; aduanas, moneda, exilio, llegada de trabajadores; en los 60 muere el alcalde y vuelve el hijo | Diseñada |
 | G. Vuelta o no | después de 1975 | Se negocia volver, quedarse o algo intermedio; reconversión | Diseñada |
@@ -214,6 +221,24 @@ El fundador es alcalde desde 1876. Hacia 1908 le sigue su hijo, que hereda la vi
 | Septiembre de 1920 | Plata en Amberes | [RFEF](https://rfef.es/es/palmares/jj-oo-amberes), [FIFA](https://inside.fifa.com/es/news/100-anos-de-la-primera-vez-de-espana) |
 | 1920 y 1921 | Crisis de fletes y bancos | Rojo Cagigal, Historia Contemporánea |
 | 13-9-1923 | Golpe de Primo de Rivera | Comprobado en su día; falta apuntar el enlace |
+| 26-5-1924 | Ley de inmigración de Estados Unidos | history.state.gov |
+| 1-1-1925 | Deusto y Begoña, parte de Bilbao (Real Decreto de 29-10-1924) | [Deia](https://www.deia.eus/bilbao/2021/10/24/san-pedro-deusto-corazon-templo-1759174.html), [Bidebarrieta](https://ojs.ehu.eus/index.php/Bidebarrieta/article/view/18743/16697) |
+| 10-2-1925 | Suspensión de pagos del Crédito de la Unión Minera; agujero de unos 92 millones | Historia Contemporánea, 5976 (ojs.ehu.eus); sabinoarana.eus |
+| Junio de 1925 | Renovación del Concierto | Erkoreka, Vasconia 907. Cupo y plazo, sin confirmar: el juego no los da |
+| 22-8-1929 | Mercado de la Ribera | [Mercado de la Ribera](https://en.wikipedia.org/wiki/Mercado_de_la_Ribera) |
+| 24 y 29-10-1929 | Hundimiento de la Bolsa de Nueva York | Fecha conocida; falta apuntar el enlace |
+| 6-9-1930 | Golpe en Argentina contra Yrigoyen | [Infobae](https://www.infobae.com/sociedad/2023/09/06/la-historia-detras-del-golpe-militar-de-1930-traiciones-lealtades-odios-y-una-resistencia-hasta-la-ultima-instancia/) |
+| 8-2-1931 | Athletic 12, Barcelona 1; siete goles de Bata | players.fcbarcelona.com; athletic-club.eus |
+| 14-4-1931 | República; Eibar, primera; Ercoreca, alcalde de Bilbao | euskadi.eus; dialnet 5728791 |
+| 14-6-1931 | Estatuto de Estella | es.wikisource.org |
+| 21-9-1931 | La libra deja el oro | [National Archives](https://www.nationalarchives.gov.uk/education/resources/thirties-britain/going-gold/) |
+| 1930 y 1931 | Altos Hornos: de unas 329.000 a 227.000 toneladas de lingote | Velarde y Allende, repositoriodocumental.mites.gob.es |
+| 4-3-1933 | Toma de posesión de Roosevelt | Fecha conocida; falta apuntar el enlace |
+| 5-11-1933 | Plebiscito del Estatuto; en Álava, sin llegar a la mitad | Historia Contemporánea, 18725. Aprobado por las Cortes el 1-10-1936: falta apuntar el enlace |
+| 19-11-1933 | Las mujeres votan en unas generales | [Historia Autónoma](https://revistas-new.uam.es/historiaautonoma/article/download/8544/8908/18480) |
+| 5-10-1934 | Huelga general revolucionaria; la zona minera de Vizcaya, uno de los focos | elsaltodiario.com. Número de víctimas, sin confirmar: el juego no lo da |
+| Finales de 1936 | Puente de Deusto, de Rotaeche, Ortiz de Artiñano y Bastida | [Deusto Bridge](https://en.wikipedia.org/wiki/Deusto_Bridge) |
+| 18-7-1936 y 19-6-1937 | Empieza la guerra civil; cae Bilbao (en el juego no pasa) | Fechas conocidas; falta apuntar el enlace |
 
 **PIB de España.** Serie de Prados de la Escosura recogida por Maluquer (Revista de Economía Aplicada, 49, 2009): 1880, 9.011 millones de pesetas; 1890, 8.838; 1900, 10.258; 1910, 11.687. Para 1913, 19.321 (Comín y Díaz). Las dos series no casan entre sí, y de 1914 a 1923 el juego usa una estimación. La comparación por habitante con Francia y Reino Unido sale de Maddison. **Oro:** una moneda de 25 pesetas de 1868 pesaba 8,0645 gramos de 900 milésimas, o sea 3.444 pesetas el kilo fino.
 
@@ -309,9 +334,10 @@ Son datos tomados de resúmenes de búsqueda y contrastados entre sí. Se intent
 
 ```bash
 node --test pruebas/bilbao.test.js
-node --test pruebas/bilbao-ria.test.js
 node --test pruebas/bilbao-c.test.js
+node --test pruebas/bilbao-d.test.js
 node --test pruebas/bilbao-gobierno.test.js
+node --test pruebas/bilbao-ria.test.js
 node pruebas/bilbao-robot.mjs 3
 ```
 

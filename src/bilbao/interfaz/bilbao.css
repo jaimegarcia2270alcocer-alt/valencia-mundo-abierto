@@ -71,7 +71,7 @@ body:has(#opciones:not([hidden])) #plano { visibility: hidden; }
 #volver { display: none; position: fixed; right: 10px; top: 10px; z-index: 5; opacity: .75; } #volver:hover { opacity: 1; } body.limpio:not(.menu) #volver { display: block; }
 body.limpio:not(.menu) :is(#cabina, #mesa, #plano, #encargo, #avisos, #guia, #ficha, #panel, #kiosco) { display: none !important; }
 /* ---- empresarios y personajes ---- */
-#panel:is(.h-empresarios, .h-personajes) { width: 940px; } .jefes { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 12px; margin: 10px 0; }
+#panel:is(.h-empresarios, .h-personajes, .h-casa) { width: 940px; } .jefes { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 12px; margin: 10px 0; }
 .jefe, .ilustre { display: flex; gap: 14px; padding: 12px; background: rgba(0, 0, 0, .26); border: 1px solid #0b0b0a; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07); } .jefe.seva { box-shadow: inset 4px 0 0 #b5462f; } .ilustre.activa { box-shadow: inset 4px 0 0 #6f9b58; }
 .busto { width: 112px; aspect-ratio: 5 / 6; flex: none; object-fit: cover; align-self: flex-start; border: 5px solid #d9cfb4; outline: 1px solid #0b0b0a; box-shadow: 0 3px 8px rgba(0, 0, 0, .5); }
 :is(.jefe, .ilustre) > div { flex: 1; min-width: 0; } :is(.jefe, .ilustre) header { display: block; padding: 0; margin: 0; background: none; border: 0; } :is(.jefe, .ilustre) header b { display: block; font-size: 21px; line-height: 1.15; } :is(.jefe, .ilustre) header small { font-size: 16px; color: var(--suave); }
@@ -79,7 +79,7 @@ body.limpio:not(.menu) :is(#cabina, #mesa, #plano, #encargo, #avisos, #guia, #fi
 .ilustre figure { margin: 0; flex: none; width: 112px; } .ilustre figure img:not(.ic) { width: 112px; aspect-ratio: 5 / 6; object-fit: cover; border: 5px solid #d9cfb4; } .medallon { display: grid; place-items: center; width: 112px; height: 112px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7b705a, #2c2820 70%); border: 5px solid #a28d5c; box-shadow: inset 0 0 0 2px #1a1712, 0 3px 8px rgba(0, 0, 0, .5); } .medallon .ic { width: 66px; height: 66px; }
 .ilustre button { width: 100%; text-align: left; min-height: 48px; } .ilustre button small { display: block; white-space: normal; } .vacio { color: var(--suave); }
 .suceso figure.cara-carta { height: auto; display: flex; justify-content: center; gap: 24px; padding: 14px; background: linear-gradient(#4a4336, #2a261f); } .cara-carta .busto { width: 124px; } #guia .busto { width: 88px; }
-@media (max-width: 900px) { .jefes { grid-template-columns: 1fr; } .busto, .ilustre figure, .ilustre figure img:not(.ic) { width: 78px; } .medallon { width: 78px; height: 78px; } .medallon .ic { width: 46px; height: 46px; } #panel:is(.h-empresarios, .h-personajes) { width: auto; } .cara-carta .busto { width: 92px; } }
+@media (max-width: 900px) { .jefes { grid-template-columns: 1fr; } .busto, .ilustre figure, .ilustre figure img:not(.ic) { width: 78px; } .medallon { width: 78px; height: 78px; } .medallon .ic { width: 46px; height: 46px; } #panel:is(.h-empresarios, .h-personajes, .h-casa) { width: auto; } .cara-carta .busto { width: 92px; } }
 @media (max-height: 840px) { .suceso figure.cara-carta { height: auto; padding: 8px; } .cara-carta .busto { width: 96px; } }
 .h-personajes .linea-dato b { white-space: nowrap; }
 /* ---- la hoja del oro ---- */
@@ -108,3 +108,6 @@ body.limpio:not(.menu) :is(#cabina, #mesa, #plano, #encargo, #avisos, #guia, #fi
 #panel:has(> .subs) { grid-template-rows: auto auto minmax(0, 1fr); } .subs { overflow-y: hidden; } @media (max-width: 900px) { .normas { grid-template-columns: 1fr 1fr; } .normas button { padding: 8px; } #panel[class] { width: auto; } .subs button { flex: 1 0 auto; justify-content: center; } .subs { padding-bottom: 4px; } }
 /* mientras se bota un barco, en el móvil no se pone nada delante */
 @media (max-width: 900px) { .botando :is(#avisos, #guia, #encargo, #kiosco) { visibility: hidden; } }
+
+/* ---- la casa del alcalde ---- */
+.aparta { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; } .aparta li { padding: 10px 12px; background: rgba(0, 0, 0, .26); border: 1px solid #0b0b0a; border-left: 4px solid #c99a3b; } .aparta b { display: block; font-size: 18px; } .aparta small { color: #c9b98f; } .aparta p { margin: 4px 0 0; }
