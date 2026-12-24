@@ -28,7 +28,7 @@ const TODOS = [...SUCESOS, ...RAMAS, ...DESPUES, ...TRAS.filter((s) => s.mes !==
 export const VERSION = 4;
 /** Las que se pueden abrir: la 3 no tenía empresarios ni hemeroteca, y se les hace sitio al vuelo. */
 export const LEE = [3, 4];
-export { cuando, fecha };
+export { cuando, fecha, SUCESOS };
 const FRIO = [1.2, 1.1, 0.6, 0.2, 0.05, 0.04, 0.04, 0.04, 0.05, 0.25, 0.6, 1]; // de enero a diciembre
 export const HABIL = [1, 0.58, 0, 0]; // lo que se puede usar: entero, a medio cerrar, derribado y solar
 export const PLANES = { casas: { nombre: 'Techo', texto: 'Más ladrillo para casas. Las fábricas y las tiendas esperan.', de: 'casas nuevas' }, hierro: { nombre: 'Hierro', texto: 'Fábricas primero. Moscú aplaude; la cola, menos.', de: 'fábricas en marcha' }, pan: { nombre: 'Pan y medias', texto: 'Que haya algo detrás del mostrador. A Moscú le parece una frivolidad.', de: 'género en las tiendas' } };

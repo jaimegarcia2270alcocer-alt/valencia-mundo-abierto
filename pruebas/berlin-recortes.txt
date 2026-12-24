@@ -5,3 +5,4 @@ RETRATOS = {
 }
 FOTOS = { 'avion': (.5, .5, 1), 'kennedyb': (.5, .5, 1), 'muro89': (.5, .5, 1), 'palast': (.5, .5, 1), 'trummerfrau': (.5, .22, 1), 'luftlager': (.5, .46, .9) }
 FOTOS |= { 'muro61': (.5, .55, .92), 'charlie': (.55, .5, .92) }
+FOTOS |= { 'levanta': (.5, .5, 1), 'marienfelde': (.5, .5, 1), 'avenida': (.5, .5, 1), 'alex89': (.5, .55, .9), 'gdr49': (.5, .5, 1), 'trummerbahn': (.5, .5, 1), 'festival51': (.5, .55, .9) }

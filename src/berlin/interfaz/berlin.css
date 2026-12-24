@@ -129,3 +129,4 @@ svg, .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-w
 .normas .real { display: block; margin-top: 8px; padding-left: 9px; border-left: 3px solid #6f93b4; opacity: .85; } .normas .nota { display: block; margin-top: 6px; }
 @media (max-width: 700px) { .normas .trio { grid-template-columns: 1fr; } }
 #avisos button { pointer-events: auto; order: 2; flex: none; min-height: 34px; padding: 0 12px; }
+.suceso figure { position: relative; } .suceso figcaption { position: absolute; right: 0; bottom: 0; max-width: 100%; padding: 3px 9px; background: #15181ad9; color: #cfc7b0; font: 500 11px/1.4 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .02em; }
