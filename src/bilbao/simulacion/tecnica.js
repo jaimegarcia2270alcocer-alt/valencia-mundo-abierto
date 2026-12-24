@@ -22,7 +22,7 @@ export const abiertoT = (P) => anyo(P) > 1884.5 && hay(P, 'taller') && cuantas(P
 export const costeTec = (P) => (P.tec ? GASTO[P.tec.g][1] * caro(P) * escala(P) ** 0.45 : 0);
 export const escuelaIng = (P) => !!P.m.ingenieros;
 /** Lo que se avanza al mes, y de dónde sale. */
-export const manos = (P, s) => [['Talleres', Math.min(0.5, cuantas(P, 'taller') * 0.07)], ['Escuelas', s.cub('escuela') * 0.35], ['Hospital y universidad', cuantas(P, 'hospital') ? 0.08 : 0], ['Escuela de Ingenieros', escuelaIng(P) ? 0.6 : 0], ['Astillero y acería', linea(P, 'astillero') * 0.06 + linea(P, 'aceria') * 0.06]].filter(([, v]) => v > 0.005);
+export const manos = (P, s) => [['Talleres', Math.min(0.5, cuantas(P, 'taller') * 0.07)], ['Escuelas', s.cub('escuela') * 0.35], ['Hospital', cuantas(P, 'hospital') ? 0.08 : 0], ['Escuela de Ingenieros', escuelaIng(P) ? 0.6 : 0], ['Astillero y acería', linea(P, 'astillero') * 0.06 + linea(P, 'aceria') * 0.06]].filter(([, v]) => v > 0.005);
 export const ritmoT = (P, s) => (0.2 + manos(P, s).reduce((t, [, v]) => t + v, 0)) * GASTO[P.tec?.g ?? 0][2];
 export function impideT(P, k) { const d = ADELANTOS[k], T = P.tec; if (!d || !T) return 'Eso no se estudia aquí.'; if (T.h[k]) return 'Ya lo tenemos.'; if (anyo(P) < d.desde) return `Se empieza a oír hablar de ello en ${d.desde}.`; if (d.tras && !T.h[d.tras]) return `Primero: ${ADELANTOS[d.tras].n.toLowerCase()}.`; return d.si && !d.si(P) ? d.falta : ''; }
 export function estudia(P, k) { const no = impideT(P, k); if (no) return no; const T = P.tec; T.va ??= {}; T.c = k; return ''; }
