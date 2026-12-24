@@ -39,6 +39,6 @@ function seVan(P) { // mal clima mucho tiempo: cierra lo último que vino
 }
 export function mesPrivado(P, s) {
   if (s.pob < 60) return; levanta(P, s); seVan(P); const q = P.peticion;
-  if (q) { if (P.modo === 0 && P.dia - q.dia > 60 && !responder(P, 'ceder')) return; if (P.dia >= q.hasta) { const d = PETICIONES[q.k]; P.peticion = null; P.m.pide = P.dia; P.inv.clima = lim(P.inv.clima - 4); P.inv.bolsa *= 0.9; aviso(P, `${d.quien} ha esperado bastante. Se lleva el dinero a otro pueblo.`, 'mal'); P.m.perdidas = (P.m.perdidas ?? 0) + 1; } return; }
+  if (q) { if (P.modo === 0 && P.dia - q.dia > 60 && !responder(P, 'ceder')) return; if (P.dia >= q.hasta) { const d = PETICIONES[q.k]; P.peticion = null; P.m.pide = P.dia; P.inv.clima = lim(P.inv.clima - 4); P.inv.bolsa *= 0.9; aviso(P, `${d.quien}: se acabó la espera. El dinero se va a otro pueblo.`, 'mal'); P.m.perdidas = (P.m.perdidas ?? 0) + 1; } return; }
   if (P.enc < 8 || P.inv.clima < 42 || P.dia - (P.m.pide ?? 0) < 150 || efecto(P, 'huelga')) return; const l = Object.entries(PETICIONES).filter(([, d]) => d.si(P) && P.inv.bolsa > costePieza(P, d.pone) * 1.05); if (!l.length || azar(P) > 0.4) return; const [k, d] = l[Math.floor(azar(P) * l.length)]; P.peticion = { k, dia: P.dia, hasta: P.dia + 210 }; aviso(P, `${d.titulo}. Mire la tarjeta de peticiones.`, 'otro'); void linea; void cuando; void letra; void estado;
 }

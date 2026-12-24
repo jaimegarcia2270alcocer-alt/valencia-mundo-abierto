@@ -96,7 +96,7 @@ Cinco ideas mandan en todo lo demás.
 | Etapa | Años | Qué trae | Estado |
 |---|---|---|---|
 | A. Mina y cargaderos | 1876 a 1890 | Fundar la villa, sacar mineral, calmar a Madrid | **Jugable** |
-| B. Hierro, dinero y mando | 1890 a 1914 | PIB e inversión, altos hornos, Ensanche, Puente Vizcaya, tranvía, bancos, navieras; influencia en Madrid; siete comarcas; primer relevo de la familia | **Jugable** (falta el relevo) |
+| B. Hierro, dinero y mando | 1890 a 1914 | PIB e inversión, altos hornos, Ensanche, Puente Vizcaya, tranvía, bancos, navieras; influencia en Madrid; siete comarcas; primer relevo de la familia | **Jugable** |
 | C. La neutralidad | 1914 a 1923 | Fletes, astilleros, compra y venta de oro, presión de los dos bandos, resaca de 1921 | **Jugable** |
 | D. Años 20 y 30 | 1923 a 1936 | Dictadura de Primo de Rivera, quiebra del Crédito de la Unión Minera, obras, crisis, República y Estatuto | Diseñada |
 | E. Bilbao neutral | 1936 a 1945 | La guerra se queda fuera: refugiados, bloqueo, hospitales, comida; luego la guerra mundial y el oro con preguntas | Diseñada |
