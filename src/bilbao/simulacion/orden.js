@@ -1,0 +1,36 @@
+// Orden público: guardias, rondas, hurtos y contrabando. Todo inventado y de poca monta: nada de violencia política.
+import { aviso, azar, hay, hecho, lim, poblacion } from './partida.js';
+import { anyo, caro, flota } from './economia.js';
+export const RONDAS = { calle: { n: 'Por las calles', x: 'Menos hurtos. El sereno sabe quién llega tarde y con quién.' }, muelle: { n: 'Por el muelle', x: 'Menos contrabando. El puerto va un poco más lento.' }, taberna: { n: 'Por las tabernas', x: 'Baja la tensión. Los guardias vuelven muy informados.' } };
+export const TRATOS = { charla: { n: 'Hablar primero', x: 'Se tarda más y se rompe menos.' }, mano: { n: 'Mano dura', x: 'Bajan los hurtos y sube la tensión.' } };
+const guerra = (P) => { const a = anyo(P); return (a > 1914.6 && a < 1918.9) || (a > 1936.5 && a < 1945.7); };
+export const faltan = (P) => Math.max(1, Math.ceil(poblacion(P) / 420));
+export const sueldoG = (P) => 30 * caro(P);
+export const costeOrden = (P) => (P.orden ? P.orden.g * sueldoG(P) : 0);
+/** Por qué hay más o menos de cada cosa: sale en la hoja, línea a línea. */
+export function causas(P, que, s) {
+  const O = P.orden, c = Math.min(1.25, O.g / faltan(P)); return (que === 'robo' ? [['Lo normal', 22], ['Gente sin trabajo', s.paro * 42], ['Barracones', s.barracones * 20], ['Villa grande', Math.min(12, s.pob / 900)], ['Tensión en la calle', Math.max(0, P.tension - 35) * 0.25], ['Guardias', -c * 17 * (O.ronda === 'calle' ? 1.25 : 0.85) * (O.trato === 'mano' ? 1.2 : 1)], ['Escuelas', -s.cub('escuela') * 7]] : [['Lo normal', 10], ['Barcos que entran', Math.min(26, P.mundo.rutas.length * 2.6 + flota(P) * 0.7)], ['Consumos altos', Math.max(0, P.tasas.consumos - 1) * 9], ['Guerra en Europa', guerra(P) ? 22 : 0], ['Guardias', -c * 24 * (O.ronda === 'muelle' ? 1.5 : 0.65)]]).map(([n, v]) => [n, Math.round(v)]).filter(([, v]) => v);
+}
+export function bonoOrden(P, k) {
+  const O = P.orden; if (!O) return 0; if (k === 'animo') return lim(-(O.robo - 26) * 0.12, -8, 3); if (k === 'clima') return lim(-(O.robo - 34) * 0.06, -4, 1); if (k === 'hacienda') return -Math.max(0, O.alijo - 15) * 0.0012; if (k === 'tension') return (O.trato === 'mano' ? 5 : 0) - (O.ronda === 'taberna' ? 3 : 0); if (k === 'puerto') return O.ronda === 'muelle' ? -0.012 : 0; return 0;
+}
+export function ajustaGuardia(P, d) { const O = P.orden; if (!O) return 'Todavía no hay cuartelillo.'; if (d < 0 && !O.g) return 'Ya no queda ninguno. El último apagó la luz.'; if (d > 0 && O.g >= faltan(P) * 2) return 'Hay un guardia por cada ladrón. Se van a tener que turnar.'; O.g += d; return ''; }
+export function mandaRonda(P, v) { const [q, k] = v.split(':'); if (q === 'ronda' ? !RONDAS[k] : !TRATOS[k]) return 'Eso no está en el reglamento.'; P.orden[q] = k; return ''; }
+const PARTES = [
+  ['robo', 'Robado un queso en el mercado. El queso ha aparecido. Al ladrón le falta sal.'], ['robo', 'Desaparece la escalera del farolero. Se busca a alguien alto, que ya no la necesita.'], ['robo', 'Se han llevado la campanilla de una puerta. Nadie se enteró, claro.'],
+  ['robo', 'Un hombre devuelve una cartera vacía y pide el veinte por ciento.'], ['robo', 'Roban catorce paraguas en un entierro. A la salida no llovía. El ladrón era un pesimista.'], ['robo', 'Detenido por silbar de noche. Silbaba bien. Se le suelta y se le pide otra.'], ['robo', 'Alguien cambia de sitio los números de los portales. El cartero ha pedido una brújula.'],
+  ['alijo', 'Una barca descarga sacos de «semillas». Hacen humo.'], ['alijo', 'Un ataúd entra tres veces por el muelle en la misma semana. Pesa menos cada vez.'], ['alijo', 'Requisadas ocho docenas de medias de seda. El cabo dice que son para su madre. Su madre dice que no.'], ['alijo', 'El perro de la Aduana encuentra café. Lleva cuatro días sin dormir.'],
+  ['paz', 'Noche tranquila. El sereno ha dado las horas dos veces, por tener compañía.'], ['paz', 'Sin novedad. Se ha escrito el parte con buena letra.'], ['paz', 'Un vecino denuncia que no oye al vecino. Se comprueba. Estaba leyendo.'] ];
+export function mesOrden(P, s) {
+  if (!P.orden) { if (P.enc < 8 || s.pob < 500 || !hay(P, 'escuela')) return; P.orden = { g: 1, ronda: 'calle', trato: 'charla', robo: 26, alijo: 18, partes: [] }; aviso(P, 'La villa ya tiene cuartelillo, un guardia y un silbato. Está en «Concejo», en «Orden».', 'otro'); hecho(P, 'Se abre el cuartelillo: un guardia, un silbato y una silla', 2); return; }
+  const O = P.orden, suma = (q) => lim(causas(P, q, s).reduce((t, [, v]) => t + v, 0), 2, 96); O.robo += (suma('robo') - O.robo) * 0.12; O.alijo += (suma('alijo') - O.alijo) * 0.12;
+  if (azar(P) < 0.34) { const q = O.robo < 22 && O.alijo < 22 ? 'paz' : azar(P) * (O.robo + O.alijo) < O.robo ? 'robo' : 'alijo', l = PARTES.filter(([k, t]) => k === q && !O.partes.some((p) => p[1] === t)); if (l.length) { O.partes.unshift([P.dia, l[Math.floor(azar(P) * l.length)][1]]); O.partes.length = Math.min(O.partes.length, 7); } }
+  if (P.decision || P.dia - P.ultimo < 60) return; if (O.alijo > 40 && P.dia - (P.m.alijo ?? -9999) > 1980 && azar(P) < 0.12) { P.m.alijo = P.dia; P.decision = { id: 'alijo' }; } else if (O.robo > 42 && P.dia - (P.m.vagones ?? -9999) > 2520 && azar(P) < 0.12) { P.m.vagones = P.dia; P.decision = { id: 'vagones' }; }
+}
+const baja = (q, v) => (P) => { P.orden[q] = lim(P.orden[q] - v, 2); };
+export const SUCESOS_O = [
+  { id: 'alijo', tipo: 'inventado', si: () => false, peso: 3, de: 'El cabo, con una caja en la mano', titulo: 'Tabaco en el doble fondo', porque: 'Hay mucho contrabando. En «Orden» se puede mandar la ronda al muelle.', texto: 'Un barco de carbón traía doce cajas de carbón y noventa de tabaco. El patrón dice que se las han metido. Pregunta también si se las vamos a devolver, porque dentro va su bocadillo.', op: [
+    { t: 'Subastarlo todo en la plaza', ef: { din: 3400, animo: 3, hace: baja('alijo', 14) }, d: 'Lo ha comprado el estanquero, que era quien lo esperaba. Esta vez lo ha pagado.' }, { t: 'Quemarlo delante de todos', ef: { animo: 2, sospecha: -6, hace: baja('alijo', 22) }, d: 'Ha ido media villa a la quema. A favor del viento.' }, { t: 'Que siga, a cambio de saber quién manda', n: 'Se tarda, pero se llega.', cuesta: 600, ef: { infl: 3, animo: -2, hace: baja('alijo', 34) }, d: 'Mandaba el del bocadillo.' }] },
+  { id: 'vagones', tipo: 'basado', si: () => false, peso: 3, de: 'El guarda de las vías', titulo: 'Carbón de los vagones', porque: 'Hay muchos hurtos. Suben con la gente sin trabajo y con los barracones.', texto: 'Cada noche falta carbón de los vagones. Son mujeres y chavales con un saco. Es para calentar la casa, no para venderlo. El guarda ha pedido instrucciones y que no sean muy claras.', op: [
+    { t: 'Vales de carbón para el invierno', cuesta: 1600, ef: { animo: 5, tension: -5, salud: 3, hace: baja('robo', 18) }, d: 'Ya no falta carbón. El guarda ayuda a llenar los sacos y lo apunta como ejercicio.' }, { t: 'Doblar la guardia de las vías', ef: { tension: 6, animo: -4, hace: baja('robo', 12) }, d: 'Ya no falta carbón. Falta otra cosa, y se nota al pasar.' }, { t: 'Que se caiga un poco, cada noche, sin querer', n: 'La compañía hará cuentas.', ef: { animo: 6, clima: -3, hace: baja('robo', 6) }, d: 'El maquinista ha aprendido a frenar justo delante de las casas.' }] },
+];

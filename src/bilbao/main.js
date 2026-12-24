@@ -10,6 +10,11 @@ import { EDIFICIOS as E, OBRAS as O, pieza } from './simulacion/catalogo.js';
 import { negociosDe, persona } from './simulacion/empresarios.js';
 import { PERSONAJES, respaldar } from './simulacion/personajes.js';
 import { grabado } from './interfaz/gente.js';
+import { ajustaGuardia, mandaRonda } from './simulacion/orden.js';
+import { estudia, fundaEscuela, gastaT } from './simulacion/tecnica.js';
+import { obraR } from './simulacion/riada.js';
+import { abrirL, tocaL } from './simulacion/transporte.js';
+import { TR } from './interfaz/servicios.js';
 import { peticion, responder } from './simulacion/privado.js';
 import { recado, soltarRecado } from './simulacion/recados.js';
 import { ayudar, campana, gestionar, prestar, rescatar } from './simulacion/pais.js';
@@ -150,6 +155,8 @@ const alAstillero = (g = null) => { const q = GRADAS[g] ?? { x0: 60, x1: 130, y:
 const ACC = {
   ast(v) { if (!mal(hazAstillero(P, v, { va: () => alAstillero(), obra: () => J.construir(P, 'astillero', 'astillero'), bota: (g) => { const [x, y] = escena.ria.ast.proa(P.ria.ast.bota); escena.irA(x, y, chico() ? 52 : 34, 1.2, -1.75); U.hoja = null; U.brinda = g; U.luego = P.avisos.pop(); U.ritmo = 1; U.bota = 1; pasodoble(S.activo(), P.ria.ast.bota.como === 'banda'); } }))) return; if (/^(aceptar|ampliar|mejora|grande|propio|pactar)/.test(v)) S.suena('sello'); recoge(); escena.actualizar(P); },
   nada() {}, respalda(v) { if (!mal(respaldar(P, v))) return; S.suena('sello'); aviso(`La villa respalda la obra de ${PERSONAJES[v].nombre}.`, 'bien'); }, verjefe(v) { const l = negociosDe(P, v); if (!l.length) return; U.vj = ((U.vj ?? -1) + 1) % l.length; const id = l[U.vj], s = L.solares.get(+id) ?? J.sitioDe(P, id); if (chico()) U.hoja = null; escena.irA(s.x, s.y, 130); }, clase(v) { U.clase = v; }, tareas() { U.tareas = !U.tareas; }, async pantalla() { const no = await pantalla(); if (no) aviso(no); todo(); }, esconder() { if (esconde()) { U.hoja = null; soltar(); } }, talla(v) { ponTalla(v); menuPausa(); }, ir(v) { const [q, k] = v.split(':'), e = J.activos(P).find((m) => (m.senal ? `pieza:${m.senal}` : '') === v); if (q === 'hoja') { if (U.hoja !== k) ACC.hoja(k); } else if (q === 'util') { if (U.util !== k) ACC.util(k); } else if (q === 'pieza' && J.hay(P, k)) { U.util = 'construir'; U.hoja = null; soltar(); U.clase = Object.entries(CLASES).find(([, c]) => c[2].includes(k))?.[0] ?? U.clase; ACC.pieza(k); } if (e && !chico()) habla(e.di, 14000); },
+  guardia(v) { mal(ajustaGuardia(P, +v)); }, ronda(v) { if (mal(mandaRonda(P, v))) S.suena('sello'); }, estudia(v) { if (mal(estudia(P, v))) S.suena('sello'); }, gastot(v) { mal(gastaT(P, +v)); }, fundaesc() { if (mal(fundaEscuela(P))) S.suena('sello'); }, defensa(v) { if (mal(obraR(P, v))) S.suena('pico'); },
+  punta(v) { if (TR.a === v) TR.a = null; else if (TR.b === v) TR.b = null; else if (!TR.a) TR.a = v; else TR.b = v; if (!TR.a) { TR.a = TR.b; TR.b = null; } }, coche(v) { TR.t = v; }, abrelinea() { if (mal(abrirL(P, TR.a, TR.b, TR.t))) { S.suena('sello'); TR.a = TR.b = null; } }, linea(v) { const [id, q] = v.split(':'); mal(tocaL(P, id, q)); },
   oro(v) { const f = { compra: ORO.comprar, vende: ORO.vender, camara: ORO.ampliar }[v]; if (mal(f(P))) S.suena('sello'); }, cobro(v) { ORO.cobrar(P, v); S.suena('tecla'); },
   cargo(v) { V.cargo = V.cargo === v ? null : v; }, nombrar(v) { if (mal(nombrar(P, v))) { S.suena('sello'); V.cargo = null; } }, cesar(v) { if (mal(cesar(P, v))) S.suena('papel'); }, norma(v) { const [b, k] = v.split(':'); if (mal(norma(P, b, k))) S.suena('sello'); }, verbarrio(v) { const b = BARRIOS[v]; if (chico()) U.hoja = null; escena.viaja(b.x, b.y, 380); }, tratar(v) { const [k, q] = v.split(':'); if (mal(tratar(P, k, q))) S.suena('sello'); }, contesta(v) { const [n, i] = v.split(':').map(Number); if (mal(contestar(P, n, i))) S.suena('papel'); },
   extra(v) { S.suena('papel'); ventana(extraordinario(P, +v, fotoDe(`extra${v}`)), 'v-diario'); entintar($('ventana')); },
