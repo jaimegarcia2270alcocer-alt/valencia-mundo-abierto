@@ -270,7 +270,7 @@ Se consultaron resúmenes de búsqueda de estas páginas, no todos los documento
 
 ## Qué falta
 
-- Retratos: faltan 28 de 34 fotos de personajes inventados. Lista ya elegida de fotos de Berlín (Bundesarchiv, CC BY-SA 3.0 de): `pruebas/berlin-caras-pendientes.txt`. Wikimedia rechazó las descargas el 24 de diciembre de 2026.
+- Retratos: faltan 30 de 36 fotos de Stumpf, consejeros y empresarios, y las de las familias. Lista elegida por título de 31 fotos del Bundesarchiv, sin ver y con la licencia por comprobar: `pruebas/berlin-caras-pendientes.txt`. Wikimedia rechazó las descargas el 24 de diciembre de 2026.
 - Ajustar con el usuario ritmo, dificultad y chistes: solo lo han jugado robots.
 - «Asociada a Washington» y «ciudad libre» salen poco en partidas automáticas.
 - Medir la fluidez en un móvil y un portátil de verdad.
