@@ -44,15 +44,24 @@ export const casaPropia = () => NAVIERAS.villa;
 const bautiza = (P, n, casa) => { const l = NAVIERAS[casa].barcos ?? P.ria?.nombres ?? ['Villa de Bilbao']; return l[Math.floor(cifra(P.semilla * 31 + n, 7) * l.length)]; };
 const elige = (P, n, l) => l[Math.floor(cifra(P.semilla * 17 + n, 3) * l.length)];
 
+const tramo = (a, l) => { let [x0, y0] = l[0]; for (const [x, y] of l) { if (a < x) return x === x0 ? y : y0 + ((y - y0) * (a - x0)) / (x - x0); [x0, y0] = [x, y]; } return y0; };
+/** Parte de la flota española que va a vapor. Real: 18 % en 1880, 60 % en 1890 y 83 % en 1900 (Valdaliso, 1992). Lo de fuera de esos años es aproximado. */
+export const parteVapor = (a) => tramo(a, [[1876, .12], [1880, .18], [1890, .6], [1900, .83], [1925, 1]]);
+/** Parte del mineral que se llevan barcos de fuera. Basado: hasta 1898 la inmensa mayoría eran británicos; las cifras exactas son nuestras. */
+export const parteFuera = (a) => tramo(a, [[1876, .85], [1889, .8], [1898, .55], [1915, .3]]);
+
+/** El aspecto de un vapor según cuándo se botó: 0 con velas de respeto y chimenea fina, 1 el de siempre, 2 con timonera cerrada y antena. */
+const epoca = (a) => (a < 1884 ? 0 : a < 1911 ? 1 : 2);
+
 /** Los barcos que tocan hoy. Cambian con los años, con los cargaderos, con las rutas propias, con lo que se construye y con lo que se pide.
  *  Cada uno: { id, tipo, casa, nombre, a: sitio, carga, trae, fijo }. Un id es un turno: cuando ese barco se va, el siguiente con el mismo id puede ser otro.
  *  Sitios: c0…c3 los cargaderos, 'portu' el muelle de Portugalete, 'sestao' el de Sestao, 'armamento' el del astillero, 'abra' fondea fuera, y los que trabajan: 'gabarras', 'ria', 'remolque', 'draga', 'ganguil', 'trainera', 'pesca'.
  *  fijo: ya está en el muelle y no se mueve mientras siga en la lista. */
 export function barcosEnRia(P) {
-  const a = anyoDe(P), r = [], tanda = Math.floor(P.dia / 45), pone = (id, tipo, casa, sitio, mas = {}) => { const t = TIPOS[tipo]; if (a >= t.desde && a <= t.hasta) r.push({ id, tipo, casa, nombre: bautiza(P, id.length * 7 + id.charCodeAt(1) * 3 + tanda, casa), a: sitio, carga: null, ...mas }); };
+  const a = anyoDe(P), r = [], tanda = Math.floor(P.dia / 45), pone = (id, tipo, casa, sitio, mas = {}) => { const t = TIPOS[tipo]; if (a >= t.desde && a <= t.hasta) r.push({ id, tipo, casa, nombre: bautiza(P, id.length * 7 + id.charCodeAt(1) * 3 + tanda, casa), a: sitio, carga: null, ...(tipo === 'vapor' ? { ep: epoca(a - cifra(P.semilla + tanda * 5 + id.length, 17) * 9) } : null), ...mas }); };
   const activos = Object.entries(P.muelles).filter(([, q]) => q.n), hierve = activos.length && ((P.stock?.muelle ?? 0) > 60 || P.barcos?.length > 0); // sin mineral esperando no viene nadie a cargar
-  for (const [c, q] of activos) if (hierve) for (let i = 0; i < (q.n > 1 ? 2 : 1); i++) { const n = tanda * 8 + +c.slice(1) * 2 + i, vapor = q.n > 1 || cifra(n, 5) < .4; pone(`${c}-${i}`, vapor ? 'vapor' : 'goleta', vapor ? elige(P, n, a < 1886 ? ['penrhyn', 'tyne', 'penrhyn', 'garonne'] : ['penrhyn', 'tyne', 'arriaran', 'olaveaga', 'garonne']) : elige(P, n, ['costa', 'garonne', 'costa']), c, { carga: 'mineral' }); }
-  const pob = P.gente ? P.gente.casco + P.gente.obrera + P.gente.rica : 0; if (pob > 60) pone('cabotaje', tanda % 3 ? 'goleta' : 'bergantin', 'costa', 'portu', { carga: 'sacos', trae: 1 }); if (pob > 900) pone('correo', 'pasaje', elige(P, tanda, ['arriaran', 'garonne']), 'portu', { carga: 'gente', trae: 1 });
+  for (const [c, q] of activos) if (hierve) for (let i = 0; i < (q.n > 1 ? 2 : 1); i++) { const n = tanda * 8 + +c.slice(1) * 2 + i, fuera = cifra(n, 11) < parteFuera(a), vapor = q.n > 1 || cifra(n, 5) < (fuera ? .55 : parteVapor(a)); pone(`${c}-${i}`, vapor ? 'vapor' : 'goleta', vapor ? elige(P, n, fuera ? ['penrhyn', 'tyne', 'penrhyn', 'tyne', 'garonne'] : ['arriaran', 'olaveaga']) : elige(P, n, ['costa', 'garonne', 'costa']), c, { carga: 'mineral' }); }
+  const pob = P.gente ? P.gente.casco + P.gente.obrera + P.gente.rica : 0; if (pob > 60) pone('cabotaje', a > 1905 && cifra(tanda, 13) < parteVapor(a) - .25 ? 'vapor' : tanda % 3 ? 'goleta' : 'bergantin', 'costa', 'portu', { carga: 'sacos', trae: 1 }); if (pob > 900) pone('correo', 'pasaje', elige(P, tanda, ['arriaran', 'garonne']), 'portu', { carga: 'gente', trae: 1 });
   if (a > 1908) ['trasatlantico', 'carguero20', 'carguero50', 'petrolero', 'granelero', 'portacontenedores'].filter((t) => a >= TIPOS[t].desde + 2 && a <= TIPOS[t].hasta).slice(-2).forEach((t, i) => pone(`lejos-${i}`, t, elige(P, tanda + i, ['arriaran', 'olaveaga', 'garonne', 'tyne']), 'abra')); // los que ya no caben ría arriba se quedan en el puerto de fuera
   const propios = viajes(P).filter((v) => v.propio); propios.slice(0, 3).forEach((v, i) => pone(`propio-${i}`, a < 1885 ? 'bergantin' : a < 1910 ? 'vapor' : 'carguero20', 'villa', a < 1910 ? 'sestao' : 'abra', { nombre: nombrePropio(P, i), carga: 'sacos', trae: 1, ruta: v.ciudad }));
   if (pob > 20) pone('sirga-0', 'gabarra', 'costa', 'gabarras', { carga: 'sacos' }); if (activos.length) pone('sirga-1', 'gabarra', 'costa', 'gabarras', { carga: 'carbon' }); if (pob > 700) pone('sirga-2', 'gabarra', 'costa', 'gabarras', { carga: 'mineral' }); for (let i = 0; i < Math.min(2, 1 + Math.floor(pob / 500)); i++) pone(`bote-${i}`, 'bote', 'costa', 'ria'); if (pob > 200) pone('trainera-0', 'trainera', 'costa', 'trainera'); if (pob > 700) pone('pesca-0', 'pesquero', 'costa', 'pesca');
