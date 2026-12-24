@@ -1,0 +1,7 @@
+RETRATOS = {
+  'adenauer': (.24, .44, .68), 'clay': (.53, .40, .5), 'ebert': (.52, .42, .84), 'grotewohl': (.6, .46, .62), 'honecker': (.5, .37, .64), 'jruschov': (.52, .36, .64), 'kennedy': (.47, .42, .64),
+  'leuschner': (.45, .42, .74), 'marshall': (.5, .33, .56), 'mielke': (.44, .38, .7), 'reuter': (.42, .34, .5), 'schroeder': (.59, .40, .38), 'ulbricht': (.5, .38, .68), 'pieck': (.49, .27, .28), 'halvorsen': (.5, .5, 1),
+  'eisenhower': (.5, .36, .66), 'reagan': (.56, .34, .6), 'kohl': (.45, .34, .66), 'schmidt': (.47, .36, .68), 'truman': (.5, .37, .7),
+}
+FOTOS = { 'avion': (.5, .5, 1), 'kennedyb': (.5, .5, 1), 'muro89': (.5, .5, 1), 'palast': (.5, .5, 1), 'trummerfrau': (.5, .22, 1), 'luftlager': (.5, .46, .9) }
+FOTOS |= { 'muro61': (.5, .55, .92), 'charlie': (.55, .5, .92) }

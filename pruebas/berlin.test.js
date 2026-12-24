@@ -30,7 +30,7 @@ test('Berlín: los monumentos se recuperan uno a uno, con su coste, y se inaugur
   const P = J.crear(mapa, { lado: 0, semilla: 3 }), l = P.lados[0]; assert.match(J.recuperar(P, 'puerta', l), /otro lado/); assert.match(J.recuperar(P, 'zoo', l), /Hacen falta/); l.tope = l.pob = 5000; l.mat = 60; l.din = 60; assert.equal(J.recuperar(P, 'zoo', l), ''); assert.match(J.recuperar(P, 'victoria', l), /a medias/); let n = 0; while (P.mon.zoo !== 1 && n++ < 200) { if (P.decision) J.elegir(P, 0); else J.avanzar(P); } assert.equal(P.mon.zoo, 1);
   for (const [k, M] of Object.entries(MONUMENTOS)) { assert.ok(sitio(mapa, k)?.length >= 4, k); assert.ok(M.real && M.cartel && ['real', 'basado', 'inventado'].includes(M.sello), k); }
 });
-test('Berlín: una partida de la versión anterior no se abre a medias, avisa', () => { const t = JSON.parse(J.guardar(J.crear(mapa, { semilla: 1 }))); t.v = J.VERSION - 1; assert.throws(() => J.cargar(JSON.stringify(t), mapa), /otra versión/); });
+test('Berlín: una partida de la versión anterior no se abre a medias, avisa', () => { const t = JSON.parse(J.guardar(J.crear(mapa, { semilla: 1 }))); t.v = 2; assert.throws(() => J.cargar(JSON.stringify(t), mapa), /otra versión/); });
 test('Berlín: con la misma semilla sale siempre lo mismo, y con otra, no', () => {
   const a = J.guardar(corre(J.crear(mapa, { semilla: 5, bots: true }), 120)), b = J.guardar(corre(J.crear(mapa, { semilla: 5, bots: true }), 120)), c = J.guardar(corre(J.crear(mapa, { semilla: 6, bots: true }), 120)); assert.equal(a, b); assert.notEqual(a, c);
 });
@@ -45,7 +45,7 @@ test('Berlín: los sucesos están completos, marcados y sin nombres repetidos', 
   for (const k of Object.keys(TITULARES)) { const [id, i] = k.split(':'); assert.ok(id === 'golpe' || TODOS.find((s) => s.id === id)?.op[+i], k); }
 });
 test('Berlín: cada consecuencia usa claves que la partida entiende', () => {
-  const ok = new Set(['din', 'mat', 'com', 'ani', 'pat', 'lib', 'miedo', 'conf', 'hilos', 'pob', 'prd', 'deuda', 'mentira', 'costura', 'mando', 'alq', 'ten', 'des', 'ref', 'bal', 'muro', 'bono', 'm', 'eco', 'rep', 'otro', 'obra', 'pufo', 'jefe', 'car']); const mira = (e, id) => { for (const k in e ?? {}) { assert.ok(ok.has(k), `${id}: ${k}`); if (k === 'otro') mira(e.otro, id); if (k === 'car') assert.equal(typeof e.car, 'number', id); } };
+  const ok = new Set(['din', 'mat', 'com', 'ani', 'pat', 'lib', 'miedo', 'conf', 'hilos', 'pob', 'prd', 'deuda', 'mentira', 'costura', 'mando', 'alq', 'ten', 'des', 'ref', 'bal', 'muro', 'bono', 'm', 'eco', 'rep', 'otro', 'obra', 'pufo', 'jefe', 'car', 'emp', 'prom']); const mira = (e, id) => { for (const k in e ?? {}) { assert.ok(ok.has(k), `${id}: ${k}`); if (k === 'otro') mira(e.otro, id); if (k === 'car') assert.equal(typeof e.car, 'number', id); } };
   for (const s of TODOS) { mira(s.e, s.id); for (const o of s.op ?? []) mira(o.e, s.id); } for (const c of CARTAS) { mira(c.bien, c.id); mira(c.mal, c.id); assert.ok(!c.riesgo || (c.mal && c.sale[1]), c.id); assert.ok(c.lado !== undefined || c.sale[0]); }
 });
 test('Berlín: construir pide solar, material y tu lado; los inversores solo entran con permiso', () => {

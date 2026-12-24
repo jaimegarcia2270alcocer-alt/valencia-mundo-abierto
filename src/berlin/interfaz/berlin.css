@@ -120,3 +120,5 @@ svg, .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-w
 .vecinal.lado1 .papel { background: repeating-linear-gradient(#0000 0 27px, #5e6b5a26 27px 28px), linear-gradient(160deg, #d8d2bd, #c2b99d); }
 .vecinal .papel h2 { color: #221d15; margin: 4px 0 8px; font-size: 25px; } .vecinal .papel small { color: #5c5344; } .vecinal .papel p { margin: 0 0 8px; color: inherit; font: inherit; font-size: 16px; line-height: 28px; }
 .vecinal .papel .pide { font-weight: 700; } .vecinal .papel footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-style: italic; } .vecinal .papel .sello { color: #4a4336; border-color: #4a433699; font-style: normal; font-family: inherit; }
+
+.creditos ul { list-style: none; margin: 0 0 14px; padding: 0; max-height: 52vh; overflow: auto; } .creditos li { display: grid; gap: 1px; padding: 8px 4px; border-top: 1px solid #ffffff1c; font-size: 14px; overflow-wrap: anywhere; } .creditos li a { color: #e3c06a; } .creditos li span { opacity: .8; }
