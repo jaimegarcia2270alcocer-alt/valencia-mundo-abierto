@@ -10,6 +10,7 @@ rng = np.random.default_rng(4)
 
 def relieve(f):
     im = np.asarray(Image.open(f).convert('RGBA')).astype(float) / 255
+    if im.shape[0] == im.shape[1]: im = np.pad(im, ((26, 26), (26, 26), (0, 0)))  # aire alrededor: ni la sombra da la vuelta ni el dibujo toca el borde
     c, a = im[..., :3], im[..., 3]
     lum = c @ [.3, .59, .11]
     # la altura sale de lo lejos que está cada punto del borde de su pieza; las piezas se separan por color
@@ -28,7 +29,7 @@ def relieve(f):
     s = col * (.24 + 1.0 * dif[..., None]) * sucio[..., None] + esp[..., None] * np.array([1, .95, .8]) * .42
     v = np.linspace(1.06, .8, s.shape[0])[:, None, None]
     s = np.clip(s * v, 0, 1) ** .8
-    sombra = nd.gaussian_filter(np.roll(a, (9, 5), (0, 1)), 9) * .75
+    sombra = nd.gaussian_filter(nd.shift(a, (9, 5), order=0), 9) * .75
     A = a + sombra * (1 - a); rgb = s * (a / np.maximum(A, 1e-4))[..., None]
     return Image.fromarray((np.dstack([rgb, A]).clip(0, 1) * 255).astype('uint8'))
 

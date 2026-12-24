@@ -1,0 +1,20 @@
+// La casa del alcalde: tres generaciones, qué ha heredado cada uno y en qué se aparta esta villa de la de los libros.
+import { fecha } from '../simulacion/partida.js';
+import { anyo } from '../simulacion/economia.js';
+import { grabado } from './gente.js';
+import { dia, esc, icono } from './util.js';
+const RASGO = { leyes: ['Hombre de leyes', 'La influencia en Madrid crece más deprisa.', 'influencia'], maquinas: ['Hombre de máquinas', 'El hierro rinde más.', 'engrane'], gente: ['Hombre de calle', 'La tensión en el trabajo baja.', 'gente'] };
+const PADRINO = { mar: 'Lleva un sextante de su padrino, que es capitán.', gente: 'Su padrino es encargado de los hornos.', leyes: 'Su padrino es abogado en Madrid y manda facturas.' }, ESCUELA = { villa: 'Fue a la escuela de la villa.', ingles: 'Estuvo interno en Inglaterra.', archivo: 'Aprendió con don Prudencio, en el Archivo.' };
+/** Lo que en los libros fue de otra manera: marca de la partida, qué pasó aquí y qué pasó en la realidad. */
+export const APARTA = [
+  ['concierto', 'Hay Concierto Económico', 'También en la realidad, desde 1878.', 1], ['autonomia', 'La Mancomunidad vasca empezó en 1918', 'En la realidad se pidió y no salió.'], ['salvados', 'La villa sostuvo un banco en la crisis', 'En la realidad varios cayeron o quedaron tocados.'], ['ahorristas', 'Las cartillas pequeñas cobraron en 1925', 'En la realidad los clientes del Crédito de la Unión Minera tardaron muchos años.'],
+  ['votado', 'El alcalde se sometió a votación en 1931', 'En la realidad salió elegido Ernesto Ercoreca.'], ['estatuto', 'El Estatuto se aprobó en 1933', 'En la realidad, el 1 de octubre de 1936.'], ['frontera', 'Bilbao se quedó fuera de la guerra', 'En la realidad fue bombardeada y cayó el 19 de junio de 1937.'],
+];
+export const casa = { nombre: 'La casa', icono: 'llave', cuerpo: (P) => {
+  const F = P.fam ?? { gen: 1 }, a = anyo(P), dos = F.gen > 1, r = RASGO[F.rasgo], hay = (k) => P.m[k] !== undefined && P.m[k] !== false && P.m[k] !== 0, l = APARTA.filter(([k, , , no]) => !no && hay(k));
+  const ficha = (b, n, q, t, rot, yo) => `<article class="ilustre ${yo ? 'activa' : ''}">${grabado(b)}<div><header><b>${esc(n)}</b><small>${esc(q)}</small></header>${rot ? `<p class="rotulo">${icono(rot[2])}${esc(rot[0])}</p><p>${esc(rot[1])}</p>` : ''}${t.filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join('')}</div></article>`;
+  const edad = (n) => Math.floor(a - n), tira = Object.entries({ leyes: F.leyes ?? 0, maquinas: F.maquinas ?? 0, gente: F.gente ?? 0 }).sort((x, y) => y[1] - x[1])[0];
+  const g = [ficha('alcalde', 'El fundador', dos ? `Alcalde de 1876 a ${fecha(F.desde ?? 0).a}` : 'Alcalde desde 1876. Es usted', [dos ? (a > 1922 ? 'Su silla sigue en la cocina. Nadie se sienta, y nadie ha dicho que no se pueda.' : 'Vive en la casa de al lado y pasa todas las mañanas a ver si se ha movido algo.') : 'Fundó en 1876 una villa de 1300. No se lo ha contado a nadie, y se nota.'], null, !dos)];
+  if (a >= 1878.4) g.push(ficha(edad(1878) < 17 ? 'martinn' : 'martin', 'Martín', dos ? `Alcalde desde ${fecha(F.desde ?? 0).a}. Es usted` : `Su hijo, ${edad(1878)} años`, [dos ? '' : tira[1] ? `Va para ${RASGO[tira[0]][0].toLowerCase()}. Todavía se le puede torcer.` : 'Todavía no se sabe por dónde saldrá.'], dos ? r : null, dos));
+  if (F.nieto) g.push(ficha(edad(1916.2) < 16 ? 'nieton' : 'nieto', 'El pequeño de la casa', `Nació en 1916. Tiene ${edad(1916.2)} años`, [PADRINO[F.nieto], ESCUELA[F.escuela], F.fuera ? `Estudia y trabaja en ${F.fuera}. Escribe cada mes y pregunta por la ría.` : ''], null, 0));
+  return `<p>La alcaldía es de la familia desde que se inventó la villa. Lo que se le enseña a un hijo se nota treinta años después.</p><div class="jefes">${g.join('')}</div><h4>En qué se aparta esta villa de la de los libros</h4>${l.length ? `<ul class="aparta">${l.map(([k, t, x]) => `<li><b>${esc(t)}</b>${typeof P.m[k] === 'number' && P.m[k] > 40 ? `<small>${dia(P.m[k])}</small>` : ''}<p>${esc(x)}</p></li>`).join('')}</ul>` : '<p class="vacio">De momento, en poco. Existe una vaca de más y un puente de menos.</p>'}`; } };

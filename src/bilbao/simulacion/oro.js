@@ -12,7 +12,7 @@ export const oro = (P) => (P.oro ??= nuevoOro());
 export const abierto = (P) => anyo(P) >= 1891 && cuantas(P, 'banco') > 0;
 export const guerra = (P) => { const a = anyo(P); return a >= 1914.6 && a < 1918.87; };
 /** Lo que se paga de más por el oro. No es dato: sigue la necesidad de cada momento. */
-const PRIMA = [[1891, 0], [1893, 0.05], [1895, 0.01], [1898, 0.09], [1900, 0.02], [1907.7, 0.02], [1908, 0.07], [1909, 0.01], [1914.5, 0.02], [1914.8, 0.1], [1916, 0.16], [1918, 0.27], [1919.5, 0.22], [1920.5, 0.3], [1921.5, 0.2], [1923, 0.1], [1924, 0.08]];
+const PRIMA = [[1891, 0], [1893, 0.05], [1895, 0.01], [1898, 0.09], [1900, 0.02], [1907.7, 0.02], [1908, 0.07], [1909, 0.01], [1914.5, 0.02], [1914.8, 0.1], [1916, 0.16], [1918, 0.27], [1919.5, 0.22], [1920.5, 0.3], [1921.5, 0.2], [1923, 0.1], [1924, 0.08], [1928, 0.1], [1930.5, 0.45], [1932, 0.9], [1936, 1]];
 const curva = (L, a) => { if (a <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (a <= L[i][0]) { const [x, y] = L[i - 1], [X, Y] = L[i]; return y + ((Y - y) * (a - x)) / (X - x); } return L.at(-1)[1]; };
 export const precioOro = (P) => Math.round(PAR * (1 + curva(PRIMA, anyo(P)) + oro(P).pres));
 export const cabeOro = (P) => CAMARAS[oro(P).caja].kg;
