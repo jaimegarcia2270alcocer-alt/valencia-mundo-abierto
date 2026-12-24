@@ -5,6 +5,7 @@ import { azar, casas, cuando, cuantas, estado, hay, linea, planta, poblacion } f
 import { digno, escala, flota, ley, mercado, nivel, peso, redondo } from './economia.js';
 import { hueco } from './privado.js';
 import { SUCESOS_C } from './etapac.js';
+import { SUCESOS_AST } from './astilleros-historia.js';
 import { SUCESOS_D } from './etapad.js';
 const tren = (P) => linea(P, 'tren') > 0, minas = (P) => Object.values(P.minas).some((q) => q.n), antes = (P, a) => P.dia < cuando(a), hornos = (P) => Object.values(P.hornos).filter((h) => h.n).length;
 /** Capital que ha entrado ya en la villa, en pesetas de juego. */
@@ -78,7 +79,7 @@ export const SUCESOS = [
   { id: 'europa', tipo: 'real', fin: 2, peso: 9, grave: 1, fijo: [1914, 8, 7], de: 'Gaceta de Madrid', titulo: 'Europa entra en guerra', texto: (P) => `El 7 de agosto de 1914 la Gaceta ordena a los españoles la más estricta neutralidad. Alemania, Francia, el Reino Unido, Austria y Rusia están en guerra. Son, casi todos, clientes nuestros. En la ría hay ${flota(P)} barcos con matrícula de aquí y todos los teléfonos suenan a la vez.`, porque: (P) => `Bilbao es hoy el ${peso(P).parte.toLocaleString('es-ES', { maximumFractionDigits: 1 })} % de la economía española. Lo que haga se va a notar.`, op: [
     { t: 'Bilbao no entra en ninguna guerra', n: 'Ni en esta ni en las que vengan.', ef: { animo: 12, infl: 5, clima: 5, marca: 'neutral' }, d: 'Lo dice un bando pegado en las dos orillas. Es corto y no lleva adornos.' }, { t: 'Neutral, y con las puertas abiertas', n: 'Para quien huya de ella.', cuesta: 8000, ef: { animo: 15, salud: -2, infl: 8, marca: 'neutral' }, d: 'Llegan familias con maletas y sin prisa por explicar nada. Se les hace sitio.' }] },
   ...SUCESOS_C,
-  ...SUCESOS_D,
+  ...SUCESOS_D, ...SUCESOS_AST,
   // ---- según el dinero, la gente y Madrid ----
   { id: 'caida', tipo: 'inventado', peso: 4, varias: 1, si: (P) => P.enc > 8 && mercado(P).mineral < 9.3, de: 'Telegrama de Cardiff', titulo: 'El hierro baja', texto: 'El telegrama tiene cuatro palabras: «Iron down. Very sorry». La segunda parte no baja el precio, pero se agradece. Las compañías quieren pagar menos tasa o sacar menos mineral.', porque: 'El precio del mineral lo pone Inglaterra. Aquí solo se puede decidir quién paga el mal año.', op: [
     { t: 'Bajar la tasa hasta que suba', ef: { arbitrio: -0.1, clima: 5 }, d: 'Las compañías siguen cavando. La caja, no tanto.' }, { t: 'Que lo paguen ellos', ef: { clima: -6, animo: 2, dura: [['mina', -0.1, 12]] }, d: 'Han despedido a dos contables y al loro.' }, { t: 'Dar trabajo en obras de la villa', cuesta: 3500, ef: { animo: 6, tension: -8, salud: 2 }, d: 'Doscientos hombres arreglan calles que no estaban rotas. Ahora están muy bien.' }] },

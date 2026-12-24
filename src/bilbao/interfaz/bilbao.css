@@ -87,6 +87,8 @@ body.limpio:not(.menu) :is(#cabina, #mesa, #plano, #encargo, #avisos, #guia, #fi
 .lingotes { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin: 8px 0; } .lingotes i { height: 13px; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); background: #0006; } .lingotes i.ya { background: linear-gradient(#f0d78c, #cfa94c 45%, #8d6a24); }
 .balanza { display: flex; align-items: center; gap: 12px; font: 600 17px 'Barlow Condensed', sans-serif; } .riel { position: relative; flex: 1; height: 14px; border: 1px solid #000; background: linear-gradient(90deg, #7d3a2b, #55603f 36%, #55603f 64%, #7d3a2b); } .riel i { position: absolute; top: -5px; width: 10px; height: 24px; margin-left: -5px; background: linear-gradient(90deg, #f3e6bd, #b08c3c); border: 1px solid #17170f; }
 .fila-c { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .fila-c span { flex: 1 1 220px; } .dos.oro .fila-c button { width: auto; margin: 0; text-align: center; } .pie-oro { color: var(--suave); font-size: 15px; }
+.anales { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.anales li { display: grid; grid-template-columns: 3.6em 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(0, 0, 0, .14); }
 /* ---- subpestañas y hojas del gobierno ---- */
 .subs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px 0; } .subs button { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 5px 14px 5px 8px; font: 600 17px 'Barlow Condensed', sans-serif; } .subs .ic { width: 28px; height: 28px; } .subs button[aria-pressed="true"] { border-bottom: 3px solid #d2643a; color: #fff; }
 .cuenta { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; background: #c4552f; color: #fff; font: 600 14px 'Barlow Condensed', sans-serif; border: 1px solid #000; }
@@ -107,3 +109,5 @@ body.limpio:not(.menu) :is(#cabina, #mesa, #plano, #encargo, #avisos, #guia, #fi
 
 /* ---- la casa del alcalde ---- */
 .aparta { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; } .aparta li { padding: 10px 12px; background: rgba(0, 0, 0, .26); border: 1px solid #0b0b0a; border-left: 4px solid #c99a3b; } .aparta b { display: block; font-size: 18px; } .aparta small { color: #c9b98f; } .aparta p { margin: 4px 0 0; }
+/* mientras se bota un barco, en el móvil no se pone nada delante */
+@media (max-width: 900px) { .botando :is(#avisos, #guia, #encargo, #kiosco) { visibility: hidden; } }

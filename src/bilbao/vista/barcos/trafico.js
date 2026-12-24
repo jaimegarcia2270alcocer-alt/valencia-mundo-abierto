@@ -47,7 +47,7 @@ export class Trafico {
   /** Metros libres por delante, en el sentido en que va, si se queda en este carril. */
   hueco(b, sg, off = b.off) {
     let m = 1e3; const [l, w] = this.bulto(b), c = this.corre(b); off += c; const aqui = b.off + c; for (const o of this.v) { if (o === b || o === b.lleva || b === o.lleva || o.atado) continue; const d = (o.s - b.s) * sg; if (d < -2 || d > 260) continue; const [L, W] = this.bulto(o), oo = this.desvio(o) + this.corre(o), entra = o.fase === 'leva' || o.et === 5 && o.fase === 'ganguil', a0 = entra ? Math.min(oo, 9) : o.fase === 'baja' ? Math.min(oo, -8.6) : oo, a1 = entra ? Math.max(oo, 15) : oo; if (a1 + W + 1.4 < Math.min(off, aqui) - w || a0 - W - 1.4 > Math.max(off, aqui) + w) continue; m = Math.min(m, d - l - L); }
-    for (const [id, [a, z]] of this.cortes) { if (id === b.id) continue; const d = sg > 0 ? a - b.s : b.s - z; if (d > -4) m = Math.min(m, d - l + 4); } return m;
+    for (const [id, [a, z]] of this.cortes) { if (id === b.id) continue; const d = sg > 0 ? a - b.s : b.s - z; if (d - l > -3) m = Math.min(m, d - l + 4); /* si la proa ya había entrado, que acabe de pasar */ } return m;
   }
   /** Sitio para cambiar de carril sin rozar a nadie. */
   paso(b, off, largo = 26) { const [l, w] = this.bulto(b), A = Math.min(off, b.off) - w - 1.4, Z = Math.max(off, b.off) + w + 1.4; return !this.v.some((o) => { if (o.id === b.id || o.atado || o === b.lleva) return false; const [L, W] = this.bulto(o), oo = this.desvio(o) + this.corre(o); return Math.abs(o.s - b.s) < l + L + largo && oo + W > A && oo - W < Z && !(o.off === b.off && o.fase === b.fase && Math.abs(o.s - b.s) > l + L + 8 && (o.s - b.s) * (Math.cos(b.g)) < 0); }); }

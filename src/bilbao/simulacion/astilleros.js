@@ -41,7 +41,7 @@ const pide = (P, t) => { const o = OBRA[t]; return { mad: o.mad, hie: o.hie * (t
 /** Lo que se calcula que costará un barco, y los días que lleva con la gente que cabe. */
 export function calcula(P, t) { const o = OBRA[t], q = pide(P, t), $ = precios(P), h = Math.min(o.c, hombres(P)), dias = Math.ceil(o.w / (h * (25 / 30) * maquina(P, t))) + Math.round(o.arma * (tiene(P, 'martillo') ? .67 : 1)); return { ...q, dias, coste: red(o.w / maquina(P, t) * jornal(P) + q.mad * $.madera + q.hie * $.hierro) }; }
 const maquina = (P, t) => (TIPOS[t].madera ? (tiene(P, 'sierra') ? 1.2 : 1) : (tiene(P, 'grua') ? 1.15 : 1) * (tiene(P, 'carola') ? 1.1 : 1));
-export const gradasDe = (P) => Object.entries(GRADAS).filter(([, g]) => nivel(P) >= g.nivel).map(([k, g]) => ({ id: k, ...g, barco: P.ria.ast.gradas.find((q) => q.grada === k) ?? null }));
+export const gradasDe = (P) => Object.entries(GRADAS).filter(([, g]) => nivel(P) >= g.nivel).map(([k, g]) => ({ id: k, ...g, barco: (P.ria?.ast?.gradas ?? []).find((q) => q.grada === k) ?? null }));
 /** La grada libre que le va a un barco, o nada. */
 export function hueco(P, t) { const T = TIPOS[t]; return gradasDe(P).find((g) => !g.barco && g.max >= T.L && (g.id === 'ribera') === !!T.madera)?.id ?? null; }
 
