@@ -3,28 +3,30 @@
 import { EDIFICIOS as E, OBRAS as O } from './catalogo.js';
 import { cifra } from './vecinos.js';
 import { ayudaMar, lleva, libres } from './mundo.js';
+import { bonoConcejo } from './concejo.js';
+import { bonoNormas } from './ordenanzas.js';
 
 /** Un vecino, una peseta o una tonelada del juego cuentan por tantos de verdad. */
 export const ESCALA = 25;
 const curva = (L) => (a) => { if (a <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (a <= L[i][0]) { const [x, y] = L[i - 1], [X, Y] = L[i]; return y + ((Y - y) * (a - x)) / (X - x); } return L.at(-1)[1]; };
 // ---- precios y costumbres del juego, no son datos: siguen la forma de cada época ----
-export const MINERAL = curva([[1876, 9], [1879, 10], [1881, 12], [1886, 8.6], [1890, 11], [1894, 8.8], [1899, 13], [1901, 14], [1904, 11], [1907, 14], [1911, 12], [1914, 13], [1915, 11.5], [1917, 18], [1919, 21], [1920, 23], [1921.3, 12], [1923, 14.5]]);
-export const ACERO = curva([[1876, 1], [1882, 1.05], [1887, 0.9], [1892, 1], [1900, 1.2], [1904, 1.02], [1908, 1.08], [1914, 1.16], [1915, 1.35], [1917, 2.1], [1918.5, 2.6], [1920, 2.2], [1921.4, 1.4], [1923, 1.55]]);
-export const FLETE = curva([[1876, 1], [1885, 0.8], [1889, 1.3], [1894, 0.8], [1900, 1.7], [1904, 0.8], [1908, 0.75], [1912, 1.3], [1914, 1.15], [1915.5, 2.3], [1917, 4.4], [1918.7, 5], [1919.8, 3], [1920.8, 1.5], [1921.5, 0.85], [1923, 0.9]]);
-const VETA = curva([[1876, 1], [1899, 1], [1906, 0.86], [1914, 0.7], [1923, 0.55]]), VIDA = curva([[1876, 1], [1890, 1.06], [1899, 1.2], [1906, 1.32], [1914, 1.42], [1916, 1.62], [1918, 2.1], [1920, 2.55], [1923, 2.3]]), CARO = curva([[1876, 1], [1890, 1.18], [1900, 1.45], [1914, 1.8], [1918, 2.7], [1920, 3.2], [1923, 2.9]]);
+export const MINERAL = curva([[1876, 9], [1879, 10], [1881, 12], [1886, 8.6], [1890, 11], [1894, 8.8], [1899, 13], [1901, 14], [1904, 11], [1907, 14], [1911, 12], [1914, 13], [1915, 11.5], [1917, 18], [1919, 21], [1920, 23], [1921.3, 12], [1923, 14.5], [1926, 14], [1929, 16], [1932, 11], [1934, 11.5], [1936, 13.5]]);
+export const ACERO = curva([[1876, 1], [1882, 1.05], [1887, 0.9], [1892, 1], [1900, 1.2], [1904, 1.02], [1908, 1.08], [1914, 1.16], [1915, 1.35], [1917, 2.1], [1918.5, 2.6], [1920, 2.2], [1921.4, 1.4], [1923, 1.55], [1926, 1.6], [1929.8, 1.85], [1931.5, 1.45], [1933, 1.38], [1936, 1.6]]);
+export const FLETE = curva([[1876, 1], [1885, 0.8], [1889, 1.3], [1894, 0.8], [1900, 1.7], [1904, 0.8], [1908, 0.75], [1912, 1.3], [1914, 1.15], [1915.5, 2.3], [1917, 4.4], [1918.7, 5], [1919.8, 3], [1920.8, 1.5], [1921.5, 0.85], [1923, 0.9], [1927, 1], [1929, 1.05], [1931, 0.72], [1933, 0.7], [1936, 0.95]]);
+const VETA = curva([[1876, 1], [1899, 1], [1906, 0.86], [1914, 0.7], [1923, 0.55], [1929, 0.48], [1936, 0.38]]), VIDA = curva([[1876, 1], [1890, 1.06], [1899, 1.2], [1906, 1.32], [1914, 1.42], [1916, 1.62], [1918, 2.1], [1920, 2.55], [1923, 2.3], [1927, 2.35], [1930, 2.3], [1933, 2.2], [1936, 2.25]]), CARO = curva([[1876, 1], [1890, 1.18], [1900, 1.45], [1914, 1.8], [1918, 2.7], [1920, 3.2], [1923, 2.9], [1930, 2.9], [1936, 2.8]]);
 // ---- series reales para comparar ----
-/** PIB de España, en millones de pesetas de cada año: Prados de la Escosura (1993) para 1880, 1890, 1900 y 1910. Entre medias se interpola; antes es aproximado. Desde 1914 es estimación nuestra: se alarga con el salto que da otra serie entre 1913 y 1929 (Comín y Díaz: de 19.321 a 52.404). */
-export const ESPANA = curva([[1876, 8900], [1880, 9011], [1890, 8838], [1900, 10258], [1910, 11687], [1914, 12300], [1916, 14800], [1918, 20500], [1920, 26500], [1922, 24500], [1924, 26500]]);
+/** PIB de España, en millones de pesetas de cada año: Prados de la Escosura (1993) para 1880, 1890, 1900 y 1910. Entre medias se interpola; antes es aproximado. Desde 1914 es estimación nuestra: se alarga con el salto que da otra serie entre 1913 y 1929 (Comín y Díaz: de 19.321 a 52.404); de 1930 a 1936, casi plano. */
+export const ESPANA = curva([[1876, 8900], [1880, 9011], [1890, 8838], [1900, 10258], [1910, 11687], [1914, 12300], [1916, 14800], [1918, 20500], [1920, 26500], [1922, 24500], [1924, 26500], [1929, 33300], [1931, 32500], [1933, 31000], [1936, 32500]]);
 export const CITADOS = [1880, 1890, 1900, 1910];
 /** Habitantes de España en millones: censos de 1877, 1887, 1897, 1900 y 1910. */
-export const HABITANTES = curva([[1877, 16.63], [1887, 17.56], [1897, 18.13], [1900, 18.62], [1910, 19.93], [1920, 21.3], [1924, 22.1]]);
+export const HABITANTES = curva([[1877, 16.63], [1887, 17.56], [1897, 18.13], [1900, 18.62], [1910, 19.93], [1920, 21.3], [1924, 22.1], [1930, 23.56], [1936, 24.8]]);
 /** PIB por habitante en dólares de 1990 (Maddison): solo 1870 y 1913 son dato; en medio, una línea recta. */
 export const POR_CABEZA = { espana: curva([[1870, 1207], [1913, 2056], [1914, 2070]]), ingles: curva([[1870, 3190], [1913, 4921], [1914, 4940]]), frances: curva([[1870, 1876], [1913, 3485], [1914, 3490]]) };
 
 const ANYO0 = 1876 + 7 / 12, lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const anyo = (P) => ANYO0 + P.dia / 360;
 const salto = (P, n) => (cifra(P.semilla * 13 + n, Math.floor(P.dia / 30)) - 0.5) * 2 * [0, 0.05, 0.15][P.modo ?? 1];
-export const efecto = (P, k) => P.efectos.reduce((t, e) => t + (e.k === k && e.hasta > P.dia ? e.v : 0), 0);
+export const efecto = (P, k) => P.efectos.reduce((t, e) => t + (e.k === k && e.hasta > P.dia ? e.v : 0), 0) + bonoConcejo(P, k) + bonoNormas(P, k);
 export const mercado = (P) => { const a = anyo(P); return { mineral: MINERAL(a) * (1 + salto(P, 1)), acero: ACERO(a) * (1 + salto(P, 2)), flete: FLETE(a) * (1 + salto(P, 3) * 1.6), veta: VETA(a) }; };
 export const nivel = (P, k) => P.comarcas?.[k]?.n ?? 0, ley = (P, k) => (P.leyes?.[k] ?? -1) > P.dia;
 /** Lo que cuesta vivir y el jornal con el que se vive sin apuros. */
