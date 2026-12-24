@@ -65,7 +65,7 @@ export class Calidad {
 
   pintar(dt) {
     this.dibujar();
-    if (dt > 0.4 || document.hidden) return;
+    if (dt > 0.4 || document.hidden || this.quieta) return;
     this.media += (dt * 1000 - this.media) * 0.05;
     if (this.elegida !== 'auto') return;
     if (this.espera > 0) { this.espera -= dt; return; }

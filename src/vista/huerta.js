@@ -76,17 +76,18 @@ export class Huerta {
     };
     this.surcos = new THREE.InstancedMesh(g, mat, 5200); this.naranjos = new THREE.InstancedMesh(naranjo, matArbol, 5200);
     for (const m of [this.surcos, this.naranjos]) { m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); }
-    this.naranjos.castShadow = true; // y en el modo realista, los setos y árboles de las lindes
+    this.lejanos = new THREE.InstancedMesh(naranjo, matArbol, 5200); Object.assign(this.lejanos, { count: 0, frustumCulled: false, receiveShadow: true, castShadow: true }); this.lejanos.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(this.lejanos); this.naranjos.castShadow = true; // y en el modo realista, los setos y árboles de las lindes
     this.linde = new THREE.InstancedMesh(naranjo, matArbol, 4600); this.linde.count = 0; this.linde.frustumCulled = false; this.linde.castShadow = this.linde.receiveShadow = true; this.linde.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(this.linde);
   }
 
   /** Vuelve a sembrar cuando la vista se aleja de lo sembrado o cambia la ciudad. */
   mover(red, x, y, distancia) {
     this.grupo.visible = this.radio > 0 && distancia < 1500; if (!this.grupo.visible) return false;
+    if (this.hojas) this.naranjos.geometry = this.hojas[distancia > 480 ? 1 : 0]; // desde arriba no se distinguen las hojas
     const s = this.sitio; if (s && s.red === red && s.c === red.cambio && s.r === this.radio && s.lleno === this.lleno && Math.hypot(s.x - x, s.y - y) < 130) return false;
     this.sitio = { red, x, y, c: red.cambio, r: this.radio, lleno: this.lleno };
     const R = this.radio, [u, v] = alabeo(x, y), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), e = new THREE.Vector3(), c = new THREE.Color();
-    let a = 0, b = 0; const [x0, y0, x1, y1] = this.mapa.limite, [cx, cy, cr] = this.mapa.casco, dentro = (P) => P[0] > x0 + 5 && P[0] < x1 - 5 && P[1] > y0 + 5 && P[1] < y1 - 5 && Math.hypot(P[0] - cx, P[1] - cy) > Math.min(cr, 125);
+    let a = 0, b = 0, z = 0; const [x0, y0, x1, y1] = this.mapa.limite, [cx, cy, cr] = this.mapa.casco, dentro = (P) => P[0] > x0 + 5 && P[0] < x1 - 5 && P[1] > y0 + 5 && P[1] < y1 - 5 && Math.hypot(P[0] - cx, P[1] - cy) > Math.min(cr, 125);
     const libre = (P) => dentro(P) && !enMuelle(this.mapa, P[0], P[1]) && !red.que(P[0], P[1]) && !intramuros(P[0], P[1]);
     const intramuros = (X, Z) => { let si = false; for (let i = 0, W = this.muro, j = W.length - 1; i < W.length; j = i++) if (W[i][1] > Z !== W[j][1] > Z && X < ((W[j][0] - W[i][0]) * (Z - W[i][1])) / (W[j][1] - W[i][1]) + W[i][0]) si = !si; return si; };
     const limpio = (P) => libre(P) && [[2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6]].every(([a, b]) => !red.que(P[0] + a, P[1] + b)); // ni en la acera ni pegado a una casa
@@ -99,9 +100,10 @@ export class Huerta {
     }
     for (const [, f] of cerca.sort((A, B) => A[0] - B[0])) {
       if (f.t === 2) {
-        for (let X = 5.5; X < f.w - 3; X += 5.5) for (let Z = 5.5; Z < f.l - 3 && b < 5200; Z += 5.5) {
+        for (let X = 5.5; X < f.w - 3; X += 5.5) for (let Z = 5.5; Z < f.l - 3 && b + z < 5200; Z += 5.5) {
           const P = f.en(X, Z), k = mezcla(f.h, X * 97 + Z * 13); if (k % 19 === 0 || !limpio(P)) continue;
-          this.naranjos.setMatrixAt(b, M4.compose(p.set(P[0], 0, -P[1]), q.setFromAxisAngle(Y, k % 7), e.setScalar(3.9 + (k % 100) / 85))); this.naranjos.setColorAt(b++, c.setScalar(0.85 + ((k >>> 8) % 100) / 330));
+          const lejos = Math.hypot(P[0] - x, P[1] - y) > 260, n = lejos ? this.lejanos : this.naranjos, i = lejos ? z++ : b++;
+          n.setMatrixAt(i, M4.compose(p.set(P[0], 0, -P[1]), q.setFromAxisAngle(Y, k % 7), e.setScalar(3.9 + (k % 100) / 85))); n.setColorAt(i, c.setScalar(0.85 + ((k >>> 8) % 100) / 330));
         }
       } else if (ALTO[f.t]) {
         const paso = f.t === 4 ? 2.6 : 2.4, trozo = f.l > 90 ? 3 : 2, L = (f.l - 5) / trozo;
@@ -121,8 +123,8 @@ export class Huerta {
       }
     }
     this.linde.count = l;
-    this.surcos.count = a; this.naranjos.count = b;
-    for (const m of [this.surcos, this.naranjos, this.linde]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+    this.surcos.count = a; this.naranjos.count = b; this.lejanos.count = z;
+    for (const m of [this.surcos, this.naranjos, this.lejanos, this.linde]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
     return true;
   }
 }

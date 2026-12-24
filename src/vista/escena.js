@@ -63,6 +63,11 @@ export class Escena {
     this.signos = { agua: signo('#1f7fc4', 'M48 18C40 34 30 44 30 56a18 18 0 0036 0C66 44 56 34 48 18z'), luz: signo('#d98a00', 'M54 14L28 52h16l-6 30 28-40H50z'), recado: signo('#a8572c', 'M42 20h12l-2 34h-8zM42 62h12v12H42z') };
     this.guia = null; this.version = -1; this.hechos = '';
     this.rayo = new THREE.Raycaster(); this.plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    // Las sombras se dibujan con los árboles sencillos: la silueta es la misma y cuesta mucho menos
+    const S = this.r.shadowMap, dibuja = S.render; S.render = (...a) => {
+      if (!S.needsUpdate && !S.autoUpdate) return; const l = []; this.escena.traverseVisible((o) => { const g = o.userData.sombra; if (g && g !== o.geometry) { l.push([o, o.geometry]); o.geometry = g; } });
+      dibuja.apply(S, a); for (const [o, g] of l) o.geometry = g;
+    };
     this.calidad = new Calidad(this); this.talla();
   }
 
@@ -82,7 +87,7 @@ export class Escena {
   distancia() { return this.camara.position.distanceTo(this.control.target); }
 
   /** Árboles de hojas sueltas para el modo realista, también en la huerta. */
-  frondoso(si) { const e = this.edificios, h = this.huerta.naranjos; e.frondoso(si); h.geometry = si ? e.hojas['naranjo-lejos'] : e.modelos['naranjo-lejos']; h.material = si ? e.matFronda : e.matArbol; if (si) { this.huerta.linde.geometry = e.hojas['arbol-lejos']; this.huerta.linde.material = e.matFronda; } this.sombrear = true; }
+  frondoso(si) { const e = this.edificios, h = this.huerta.naranjos; e.frondoso(si); h.geometry = si ? e.hojas['naranjo-lejos'] : e.modelos['naranjo-lejos']; h.material = si ? e.matFronda : e.matArbol; const lej = this.huerta.lejanos; lej.geometry = si ? e.hojas['naranjo-mota'] : h.geometry; lej.material = h.material; h.userData.sombra = lej.geometry; this.huerta.hojas = [h.geometry, lej.geometry]; if (si) { this.huerta.linde.userData.sombra = e.hojas['arbol-mota']; this.huerta.linde.geometry = e.hojas['arbol-lejos']; this.huerta.linde.material = e.matFronda; } this.sombrear = true; }
 
   /** Una foto en sepia de lo que se ve ahora, para los sucesos. */
   foto() {

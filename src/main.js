@@ -582,6 +582,9 @@ function bucle(ahora) {
 
 function fotograma(ahora) {
   if (juego.vista.calidad.fps === 30 && !juego.prueba && ahora - antes < 30) return; // en ahorro se dibuja la mitad
+  // con un menú abierto la ciudad está parada: basta con dibujarla de vez en cuando, y el equipo descansa
+  const quieta = juego.corre && !juego.prueba && !teclas.size && juego.vista.control.state === -1 && !juego.vista.dedos.d.size && !!(juego.panel || juego.capas.length);
+  if (quieta && ahora - antes < 60) return; juego.vista.calidad.quieta = quieta;
   const dt = Math.min(0.25, (ahora - antes) / 1000); antes = ahora;
   const { P, vista } = juego;
   if (juego.vel) juego.antes = juego.vel;
