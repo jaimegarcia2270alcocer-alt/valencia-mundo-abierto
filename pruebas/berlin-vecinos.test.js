@@ -3,6 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 import * as J from '../src/berlin/simulacion/partida.js'; import { HECHOS } from '../src/berlin/simulacion/hemeroteca.js'; import { FIGURAS } from '../src/berlin/simulacion/figuras.js';
 import { EMPRESARIOS, PIDEN, gesto, noGesto } from '../src/berlin/simulacion/empresarios.js'; import { cartaVecinal, PETICIONES, promesas, vivirLucha } from '../src/berlin/simulacion/lucha.js'; import { pendientes } from '../src/berlin/simulacion/pendientes.js'; import { EDIFICIOS } from '../src/berlin/simulacion/catalogo.js';
 import { norma, NORMAS, ponNorma, puesta } from '../src/berlin/simulacion/normas.js';
+import { SUCESOS } from '../src/berlin/simulacion/sucesos.js'; import { SUCESOS2 } from '../src/berlin/simulacion/decadas.js'; import { MONUMENTOS, RECORTES } from '../src/berlin/simulacion/monumentos.js'; import { LINEAS, paradas, trozo } from '../src/berlin/simulacion/lineas.js'; import { plano } from '../src/berlin/simulacion/ciudad.js';
 const mapa = JSON.parse(readFileSync(new URL('../public/datos/berlin.json', import.meta.url))), corre = (P, m) => { while (P.mes < m) J.avanzar(P); return P; };
 const vacia = (lado, mes = 40) => { const P = J.crear(mapa, { lado, semilla: 6 }); P.mes = mes; return [P, P.lados[lado]]; };
 
@@ -44,4 +45,21 @@ test('Berlín: cada norma cambia algo, la de en medio no, y solo se toca una vez
 });
 test('Berlín: cada año hay liga y la calle comenta lo que hay construido', () => {
   for (const lado of [0, 1]) { const P = J.crear(mapa, { lado, semilla: 4, bots: true }), A = []; while (P.mes < 200) { J.avanzar(P); A.push(...P.avisos.splice(0).filter((a) => a.clase === 'calle')); } assert.ok(A.length > 25, `${A.length}`); assert.ok(A.some((a) => a.x !== undefined)); for (const a of A) assert.doesNotMatch(a.t, /undefined|NaN/); assert.ok(P.lados.every((l) => l.club.a >= 1960)); }
+});
+test('Berlín: de 1950 a 1988 no hay huecos largos sin un hecho o una decisión con fecha', () => {
+  for (const lado of [0, 1]) { const M = [...HECHOS.filter((h) => !h.si || h.si(Object.assign(J.crear(mapa, { lado, semilla: 1 }), { muro: 1 }))), ...SUCESOS, ...SUCESOS2].filter((s) => s.mes !== undefined && (s.lado === undefined || s.lado === lado)).map((s) => s.mes).filter((m) => m >= 54 && m < 522).sort((a, b) => a - b); for (let i = 1; i < M.length; i++) assert.ok(M[i] - M[i - 1] <= 20, `lado ${lado}: hueco de ${M[i] - M[i - 1]} meses tras el mes ${M[i - 1]}`); }
+  assert.doesNotMatch(JSON.stringify(HECHOS), /104 países/);
+});
+test('Berlín: cada monumento tiene su recorte en los dos periódicos', () => {
+  for (const k of Object.keys(MONUMENTOS)) { assert.equal(RECORTES[k]?.length, 2, k); for (const r of RECORTES[k]) assert.ok(r[0].length > 12 && r[1].length > 40, k); assert.notEqual(RECORTES[k][0][0], RECORTES[k][1][0]); }
+});
+test('Berlín: las líneas siguen la historia: túnel inundado, estaciones a oscuras con el Muro y metro nuevo en 1961', () => {
+  const P = J.crear(mapa, { lado: 0, semilla: 3 }), [x0, y0, x1, y1] = mapa.limite, S = plano(mapa).parcelas, L = (id) => LINEAS.find((l) => l.id === id), en = (n) => paradas(P).find((q) => q.n === n);
+  for (const q of paradas(P)) { assert.ok(q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1, q.n); const c = [...S.values()].map((p) => [Math.hypot(p.x - q.x, p.y - q.y), p.l]).sort((a, b) => a[0] - b[0])[0]; if (c[0] < 60 && Math.min(...mapa.frontera.map(([x, y]) => Math.hypot(x - q.x, y - q.y))) > 120) assert.equal(q.este, c[1], `${q.n}: lado`); }
+  assert.equal(en('Potsdamer Platz').l.find((x) => x.L.id === 'S Norte-Sur').e, 'agua'); assert.equal(en('Hansaplatz'), undefined);
+  P.mes = J.cuando(1965, 1); P.muro = 1; P.m.muro = 193; assert.ok(en('Hansaplatz')); const F = paradas(P).filter((q) => q.l.some((x) => x.e === 'fantasma')); assert.equal(F.length, 15); assert.ok(F.every((q) => q.este)); assert.equal(en('Friedrichstraße').e, 'paso'); assert.equal(trozo(P, L('U1'), 9), 'cortado'); assert.equal(trozo(P, L('U8'), 3), 'pasa'); assert.ok(L('U5').p.slice(1).every((_, i) => trozo(P, L('U5'), i) === 'va'));
+  P.muro = 0; assert.ok(paradas(P).every((q) => q.e === 'abierta'));
+});
+test('Berlín: un número con muertos en portada no lleva chistes alrededor', () => {
+  const P = J.crear(mapa, { lado: 0, semilla: 8, bots: true }); let n = 0, vistas = 0; while (P.mes < J.cuando(1984, 1)) { J.avanzar(P); if (P.prensa.n === n) continue; n = P.prensa.n; const e = P.prensa.ed.at(-1); if (!e.portada.grave) continue; vistas++; assert.equal(e.breves.length, 0); assert.ok(!e.tiempo && !e.editorial && !e.fe && !e.carta && !e.anuncio, e.portada.t); } assert.ok(vistas >= 5);
 });
