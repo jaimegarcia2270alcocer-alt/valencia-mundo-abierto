@@ -1,7 +1,7 @@
 // Convierte una vista de la partida en ilustración de periódico: grabado a buril o, desde 1904, foto de puntos. Dibujo propio, sin imágenes ajenas.
 /** modo: 'buril' | 'puntos'. Devuelve otra imagen en data URL. */
-function entinta(img, modo) {
-  const W = 960, H = Math.round((W * img.naturalHeight) / img.naturalWidth), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = W; c.height = H; g.drawImage(img, 0, 0, W, H);
+function entinta(img, modo, W = 960) {
+  const H = Math.round((W * img.naturalHeight) / img.naturalWidth), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = W; c.height = H; g.drawImage(img, 0, 0, W, H);
   const I = g.getImageData(0, 0, W, H), d = I.data, L = new Float32Array(W * H), h = new Uint32Array(256); for (let i = 0; i < L.length; i++) { L[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11; h[L[i] | 0]++; }
   let a = 0, b = 255, s = 0; while ((s += h[a]) < L.length * .02) a++; s = 0; while ((s += h[b]) < L.length * .03) b--; const k = 1 / Math.max(30, b - a), tinta = [43, 36, 27], papel = [233, 223, 198];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -15,7 +15,9 @@ function entinta(img, modo) {
   g.putImageData(I, 0, 0); return c.toDataURL('image/jpeg', .86);
 }
 const hechas = new Map();
+/** La imagen ya entintada, si está hecha: evita el parpadeo al repintar una hoja. */
+export const entintada = (clave, m = 'buril') => hechas.get(m + clave);
 /** Pasa por la tinta las imágenes con data-tinta que haya dentro de un nodo. */
 export function entintar(nodo) {
-  for (const n of nodo.querySelectorAll('img[data-tinta]')) { const m = n.dataset.tinta, src = n.src, k = m + src.length + src.slice(-90), pon = () => { let r = hechas.get(k); if (!r) { r = entinta(n, m); hechas.set(k, r); if (hechas.size > 16) hechas.delete(hechas.keys().next().value); } n.removeAttribute('data-tinta'); n.src = r; }; if (n.complete && n.naturalWidth) pon(); else n.addEventListener('load', pon, { once: true }); }
+  for (const n of nodo.querySelectorAll('img[data-tinta]')) { const m = n.dataset.tinta, src = n.src, k = m + (n.dataset.clave ?? src.length + src.slice(-90)), pon = () => { let r = hechas.get(k); if (!r) { r = entinta(n, m, +n.dataset.ancho || 960); hechas.set(k, r); if (hechas.size > 40) hechas.delete(hechas.keys().next().value); } n.removeAttribute('data-tinta'); n.src = r; }; if (n.complete && n.naturalWidth) pon(); else n.addEventListener('load', pon, { once: true }); }
 }

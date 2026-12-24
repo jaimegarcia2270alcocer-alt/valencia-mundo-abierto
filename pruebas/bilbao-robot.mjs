@@ -26,7 +26,7 @@ export function jugar(semilla, modo = 'listo', dias = J.FIN + 60, { P = J.crear(
   while (P.dia < dias) {
     if (P.decision) { r.sucesos++; toca = P.dia; const op = J.suceso(P).op, n = op.length; let i = modo === 'loco' ? Math.floor(dado() * n) : C.mina ? n - 1 : 0; const id = P.decision.id; for (let v = 0; v < n && P.decision; v++) J.elegir(P, (i + v) % n); if (P.decision) throw new Error(`Sin salida: ${id}`); }
     J.pasarDia(P); if (r.enc !== P.enc) { r.enc = P.enc; r.hitos.push([P.enc, P.dia]); } r.min = Math.min(r.min, P.din); r.max = Math.max(r.max, P.din); if (P.dia % 360 === 0) r.caja.push(Math.round(P.din / 1000));
-    const firma = () => `${Object.keys(P.casas).length} ${P.calles.length} ${P.mundo.cartas.length} ${P.mundo.rutas.length} ${P.dip} ${P.enc} ${mejoras(P)} ${Object.values(P.comarcas).reduce((t, c) => t + c.q, 0) > 0} ${Object.keys(P.lineas).length} ${!!P.peticion}`, antes = firma(); if (modo === 'vago' ? !(P.dia % 45) : !(P.dia % 5)) actua(P, modo, C, dado, uno); if (firma() !== antes) toca = P.dia; r.muertos = Math.max(r.muertos, P.dia - toca);
+    const firma = () => `${Object.keys(P.casas).length} ${P.calles.length} ${P.mundo.cartas.length} ${P.mundo.rutas.length} ${P.dip} ${P.enc} ${mejoras(P)} ${Object.values(P.comarcas).reduce((t, c) => t + c.q, 0) > 0} ${Object.keys(P.lineas).length} ${!!P.peticion} ${P.mundo.viaje?.dia ?? 0}`, antes = firma(); if (modo === 'vago' ? !(P.dia % 45) : !(P.dia % 5)) actua(P, modo, C, dado, uno); if (firma() !== antes) toca = P.dia; if (P.dia - toca > r.muertos) { r.muertos = P.dia - toca; r.hueco = [toca, P.dia]; }
   }
   return Object.assign(r, { P, e: J.estado(P) });
 }

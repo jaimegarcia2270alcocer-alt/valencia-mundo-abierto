@@ -22,7 +22,7 @@ export const GESTIONES = {
 };
 /** Lo que se paga a Madrid cada mes por el Concierto Económico. Una caja muy llena se ve desde Madrid, y sale cara. */
 export const cupo = (P) => (P.m.concierto && P.pib ? (P.pib.t / 12) * 0.0068 * (ley(P, 'cupo') ? 0.67 : 1) + Math.max(0, P.din - 60000 - P.pib.t * 0.06) * 0.012 : 0);
-export const ganaInfluencia = (P) => { const w = peso(P); return { peso: Math.min(1.6, w.parte * 0.42), credito: Math.min(0.5, (P.credito / Math.max(1, P.pib.t)) * 4), diputados: P.dip * 0.13, comarcas: Object.values(P.comarcas).reduce((t, c) => t + c.n * 0.035, 0) + nivel(P, 'guipuzcoa') * 0.09, alcalde: P.fam?.gen > 1 && P.fam.rasgo === 'leyes' ? 0.2 : 0, ruido: -P.infl * 0.011 - Object.values(P.comarcas).filter((c) => c.rel < 25).length * 0.09 }; };
+export const ganaInfluencia = (P) => { const w = peso(P); return { peso: Math.min(1.6, w.parte * 0.42), credito: Math.min(0.5, (P.credito / Math.max(1, P.pib.t)) * 4), diputados: P.dip * 0.13, comarcas: Object.values(P.comarcas).reduce((t, c) => t + c.n * 0.035, 0) + nivel(P, 'guipuzcoa') * 0.09, alcalde: P.fam?.gen > 1 && P.fam.rasgo === 'leyes' ? 0.2 : 0, oro: P.oro ? Math.min(0.5, ((P.oro.kg * 3444) / Math.max(1, P.pib.t)) * 3) + P.oro.fama * 0.004 : 0, ruido: -P.infl * 0.011 - Object.values(P.comarcas).filter((c) => c.rel < 25).length * 0.09 }; };
 export const costeComarca = (P, k) => { const c = P.comarcas[k]; return redondo(COMARCAS[k].p * (1 + c.n * 0.9) * caro(P) * (0.55 + 0.32 * escala(P)) * (c.rel < 25 ? 1.3 : 1)); };
 export const costeDiputado = (P) => redondo(6500 * caro(P) * escala(P) ** 0.8 * (1 + P.dip * 0.45));
 export const topeDip = (P) => Math.min(5, 1 + Math.floor(peso(P).parte / 0.5));
@@ -30,7 +30,7 @@ export const costeGestion = (P, k) => Math.round(GESTIONES[k].inf * (1 + Math.ma
 
 export function impideComarca(P, k) { const c = P.comarcas[k]; if (!c) return 'No está en el mapa.'; if (c.q > 0) return `Faltan ${Math.ceil(c.q / 30)} meses para acabar lo empezado.`; if (c.n >= 3) return 'Ya no necesitan nada. Mandan recuerdos.'; return costeComarca(P, k) > P.din ? 'No llega el dinero.' : ''; }
 export function ayudar(P, k) { const no = impideComarca(P, k); if (no) return no; const p = costeComarca(P, k), c = P.comarcas[k]; P.din -= p; P.gastado = (P.gastado ?? 0) + p * 0.4; c.q = 240; c.rel = lim(c.rel + 14); return ''; }
-export function impideGestion(P, k) { const g = GESTIONES[k]; if (ley(P, k)) return `Ya está conseguido. Dura ${Math.ceil((P.leyes[k] - P.dia) / 360)} años.`; if (g.pide && nivel(P, g.pide[0]) < g.pide[1]) return `Antes hay que ayudar a ${COMARCAS[g.pide[0]].nombre}.`; return P.infl < costeGestion(P, k) ? 'Falta influencia.' : ''; }
+export function impideGestion(P, k) { const g = GESTIONES[k]; if (ley(P, k)) return `Ya está conseguido. Dura ${Math.ceil((P.leyes[k] - P.dia) / 360)} años.`; if (g.pide && nivel(P, g.pide[0]) < g.pide[1]) return `Antes hay que ayudar a ${COMARCAS[g.pide[0]].nombre}.`; return P.infl < costeGestion(P, k) ? `Falta influencia (${Math.ceil(costeGestion(P, k) - P.infl)}). Se gana ayudando a comarcas y prestando al Estado.` : ''; }
 /** Consigue algo de Madrid. Siempre hay alguien a quien le sienta mal. */
 export function gestionar(P, k) {
   const no = impideGestion(P, k); if (no) return no; const g = GESTIONES[k]; P.infl -= costeGestion(P, k); P.leyes[k] = P.dia + g.anyos * 360; P.sospecha = lim(P.sospecha + g.recelo); P.m.gestiones = (P.m.gestiones ?? 0) + 1;
