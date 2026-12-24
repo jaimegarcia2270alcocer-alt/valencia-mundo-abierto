@@ -8,7 +8,7 @@ import { FIJOS, mirarSucesos, SUCESOS } from './sucesos.js';
 import { editar } from './prensa.js';
 import { recorta, recorteDeFuera, recorteDeObra } from './recortes.js';
 import { voz } from './vecinos.js';
-import { capital, caro, cerrarPib, digno, efecto, escala, ley, mercado, nivel, redondo, tensar } from './economia.js';
+import { capital, caro, cerrarPib, digno, efecto, escala, ley, mercado, nivel, peso as parteDe, redondo, tensar } from './economia.js';
 import { COMARCAS, cupo, mesPais } from './pais.js';
 import { mesPrivado } from './privado.js';
 import { mesRecado } from './recados.js';
@@ -207,11 +207,13 @@ export function suceso(P, s = P.decision && busca(P.decision.id)) {
     const no = cuesta > 0 && cuesta > P.din ? 'No llega el dinero.' : (o.infl ?? 0) > P.infl ? `Falta influencia (${Math.ceil(o.infl - P.infl)}). Se gana ayudando a comarcas y prestando al Estado.` : vale(o.no, P) || ''; return { t: vale(o.t, P), n: vale(o.n, P) || (ch.length ? '' : 'Todo sigue como estaba.'), d: vale(o.d, P), cuesta, din, chips: ch, no, ef: e, infl: o.infl ?? 0 };
   }) };
 }
+/** Cómo estaba la villa al cerrar una etapa: el número extraordinario cuenta aquel día, se lea cuando se lea. */
+function cierra(P, n) { const w = parteDe(P); P.m[`fin${n}`] = P.dia; (P.cierres ??= {})[n] = { dia: P.dia, pob: poblacion(P), exp: P.export, ed: Object.keys(P.casas).length, parte: w.parte, rel: w.rel, animo: P.animo, rotas: P.m.rotas ?? 0, bien: P.m.cumplidas ?? 0, fama: P.oro?.fama ?? 0 }; }
 export function elegir(P, i) {
   const s = suceso(P), o = s?.op[i]; if (!o) return null; if (o.no) return { no: o.no }; const rec = recorta(P, s, i, o); P.decision = null; P.ultimo = P.dia; const e = o.ef; P.din += o.din - o.cuesta; P.gastado = (P.gastado ?? 0) + o.cuesta * 0.5; if (e.hace) e.hace(P);
   for (const k of ['animo', 'salud', 'sospecha', 'tension']) if (e[k]) P[k] = lim(P[k] + e[k]); if (e.clima) P.inv.clima = lim(P.inv.clima + e.clima); P.infl = lim(P.infl + (e.infl ?? 0) - o.infl, 0, 120); if (e.inv) { const v = P.pib.t * e.inv; P.inv.bolsa = Math.max(0, P.inv.bolsa + v); P.inv.loc = Math.max(0, P.inv.loc + v); }
   for (const [k, v, meses] of e.dura ?? []) P.efectos.push({ k, v, hasta: P.dia + meses * MES }); for (const [k, v] of Object.entries(e.rel ?? {})) P.comarcas[k].rel = lim(P.comarcas[k].rel + v); if (e.jornal) P.tasas.jornal = Math.min(JORNAL, Math.round((P.tasas.jornal + e.jornal) * 100) / 100); if (e.arbitrio) P.tasas.arbitrio = lim(Math.round((P.tasas.arbitrio + e.arbitrio) * 100) / 100, 0.1, 1.5); if (e.abre) desbloquea(P, ...e.abre); if (e.marca) P.m[e.marca] = P.dia;
-  hecho(P, o.d ?? s.titulo, s.peso ?? 3, null, s.tipo, s.porque); P.hechos.at(-1).s = s.titulo; archiva(P, rec); if (s.id === 'huelga') P.m.fin = 1; if (s.fin) P.m[`fin${s.fin}`] = P.dia; return { d: o.d, fin: s.fin };
+  hecho(P, o.d ?? s.titulo, s.peso ?? 3, null, s.tipo, s.porque); P.hechos.at(-1).s = s.titulo; archiva(P, rec); if (s.id === 'huelga') P.m.fin = 1; if (s.fin) cierra(P, s.fin); return { d: o.d, fin: s.fin };
 }
 const JORNAL = 9;
 export function ajustar(P, k, d) { const T = { arbitrio: [0.1, 1.5], consumos: [0, 3], jornal: [1.75, JORNAL] }[k]; if (T) P.tasas[k] = Math.round(lim(P.tasas[k] + d, ...T) * 100) / 100; }
