@@ -63,6 +63,7 @@ Lo que hay hoy se juega de 1876 a julio de 1936 sin cortes. Desde ahí, está pe
 | Consejeros que se nombran y se echan | Hecho: «Concejo» |
 | Empresarios que piden y amenazan | Hecho |
 | Normas por distrito | Hecho: «Barrios» |
+| La familia y en qué se aparta la historia | Hecho: «La casa» |
 | Sindicatos, nivel de vida, sueldo mínimo | Hecho: «Trabajo» |
 | Cartas al alcalde y promesas con plazo | Hecho: «Correo» |
 | Pueblos de alrededor | Hecho: «Comarcas» |
