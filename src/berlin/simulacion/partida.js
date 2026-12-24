@@ -1,5 +1,6 @@
 // Las reglas de Berlín. Dos mitades con las mismas funciones: la que lleva el jugador y la que lleva la máquina. No sabe nada del dibujo.
 // Tiempo: P.mes cuenta meses desde julio de 1945 (0). Un paso es una semana hasta 1950, media quincena hasta 1962 y un mes después.
+import { responder, vivirLucha } from './lucha.js';
 import { CASAS, EDIFICIOS as E, GENTE_BARRIO, GENTE_PERMISOS, LIMPIAR, PERMISOS, OESTE, ESTE } from './catalogo.js';
 import { abrir, dado, limitar as lim, plano, vacia } from './ciudad.js';
 import { cuando, fecha } from './tiempo.js';
@@ -213,7 +214,7 @@ export function aplicar(P, k, e, sub = '') {
   if (!e) return; const l = k === 2 || P.unida ? P.unida : P.lados[k], o = P.unida ?? P.lados[1 - k];
   if (e.din) (e.din > 0 ? gana : gasta)(l, 'Decisiones', Math.abs(e.din) * (P.mes > 200 ? Math.max(1, l.prd * 0.7) : 1) * talla(l)); if (e.mat) l.mat = Math.max(0, l.mat + e.mat * talla(l)); if (e.com) l.com = Math.max(0, l.com + (e.com * l.pob) / 1e6); if (e.car) l.car = Math.max(0, l.car + (e.car * l.pob) / 1e6);
   for (const q of ['ani', 'pat', 'lib', 'miedo', 'conf', 'hilos']) if (e[q] && l[q] !== undefined) l[q] = lim(l[q] + e[q], 0, q === 'hilos' ? 12 : 100);
-  if (e.emp && !P.unida) tratar(l, e.emp);
+  if (e.emp && !P.unida) tratar(l, e.emp); if (e.prom && !P.unida) responder(P, l, e.prom);
   if (e.pob) l.pob *= 1 + e.pob / 100; if (e.prd) l.prd *= 1 + e.prd / 100; if (e.deuda) { l.deuda += e.deuda * talla(l); l.din += e.deuda * talla(l); } if (e.mentira) l.mentira = Math.max(0, (l.mentira ?? 0) + e.mentira); if (e.costura && P.unida) P.unida.costura = lim(P.unida.costura + e.costura, 0, 100); if (e.mando && P.unida) P.unida.mando = lim(P.unida.mando + e.mando, 0, 100); if (e.alq && P.unida) P.unida.alq = lim(P.unida.alq + e.alq, 0, 100);
   for (const [q, n] of [['ten', 100], ['des', 100], ['ref', 100]]) if (e[q]) P[q] = lim(P[q] + (q !== 'ten' && e[q] > 0 ? e[q] * (1 - P[q] / 115) : e[q]), 0, n); if (e.bal) P.bal = lim(P.bal + e.bal * (e.bal * P.bal > 0 ? 1 - Math.abs(P.bal) / 110 : 1), -100, 100);
   if (e.pufo) l.pufo = lim((l.pufo ?? 0) + e.pufo, 0, 45); if (e.jefe && l.gab) for (const [q, v] of Object.entries(e.jefe)) { const g = l.gab[q === 'rival' ? (P.m.golpista && l.gab[P.m.golpista] ? P.m.golpista : rivalDe(l)) : q]; if (g) { if (v.pod) g.pod = lim(g.pod + v.pod, 0, 100); if (v.lea) g.lea = lim(g.lea + v.lea, 0, 100); if (v.visto) g.visto = 1; } }
@@ -307,7 +308,7 @@ export function avanzar(P) {
   const dt = duracion(P.mes); P.mes = Math.round((P.mes + dt) * 100) / 100; P.tic++; contar(P);
   for (const l of P.unida ? [P.unida] : P.lados) l.flujo = Math.floor(P.mes) !== Math.floor(P.mes - dt) ? ((l.ayer = l.flujo), { in: {}, out: {} }) : l.flujo;
   if (P.unida) { vivirUnida(P, dt); intrigar(P, P.unida, dt); } else {
-    for (const l of P.lados) { cuadrillas(P, l, dt); paso(P, l, dt); patron(P, l); intrigar(P, l, dt); vivirEmpresarios(P, l, dt); }
+    for (const l of P.lados) { cuadrillas(P, l, dt); paso(P, l, dt); patron(P, l); intrigar(P, l, dt); vivirEmpresarios(P, l, dt); vivirLucha(P, l); }
     for (const f of llegan(P)) aviso(P, 'figura', `${f.puesto}: ${f.n}`, { fig: f.k });
     marchas(P, dt); planes(P); programas(P); urnas(P); for (const l of P.lados) vivirRecados(P, l);
     for (const a of P.activos) if (a.cada) { aplicar(P, a.l, Object.fromEntries(Object.entries(a.cada).map(([q, v]) => [q, typeof v === 'number' ? v * dt : Object.fromEntries(Object.entries(v).map(([w, z]) => [w, z * dt]))]))); } P.activos = P.activos.filter((a) => a.hasta > P.mes);

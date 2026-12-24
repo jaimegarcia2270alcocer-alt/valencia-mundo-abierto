@@ -16,6 +16,7 @@ import { retocar } from './simulacion/prensa.js';
 import { GENTE } from './simulacion/familias.js';
 import { manejar } from './simulacion/enfrente.js';
 import { FIRMAS } from './simulacion/sobres.js';
+import { cartaVecinal, PETICIONES } from './simulacion/lucha.js';
 import { pendientes } from './simulacion/pendientes.js';
 import { esc, icono, lim, MESES, num, tono } from './interfaz/util.js';
 import { escudo, propio } from './interfaz/propios.js';
@@ -123,6 +124,7 @@ function fotoDe(id) { // una foto en blanco y negro del sitio que pega con el su
 const ventana = (h, c = '') => { $('ventana').hidden = !h; $('ventana').className = c; $('ventana').innerHTML = h ?? ''; U.ventana = h ? c || 'si' : null; };
 function suceso() {
   const d = P.decision; if (!d || U.ventana) return; const grave = ['invierno', 'junio', 'muro', 'agosto', 'tunel', 'ohnesorg', 'archivo'].some((q) => d.id.includes(q)); S.suena(grave ? 'sello' : 'timbre');
+  if (d.clase === 'vecinal') { const [carta, pide] = d.texto.split('\n'), f = J.fecha(P.mes); return ventana(`<article class="suceso vecinal lado${P.lado}"><div class="papel"><small>Al señor alcalde · ${f.d} de ${MESES[f.m - 1]} de ${f.a}</small><h2>${esc(d.titulo)}</h2><p>${esc(carta)}</p><p class="pide">${esc(pide)}</p><footer>${esc(d.de)}<i class="sello ${d.tipo}">${SELLO[d.tipo]}</i></footer></div><div class="respuestas">${d.op.map((o, i) => `<button data-a="elige" data-v="${i}"><b>${esc(o.t)}</b>${o.n ? `<small>${esc(o.n)}</small>` : ''}</button>`).join('')}</div></article>`, 'v-suceso'); }
   const quien = EMPRESARIOS[d.cara]; if (quien) return ventana(`<article class="suceso visita"><header>${cara(quien.n, { lado: quien.lado, edad: J.fecha(P.mes).a - quien.nace })}<div><small>${esc(d.de)}</small><h2>${esc(d.titulo)}</h2><i class="sello ${d.tipo}">${SELLO[d.tipo]}</i></div></header><p>${esc(d.texto)}</p><div class="respuestas">${d.op.map((o, i) => `<button data-a="elige" data-v="${i}"><b>${esc(o.t)}</b>${o.n ? `<small>${esc(o.n)}</small>` : ''}</button>`).join('')}</div></article>`, 'v-suceso');
   ventana(`<article class="suceso ${grave ? 'grave' : ''}"><figure><span class="trama"><img src="${fotoSuceso(d.id) ?? fotoDe(d.id)}" alt=""></span></figure><header><small>${esc(d.de ?? '')}</small><h2>${esc(d.titulo)}</h2><i class="sello ${d.tipo}">${SELLO[d.tipo]}</i></header><p>${esc(d.texto)}</p><div class="respuestas">${d.op.map((o, i) => `<button data-a="elige" data-v="${i}"><b>${esc(o.t)}</b>${o.n ? `<small>${esc(o.n)}</small>` : ''}</button>`).join('')}</div></article>`, 'v-suceso'); U.grave = grave;
 }
@@ -219,6 +221,6 @@ function mandos() {
 }
 async function arranca() {
   mapa = await (await fetch('./datos/berlin.json')).json(); const movil = matchMedia('(pointer: coarse)').matches; escena = new Escena($('mapa'), mapa, PRUEBA ? 'media' : lee('berlin-dibujo') ?? 'auto'); escena.ambiente.modo = lee('berlin-luz') ?? 'ciclo'; void movil; demo = J.crear(mapa, { lado: 0, semilla: 77, bots: true }); while (demo.mes < (PRUEBA ? 0 : 84)) J.avanzar(demo); demo.avisos = []; mandos(); portada(revisa()); escena.irA(-470, -640, innerWidth < 700 ? 760 : 560, 1.08); requestAnimationFrame(bucle);
-  if (PRUEBA) window.juego = { get P() { return P; }, J, U, escena, ACC, E, tic, todo, guardar, empieza, suceso, diario, visita: (id) => { J.ponDecision(P, cartaDe(P, P.lados[P.lado], id)); P.decision = P.cola.pop(); suceso(); }, foto: () => { escena.r.render(escena.escena, escena.camara); return $('mapa').toDataURL('image/jpeg', 0.8); } };
+  if (PRUEBA) window.juego = { get P() { return P; }, J, U, escena, ACC, E, tic, todo, guardar, empieza, suceso, diario, visita: (id) => { J.ponDecision(P, id.startsWith('lu-') ? cartaVecinal(mio(), PETICIONES.find((q) => q.id === id.slice(3))) : cartaDe(P, P.lados[P.lado], id)); P.decision = P.cola.pop(); suceso(); }, foto: () => { escena.r.render(escena.escena, escena.camara); return $('mapa').toDataURL('image/jpeg', 0.8); } };
 }
 arranca().catch((e) => { $('portada').innerHTML = `<div class="centro"><h2>No se ha podido abrir</h2><p>${esc(e.message)}</p></div>`; console.error(e); });

@@ -11,6 +11,7 @@ import { TONOS } from '../simulacion/cartas.js';
 import { GENTE, edad } from '../simulacion/familias.js';
 import { propio } from './propios.js';
 import { acogida, CONTAR, costeLuce, costeOido, GRUPOS, limpia, oficial, ritmoFuga, sospecha, TEMAS, verdad } from '../simulacion/enfrente.js';
+import { historial, promesas, queSeFian } from '../simulacion/lucha.js';
 import { FIRMAS } from '../simulacion/sobres.js';
 import { cuestaGesto, EMPRESARIOS, GESTOS, noGesto, queOpina, reales } from '../simulacion/empresarios.js';
 import { deHoy } from '../simulacion/figuras.js';
@@ -79,7 +80,13 @@ function despacho(P) {
   const l = M(P), k = l.k === 2 ? 2 : l.k; if (VACANTE.c && l.gab[VACANTE.c]) return elegir(P, l);
   return `<p>Trabajan para ti. Los cuatro. Cada uno por su cuenta.${l.pufo > 12 ? ` <em class="mal">Se pierde por el camino un ${num(l.pufo)} %</em> de lo que gastas.` : ''} <span class="hilos">${icono('hilos')}${num(l.hilos, 1)} hilos</span></p><div class="gabinete">${Object.entries(l.gab).map(([c, g]) => `<div class="ministro ${g.pod > 58 && g.lea < 46 ? 'peligro' : ''}">${cara(g.n, { lado: k })}<div><h4>${esc(g.n)}</h4><small>${cargo(l, c, g.n)}${persona[g.n] ? ` · ${esc(persona[g.n].de.toLowerCase())}` : ''}</small>${linea('Poder', g.pod)}${linea('Lealtad', g.lea)}${don(g.n, c)}<p>${g.visto ? `<b>${VICIOS[g.v].nombre}.</b> ${VICIOS[g.v].texto}` : 'No se le conoce ningún defecto, lo que ya es sospechoso.'}</p></div><div class="acciones">${Object.entries(MANIOBRAS).filter(([q]) => q !== 'mirar' || !g.visto).map(([q, m]) => `<button data-a="${q === 'cesar' ? 'vacante' : 'maniobra'}" data-v="${q === 'cesar' ? c : `${c}:${q}`}" ${l.hilos < m.hilos ? 'disabled' : ''} data-g="${esc(m.nombre)}|${esc(m.texto)}">${m.nombre} <small>${num(m.hilos, 1)}</small></button>`).join('')}</div></div>`).join('')}</div><button data-a="inspeccion" ${l.hilos < 1 ? 'disabled' : ''}>${l.k === 1 ? 'Visita sin avisar' : 'Auditoría sorpresa'} <small>1 hilo · recupera parte de lo perdido y enfada a alguien</small></button>`;
 }
-function gente(P) { const F = [...P.familias.dicho].reverse(); return F.length ? `<div class="familias">${F.map((v) => { const g = GENTE[v.q], a = Math.max(0, edad(P, v.q) - Math.floor((P.mes - v.mes) / 12)); return `<article>${cara(g.nombre, { lado: P.unida ? 2 : g.l, edad: a })}<div><small>${mesDe(v.mes)} · ${esc(g.nombre)}${v.q === 'pohl' && P.mes > 196 ? '' : `, ${a} años`}, ${g.que}</small><p>${esc(v.t)}</p></div></article>`; }).join('')}</div><small>Familias inventadas. Lo que les pasa depende de cómo vaya cada mitad.</small>` : '<p>Todavía no ha llegado ninguna carta.</p>'; }
+const ACABO = { cumplida: ['bien', 'Cumplido'], rota: ['mal', 'Prometido y sin hacer'], no: ['mal', 'Se dijo que no'], largas: ['', 'Se les dio largas'] };
+/** Lo que han escrito los vecinos organizados y en qué quedó. */
+function correo(P) {
+  if (P.unida) return ''; const l = M(P), A = promesas(l), H = historial(l); if (!A.length && !H.length) return '';
+  return `<h4>Cartas al alcalde</h4>${linea('Se fían de tu palabra', l.lucha.fama, queSeFian(l.lucha.fama))}<ul class="correo">${A.map((m) => `<li class="abierta"><b>${esc(m.p.q)}</b><span>${esc(m.p.pide)}</span>${barra(m.va * 100)}<em>${Math.max(0, Math.ceil(m.hasta - P.mes))} meses</em></li>`).join('')}${H.slice(0, 6).map((h) => `<li><b>${esc(h.p.q)}</b><span>${esc(h.p.pide)}</span><em class="${ACABO[h.r][0]}">${ACABO[h.r][1]}</em></li>`).join('')}</ul><h4>De algunas familias</h4>`;
+}
+function gente(P) { const F = [...P.familias.dicho].reverse(); return correo(P) + (F.length ? `<div class="familias">${F.map((v) => { const g = GENTE[v.q], a = Math.max(0, edad(P, v.q) - Math.floor((P.mes - v.mes) / 12)); return `<article>${cara(g.nombre, { lado: P.unida ? 2 : g.l, edad: a })}<div><small>${mesDe(v.mes)} · ${esc(g.nombre)}${v.q === 'pohl' && P.mes > 196 ? '' : `, ${a} años`}, ${g.que}</small><p>${esc(v.t)}</p></div></article>`; }).join('')}</div><small>Familias inventadas. Lo que les pasa depende de cómo vaya cada mitad.</small>` : '<p>Todavía no ha llegado ninguna carta.</p>'); }
 function mundo(P) {
   if (P.unida) { const M2 = MUNDOS[P.unida.mundo]; return `<p class="grande">${M2.nombre}</p><p><em>${M2.lema}.</em> ${M2.texto}</p>${linea('Mando', P.unida.mando, 'Cuánto decides tú y cuánto decide otro en tu nombre.')}${linea(`Trato con ${M2.quien}`, P.unida.pat)}${cronica(P)}`; }
   const A = Object.entries(agujas(P)).sort((a, b) => b[1] - a[1]), a89 = Math.ceil((J.cuando(1989, 11, 9) - P.mes) / 12);
@@ -106,7 +113,7 @@ export const PANELES = {
   economia: { nombre: (P) => (P.unida ? 'Cuentas' : P.lado ? 'El Plan' : 'Mercado'), icono: (P) => propio(P, 'economia'), cuerpo: (P) => (P.unida ? cuentasU(P) : P.lado ? plan(P) : mercado(P)) },
   ciudad: { nombre: () => 'Barrios', icono: (P) => propio(P, 'ciudad'), cuerpo: barrios },
   enfrente: { nombre: (P) => (P.unida ? 'Las dos mitades' : 'El otro lado'), icono: (P) => propio(P, 'enfrente'), cuerpo: (P) => (P.unida ? costura(P) : enfrente(P)) },
-  despacho: { nombre: () => 'Despacho', icono: (P) => propio(P, 'despacho'), cuerpo: despacho }, gente: { nombre: () => 'Familias', icono: (P) => propio(P, 'gente'), cuerpo: gente }, negocios: { nombre: (P) => (P.lado ? 'Directores' : 'Empresarios'), icono: (P) => propio(P, 'negocios'), cuerpo: negocios }, mundo: { nombre: () => 'El mundo', icono: (P) => propio(P, 'mundo'), cuerpo: mundo },
+  despacho: { nombre: () => 'Despacho', icono: (P) => propio(P, 'despacho'), cuerpo: despacho }, gente: { nombre: () => 'Vecinos', icono: (P) => propio(P, 'gente'), cuerpo: gente }, negocios: { nombre: (P) => (P.lado ? 'Directores' : 'Empresarios'), icono: (P) => propio(P, 'negocios'), cuerpo: negocios }, mundo: { nombre: () => 'El mundo', icono: (P) => propio(P, 'mundo'), cuerpo: mundo },
 };
 
 // ---- la ficha de un solar ----

@@ -29,7 +29,7 @@ export const ABRE = [
   { id: 'permisos', lado: 0, si: (P, l) => l.tope >= GENTE_PERMISOS, t: 'Ya somos bastantes para que venga gente con dinero. Conceda permisos: pinte un solar para casas, tiendas o fábricas y, si a un inversor le salen las cuentas, construirá él. Si no, vendrá a contárselo.' },
   { id: 'despacho', si: (P) => P.mes >= 15.5, t: 'Conviene que conozca a sus colaboradores. Son cuatro, trabajan para usted y cada uno ha medido ya su silla. La de usted.' },
   { id: 'negocios', si: (P, l) => Object.keys(l.emp ?? {}).length > 0, t: (P) => (P.lado ? 'Ya tenemos directora de fábrica. Le abro una hoja. Los directores piden material, ofrecen excusas y se miran unos a otros. Si se hartan, la frontera está ahí mismo.' : 'Ha venido alguien con dinero propio. Le abro una hoja. Los empresarios piden, comparan y, si no se les escucha, preguntan cuánto cuesta un camión a Hamburgo.') },
-  { id: 'gente', si: (P) => P.mes >= 18, t: 'He empezado a guardar cartas de algunas familias. No es mi departamento. No tiene departamento.' },
+  { id: 'gente', si: (P, l) => P.mes >= 18 || !!l.lucha?.hist.length, t: 'He empezado a guardar las cartas de los vecinos. Unas piden cosas y otras solo cuentan cómo les va. No es mi departamento. No tiene departamento.' },
   { id: 'mundo', si: (P) => P.mes >= 24, t: 'Última hoja: el mundo. Lo que haga aquí mueve cosas allí. Hay unas agujas que indican hacia dónde. Yo las miraría de vez en cuando, sentado.' },
   { id: 'derribar', si: (P) => P.mes >= 30, t: 'Le doy la bola de derribo. Los barracones no son para siempre, aunque lo parezcan. Avise antes a los de dentro.' },
 ];
