@@ -6,6 +6,10 @@ import * as J from '../src/bilbao/simulacion/partida.js';
 import * as Q from '../src/bilbao/simulacion/privado.js';
 import * as N from '../src/bilbao/simulacion/pais.js';
 import * as M from '../src/bilbao/simulacion/mundo.js';
+import * as CON from '../src/bilbao/simulacion/concejo.js';
+import * as ORD from '../src/bilbao/simulacion/ordenanzas.js';
+import * as TRA from '../src/bilbao/simulacion/trabajo.js';
+import * as COR from '../src/bilbao/simulacion/correo.js';
 import * as ORO from '../src/bilbao/simulacion/oro.js';
 import { digno, peso } from '../src/bilbao/simulacion/economia.js';
 import { EDIFICIOS as E, OBRAS as O } from '../src/bilbao/simulacion/catalogo.js';
@@ -27,11 +31,15 @@ export function jugar(semilla, modo = 'listo', dias = J.FIN + 60, { P = J.crear(
   while (P.dia < dias) {
     if (P.decision) { r.sucesos++; toca = P.dia; const op = J.suceso(P).op, n = op.length; let i = modo === 'loco' ? Math.floor(dado() * n) : C.mina ? n - 1 : 0; const id = P.decision.id; for (let v = 0; v < n && P.decision; v++) J.elegir(P, (i + v) % n); if (P.decision) throw new Error(`Sin salida: ${id}`); }
     J.pasarDia(P); if (r.enc !== P.enc) { r.enc = P.enc; r.hitos.push([P.enc, P.dia]); } r.min = Math.min(r.min, P.din); r.max = Math.max(r.max, P.din); if (P.dia % 360 === 0) r.caja.push(Math.round(P.din / 1000));
-    const firma = () => `${Object.keys(P.casas).length} ${P.calles.length} ${P.mundo.cartas.length} ${P.mundo.rutas.length} ${P.dip} ${P.enc} ${mejoras(P)} ${Object.values(P.comarcas).reduce((t, c) => t + c.q, 0) > 0} ${Object.keys(P.lineas).length} ${!!P.peticion} ${P.mundo.viaje?.dia ?? 0}`, antes = firma(); if (modo === 'vago' ? !(P.dia % 45) : !(P.dia % 5)) actua(P, modo, C, dado, uno); if (firma() !== antes) toca = P.dia; if (P.dia - toca > r.muertos) { r.muertos = P.dia - toca; r.hueco = [toca, P.dia]; }
+    const firma = () => `${Object.keys(P.casas).length} ${P.calles.length} ${P.mundo.cartas.length} ${P.mundo.rutas.length} ${P.dip} ${P.enc} ${mejoras(P)} ${Object.values(P.comarcas).reduce((t, c) => t + c.q, 0) > 0} ${Object.keys(P.lineas).length} ${!!P.peticion} ${P.mundo.viaje?.dia ?? 0} ${P.m.contestadas ?? 0}`, antes = firma(); if (modo === 'vago' ? !(P.dia % 45) : !(P.dia % 5)) actua(P, modo, C, dado, uno); if (firma() !== antes) toca = P.dia; if (P.dia - toca > r.muertos) { r.muertos = P.dia - toca; r.hueco = [toca, P.dia]; }
   }
   return Object.assign(r, { P, e: J.estado(P) });
 }
 function actua(P, modo, C, dado, uno) {
+  for (const q of COR.buzon(P)) if (dado() < 0.12) COR.contestar(P, q.n, modo === 'mina' ? 1 : dado() < 0.6 ? 0 : 1);
+  if (modo !== 'vago' && dado() < 0.05) { const c = uno(CON.cargos(P)); if (!P.concejo?.[c] || modo === 'loco') CON.nombrar(P, uno(CON.opciones(P, c)) ?? `${c}:0:0`); if (modo === 'loco' && dado() < 0.3) CON.cesar(P, c); }
+  if (modo !== 'vago' && ORD.abiertoN(P) && dado() < 0.03) { const b = uno(P.barrios), l = ORD.posibles(P, b); if (modo === 'loco' || ORD.puestas(P, b).length < 2) ORD.norma(P, b, uno(l)); }
+  for (const k of TRA.vivas(P)) if (modo !== 'mina' && modo !== 'vago' && P.soc[k].humor < 38 && P.din > 20000 && dado() < 0.1) TRA.tratar(P, k, uno(['pacto', 'pacto', 'casa', 'caja']));
   const e = J.estado(P), A = J.activos(P), obras = Object.values(P.casas).filter((c) => (c.q > 0 || c.mq > 0) && !c.priv).length;
   if (modo === 'loco') { const l = P.abre.filter((k) => E[k] || O[k]); if (dado() < 0.5) pon(P, uno(l)); if (dado() < 0.05) J.ajustar(P, uno(['arbitrio', 'consumos', 'jornal']), dado() < 0.5 ? -0.25 : 0.25); const c = Object.keys(P.casas); if (dado() < 0.02 && c.length) J.derribar(P, +uno(c)); if (dado() < 0.1 && c.length) J.mejorar(P, +uno(c));
     if (P.peticion && dado() < 0.1) Q.responder(P, uno(['ceder', 'parte', 'no'])); if (dado() < 0.02) N.ayudar(P, uno(Object.keys(N.COMARCAS))); if (dado() < 0.02) N.gestionar(P, uno(Object.keys(N.GESTIONES))); if (dado() < 0.02) uno([N.campana, N.prestar, N.rescatar, J.comprarBarco, J.venderBarco])(P); if (dado() < 0.1) uno([ORO.comprar, ORO.vender, ORO.ampliar])(P); const a = M.abiertas(P); if (a.length && dado() < 0.05) { const k = uno(a), t = uno(Object.keys(M.ACCIONES)); M.escribir(P, k, t, t === 'regalo' ? uno(Object.keys(M.REGALOS)) : uno(Object.keys(M.TONOS))); } if (a.length && dado() < 0.02) M.abrirRuta(P, uno(a), uno(['mineral', 'hierro', 'vino', 'gente'])); if (P.mundo.rutas.length && dado() < 0.02) M.tocarRuta(P, uno(P.mundo.rutas).k, uno(['mas', 'menos', 'seguro'])); if (a.length && dado() < 0.02) M.enviar(P, uno(a), [uno(Object.keys(M.EQUIPOS))]); return; }
