@@ -47,7 +47,7 @@ Siete mundos posibles: como en los libros, capital de la Unión Soviética, comu
 
 ```bash
 npm run dev                          # abre /berlin.html
-node --test pruebas/berlin.test.js
+node --test pruebas/berlin*.test.js
 npm run berlin:robot -- 45 1,2,3     # juega en un navegador: segundos y semillas
 npm run berlin:equilibrio -- 1 12    # partidas enteras hasta 2005 con las dos mitades solas
 ```
@@ -123,6 +123,103 @@ npm run berlin:equilibrio -- 1 12    # partidas enteras hasta 2005 con las dos m
 | 2001 | Hundimiento del banco público (basado) | [Tagesspiegel](https://www.tagesspiegel.de/berlin/finanzen-bankenskandal-endet-mit-schwarzer-null/23628878.html) |
 | 30-10-2008 | Cierra Tempelhof; parque desde mayo de 2010 | [Tagesspiegel](https://www.tagesspiegel.de/berlin/vor-zehn-jahren-starteten-die-letzten-flieger-von-tempelhof-5686726.html) |
 
+### Más hechos, de los personajes, la prensa y las normas
+
+Donde solo se da el sitio y un número, es el número de la ficha en ese sitio.
+
+| Fecha | Hecho | Fuente |
+|---|---|---|
+| 17-5-1945 a 1946 | Hans Scharoun lleva las obras del ayuntamiento | berliner-mieterverein.de, parlament-berlin.de |
+| 31-3 y 21/22-4-1946 | El 82 % de los socialdemócratas del Oeste vota contra la fusión inmediata; fusión en el Este | bpb.de 131268, freitag.de, bundesarchiv.de |
+| Jul. 1946 a mar. 1950 | Ayuda GARIOA | eh.net, congress.gov R45079 |
+| 15-7-1946 | Primeros paquetes CARE en Bremen | care.de, berlin.de 531788 |
+| 20-10-1946 | Elecciones en toda la ciudad | bpb.de 131269 |
+| 1946 a 1-1-1954 | Fábricas en manos soviéticas (SAG) y reparaciones, cerca de un cuarto de la producción | bpb.de 131391 y 131232 |
+| 15-3-1947 a may. 1949 | Clay, gobernador militar; vuelve a Berlín de sept. 1961 a may. 1962 | germanhistorydocs.org, encyclopedia.com |
+| 8-5-1947 a 7-12-1948 | Louise Schroeder, alcaldesa en funciones | berlin.de artikel.4570, deutsche-biographie.de |
+| 24-6-1947 | Reuter, elegido y vetado; reelegido en dic. 1948; muere el 29-9-1953 | bpb.de 131270, history.state.gov, berlin.de |
+| 20-3-1948 | Sokolovski deja el Consejo de Control | cvce.eu, history.state.gov frus1948v02/d526 |
+| Jul. 1948 a jun. 1951 | Plan Marshall en marcha | congress.gov R45079, cvce.eu |
+| 9-9-1948 | Discurso de Reuter ante el Reichstag | germanhistorydocs.org |
+| 30-11-1948 a 5-7-1967 | Friedrich Ebert (hijo), alcalde del Este | berlin.de artikel.4560, bpb.de 131262 |
+| 16-4-1949 | «Desfile de Pascua»: 12.940 toneladas y 1.398 vuelos en un día | upi.com, tagesspiegel.de |
+| Jun. 1949 | Berlín Oeste quita la hora de cierre: Heinz Zellermayer y Frank Howley | [Berliner Zeitung](https://www.berliner-zeitung.de/article/sperrstunde-in-berlin-70-jahre-party-ohne-ende-in-der-hauptstadt-62097), [Google Arts & Culture](https://artsandculture.google.com/story/ugVB4jra_g_LGg) |
+| 4-9-1949 | Fecha que Herta Heuwer dio a su salchicha con curri | dpma.de |
+| 3-7-1950 | Reabre el KaDeWe | berlin.de |
+| 24-10-1950 | Campana de la Libertad en Schöneberg | berlin.de |
+| 5 a 19-8-1951 | Festival mundial de la juventud en el Este | bpb.de 65343 |
+| 1951-52 | Henselmann: torre de la Weberwiese; Casa del Maestro, 1961-64 | visitberlin.de, berlin.de |
+| 1951-55 | Se reconstruye el Rotes Rathaus | berlin.de |
+| 26/27-5-1952 | Se cortan los teléfonos entre los dos lados; diez líneas desde el 31-1-1971 | bpb.de 131372 y 131856 |
+| May. 1952 a 6-7-1961 | Bruno Leuschner dirige la Comisión del Plan | deutsche-biographie.de |
+| 1953 | Unas 331.000 personas dejan la RDA; Marienfelde abre el 14-4 | germanhistorydocs.org, stiftung-berliner-mauer.de, bpb.de 239167 |
+| 2-7-1955 | Abre el Tierpark | berlin.de, bundesarchiv.de, ddr-museum.de |
+| 3-10-1957 a 1-12-1966 | Willy Brandt, alcalde del Oeste | berlin.de, fes.de |
+| 7-11-1957 y 1958 | Trabant: preserie y serie | ddr-museum.de |
+| Nov. 1957 a 7-11-1989 | Erich Mielke, ministro; 91.015 empleados al final | bundesarchiv.de |
+| 2-1-1958 | Sesenta por ciento de la música, del Este. En vigor hasta el final y muy poco obedecida | [GHDI](https://germanhistorydocs.org/occupation-and-the-emergence-of-two-states-1945-1961/directive-on-programming-for-light-music-and-dance-music-january-2-1958), [bpb](https://www.bpb.de/shop/zeitschriften/apuz/archiv/538969/rockmusik-in-der-ddr-politische-koordinaten-und-alltaegliche-dimensionen/), [TU Dresden](https://tu-dresden.de/tu-dresden/newsportal/universitaetsjournal/1901/staat-hatte-auf-repertoire-in-den-tanzsaelen-wenig-einfluss) |
+| 29-5-1958 | Se acaban las cartillas en la RDA | bpb.de 131516, deutschlandmuseum.de |
+| 15-6-1961 | «Nadie tiene la intención de levantar un muro» | bundestag.de, fes.de |
+| Sept. 1961 | Juventudes quitando antenas que miran al Oeste | [bpb](https://www.bpb.de/themen/deutschlandarchiv/74942/keine-nato-sender-mehr-dulden/), [Volksstimme](https://www.volksstimme.de/lokal/schoenebeck/antennen-aus-einer-zeit-als-fernsehuhren-die-gesinnung-verraten-sollten-499699) |
+| Sept. 1961 | Desalojos en la linde y ventanas tapiadas | bpb.de, Deutschlandarchiv 53114 |
+| 13-10-1961 y 1969 | Diseño del muñeco del semáforo y llegada a la calle | ddr-museum.de |
+| 10-2-1962 | Powers por Abel en el puente de Glienicke | bpb.de 220518 |
+| 25-8-1967 y 2-10-1967 | Televisión en color; último tranvía del Oeste, línea 55 | tagesspiegel.de, berlin.de |
+| 19-3-1970 | Brandt en Erfurt | bpb.de 131848 |
+| 3-5-1971 y 18-10-1989 | Honecker entra y sale | bpb.de 131722 y 521879 |
+| 21-12-1972 | Tratado Básico; los dos en la ONU en sept. 1973 | bpb.de |
+| 22-6-1974 | La RDA gana 1-0 | fifa.com, dfb.de |
+| 26-8-1978 | Sigmund Jähn, en órbita | esa.int, dlr.de |
+| 2-4-1979 | Abre el ICC | berlin.de |
+| 11 a 13-12-1981 | Schmidt visita a Honecker | bpb.de 131834, germanhistorydocs.org |
+| 12-6-1987 | Reagan ante la Puerta | reaganlibrary.gov, bpb.de |
+| Final de 1987 | Se acaba el tope de alquiler de los pisos viejos del Oeste | [Mieterverein](https://www.berliner-mieterverein.de/magazin/online/mm0308/das-ende-der-mietpreisbindung-eine-bilanz-20-jahre-danach-030814.htm) |
+| 10/11-9 y 4-11-1989 | Hungría abre; gran manifestación en Alexanderplatz | bpb.de 132210 |
+
+## Fotos de archivo
+
+Todas de Wikimedia Commons, con la licencia mirada una a una. Se recortan y se pasan a sepia con `python3 -I pruebas/berlin-fotos.py CARPETA`; no se retoca nada más. Los recortes están en `pruebas/berlin-recortes.txt`. En el juego se ven en «Fotos de archivo y licencias», dentro del menú, y al pie de cada suceso. Lo que sale de una foto CC BY-SA se comparte con esa misma licencia. No se usa ninguna foto con símbolos nazis.
+
+| Clave | Archivo en Commons | Autor | Licencia |
+|---|---|---|---|
+| `adenauer` | [Adenauer en Ollenhauer, Bestanddeelnr 908-9448.jpg](https://commons.wikimedia.org/wiki/File:Adenauer_en_Ollenhauer%2C_Bestanddeelnr_908-9448.jpg) | Anefo | CC0 |
+| `clay` | [GEN Lucius D. Clay portrait.jpg](https://commons.wikimedia.org/wiki/File:GEN_Lucius_D._Clay_portrait.jpg) | Ejército de Estados Unidos | Dominio público |
+| `ebert` | [Bundesarchiv Bild 183-83285-0029, Friedrich Ebert.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-83285-0029%2C_Friedrich_Ebert.jpg) | Bundesarchiv, Bild 183-83285-0029 / Peter Heinz Junge | CC BY-SA 3.0 de |
+| `eisenhower` | [Dwight D. Eisenhower, official photo portrait, May 29, 1959.jpg](https://commons.wikimedia.org/wiki/File:Dwight_D._Eisenhower%2C_official_photo_portrait%2C_May_29%2C_1959.jpg) | Casa Blanca | Dominio público |
+| `grotewohl` | [Bundesarchiv Bild 183-19204-3150, Otto Grotewohl.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-19204-3150%2C_Otto_Grotewohl.jpg) | Bundesarchiv, Bild 183-19204-3150 / autor desconocido | CC BY-SA 3.0 de |
+| `halvorsen` | [Gail Halvorsen.jpg](https://commons.wikimedia.org/wiki/File:Gail_Halvorsen.jpg) | autor no indicado (subida por hbll-scmwiki) | Dominio público |
+| `honecker` | [Bundesarchiv Bild 183-R1220-401, Erich Honecker.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-R1220-401%2C_Erich_Honecker.jpg) | Bundesarchiv, Bild 183-R1220-401 / autor desconocido | CC BY-SA 3.0 de |
+| `jruschov` | [Nikita Khrushchev TASS Portrait Trim Edit Crop.jpg](https://commons.wikimedia.org/wiki/File:Nikita_Khrushchev_TASS_Portrait_Trim_Edit_Crop.jpg) | G. Weil for TASS | Dominio público |
+| `kennedy` | [John F. Kennedy, White House color photo portrait.jpg](https://commons.wikimedia.org/wiki/File:John_F._Kennedy%2C_White_House_color_photo_portrait.jpg) | Cecil Stoughton, Casa Blanca | Dominio público |
+| `kohl` | [Helmut Kohl (1996).jpg](https://commons.wikimedia.org/wiki/File:Helmut_Kohl_%281996%29.jpg) | Christian Lambiotte | CC BY 4.0 |
+| `leuschner` | [Bundesarchiv Bild 183-83285-0013, Bruno Leuschner.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-83285-0013%2C_Bruno_Leuschner.jpg) | Bundesarchiv, Bild 183-83285-0013 / Peter Heinz Junge | CC BY-SA 3.0 de |
+| `marshall` | [George Catlett Marshall, general of the US army.jpg](https://commons.wikimedia.org/wiki/File:George_Catlett_Marshall%2C_general_of_the_US_army.jpg) | Ejército de Estados Unidos (ficha sin autor) | Dominio público |
+| `mielke` | [Bundesarchiv Bild 183-69281-0005, Erich Mielke.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-69281-0005%2C_Erich_Mielke.jpg) | Bundesarchiv, Bild 183-69281-0005 / Zimontkowski | CC BY-SA 3.0 de |
+| `pieck` | [Bundesarchiv Bild 183-37575-0002, Ber, AdK-Ausstellung Grafik, Besuch Wilhelm Pieck.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-37575-0002%2C_Ber%2C_AdK-Ausstellung_Grafik%2C_Besuch_Wilhelm_Pieck.jpg) | Bundesarchiv, Bild 183-37575-0002 / Walter Heilig | CC BY-SA 3.0 de |
+| `reagan` | [Official Portrait of President Reagan 1981.jpg](https://commons.wikimedia.org/wiki/File:Official_Portrait_of_President_Reagan_1981.jpg) | Michael Evans | Dominio público |
+| `reuter` | [ErnstReuter1951.jpg](https://commons.wikimedia.org/wiki/File:ErnstReuter1951.jpg) | Carel L. de Vogel | CC0 |
+| `schmidt` | [Bundeskanzler Helmut Schmidt.jpg](https://commons.wikimedia.org/wiki/File:Bundeskanzler_Helmut_Schmidt.jpg) | Hans Schafgans | CC BY-SA 2.0 |
+| `schroeder` | [Bundesarchiv B 145 Bild-F046121-0033, Koblenz, "Rittersturz-Konferenz", Schroeder.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-F046121-0033%2C_Koblenz%2C_%22Rittersturz-Konferenz%22%2C_Schroeder.jpg) | Bundesarchiv, B 145 Bild-F046121-0033 / Vollrath | CC BY-SA 3.0 de |
+| `truman` | [Harry S Truman, bw half-length photo portrait, facing front, 1945 (cropped).jpg](https://commons.wikimedia.org/wiki/File:Harry_S_Truman%2C_bw_half-length_photo_portrait%2C_facing_front%2C_1945_%28cropped%29.jpg) | Edmonston Studio | Dominio público |
+| `ulbricht` | [Bundesarchiv Bild 183-J1231-1002-002 Walter Ulbricht, Neujahrsansprache.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-J1231-1002-002_Walter_Ulbricht%2C_Neujahrsansprache.jpg) | Bundesarchiv, Bild 183-J1231-1002-002 / Hans-Joachim Spremberg | CC BY-SA 3.0 de |
+| `alex89` | [Bundesarchiv Bild 183-1989-1104-437, Berlin, Demonstration am 4. November.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-1989-1104-437%2C_Berlin%2C_Demonstration_am_4._November.jpg) | Bundesarchiv, Bild 183-1989-1104-437 / Bernd Settnik | CC BY-SA 3.0 de |
+| `avenida` | [Bundesarchiv Bild 183-13068-0001, Berlin, Bau Karl-Marx-Allee, Block 16, Richtfest.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-13068-0001%2C_Berlin%2C_Bau_Karl-Marx-Allee%2C_Block_16%2C_Richtfest.jpg) | Bundesarchiv, Bild 183-13068-0001 / Gustav Köhler | CC BY-SA 3.0 de |
+| `avion` | [C-54 landing at Tempelhof.jpg](https://commons.wikimedia.org/wiki/File:C-54_landing_at_Tempelhof.jpg) | Henry Ries / USAF | Dominio público |
+| `charlie` | [Bundesarchiv Bild 183-87665-0002, Berlin, Mauerbau, Checkpoint Charlie.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-87665-0002%2C_Berlin%2C_Mauerbau%2C_Checkpoint_Charlie.jpg) | Bundesarchiv, Bild 183-87665-0002 / Rudolf Hesse | CC BY-SA 3.0 de |
+| `festival51` | [Bundesarchiv Bild 183-10640-0019, Berlin, III. Weltfestspiele, Vorbereitung.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-10640-0019%2C_Berlin%2C_III._Weltfestspiele%2C_Vorbereitung.jpg) | Bundesarchiv, Bild 183-10640-0019 / Hans-Günter Quaschinsky | CC BY-SA 3.0 de |
+| `gdr49` | [Bundesarchiv Bild 183-S88618, Berlin 1949, Gründung der DDR.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-S88618%2C_Berlin_1949%2C_Gr%C3%BCndung_der_DDR.jpg) | Bundesarchiv, Bild 183-S88618 / Heilig | CC BY-SA 3.0 de |
+| `kennedyb` | [JFK speech lch bin ein berliner 1.jpg](https://commons.wikimedia.org/wiki/File:JFK_speech_lch_bin_ein_berliner_1.jpg) | Robert Knudsen, White House | Dominio público |
+| `levanta` | [Bundesarchiv Bild 183-S85182, Berlin, Abfahrt des ersten Interzonenzuges.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-S85182%2C_Berlin%2C_Abfahrt_des_ersten_Interzonenzuges.jpg) | Bundesarchiv, Bild 183-S85182 / Helmut Rudolph | CC BY-SA 3.0 de |
+| `luftlager` | [Bundesarchiv Bild 183-2005-0731-524, Berlin, Luftbrücke, Nährmittel-Lager.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-2005-0731-524%2C_Berlin%2C_Luftbr%C3%BCcke%2C_N%C3%A4hrmittel-Lager.jpg) | Bundesarchiv, Bild 183-2005-0731-524 / Erich O. Krueger | CC BY-SA 3.0 de |
+| `marienfelde` | [Bundesarchiv B 145 Bild-P060301, Notaufnahmelager Marienfelde, Flüchtlinge.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-P060301%2C_Notaufnahmelager_Marienfelde%2C_Fl%C3%BCchtlinge.jpg) | Bundesarchiv, B 145 Bild-P060301 / autor desconocido | CC BY-SA 3.0 de |
+| `muro61` | [Bundesarchiv Bild 183-88574-0003, Berlin, Mauerbau, Friedrichstraße, Panzersperre.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-88574-0003%2C_Berlin%2C_Mauerbau%2C_Friedrichstra%C3%9Fe%2C_Panzersperre.jpg) | Bundesarchiv, Bild 183-88574-0003 / Stöhr | CC BY-SA 3.0 de |
+| `muro89` | [BerlinWall-BrandenburgGate.jpg](https://commons.wikimedia.org/wiki/File:BerlinWall-BrandenburgGate.jpg) | Sue Ream | CC BY 3.0 |
+| `palast` | [Bundesarchiv Bild 183-R0706-417, Berlin, Palast der Republik, Jugendtanz.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-R0706-417%2C_Berlin%2C_Palast_der_Republik%2C_Jugendtanz.jpg) | Bundesarchiv, Bild 183-R0706-417 / Sindermann (ADN-ZB) | CC BY-SA 3.0 de |
+| `trummerbahn` | [Bundesarchiv Bild 183-M1203-342, Berlin, Trümmerbahn Unter den LInden.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-M1203-342%2C_Berlin%2C_Tr%C3%BCmmerbahn_Unter_den_LInden.jpg) | Bundesarchiv, Bild 183-M1203-342 / Donath (ADN-ZB) | CC BY-SA 3.0 de |
+| `trummerfrau` | [Bundesarchiv Bild 183-S92664, Berlin, Trümmerfrau.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-S92664%2C_Berlin%2C_Tr%C3%BCmmerfrau.jpg) | Bundesarchiv, Bild 183-S92664 / Gustav Köhler | CC BY-SA 3.0 de |
+
+Sin foto por no estar seguro de quién es quién: Brandt, Sokolovski y Scharoun.
+
 ## Sin comprobar
 
 Se consultaron resúmenes de búsqueda de estas páginas, no todos los documentos enteros. Lo siguiente está en el juego sin fuente propia:
@@ -133,11 +230,32 @@ Se consultaron resúmenes de búsqueda de estas páginas, no todos los documento
 - La iglesia de la Memoria nueva en 1961 y la cúpula del Reichstag en 1999.
 - Número exacto de paquetes repartidos en 1953 (el juego no da cifra) y total de muertos por el frío en 1946-47: las fuentes van de 170 a mitad del invierno a más de mil.
 - Día exacto del suceso de los okupas de 1981.
+- Sputnik (4-10-1957), Gagarin, el Nobel de Marshall, las fechas de mando de presidentes y dirigentes soviéticos y las de Pieck y Grotewohl: de memoria, sin buscar fuente.
+- Cartas de vecinos sobre la semana de 40 horas, las aulas de 1968, los okupas y los grupos de paz: llevan el sello «basado».
+
+## Lo que tiene Valencia y a Berlín le falta
+
+| En Valencia | En Berlín |
+|---|---|
+| Portadas, recortes y sello de verdad o invento | Hecho: un periódico por lado que cuenta lo mismo de otra manera |
+| Iconos propios | Hecho |
+| Personajes reales con retrato | Hecho en «El mundo»; faltan retratos de seis |
+| Empresarios con cartas, celos y amenazas | Hecho: empresarios al Oeste, directores al Este |
+| Consejeros con don y vicio | Hecho. Sus caras aún son dibujos |
+| Cartas al alcalde, promesas y lista de pendientes | Hecho |
+| Sindicatos y huelgas | Hecho; en el Este es «una pausa larga» |
+| Normas de la ciudad | Hecho: cuatro por lado |
+| Nivel de vida, familias, ayudas de fuera | Hecho |
+| Liga y chismes de la calle | Hecho |
+| Distritos con normas propias | Falta |
+| Crimen y policía conectados con todo | Falta |
+| Tráfico, hora punta y líneas de tren que se trazan | Falta: hay tranvía y tren, pero no se planean líneas |
+| Comercio con otras ciudades | Falta |
+| Catálogo numerado de edificios | Falta |
 
 ## Qué falta
 
 - Ajustar con el usuario ritmo, dificultad y chistes: solo lo han jugado robots.
 - «Asociada a Washington» y «ciudad libre» salen poco en partidas automáticas.
-- Fotos de archivo de los personajes (ahora son dibujos con aspecto de foto antigua) y más diferencia de vehículos por época.
 - Medir la fluidez en un móvil y un portátil de verdad.
 - Más historias largas de familias tras 1989, y textos en valenciano.
