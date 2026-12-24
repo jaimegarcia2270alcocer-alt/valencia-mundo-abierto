@@ -22,6 +22,7 @@ const Q = { // pelo claro/oscuro, sombrero, pelo, barba, ropa, gesto, delgadez, 
   ingles: ['#b9b1a2', '#5d564a', 'chistera', 'corto', 'patillas', 'levita', 0, 1, 1], sobrina: ['#a39a8a', '#4a443a', 'pamela', 'mono', 'nada', 'blusa', 1, .93, 0], minero: ['#6a6257', '#1f1c18', 'boina', 'corto', 'barba', 'faena', 0, 1.06, 1], dama: ['#57504a', '#181512', '', 'mono', 'nada', 'blusa', 0, .95, 0], fundidor: ['#8f8778', '#2f2a24', 'bombin', 'corto', 'bigote', 'levita', 0, 1.1, 1],
   archivero: ['#d8d2c5', '#8a8375', 'chistera', 'corto', 'patillas', 'levita', 0, .95, 1, 1], joven: ['#57504a', '#181512', 'gafas', 'raya', 'fino', 'levita', 1, .96, 0], viuda: ['#d8d2c5', '#8a8375', 'velo', 'mono', 'nada', 'blusa', 0, .97, 1], banquero: ['#e4dfd3', '#9a9385', 'gafas', 'calvo', 'bigote', 'levita', 1, 1.12, 1], joven2: ['#6a6257', '#231f1a', '', 'ondas', 'nada', 'faena', 1, .94, 0],
 };
+Object.assign(Q, { alcalde: ['#a59d8e', '#4d463c', '', 'corto', 'barba', 'levita', 0, 1.02, 1], martin: ['#5d564b', '#1c1915', 'bombin', 'raya', 'bigote', 'levita', 0, 1, 0], hijo: ['#7a7164', '#2c2721', '', 'raya', 'nada', 'levita', 1, .94, 0] });
 const ELLAS = ['sobrina', 'dama', 'viuda', 'joven2'];
 export function busto(k) {
   const [a, b, g, pelo, barba, ropa, ríe, ancho, edad, lentes] = Q[k] ?? Q.joven, ella = ELLAS.includes(k), cara = 'M57 96Q56 56 100 56Q144 56 143 96Q144 128 134 146Q120 172 100 174Q80 172 66 146Q56 128 57 96Z', velo = g === 'velo';
