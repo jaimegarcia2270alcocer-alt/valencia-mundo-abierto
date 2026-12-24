@@ -1,6 +1,6 @@
 // El astillero de la ría: gradas, cascos que crecen, andamios, talleres, grúas, dique y botaduras. Las reglas están en simulacion/astilleros.js.
 import * as THREE from 'three';
-import { GRADAS, nivel as nivelDe, tiene } from '../simulacion/astilleros.js';
+import { GRADAS, nivel as nivelDe, tiene, MASTILES } from '../simulacion/astilleros.js';
 import { TIPOS } from '../simulacion/barcos.js';
 import { materialBarcos } from './barcos/material.js';
 import { Modelo } from './barcos/modelo.js';
@@ -66,7 +66,7 @@ export class Astilleros {
     // el taller de herreros; con la mejora, de máquinas y calderas
     if (tiene(P, 'calderas')) { t.caja(62, 405, 112, 422, h, h + 9, 'fabrica', '#a8674f', { piso: 4.5, bah: 4.2, techo: null }); for (const u of [62, 87]) t.tejado(u, 405, u + 25, 422, h + 9, 4, '#5c5a58', 'dos', 'ladrillo', '#a8674f', .5, 'pizarra'); for (const u of [68, 80, 93, 105]) F.caja(u, 412.5, u + 4, 414.5, h + 12.4, h + 13.6, 'liso', '#4b4a48'); t.tubo('#8d5a46', 117, 411, 1.9, 1.2, h, h + 27, 12, 'ladrillo'); t.tubo('#5d3a2e', 117, 411, 1.5, 1.5, h + 26, h + 27.2, 12); x.humo?.push(t.en(117, 411, h + 27.6)); for (let i = 0; i < 3; i++) { t.tubo('#4a4642', 121.5 + i * 3.4, 406.6, 1.35, 1.35, h, h + 4.4, 12); } for (let u = 65; u < 110; u += 11) F.caja(u, 421.9, u + 4, 422.15, h, h + 4.4, 'tablas', '#4c5a4a'); }
     else { t.caja(64, 406, 90, 419, h, h + 5, 'fabrica', '#a8674f', { piso: 5, bah: 4, techo: null }); t.tejado(64, 406, 90, 419, h + 5, 3, '#9a5038', 'dos', 'ladrillo', '#a8674f'); chimenea(t, x, 69, 412, h + 8, 3); chimenea(t, x, 85, 412, h + 8, 3); } for (const [u, v] of [[74, 425], [98, 424], [122, 441], [60, 427]]) farol(F, x, u, v, h);
-    { const g = GRADAS.hierro; for (const [u, s] of [[96, 1], [126, 1]]) mastil(t, F, u, g.y + s * (g.B / 2 + 4.8), Math.max(rasante('hierro', u) - .6, 1.6), 21, -s); }
+    { const g = GRADAS.hierro; for (const [u, s] of MASTILES.hierro) mastil(t, F, u, g.y + s * (g.B / 2 + 4.8), Math.max(rasante('hierro', u) - .6, 1.6), 21, -s); }
   }
   grande(t, F, x) {
     const h = this.piso.gran, g = GRADAS.grande; t.caja(-14, 400, 56, 470, -3, h, 'piedra', '#9b927c', { techo: 'tierra', cTecho: '#7d705c' }); this.grada(t, F, 'grande', 'piedra', h);
@@ -76,7 +76,7 @@ export class Astilleros {
     // oficinas con reloj: mira a la puerta y llega tarde
     t.caja(-10, 404, 12, 414, h, h + 8.4, 'obrera2', '#c9b48e', { piso: 4.2, bah: 3.2, techo: null }); t.tejado(-10, 404, 12, 414, h + 8.4, 3, '#55595e', 'cuatro', 'liso', '#c9b48e', .6, 'pizarra'); t.caja(-1, 405, 3, 409, h + 8.4, h + 14, 'ladrillo', '#a8674f', { techo: null }); t.tejado(-1, 405, 3, 409, h + 14, 2.6, '#55595e', 'cuatro', 'liso', '#a8674f', .4, 'pizarra'); reloj(F, 1, 404.9, h + 12.2, 1.2); for (let u = -12; u < 54; u += 2.4) { F.barra(HIE, [u, 401.4, h], [u, 401.4, h + 2], .08); } t.barra(HIE, [-12, 401.4, h + 1.9], [54, 401.4, h + 1.9], .1); for (const [u, v] of [[14, 420], [36, 421], [52, 460], [-8, 460]]) farol(F, x, u, v, h);
     for (let i = 0; i < 4; i++) { t.caja(-10 + i * 6.4, 458, -5 + i * 6.4, 462, h, h + .5 + (i % 2) * .4, 'liso', '#5a4438'); } for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) F.barra('#6a4636', [20, 456 + i * 1.8, h + .2 + j * .3], [32, 456 + i * 1.8, h + .2 + j * .3], .2, .26);
-    { for (const u of [34, 62, 90]) for (const s of u === 90 ? [1] : [-1, 1]) mastil(t, F, u, g.y + s * (g.B / 2 + 3.6), Math.max(this.L.T.altura(u, g.y + s * 12.6), rasante('grande', u) - 1.6), 27, -s); }
+    { for (const [u, s] of MASTILES.grande) mastil(t, F, u, g.y + s * (g.B / 2 + 3.6), Math.max(this.L.T.altura(u, g.y + s * 12.6), rasante('grande', u) - 1.6), 27, -s); }
   }
   dique(t, F, x) {
     const D = DIQUE, h = this.piso.dique, w = 14; t.caja(D.x0 - w, D.y0 - w, D.x0 - 6, D.y1 + w, -4, h, 'piedra', '#9b927c', { techo: 'adoquin', cTecho: '#8f8876' }); for (const [a, b] of [[D.y0 - w, D.y0 - 0], [D.y1, D.y1 + w]]) t.caja(D.x0 - 6, a, D.x1 - 2, b, -5.4, h, 'piedra', '#9b927c', { techo: 'adoquin', cTecho: '#8f8876' }); t.caja(D.x0 - 6, D.y0, D.x0, D.y1, -5.4, h, 'piedra', '#9b927c', { techo: 'adoquin', cTecho: '#8f8876' });
