@@ -15,6 +15,10 @@ export class Terreno {
   agua(x, y) { return this.altura(x, y) < 0.05; }
 }
 
+/** Donde estarán Euskalduna y sus diques (astilleros-dos.js): el tranvía los rodea. */
+const OLABEAGA = [[850, -1045], [870, -1045], [890, -1045], [910, -1040], [930, -1040], [950, -1040], [973, -1002], [996, -1014], [1019, -1026], [1042, -1039]];
+/** Y el campo de fútbol: tres por dos puntos dentro de su rectángulo. */
+const CAMPO = [[-34, -16], [0, -16], [34, -16], [-34, 16], [0, 16], [34, 16]].map(([u, v]) => [1110 + u * Math.cos(-.35) - v * Math.sin(-.35), -1150 + u * Math.sin(-.35) + v * Math.cos(-.35)]);
 /** Camino más llano entre dos puntos. por: 'tierra' (con puentes, que cuestan) o 'agua' (por el centro de la ría). */
 export function camino(T, a, b, por = 'tierra', cuesta = 9, evita = null) {
   const q = 2, W = Math.ceil(T.nx / q), H = Math.ceil(T.ny / q), N = W * H, de = (x, y) => Math.max(0, Math.min(H - 1, Math.round((y - T.y0) / T.p / q))) * W + Math.max(0, Math.min(W - 1, Math.round((x - T.x0) / T.p / q)));
@@ -88,10 +92,10 @@ export function plano(mapa) {
   for (const [b, B] of Object.entries(BARRIOS)) if (B.tarde) barrio(b, B);
   const minas = MINAS.map(([nombre, x, y], i) => ({ id: `m${i}`, nombre, x, y, h: T.altura(x, y) }));
   // de la mina al agua y de barrio a barrio
-  const M = BARRIOS.mina, tolva = [-1770, 190], muelles = orilla(T, S.luchana[0] - 60, S.luchana[1] - 40), L = muelles[1], casas = [...solares.values()].map((p) => [p.x, p.y]), evita = celdas(T, casas, 26), sinDeusto = celdas(T, [...solares.values()].filter((p) => !BARRIOS[p.b].tarde).map((p) => [p.x, p.y]), 26), pie = [L.x - L.nx * 24, L.y - L.ny * 24];
+  const M = BARRIOS.mina, tolva = [-1770, 190], muelles = orilla(T, S.luchana[0] - 60, S.luchana[1] - 40), L = muelles[1], casas = [...solares.values()].map((p) => [p.x, p.y]), evita = celdas(T, casas, 26), pie = [L.x - L.nx * 24, L.y - L.ny * 24];
   const carros = camino(T, tolva, pie, 'tierra', 9, evita), junto = celdas(T, carros.slice(6, -5), 30);
   const rutas = { carros, tren: camino(T, [tolva[0] + 40, tolva[1] - 26], [pie[0] - 16, pie[1] - 40], 'tierra', 26, new Set([...evita, ...junto])), ria: camino(T, [-2300, 1990], [L.x + L.nx * 20, L.y + L.ny * 20], 'agua', 0, celdas(T, Array.from({ length: 24 }, (_, i) => [HIERRO.a[0] + ((HIERRO.z[0] - HIERRO.a[0]) * i) / 23, HIERRO.a[1] + ((HIERRO.z[1] - HIERRO.a[1]) * i) / 23]), 34)),
-    sirga: camino(T, [BARRIOS.casco.x - 78, BARRIOS.casco.y + 60], [S.luchana[0] + 40, S.luchana[1] - 60], 'tierra', 9, evita), tranvia: camino(T, [BARRIOS.abando.x - 130 * Math.cos(BARRIOS.abando.r), BARRIOS.abando.y - 130 * Math.sin(BARRIOS.abando.r) - 30], [-700, 880], 'tierra', 14, new Set([...sinDeusto, ...celdas(T, HORNOS, 60), ...celdas(T, [[60, -152], [120, -152], [180, -152]], 40)])),
+    sirga: camino(T, [BARRIOS.casco.x - 78, BARRIOS.casco.y + 60], [S.luchana[0] + 40, S.luchana[1] - 60], 'tierra', 9, evita), tranvia: camino(T, [BARRIOS.abando.x - 130 * Math.cos(BARRIOS.abando.r), BARRIOS.abando.y - 130 * Math.sin(BARRIOS.abando.r) - 30], [-700, 880], 'tierra', 14, new Set([...evita, ...celdas(T, HORNOS, 60), ...celdas(T, [[60, -152], [120, -152], [180, -152]], 40), ...celdas(T, OLABEAGA, 24), ...celdas(T, CAMPO, 34)])),
     subida: camino(T, [M.x - 79 * Math.cos(M.r), M.y - 79 * Math.sin(M.r)], tolva, 'tierra', 9, celdas(T, casas, 12)) };
   const hornos = HORNOS.map(([x, y], i) => ({ id: `h${i}`, x, y, h: T.altura(x, y) })), cable = { a: [tolva[0] + 6, tolva[1] - 46], z: [pie[0] - 8, pie[1] - 86] };
   return { T, solares, calles, minas, muelles, hornos, cable, hierro: HIERRO, rutas, sitios: SITIOS, largos: Object.fromEntries(Object.entries(rutas).map(([k, r]) => [k, largo(r)])), tolva, mapa };

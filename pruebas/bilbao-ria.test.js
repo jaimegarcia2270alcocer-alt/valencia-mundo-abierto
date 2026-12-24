@@ -67,6 +67,7 @@ test('la ría se despeja en unos segundos para botar, con el tráfico que haya',
 test('Euskalduna y La Naval no pisan casas, calles, vías, muelles ni el astillero de la villa', () => {
   const C = canal(L), S = D.suelo(); assert.ok(S.length > 20); for (const [x, y, r] of S) {
     for (const p of L.solares.values()) assert.ok(Math.hypot(p.x - x, p.y - y) > r + 6, `solar ${p.b} ${x | 0},${y | 0}`); for (const k of ['carros', 'subida', 'sirga', 'tren', 'tranvia']) for (const [a, b] of L.rutas[k]) assert.ok(Math.hypot(a - x, b - y) > r * .8, `${k} ${x | 0},${y | 0}`); for (const [k, m] of Object.entries(C.puestos)) assert.ok(Math.hypot(m.x - x, m.y - y) > r + 10, `${k} ${x | 0},${y | 0}`);
+    { const { a, z } = L.sitios.puented, l = Math.hypot(z[0] - a[0], z[1] - a[1]), k = Math.max(0, Math.min(1, ((x - a[0]) * (z[0] - a[0]) + (y - a[1]) * (z[1] - a[1])) / l / l)); assert.ok(Math.hypot(a[0] + (z[0] - a[0]) * k - x, a[1] + (z[1] - a[1]) * k - y) > r + 10, `puente de Deusto ${x | 0},${y | 0}`); }
     for (const g of Object.values(A.GRADAS)) assert.ok(x + r * .7 < g.x0 - 10 || x - r * .7 > g.x1 || Math.abs(y - g.y) > g.B / 2 + r * .7, `grada ${x | 0},${y | 0}`); }
   for (const G of [D.GRADA_E, D.GRADA_N]) { const en = (u) => L.T.altura(G.x + Math.cos(G.r) * u, G.y + Math.sin(G.r) * u); assert.ok(en(0) > 1.5 && en(G.l + 12) < 0, `${G.x}`); assert.ok(en(0) < G.h + .6); }
 });
@@ -81,4 +82,9 @@ test('la hoja del astillero tiene su botón en el menú', async () => {
 });
 test('las gradas se consultan también en una partida de antes, sin que haya pasado un día', () => {
   const P = villa(J.cuando(1904)); P.lineas.astillero = { n: 1, q: 0 }; delete P.ria; const l = A.gradasDe(P); assert.equal(l.length, 3); assert.ok(l.every((g) => g.barco === null)); assert.equal(P.ria, undefined);
+});
+test('el tranvía no pisa Deusto, ni su puente levadizo, ni el campo de fútbol', () => {
+  { const e = L.sitios.estadio, c = Math.cos(e.r), n = Math.sin(e.r); for (const [x, y] of L.rutas.tranvia) { const X = x - e.x, Y = y - e.y; assert.ok(Math.abs(X * c + Y * n) > e.w / 2 + 3 || Math.abs(Y * c - X * n) > e.f / 2 + 3, `campo ${x | 0},${y | 0}`); } }
+  const { a, z } = L.sitios.puented, l = Math.hypot(z[0] - a[0], z[1] - a[1]); for (const [x, y] of L.rutas.tranvia) { const k = Math.max(0, Math.min(1, ((x - a[0]) * (z[0] - a[0]) + (y - a[1]) * (z[1] - a[1])) / l / l)); assert.ok(Math.hypot(a[0] + (z[0] - a[0]) * k - x, a[1] + (z[1] - a[1]) * k - y) > 30, `puente ${x | 0},${y | 0}`); }
+  for (const s of L.solares.values()) if (s.b === 'deusto') assert.ok(L.rutas.tranvia.every(([x, y]) => Math.hypot(x - s.x, y - s.y) > 16), `solar ${s.x | 0},${s.y | 0}`);
 });
