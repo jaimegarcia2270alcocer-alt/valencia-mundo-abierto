@@ -2,6 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import * as J from '../src/berlin/simulacion/partida.js'; import { HECHOS } from '../src/berlin/simulacion/hemeroteca.js'; import { FIGURAS } from '../src/berlin/simulacion/figuras.js';
 import { EMPRESARIOS, PIDEN, gesto, noGesto } from '../src/berlin/simulacion/empresarios.js'; import { cartaVecinal, PETICIONES, promesas, vivirLucha } from '../src/berlin/simulacion/lucha.js'; import { pendientes } from '../src/berlin/simulacion/pendientes.js'; import { EDIFICIOS } from '../src/berlin/simulacion/catalogo.js';
+import { norma, NORMAS, ponNorma, puesta } from '../src/berlin/simulacion/normas.js';
 const mapa = JSON.parse(readFileSync(new URL('../public/datos/berlin.json', import.meta.url))), corre = (P, m) => { while (P.mes < m) J.avanzar(P); return P; };
 const vacia = (lado, mes = 40) => { const P = J.crear(mapa, { lado, semilla: 6 }); P.mes = mes; return [P, P.lados[lado]]; };
 
@@ -35,4 +36,12 @@ test('Berlín: una partida guardada antes de los empresarios se sigue abriendo',
 test('Berlín: toda foto de archivo tiene autor y licencia apuntados', () => {
   const D = new URL('../src/berlin/interfaz/', import.meta.url); if (!existsSync(new URL('creditos.js', D))) return; const t = readFileSync(new URL('creditos.js', D), 'utf8');
   for (const c of ['fotos', 'retratos']) if (existsSync(new URL(c, D))) for (const f of readdirSync(new URL(c, D))) assert.ok(t.includes(`'${f.slice(0, -5)}'`), f);
+});
+test('Berlín: cada norma cambia algo, la de en medio no, y solo se toca una vez al año', () => {
+  for (const n of NORMAS) { assert.equal(n.op.length, 3); assert.deepEqual(n.op[1][2], {}); for (const i of [0, 2]) { const v = Object.values(n.op[i][2]); assert.ok(v.some((x) => x > 0) && v.some((x) => x < 0), `${n.id} ${i}: algo bueno y algo malo`); } }
+  const [P, l] = vacia(0, 60); assert.match(ponNorma(P, l, 'pan', 0), /Todavía/); assert.equal(ponNorma(P, l, 'alquiler', 2), ''); assert.equal(puesta(l, 'alquiler'), 2); assert.equal(norma(l, 'ani'), 4); assert.match(ponNorma(P, l, 'alquiler', 0), /12 meses/);
+  const mide = (v) => { const Q = corre(J.crear(mapa, { lado: 0, semilla: 6, bots: true }), 60); if (v !== 1) ponNorma(Q, Q.lados[0], 'alquiler', v); corre(Q, 72); return Q.lados[0].conf; }; const [a, b, d] = [mide(0), mide(1), mide(2)]; assert.ok(a > d, `libres ${a}, tope ${b}, congelados ${d}`);
+});
+test('Berlín: cada año hay liga y la calle comenta lo que hay construido', () => {
+  for (const lado of [0, 1]) { const P = J.crear(mapa, { lado, semilla: 4, bots: true }), A = []; while (P.mes < 200) { J.avanzar(P); A.push(...P.avisos.splice(0).filter((a) => a.clase === 'calle')); } assert.ok(A.length > 25, `${A.length}`); assert.ok(A.some((a) => a.x !== undefined)); for (const a of A) assert.doesNotMatch(a.t, /undefined|NaN/); assert.ok(P.lados.every((l) => l.club.a >= 1960)); }
 });

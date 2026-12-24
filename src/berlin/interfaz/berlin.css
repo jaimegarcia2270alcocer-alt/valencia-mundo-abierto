@@ -122,3 +122,10 @@ svg, .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-w
 .vecinal .papel .pide { font-weight: 700; } .vecinal .papel footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-style: italic; } .vecinal .papel .sello { color: #4a4336; border-color: #4a433699; font-style: normal; font-family: inherit; }
 
 .creditos ul { list-style: none; margin: 0 0 14px; padding: 0; max-height: 52vh; overflow: auto; } .creditos li { display: grid; gap: 1px; padding: 8px 4px; border-top: 1px solid #ffffff1c; font-size: 14px; overflow-wrap: anywhere; } .creditos li a { color: #e3c06a; } .creditos li span { opacity: .8; }
+
+/* hojas dentro de una hoja y normas */
+.hojas { display: flex; gap: 6px; margin: 0 0 12px; } .hojas button { flex: 1; min-height: 42px; font-size: 16px; }
+.normas article { padding: 12px 0; border-top: 1px solid #ffffff1a; } .normas h4 { margin: 0 0 8px; } .normas .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .normas .trio button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 10px; text-align: left; white-space: normal; height: 100%; } .normas .trio small { opacity: .82; line-height: 1.25; }
+.normas .real { display: block; margin-top: 8px; padding-left: 9px; border-left: 3px solid #6f93b4; opacity: .85; } .normas .nota { display: block; margin-top: 6px; }
+@media (max-width: 700px) { .normas .trio { grid-template-columns: 1fr; } }
+#avisos button { pointer-events: auto; order: 2; flex: none; min-height: 34px; padding: 0 12px; }

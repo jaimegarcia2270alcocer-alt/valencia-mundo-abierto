@@ -1,5 +1,7 @@
 // Las reglas de Berlín. Dos mitades con las mismas funciones: la que lleva el jugador y la que lleva la máquina. No sabe nada del dibujo.
 // Tiempo: P.mes cuenta meses desde julio de 1945 (0). Un paso es una semana hasta 1950, media quincena hasta 1962 y un mes después.
+import { norma as deNorma } from './normas.js';
+import { latir } from './pulso.js';
 import { responder, vivirLucha } from './lucha.js';
 import { CASAS, EDIFICIOS as E, GENTE_BARRIO, GENTE_PERMISOS, LIMPIAR, PERMISOS, OESTE, ESTE } from './catalogo.js';
 import { abrir, dado, limitar as lim, plano, vacia } from './ciudad.js';
@@ -132,7 +134,7 @@ export function cuadrillas(P, l, dt) {
 }
 
 // ---- lo que manda el patrón y lo que se gasta ----
-const bono = (l, k) => l.bonos.reduce((s, b) => s + (b[k] ?? 0), 0);
+const bono = (l, k) => l.bonos.reduce((s, b) => s + (b[k] ?? 0), 0) + (l.normas ? deNorma(l, k) : 0);
 export function tiempo(P) { const { a, m } = fecha(P.mes); return FRIO[m - 1] * (a === 1947 && m < 4 ? 1.55 : a === 1946 && m === 12 ? 1.35 : a === 1979 && m < 3 ? 1.4 : 1); }
 function abasto(P, l, A, dt) {
   const miles = l.pob / 1000, a = P.mes / 12, frio = tiempo(P), cerco = l.k === OESTE && P.bloqueo ? P.bloqueo : 0;
@@ -180,6 +182,7 @@ function paso(P, l, dt) {
     l.bie = lim(A.tie / pob, 0, 1.15) * l.prd * (P.mes < 36 ? 0.45 : 1) * (P.bloqueo ? 0.55 : 1) * (1 - (l.tasa - 20) * 0.006); l.cola_ = P.mes < 36 ? 0.6 : 0;
     inversores(P, l, A, dt);
   }
+  if (l.normas) { l.pat += deNorma(l, 'pat') * dt; const d = deNorma(l, 'din') * talla(l) * (l.k ? 1 : l.prd) * dt; if (d) (d > 0 ? gana : gasta)(l, 'Normas de la ciudad', Math.abs(d)); }
   if (l.din < 0) { l.deuda += -l.din; l.din = 0; if (l.deuda > (150 + 100 * l.prd) * talla(l)) { l.deuda *= 0.6; l.pat -= 14; l.ani -= 8; P.hitos.quiebra = (P.hitos.quiebra ?? 0) + 1; noticia(P, l.k, 'Los acreedores perdonan una parte y cobran el resto en disgustos.', 'inventado', 3); } } else if (l.deuda && l.din > 40) { const v = Math.min(l.deuda, (l.din - 40) * 0.1 * dt); l.deuda -= v; l.din -= v; }
   const S = l.s; S.tec = lim(A.buena / pob, 0, 1.1); S.tra = lim(1 - l.paro * 2.2, 0, 1); S.ser = 0.35 * cab + 0.35 * lim(A.sal / pob, 0, 1) + 0.15 * lim(A.gus / pob, 0, 1.2) + 0.15 * lim(A.ale / pob, 0, 1.2); S.ser *= 1 - l.vec.falta * 0.4;
   const norma = 0.35 + 0.65 * Math.max(l.bie, o.bie); S.bie = lim(l.bie / norma, 0, 1);
@@ -316,7 +319,7 @@ export function avanzar(P) {
     if (e.pat < 12 && !(P.m.cese1 > P.mes)) { P.m.cese1 = P.mes + 48; tropiezo(P, 1); } if (w.pat < 12 && !(P.m.cese0 > P.mes)) { P.m.cese0 = P.mes + 48; tropiezo(P, 0); }
     for (const l of P.lados) if (l.k !== P.lado || P.bots) { mandar(P, l, dt); if (P.tic % 8 === 0) mandarEnfrente(P, l, P.bots && l.k === P.lado ? P.semilla % 3 : P.caracter); }
   }
-  historia(P); vivirFamilias(P, dt); imprimir(P);
+  historia(P); latir(P); vivirFamilias(P, dt); imprimir(P);
   if (P.m.unirse && !P.cola.length) { delete P.m.unirse; unir(P); }
   if (Math.floor(P.mes) !== Math.floor(P.mes - dt)) { const g = P.unida; P.serie.push(g ? [Math.floor(P.mes), Math.round(g.mitad[0].nivel), Math.round(g.mitad[1].nivel), Math.round(g.mitad[0].pob / 1000), Math.round(g.mitad[1].pob / 1000), Math.round(g.ani), Math.round(g.costura)] : [Math.floor(P.mes), Math.round(P.lados[0].nivel), Math.round(P.lados[1].nivel), Math.round(P.lados[0].pob / 1000), Math.round(P.lados[1].pob / 1000), Math.round(P.lados[P.lado].ani), Math.round(P.ten)]); }
   if (P.cola.length && !P.decision) P.decision = P.cola.shift(); return true;
