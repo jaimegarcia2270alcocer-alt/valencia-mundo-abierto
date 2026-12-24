@@ -24,6 +24,9 @@ export class Agua {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.46, .45, .38), espumaA);`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(mix(vec3(0., 1., 0.), nA, .9), 0.)).xyz);')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(.20, .13, marA) + espumaA * .5;')
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          { vec3 so = reflectedLight.directSpecular; float cuanto = dot(so, vec3(.333)), cerca2 = 1. - smoothstep(90., 420., lejosA), chispa = smoothstep(.52, .86, ruA(oA * vec2(2.1, 3.7) + reloj * .9) * .6 + ruA(oA.yx * vec2(5.3, 3.1) - reloj * 1.3) * .4); // el sol en el agua son destellos sueltos, no una sábana blanca
+            reflectedLight.directSpecular = so / (1. + cuanto * 2.6) * mix(.75, .38 + chispa * 1.35, cerca2); }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           { vec3 V = normalize(cameraPosition - vM); float roce = .02 + .98 * pow(1. - max(dot(V, nA), 0.), 4.2); vec3 R = reflect(-V, nA); vec3 c = mix(cBajo, cAlto, pow(max(R.y, 0.), .55)); 
           if (hayEspejo > .5) { vec2 u = gl_FragCoord.xy / vista2; u.x += nA.x * .11; u.y += nA.z * .10 - .004; vec4 e = texture2D(espejo, clamp(vec2(u.x, 1. - u.y), .002, .998)); float dentro = smoothstep(0., .03, u.y) * smoothstep(1., .97, u.y); c = mix(c, e.rgb, e.a * dentro * .92); }
