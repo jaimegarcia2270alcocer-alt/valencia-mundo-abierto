@@ -29,6 +29,8 @@ export const mercado = (P) => { const a = anyo(P); return { mineral: MINERAL(a) 
 export const nivel = (P, k) => P.comarcas?.[k]?.n ?? 0, ley = (P, k) => (P.leyes?.[k] ?? -1) > P.dia;
 /** Lo que cuesta vivir y el jornal con el que se vive sin apuros. */
 export const vida = (P) => VIDA(anyo(P)) * (ley(P, 'arancel') ? 1.05 : 1) * (1 - nivel(P, 'castilla') * 0.03) * (ley(P, 'ferro') ? 0.97 : 1) * (Object.values(P.casas).some((c) => c.k === 'alhondiga' && c.q <= 0) ? 0.97 : 1) + efecto(P, 'vida') + ayudaMar(P).vida;
+/** El comercio cobra a los precios de cada año: hasta 1914 apenas se nota; con la guerra, del todo. */
+const precios = (P) => { const v = VIDA(anyo(P)); return v < 1.42 ? 0.75 + 0.25 * v : 1.105 * (v / 1.42) ** 1.25; };
 export const digno = (P) => 2.5 * vida(P);
 /** Construir se pone caro con los años. */
 export const caro = (P) => CARO(anyo(P));
@@ -44,7 +46,7 @@ export function sectores(P, s) {
   const M = mercado(P), pob = s.pob, up = (k) => 1 + efecto(P, k), rasgo = P.fam?.gen > 1 ? P.fam.rasgo : '', ac = P.lineas.aceria?.n ?? 0, as = P.lineas.astillero?.n ?? 0, para = efecto(P, 'huelga') > 0 ? 0.25 : 1;
   const hierro = ((P.fundido ?? 0) * 17 + listas(P, 'taller') * 2300 * s.plantilla * para + ac * 30000 * s.plantilla * para + as * 15000 * (0.6 + 0.4 * M.flete) * s.plantilla * para) * M.acero * (ley(P, 'arancel') ? 1.22 : 1) * (1 + nivel(P, 'asturias') * 0.05) * (rasgo === 'maquinas' ? 1.06 : 1);
   const mar = ayudaMar(P); return { mina: (P.saca ?? 0) * M.mineral * up('mina'), puerto: ((P.salido ?? 0) * 2.4 * M.flete + (libres(P) + (P.flota?.otros ?? 0)) * 1500 * M.flete + (P.brutoMar ?? 0) * 1.25) * (1 + (P.lineas.hierro?.n ? 0.12 : 0) + (ley(P, 'ria') ? 0.12 : 0) + nivel(P, 'santander') * 0.05) * up('puerto'), hierro: hierro * (1 + mar.hierro) * up('hierro'),
-    comercio: (pob * 17 + P.gente.rica * 90) * (1 + Math.min(5, listas(P, 'banco')) * 0.07 + (P.lineas.tranvia?.n ? 0.06 : 0) + (P.lineas.arenal?.n ? 0.04 : 0) + (P.lineas.puentev?.n ? 0.05 : 0) + (ley(P, 'ferro') ? 0.07 : 0) + nivel(P, 'durango') * 0.035 + s.cub('escuela') * 0.06 + (listas(P, 'estacion') ? 0.05 : 0)) * (1 + mar.comercio) * (0.82 + P.animo * 0.003) * (0.75 + 0.25 * VIDA(anyo(P))) * up('comercio'), obra: P.gastado ?? 0 };
+    comercio: (pob * 17 + P.gente.rica * 90) * (1 + Math.min(5, listas(P, 'banco')) * 0.07 + (P.lineas.tranvia?.n ? 0.06 : 0) + (P.lineas.arenal?.n ? 0.04 : 0) + (P.lineas.puentev?.n ? 0.05 : 0) + (ley(P, 'ferro') ? 0.07 : 0) + nivel(P, 'durango') * 0.035 + s.cub('escuela') * 0.06 + (listas(P, 'estacion') ? 0.05 : 0)) * (1 + mar.comercio) * (0.82 + P.animo * 0.003) * precios(P) * up('comercio'), obra: P.gastado ?? 0 };
 }
 /** Una vez al mes: el PIB de un año a este ritmo, sin saltos bruscos. */
 export function cerrarPib(P, s) {

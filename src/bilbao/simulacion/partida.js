@@ -160,7 +160,7 @@ const RENTAS = ['puentev', 'tranvia', 'aceria', 'astillero', 'estadio'];
 /** Los cobros y pagos del mes, por líneas. */
 export function cuentasDe(P, s) {
   const G = P.gente, M = mercado(P), C = caro(P), t = P.pib, para = efecto(P, 'huelga') > 0 ? 0.3 : 1; let obras = 0; for (const k of RENTAS) { const q = P.lineas[k]; if (q?.n) obras += O[k].renta * q.n * (q.priv ? q.parte ?? 0 : 1) * (k === 'aceria' || k === 'astillero' ? M.acero * Math.max(0.3, s.plantilla) * para : 1); }
-  return { consumos: (G.casco + G.obrera * 0.7 + G.rica * 14) * P.tasas.consumos * 2.4 * (0.6 + 0.4 * C), mineral: P.mineral ?? 0, negocios: s.renta * Math.min(1, s.pob / 250), horno: ((P.fundidoMio ?? 0) / O.horno.come) * O.horno.renta * M.acero, obras, industria: ((t.s.hierro ?? 0) + (t.s.puerto ?? 0) + (t.s.comercio ?? 0) * 0.2) / 12 * 0.014, barcos: libres(P) * 420 * M.flete, rutas: P.dineroMar ?? 0, astillero: cuentaAstillero(P), oro: custodia(P), interes: (P.credito * (0.045 + efecto(P, 'interes'))) / 12,
+  return { consumos: (G.casco + G.obrera * 0.7 + G.rica * 14) * P.tasas.consumos * 2.4 * (0.6 + 0.4 * C + Math.max(0, C - 1.8) * 0.5), mineral: P.mineral ?? 0, negocios: s.renta * Math.min(1, s.pob / 250), horno: ((P.fundidoMio ?? 0) / O.horno.come) * O.horno.renta * M.acero, obras, industria: ((t.s.hierro ?? 0) + (t.s.puerto ?? 0) + (t.s.comercio ?? 0) * 0.2) / 12 * 0.014, barcos: libres(P) * 420 * M.flete, rutas: P.dineroMar ?? 0, astillero: cuentaAstillero(P), oro: custodia(P), interes: (P.credito * (0.045 + efecto(P, 'interes'))) / 12,
     gastos: -(s.mes + 60 + P.calles.length * 14 + s.pob * Math.min(1.5, s.pob / 2400) * pide(P)) * C, cupo: -cupo(P) };
 }
 /** Lo que llega de fuera cada mes: respuestas, delegaciones, averías y noticias. */

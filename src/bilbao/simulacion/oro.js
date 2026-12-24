@@ -16,7 +16,7 @@ const PRIMA = [[1891, 0], [1893, 0.05], [1895, 0.01], [1898, 0.09], [1900, 0.02]
 const curva = (L, a) => { if (a <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (a <= L[i][0]) { const [x, y] = L[i - 1], [X, Y] = L[i]; return y + ((Y - y) * (a - x)) / (X - x); } return L.at(-1)[1]; };
 export const precioOro = (P) => Math.round(PAR * (1 + curva(PRIMA, anyo(P)) + oro(P).pres));
 export const cabeOro = (P) => CAMARAS[oro(P).caja].kg;
-export const lote = (P) => Math.max(1, Math.round((P.pib.t * 0.0035) / PAR));
+export const lote = (P) => Math.max(1, Math.min(Math.floor(CAMARAS[oro(P).caja].kg / 3), Math.round((P.pib.t * 0.0035) / PAR)));
 export const valorOro = (P) => oro(P).kg * PAR;
 /** Cuánto pesa la reserva frente a lo que produce la villa en un año. */
 export const respaldo = (P) => (P.oro && P.pib.t ? valorOro(P) / P.pib.t : 0);
