@@ -10,7 +10,7 @@ export const APARTA = [
   ['concierto', 'Hay Concierto Económico', 'También en la realidad, desde 1878.', 1], ['autonomia', 'La Mancomunidad vasca empezó en 1918', 'En la realidad se pidió y no salió.'], ['salvados', 'La villa sostuvo un banco en la crisis', 'En la realidad varios cayeron o quedaron tocados.'], ['ahorristas', 'Las cartillas pequeñas cobraron en 1925', 'En la realidad los clientes del Crédito de la Unión Minera tardaron muchos años.'],
   ['votado', 'El alcalde se sometió a votación en 1931', 'En la realidad salió elegido Ernesto Ercoreca.'], ['estatuto', 'El Estatuto se aprobó en 1933', 'En la realidad, el 1 de octubre de 1936.'], ['frontera', 'Bilbao se quedó fuera de la guerra', 'En la realidad fue bombardeada y cayó el 19 de junio de 1937.'],
 ];
-export const casa = { nombre: 'La casa', icono: 'escudo', cuerpo: (P) => {
+export const casa = { nombre: 'La casa', icono: 'llave', cuerpo: (P) => {
   const F = P.fam ?? { gen: 1 }, a = anyo(P), dos = F.gen > 1, r = RASGO[F.rasgo], hay = (k) => P.m[k] !== undefined && P.m[k] !== false && P.m[k] !== 0, l = APARTA.filter(([k, , , no]) => !no && hay(k));
   const ficha = (b, n, q, t, rot, yo) => `<article class="ilustre ${yo ? 'activa' : ''}">${grabado(b)}<div><header><b>${esc(n)}</b><small>${esc(q)}</small></header>${rot ? `<p class="rotulo">${icono(rot[2])}${esc(rot[0])}</p><p>${esc(rot[1])}</p>` : ''}${t.filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join('')}</div></article>`;
   const edad = (n) => Math.floor(a - n), tira = Object.entries({ leyes: F.leyes ?? 0, maquinas: F.maquinas ?? 0, gente: F.gente ?? 0 }).sort((x, y) => y[1] - x[1])[0];
