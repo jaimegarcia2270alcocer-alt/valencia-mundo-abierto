@@ -146,13 +146,14 @@ Reglas en `src/bilbao/simulacion/astilleros.js`, `barcos.js` y `canal.js`. Dibuj
 | Euskalduna, 1900, sobre los Diques Secos de Olabeaga | Real | [Auñamendi](https://aunamendi.eusko-ikaskuntza.eus/en/artikulua/ar-31839/) |
 | Vapores en la flota española: 18 % del tonelaje en 1880, 60 % en 1890, 83 % en 1900 | Real | [Valdaliso, 1992](https://e-archivo.uc3m.es/bitstream/handle/10016/1880/RHE-1992-X-1-Valdaliso.pdf) |
 | Los barcos extranjeros, sobre todo británicos, llevaban casi todo el mineral y el carbón entre 1870 y 1898 | Real | [Torres Villanueva, 1991](https://e-archivo.uc3m.es/bitstream/handle/10016/1838/RHE-1991-IX-1-Torres.Villanueva.pdf) |
+| Grúa Carola, 1957, 60 metros y 30 toneladas | Real | [Turismo Vasco](https://turismovasco.com/bizkaia/que-ver-bizkaia/bilbao-restos-industrializacion/) (el año, solo en esta fuente) |
 | Naviera Sota y Aznar, 1906, al unir compañías de un solo barco | Real | [Bizkaia](https://www.bizkaia.eus/documents/7171139/12295185/11+-+SOTA+Y+AZNAR.pdf) |
 
 Son datos tomados de resúmenes de búsqueda: falta abrir cada página y leerla entera. Hay fuentes que dan otras fechas para las botaduras de los cruceros (las tres en 1891).
 
 **Basado:** la mezcla de vela y vapor de la ría sigue la tabla de la flota española. La parte de barcos de fuera por año es una estimación nuestra. **Inventado:** las navieras, los nombres de los barcos de encargo, los precios, los plazos, el trato de la villa con la Marina y las averías graciosas. Los barcos van a menor escala que los reales para que quepan en la ría.
 
-**Fuera por ahora:** Euskalduna y La Naval como astilleros aparte, la grúa Carola y la reconversión. El astillero llega a la época de los cruceros y sigue trabajando después con los mismos edificios.
+**Fuera por ahora:** Euskalduna y La Naval como astilleros aparte, y la reconversión contada con sucesos. El astillero del juego recoge algo de los tres: cruceros en 1889, grúa de martillo desde 1908 y la Carola desde 1957, que en la realidad era de Euskalduna. Los encargos se acaban cuando los barcos ya no caben en la ría.
 
 ## Mapa
 

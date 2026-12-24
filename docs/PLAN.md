@@ -190,4 +190,4 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - Coches, camiones y tranvía modelados que cambian con la época (`vehiculos.js`). `clic.js` salva los clics que caían justo al redibujar un botón.
 - Medido a 300 m en la ciudad de 1973, triángulos por cuadro: Media 3,3 M, Alta 4,5 M, Realista 6,4 M. La fluidez en un ordenador con tarjeta gráfica está sin medir.
 - Bilbao 1876 está en el menú; su plan largo está en `docs/BILBAO.md`.
-- Ría de Bilbao: barcos por época, astillero con encargos, botaduras y dique, y gente en los muelles. Quedan Euskalduna, La Naval, la Carola y la reconversión.
+- Ría de Bilbao: barcos por época, astillero con encargos, botaduras y dique, y gente en los muelles. Quedan Euskalduna y La Naval como astilleros aparte y la reconversión.
