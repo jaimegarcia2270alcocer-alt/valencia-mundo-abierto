@@ -20,7 +20,7 @@ const TEJADO = ['#7d5145', '#6e483f', '#875848', '#5a5a60', '#745248', '#65493f'
 const LADRILLERO = new Set(['altbau', 'casita', 'obrador']);
 /** Una pieza de obra en coordenadas del solar: u a lo largo de la calle, v hacia dentro (la calle queda en −13). */
 const VENTANAS = new Set(['altbau', 'trasera', 'bajos', 'moderna', 'balcon', 'panel']), VIVIENDA = new Set(['altbau', 'casita', 'privada', 'pisos', 'social', 'panel', 'palacio']);
-class Taller {
+export class Taller {
   constructor(capas, p) { this.c = capas; this.p = p; this.k = Math.cos(p.r); this.s = Math.sin(p.r); this.m = p.s + p.id * 0.37; }
   de(capa, color) { return (this.c[capa] ??= new Piezas()).tinte(color); }
   en(u, v, h) { const { p, k, s } = this; return [p.x + u * k - v * s, p.y + u * s + v * k, h]; }
