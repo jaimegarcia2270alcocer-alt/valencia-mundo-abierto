@@ -106,3 +106,5 @@ body.limpio:not(.menu) :is(#cabina, #mesa, #plano, #encargo, #avisos, #guia, #fi
 .diario svg.curva { width: 100%; height: 84px; max-width: none; opacity: 1; } .v-diario .pie { position: sticky; bottom: 0; z-index: 3; } .barra b, .medida b { white-space: nowrap; }
 .linea-dato > b { white-space: nowrap; }
 #panel:has(> .subs) { grid-template-rows: auto auto minmax(0, 1fr); } .subs { overflow-y: hidden; } @media (max-width: 900px) { .normas { grid-template-columns: 1fr 1fr; } .normas button { padding: 8px; } #panel[class] { width: auto; } .subs button { flex: 1 0 auto; justify-content: center; } .subs { padding-bottom: 4px; } }
+/* mientras se bota un barco, en el móvil no se pone nada delante */
+@media (max-width: 900px) { .botando :is(#avisos, #guia, #encargo, #kiosco) { visibility: hidden; } }

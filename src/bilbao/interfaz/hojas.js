@@ -29,7 +29,7 @@ export const HOJAS = {
   historia: { nombre: 'Crónica', icono: 'historia', cuerpo: (P) => `<ul class="cronica">${[...P.hechos].reverse().slice(0, 70).map((h) => `<li><small>${dia(h.dia)}</small> <i class="sello ${h.tipo}">${SELLO[h.tipo]}</i><br>${h.s && h.s !== h.t ? `<b>${esc(h.s)}.</b> ` : ''}${esc(h.t)}${h.pq ? `<br><small class="porque">${esc(h.pq)}</small>` : ''}${h.r && buscaRecorte(P, h.r) ? `<br><button class="tijera" data-a="recorte" data-v="${h.r}">Leer el recorte</button>` : ''}</li>`).join('') || '<li>Aún no ha pasado nada. Oficialmente, 576 años de nada.</li>'}</ul>` },
 };
 /** Las pestañas de arriba: pocas y grandes. Cada una guarda sus hojas dentro. */
-export const GRUPOS = { villa: ['La villa', ['villa', 'barrios', 'trabajo']], mando: ['Concejo', ['concejo', 'correo']], dinero: ['Dinero', ['cuentas', 'economia', 'mineral', 'oro']], jefes: ['Empresarios', ['empresarios']], peso: ['Peso de Bilbao', ['peso', 'comarcas']], mundo: ['El mundo', ['mundo']], cronica: ['Crónica', ['historia', 'personajes']] };
+export const GRUPOS = { villa: ['La villa', ['villa', 'barrios', 'trabajo']], mando: ['Concejo', ['concejo', 'correo']], dinero: ['Dinero', ['cuentas', 'economia', 'mineral', 'oro']], ria: ['Astillero', ['astillero']], jefes: ['Empresarios', ['empresarios']], peso: ['Peso de Bilbao', ['peso', 'comarcas']], mundo: ['El mundo', ['mundo']], cronica: ['Crónica', ['historia', 'personajes']] };
 export const seVe = (P, k) => { const h = HOJAS[k]; return (!h.abre || J.hay(P, h.abre)) && (!h.ve || h.ve(P)); };
 export const deGrupo = (k) => Object.keys(GRUPOS).find((g) => GRUPOS[g][1].includes(k));
 /** A qué afecta cada respuesta, en etiquetas. */

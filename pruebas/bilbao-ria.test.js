@@ -70,3 +70,9 @@ test('los otros astilleros llegan en su año, y su historia se cuenta entera y c
   for (const s of SUCESOS_AST) { assert.equal(s.tipo, 'real'); assert.ok(RECORTES_AST[s.id], s.id); } for (const id of ['reconversion83', 'noviembre84', 'cierre88']) assert.ok(SUCESOS_AST.find((s) => s.id === id).grave && RECORTES_AST[id].serio, id); assert.equal(anales({ dia: J.cuando(1896) }).length, 6); assert.equal(anales({ dia: J.cuando(1990) }).length, ANALES.length);
   const P = villa(700); P.dia = J.cuando(1983, 9); for (let i = 0; i < 2000; i++) { J.pasarDia(P); if (P.decision) { const l = J.suceso(P).op, k = l.findIndex((o) => !o.no); assert.ok(k >= 0, P.decision.id); J.elegir(P, k); } } assert.ok(P.m.reconversion83 && P.m.noviembre84 && P.m.cierre88); assert.ok(Number.isFinite(P.din) && Number.isFinite(P.pib.t));
 });
+test('la hoja del astillero tiene su botón en el menú', async () => {
+  const { readFile } = await import('node:fs/promises'), t = await readFile(new URL('../src/bilbao/interfaz/hojas.js', import.meta.url), 'utf8'); assert.match(t.match(/GRUPOS = .*/)[0], /\['astillero'\]/); assert.match(t, /astillero: hojaAstillero/);
+});
+test('las gradas se consultan también en una partida de antes, sin que haya pasado un día', () => {
+  const P = villa(J.cuando(1904)); P.lineas.astillero = { n: 1, q: 0 }; delete P.ria; const l = A.gradasDe(P); assert.equal(l.length, 3); assert.ok(l.every((g) => g.barco === null)); assert.equal(P.ria, undefined);
+});
