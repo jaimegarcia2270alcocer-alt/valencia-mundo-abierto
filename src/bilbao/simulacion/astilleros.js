@@ -8,6 +8,8 @@ import { aviso, desbloquea, hecho, letra, topeFlota } from './partida.js';
 const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), red = (v) => { const p = v < 3000 ? 10 : v < 30000 ? 100 : 1000; return Math.round(v / p) * p; };
 /** Las tres gradas, sobre el plano: x0 la proa (tierra adentro), x1 donde entra en el agua, y el eje. max: eslora que cabe. */
 export const GRADAS = { ribera: { nombre: 'Grada de madera', nivel: 1, x0: 14, x1: 54, y: 509, max: 36, B: 11 }, hierro: { nombre: 'Grada de hierro', nivel: 2, x0: 82, x1: 146, y: 452, max: 56, B: 13 }, grande: { nombre: 'Grada grande', nivel: 3, x0: 22, x1: 104, y: 481, max: 70, B: 18 } };
+/** Grúas de mástil: [x, lado de la grada]. Siempre con la base en tierra, nunca en el agua. */
+export const MASTILES = { hierro: [[96, 1], [122, -1]], grande: [[30, -1], [62, -1], [90, -1], [46, 1]] };
 /** Los números son del juego. w: jornadas de trabajo; c: hombres que caben; mad y hie: toneladas; arma: días en el muelle; dif: dificultad. */
 export const OBRA = {
   gabarra: { w: 260, c: 10, mad: 9, hie: 1, p: 1300, arma: 6, dif: 2 }, goleta: { w: 1500, c: 24, mad: 52, hie: 3, p: 6900, arma: 22, dif: 12 }, bergantin: { w: 2300, c: 28, mad: 80, hie: 5, p: 10400, arma: 28, dif: 18 },

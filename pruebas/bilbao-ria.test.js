@@ -9,6 +9,7 @@ import { canal } from '../src/bilbao/simulacion/canal.js';
 import { astillero } from '../src/bilbao/simulacion/ria-estado.js';
 import { Astilleros, enGrada } from '../src/bilbao/vista/astilleros.js';
 import * as D from '../src/bilbao/simulacion/astilleros-dos.js';
+import { hay as hayFabril, huella } from '../src/bilbao/simulacion/fabril.js';
 import { ANALES, anales, RECORTES_AST, SUCESOS_AST } from '../src/bilbao/simulacion/astilleros-historia.js';
 import { Trafico } from '../src/bilbao/vista/barcos/trafico.js';
 import { pasoBarquilla } from '../src/bilbao/vista/rodar.js';
@@ -87,4 +88,18 @@ test('el tranvía no pisa Deusto, ni su puente levadizo, ni el campo de fútbol'
   { const e = L.sitios.estadio, c = Math.cos(e.r), n = Math.sin(e.r); for (const [x, y] of L.rutas.tranvia) { const X = x - e.x, Y = y - e.y; assert.ok(Math.abs(X * c + Y * n) > e.w / 2 + 3 || Math.abs(Y * c - X * n) > e.f / 2 + 3, `campo ${x | 0},${y | 0}`); } }
   const { a, z } = L.sitios.puented, l = Math.hypot(z[0] - a[0], z[1] - a[1]); for (const [x, y] of L.rutas.tranvia) { const k = Math.max(0, Math.min(1, ((x - a[0]) * (z[0] - a[0]) + (y - a[1]) * (z[1] - a[1])) / l / l)); assert.ok(Math.hypot(a[0] + (z[0] - a[0]) * k - x, a[1] + (z[1] - a[1]) * k - y) > 30, `puente ${x | 0},${y | 0}`); }
   for (const s of L.solares.values()) if (s.b === 'deusto') assert.ok(L.rutas.tranvia.every(([x, y]) => Math.hypot(x - s.x, y - s.y) > 16), `solar ${s.x | 0},${s.y | 0}`);
+});
+test('las grúas de mástil tienen los pies en tierra y la explanada de la villa no toca La Naval', () => {
+  for (const [k, l] of Object.entries(A.MASTILES)) for (const [u, s] of l) { const g = A.GRADAS[k], y = g.y + s * (g.B / 2 + (k === 'hierro' ? 4.8 : 3.6)); for (const a of [-1.7, 1.7]) for (const b of [-1.7, 1.7]) assert.ok(L.T.altura(u + a, y + b) > .5, `${k} ${u} ${s}`); }
+  const G = D.GRADA_N, c = Math.cos(G.r), n = Math.sin(G.r); for (const [u, s] of D.MASTILES_N) assert.ok(L.T.altura(G.x + u * c - s * 13.4 * n, G.y + u * n + s * 13.4 * c) > .8, `La Naval ${u} ${s}`);
+  for (const [x, y, r] of D.suelo()) assert.ok(x + r < -42 || y < 380 || x > 200, `${x | 0},${y | 0} pegado al astillero de la villa`);
+});
+test('vías, tapias, montones y casas obreras: cada cosa en su sitio y nada antes de 1901', () => {
+  assert.equal(huella(J.cuando(1900)).length, 0); assert.ok(huella(J.cuando(1920)).length > huella(J.cuando(1904)).length); assert.ok(hayFabril('olabeaga', J.cuando(1990)).every((q) => q.k !== 'monton' || q.a === undefined));
+  const H = huella(), S = D.suelo(), C = canal(L), cerca = (p, l, m) => l.find((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < m), P = A.GRADAS;
+  for (const [x, y, r, q] of H) { const d = `${q.k} ${x | 0},${y | 0}`, p = [x, y]; assert.ok(L.T.altura(x, y) > 1.2, `${d} en el agua`); assert.ok(L.T.altura(x, y) < 13, `${d} en el monte`); const s = S.find((w) => Math.hypot(w[0] - x, w[1] - y) < w[2] * .8 + r); assert.ok(!s, `${d} pisa un astillero (${s?.map((v) => v | 0)})`);
+    for (const k of ['carros', 'subida', 'sirga', 'tren', 'tranvia']) assert.ok(!cerca(p, L.rutas[k], r + 3.5), `${d} pisa ${k}`); for (const w of L.solares.values()) assert.ok(Math.hypot(w.x - x, w.y - y) > r + 9, `${d} pisa un solar`); for (const [k, m] of Object.entries(C.puestos)) assert.ok(Math.hypot(m.x - x, m.y - y) > r + 14, `${d} pisa ${k}`); for (const h of L.hornos) assert.ok(Math.abs(h.x - x) > 36 + r || Math.abs(h.y - y) > 20 + r, `${d} pisa un horno`);
+    for (const e of Object.values(L.sitios)) if (e.w && e !== L.sitios.astillero) { const c = Math.cos(e.r), n = Math.sin(e.r), X = x - e.x, Y = y - e.y; assert.ok(Math.abs(X * c + Y * n) > e.w / 2 + r || Math.abs(Y * c - X * n) > e.f / 2 + r, `${d} pisa un sitio`); }
+    assert.ok(!(x > -31 - r && x < 41 + r && y > 493 - r) && !(x > -15 - r && x < 135 + r && y > 399 - r && y < 471 + r) && !(x > 129 - r && x < 207 + r && y > 325 - r && y < 377 + r), `${d} pisa el astillero de la villa`);
+    for (const [X, Y, R, Q] of H) if (Q !== q && !(q.k === 'via' && Q.k === 'via')) assert.ok(Math.hypot(X - x, Y - y) > r + R - .5, `${d} pisa ${Q.k} ${X | 0},${Y | 0}`); }
 });

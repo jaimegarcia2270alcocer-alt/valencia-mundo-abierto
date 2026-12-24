@@ -46,3 +46,7 @@ test('cada personaje inventado tiene su propia foto de época, apuntada en docs,
   for (let semilla = 1; semilla < 60; semilla++) for (const c of Object.keys(CARGOS)) for (let t = 0; t < 13; t++) for (const n of [0, 1, 2]) { const g = gente({ semilla }, `${c}:${t}:${n}`); pon(g.busto, g.nombre); }
   for (const k of usa) { assert.ok(F.includes(k), `${k} sin foto`); assert.match(doc, new RegExp(`\\| \`${k}\` \\| [^|]+ \\| \\[[^\\]]+\\]\\(https://commons`), `${k} sin apuntar`); } assert.equal(F.length, usa.size); assert.equal(new Set(F.map((k) => createHash('md5').update(readFileSync(new URL(`${k}.webp`, A))).digest('hex'))).size, F.length);
 });
+test('la cara, la edad y el oficio de cada concejal cuadran, y cada cual va en su género', async () => {
+  const { gente, CARGOS, OFICIOS, RASGOS } = await import('../src/bilbao/simulacion/concejo.js'), cap = OFICIOS[2];
+  for (let semilla = 1; semilla < 200; semilla++) for (const c of Object.keys(CARGOS)) for (let t = 0; t < 13; t++) for (const n of [0, 1, 2]) { const g = gente({ semilla }, `${c}:${t}:${n}`), o = OFICIOS.find((q) => q[g.ella ? 1 : 0] === g.quien); assert.ok(o, `${g.nombre}: ${g.quien}`); assert.ok(g.edad >= o[2], `${g.nombre}, ${g.quien}, ${g.edad} años`); if (g.quien === cap[0]) assert.ok(g.edad >= 50 && !g.ella); const r = RASGOS[g.rasgo]; assert.equal(g.mania, g.ella && r.na ? r.na : r.n); }
+});

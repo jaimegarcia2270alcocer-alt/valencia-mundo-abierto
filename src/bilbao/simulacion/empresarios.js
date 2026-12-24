@@ -15,9 +15,12 @@ export const EMPRESARIOS = {
   mendiola: { ramo: 'Banca', icono: 'dinero', desde: [1889, 1], pob: 2000, pone: 'banco', tope: 2, gente: [[1876, 'Plácido Mendiola', 'banquero', 'mendiola'], [1911, 'Plácido Mendiola, sobrino', 'banquero también, qué remedio', 'mendiola2']], marcas: [[1876, 'Banca Mendiola'], [1901, 'Banco Mendiola']], lema: 'Presta un paraguas cuando hace sol, y ya se sabe dónde vivimos.', si: (P) => hay(P, 'banco') },
   ituarte: { ramo: 'Luz y tranvías', icono: 'tren', desde: [1896, 9], pob: 3200, pone: 'taller', tope: 3, gente: [[1876, 'Ángela Ituarte', 'electricista de oficio', 'angela']], marcas: [[1876, 'La Chispa Vizcaína'], [1909, 'Hidráulica Ituarte']], lema: 'Ha puesto una bombilla en el portal. La gente va a verla los domingos.', si: (P) => hay(P, 'taller') },
 };
+const ELLAS = ['edith', 'leonor', 'regina', 'angela'];
 const ultimo = (l, P) => l.filter(([a]) => a <= anyo(P)).at(-1) ?? l[0];
 export const marca = (P, k) => ultimo(EMPRESARIOS[k].marcas, P)[1];
-export const persona = (P, k) => { const [, nombre, quien, busto] = ultimo(EMPRESARIOS[k].gente, P); return { nombre, quien, busto }; };
+export const persona = (P, k) => { const [, nombre, quien, busto] = ultimo(EMPRESARIOS[k].gente, P); return { nombre, quien, busto, ella: ELLAS.includes(busto) }; };
+/** Contento o contenta, según quién manda. */
+const oa = (P, k, t) => (persona(P, k).ella ? t.replace(/o$/, 'a') : t);
 const mia = (k) => (c) => c.due === k;
 /** Los negocios que tiene abiertos: solares y minas con su nombre. */
 export const negociosDe = (P, k) => [...Object.entries(P.casas), ...Object.entries(P.minas)].filter(([, c]) => mia(k)(c)).map(([id]) => id);
@@ -29,7 +32,7 @@ const rival = (P, k) => presentes(P).filter((q) => q !== k).sort((a, b) => negoc
 
 /** Por qué está como está. Sale en su ficha, línea a línea. */
 export function motivos(P, k) {
-  const d = EMPRESARIOS[k], mina = d.pone === 'mina', t = P.tasas, L = [['Tasa del mineral', -(t.arbitrio - 0.5) * (mina ? 40 : 10)], ['Jornales', -(t.jornal - digno(P)) * (d.pone === 'banco' ? 4 : 16)], ['Tensión en el trabajo', -(P.tension - 32) * 0.3], ['Confianza del dinero', (P.inv.clima - 50) * 0.35], ['Huelga', efecto(P, 'huelga') ? -14 : 0], ['La ría', d.pone === 'naviera' || k === 'penrose' ? (linea(P, 'hierro') ? 9 : -9) : 0], ['Trenes y puentes', (linea(P, 'tren') ? 3 : 0) + (linea(P, 'arenal') ? 2 : 0) + (linea(P, 'puentev') ? 3 : 0)], ['Nadie le ha dado nada', -Math.min(26, ((P.dia - (P.jefes[k].alegre ?? P.jefes[k].desde)) / 360) * 3.5)], ['Otro tiene más negocios', negociosDe(P, k).length < Math.max(0, ...presentes(P).filter((q) => q !== k).map((q) => negociosDe(P, q).length)) ? -7 : 0], ['Se siente vigilado', P.jefes[k].multa > P.dia ? -10 : 0]];
+  const d = EMPRESARIOS[k], mina = d.pone === 'mina', t = P.tasas, L = [['Tasa del mineral', -(t.arbitrio - 0.5) * (mina ? 40 : 10)], ['Jornales', -(t.jornal - digno(P)) * (d.pone === 'banco' ? 4 : 16)], ['Tensión en el trabajo', -(P.tension - 32) * 0.3], ['Confianza del dinero', (P.inv.clima - 50) * 0.35], ['Huelga', efecto(P, 'huelga') ? -14 : 0], ['La ría', d.pone === 'naviera' || k === 'penrose' ? (linea(P, 'hierro') ? 9 : -9) : 0], ['Trenes y puentes', (linea(P, 'tren') ? 3 : 0) + (linea(P, 'arenal') ? 2 : 0) + (linea(P, 'puentev') ? 3 : 0)], ['Nadie le ha dado nada', -Math.min(26, ((P.dia - (P.jefes[k].alegre ?? P.jefes[k].desde)) / 360) * 3.5)], ['La competencia tiene más negocios', negociosDe(P, k).length < Math.max(0, ...presentes(P).filter((q) => q !== k).map((q) => negociosDe(P, q).length)) ? -7 : 0], ['Una multa reciente', P.jefes[k].multa > P.dia ? -10 : 0]];
   return L.map(([n, v]) => [n, Math.round(v)]).filter(([, v]) => v);
 }
 const meta = (P, k) => lim(52 + motivos(P, k).reduce((t, [, v]) => t + v, 0));
@@ -55,7 +58,7 @@ export const PIDE = {
   jornal: { si: (P, k) => EMPRESARIOS[k].pone !== 'banco' && P.tasas.jornal > 2, pide: 'que la villa deje de recomendar jornales tan altos, «por el bien de los propios obreros»', t: 'Bajar el jornal', ef: { jornal: -0.25, tension: 9, animo: -4, clima: 3 }, logra: 'jornales más bajos' },
   dinero: { si: () => true, pide: (P, k) => `una ayuda para ampliar ${negocio[EMPRESARIOS[k].pone]}`, t: 'Dar la ayuda', cuesta: 2600, ef: { clima: 2 }, crece: 1, celos: 1, logra: 'dinero de la villa para ampliar' },
   humo: { si: (P, k) => ['taller', 'mina'].includes(EMPRESARIOS[k].pone) && anyo(P) > 1884, pide: 'que nadie mida el humo ni pregunte por el agua del lavadero', t: 'No medir nada', ef: { dura: [['salud', -7, 24]], sospecha: 2, clima: 3 }, logra: 'que nadie mida el humo' },
-  rival: { si: (P, k) => presentes(P).length > 1, pide: (P, k) => `que no se le dé un solar más a ${marca(P, rival(P, k))}`, t: 'Cerrarle la puerta al otro', ef: { clima: -4 }, veto: 1, logra: 'cerrarle la puerta a la competencia' },
+  rival: { si: (P, k) => presentes(P).length > 1, pide: (P, k) => `que no se le dé un solar más a ${marca(P, rival(P, k))}`, t: 'Cerrarle la puerta a la competencia', ef: { clima: -4 }, veto: 1, logra: 'cerrarle la puerta a la competencia' },
   guardias: { si: (P) => P.tension > 42, pide: 'guardias en la puerta y ninguna reunión en la taberna', t: 'Poner guardias', cuesta: 700, ef: { tension: 7, animo: -5, clima: 4 }, logra: 'guardias en la puerta' },
   balandro: { si: (P, k) => ['ugalde', 'mendiola', 'penrose'].includes(k) && anyo(P) > 1890, pide: 'que las regatas pasen por delante de su casa', t: 'Mover las regatas', cuesta: 500, ef: { animo: -1 }, logra: 'las regatas en su ventana' },
   escuela: { si: (P, k) => ['etxaniz', 'ituarte'].includes(k) && poblacion(P) > 1500, pide: 'una escuela de noche para sus aprendices, y que la pague otro', t: 'Pagarla la villa', cuesta: 1800, ef: { animo: 5, tension: -4, dura: [['hierro', 0.04, 48]] }, celos: 1, logra: 'una escuela de noche' },
@@ -66,8 +69,8 @@ export const CARTA = { id: 'empresario', tipo: 'inventado', varias: true, si: ()
   texto: (P) => { const { k, que } = P.decision, n = negociosDe(P, k).length, h = P.jefes[k].humor; return `«Señor alcalde: ${marca(P, k)} tiene aquí ${n === 1 ? 'un negocio' : `${n} negocios`} y mucho cariño a esta ría. Le pido ${texto(PIDE[que].pide, P, k)}. ${h < 40 ? 'En Santander ya me lo han ofrecido, con café.' : h < 60 ? 'Si no puede ser, miraré otros puertos. Sin rencor.' : 'Sé que lo entenderá, porque siempre nos hemos entendido.'}»`; },
   porque: (P) => { const k = P.decision.k, m = motivos(P, k).sort((a, b) => a[1] - b[1])[0]; return `Está ${humorDe(P.jefes[k].humor).toLowerCase()}${m && m[1] < -3 ? `. Lo que más le pesa: ${m[0].toLowerCase()}` : ''}.`; },
   op: (P) => { const { k, que } = P.decision, D = PIDE[que], r = rival(P, k), h = P.jefes[k].humor, ojo = h < 45 ? 'Puede que se vaya.' : 'Se enfada.', con = (a) => (Q) => responde(Q, k, que, a); return [
-    { t: D.t, n: D.celos && r ? `${persona(P, r).nombre} pedirá lo mismo.` : 'Se queda contento.', cuesta: D.cuesta, ef: { ...D.ef, hace: con('si') }, d: `${persona(P, k).nombre} consigue ${D.logra}. En la villa lo llaman diálogo.` },
-    { t: 'Invitar a comer y no prometer nada', n: 'Gana tiempo.', cuesta: 250, ef: { hace: con('comida') }, d: 'La comida duró cuatro horas. Los dos dicen que ganó el otro.' },
+    { t: D.t, n: D.celos && r ? `${persona(P, r).nombre} pedirá lo mismo.` : `Se queda ${oa(P, k, 'contento')}.`, cuesta: D.cuesta, ef: { ...D.ef, hace: con('si') }, d: `${persona(P, k).nombre} consigue ${D.logra}. En la villa lo llaman diálogo.` },
+    { t: 'Invitar a comer y no prometer nada', n: 'Gana tiempo.', cuesta: 250, ef: { hace: con('comida') }, d: 'La comida duró cuatro horas. Cada parte dice que ganó la otra.' },
     { t: 'Decir que no', n: ojo, ef: { animo: 2, hace: con('no') }, d: `El alcalde dice que no. En ${marca(P, k)} hoy no han dado los buenos días.` },
     { t: 'Publicar la carta en la Gaceta', n: h < 60 ? 'Puede que se vaya.' : 'Se enfada mucho.', ef: { animo: 6, clima: -3, hace: con('publica') }, d: 'La Gaceta publica la carta entera, con sus faltas. Los vecinos la recortan.' }]; } };
 function responde(P, k, que, a) {
@@ -85,17 +88,17 @@ export const TRAMPA = { id: 'trampa', tipo: 'inventado', varias: true, si: () =>
     { t: 'No haber visto nada', n: 'Lo sabrá más gente de la que cree.', ef: { sospecha: 6, animo: -4, hace: (Q) => { anima(Q, k, 14); for (const q of presentes(Q)) if (q !== k) anima(Q, q, -6); } }, d: 'El guardamuelles tampoco ha visto nada. Lo ha contado en tres tabernas.' }]; } };
 /** Dos que se pelean por lo mismo. */
 export const PELEA = { id: 'pelea', tipo: 'inventado', varias: true, si: () => false, peso: 3,
-  de: (P) => `${marca(P, P.decision.k)} y ${marca(P, P.decision.r)}`, titulo: 'Dos sombreros para una silla',
-  texto: (P) => { const a = persona(P, P.decision.k).nombre, b = persona(P, P.decision.r).nombre; return `${a} y ${b} quieren presidir la misma junta y sentarse en el mismo palco. Se han saludado sin quitarse el sombrero. Las dos familias preguntan de qué lado está la villa.`; },
+  de: (P) => `${marca(P, P.decision.k)} y ${marca(P, P.decision.r)}`, titulo: 'Una silla para dos',
+  texto: (P) => { const a = persona(P, P.decision.k).nombre, b = persona(P, P.decision.r).nombre; return `${a} y ${b} quieren presidir la misma junta y sentarse en el mismo palco. Se han saludado mirando a la pared. Las dos familias preguntan de qué lado está la villa.`; },
   op: (P) => { const { k, r } = P.decision, gana = (a, b) => (Q) => { anima(Q, a, 18); anima(Q, b, -20); }; return [
-    { t: `Con ${persona(P, k).nombre}`, n: 'El otro lo apunta.', ef: { hace: gana(k, r) }, d: 'Uno sonríe. El otro ha pedido un mapa de Santander.' }, { t: `Con ${persona(P, r).nombre}`, n: 'El otro lo apunta.', ef: { hace: gana(r, k) }, d: 'El palco tiene dueño. El de al lado tose toda la ópera.' },
-    { t: 'Un palco doble y una junta con dos presidentes', cuesta: 1400, ef: { hace: (Q) => { anima(Q, k, 4); anima(Q, r, 4); } }, d: 'La junta se reúne el doble y decide la mitad.' }]; } };
+    { t: `Con ${persona(P, k).nombre}`, n: `${persona(P, r).nombre} lo apunta.`, ef: { hace: gana(k, r) }, d: `${persona(P, k).nombre} sonríe. ${persona(P, r).nombre} ha pedido un mapa de Santander.` }, { t: `Con ${persona(P, r).nombre}`, n: `${persona(P, k).nombre} lo apunta.`, ef: { hace: gana(r, k) }, d: 'El palco ya tiene quien lo ocupe. En el de al lado tosen toda la ópera.' },
+    { t: 'Un palco doble y una presidencia por turnos', cuesta: 1400, ef: { hace: (Q) => { anima(Q, k, 4); anima(Q, r, 4); } }, d: 'La junta se reúne el doble y decide la mitad.' }]; } };
 
 /** Una vez al mes: quién llega, quién crece, quién se cansa y quién escribe. */
 export function mesEmpresarios(P) {
   const G = (P.jefes ??= {}); for (const k of Object.keys(G)) {
     const J = G[k]; if (J.ido !== undefined) { if (P.dia - J.ido > 2520) delete G[k]; continue; }
-    J.humor += (meta(P, k) - J.humor) * 0.06; const quien = persona(P, k).nombre, m = marca(P, k); if (J.quien && J.quien !== quien) { hecho(P, `${quien} toma el mando de ${m}`, 2, null, 'inventado', 'Las empresas también heredan: los barcos, las deudas y la silla.'); aviso(P, `${quien} hereda ${m}.`, 'otro'); } J.quien = quien;
+    J.humor += (meta(P, k) - J.humor) * 0.06; const quien = persona(P, k).nombre, m = marca(P, k); if (J.quien && J.quien !== quien && J.quien !== 'Edith Penrose') { hecho(P, `${quien} toma el mando de ${m}`, 2, null, 'inventado', 'Las empresas también heredan: los barcos, las deudas y la silla.'); aviso(P, `${quien} hereda ${m}.`, 'otro'); } J.quien = quien;
     if (J.humor < 13 && P.dia - J.desde > 540 && azar(P) < 0.2) { irse(P, k, 'se lleva las cajas a otro puerto'); continue; }
     if (J.humor > 42 && !(J.veto > P.dia) && P.inv.clima > 38 && P.dia - (J.crecio ?? J.desde) > 540 && azar(P) < 0.03 + J.humor / 1400) crece(P, k);
   }

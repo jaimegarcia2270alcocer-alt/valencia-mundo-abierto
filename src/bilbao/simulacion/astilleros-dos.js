@@ -5,7 +5,9 @@ import { cuando } from './partida.js';
 /** Hechos con fecha. portu: 3-9-1902, primer barco de Euskalduna. alfonso: quilla 27-4-1916, botadura 14-9-1920. */
 export const FECHAS = { euskalduna: cuando(1900, 3, 27), portu: cuando(1902, 9, 3), solar: cuando(1915, 7), naval: cuando(1916, 4, 27), alfonso: cuando(1920, 9, 14), carola: cuando(1957), cierre: cuando(1988, 6, 23) };
 /** Las gradas: x, y es lo alto, r hacia dónde baja, l lo que mide hasta el agua, w el ancho, h la altura arriba. */
-export const GRADA_E = { x: 1035, y: -1035, r: Math.atan2(27, -50), l: 57, w: 12, h: 5.9 }, GRADA_N = { x: -74, y: 456, r: 1.152, l: 94, w: 19, h: 6.2 };
+export const GRADA_E = { x: 1035, y: -1035, r: Math.atan2(27, -50), l: 57, w: 12, h: 5.9 }, GRADA_N = { x: -104, y: 471, r: 1.107, l: 94, w: 19, h: 6.2 };
+/** Grúas de mástil de La Naval: [a lo largo de la grada, lado], a 13,4 m del eje. */
+export const MASTILES_N = [[14, -1], [42, -1], [70, -1], [50, 1], [78, 1]];
 /** El dique de Olabeaga por dentro, y desde dónde se le abre la boca. */
 export const DIQUE_E = { x0: 898, x1: 950, y0: -1037, y1: -1026, boca: 868 };
 /** 0 nada, 1 en obras, 2 trabajando, 3 cerrado: quedan el dique, la casa de bombas y la grúa. */

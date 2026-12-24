@@ -61,6 +61,8 @@ export class Suelo {
     this.mar = new THREE.Mesh(a, w); this.mar.position.y = 0; this.mar.receiveShadow = true; this.mar.frustumCulled = false; this.grupo.add(this.mar);
     this.verde = new Verde(T); this.grupo.add(this.verde.grupo);
   }
+  /** Tierra pisada, con carbonilla, donde se trabaja. l: círculos [x, y, r]; lo de alrededor se va haciendo prado. */
+  pisar(l) { const c = this.g.attributes.color, T = this.T, B = this.prado ??= c.array.slice(), K = new THREE.Color('#575044'), F = 25, m = new Map(); c.array.set(B); for (const [x, y, r] of l) for (let j = Math.ceil((y - r - F - T.y0) / T.p); T.y0 + j * T.p <= y + r + F; j++) for (let i = Math.ceil((x - r - F - T.x0) / T.p); T.x0 + i * T.p <= x + r + F; i++) { if (i < 0 || j < 0 || i >= T.nx || j >= T.ny) continue; const k = (j + 1) * this.nx + i + 1, q = 1 - suave(r + 4, r + F, Math.hypot(T.x0 + i * T.p - x, T.y0 + j * T.p - y)); if (q > (m.get(k) ?? 0)) m.set(k, q); } for (const [k, q] of m) ['r', 'g', 'b'].forEach((v, i) => { c.array[k * 3 + i] += (K[v] - c.array[k * 3 + i]) * q; }); c.needsUpdate = true; }
   /** Sombra pintada: ladera a contraluz más oscura y vaguadas hondas, para que el monte se lea con cielo gris. */
   sombra(i, j) { const T = this.T, h = (a, b) => T.h[lim(b, 0, T.ny - 1) * T.nx + lim(a, 0, T.nx - 1)], dx = (h(i + 2, j) - h(i - 2, j)) / (4 * T.p), dy = (h(i, j + 2) - h(i, j - 2)) / (4 * T.p), m = (h(i + 7, j) + h(i - 7, j) + h(i, j + 7) + h(i, j - 7) + h(i + 5, j + 5) + h(i - 5, j - 5) + h(i + 5, j - 5) + h(i - 5, j + 5)) / 8; return lim(1 + (dx * .75 - dy * .75) * 1.7 + (h(i, j) - m) * .028, .5, 1.5); }
   /** Hasta dónde se ha cavado en un punto, contando todas las minas: manda la que más se mete. */
