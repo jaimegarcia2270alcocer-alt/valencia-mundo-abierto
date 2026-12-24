@@ -6,11 +6,11 @@ import { ponRealista } from '../../vista/detalle.js';
 
 /** px es la nitidez; ver, hasta dónde se dibuja lo pequeño. Nombre es lo que se lee en el menú. */
 export const NIVELES = {
-  baja: { nombre: 'Baja', px: 0.8, sombra: 0, ver: 420, gente: 0.4, plantas: 0.6 },
+  baja: { nombre: 'Baja', px: 0.75, sombra: 0, ver: 240, gente: 0.3, plantas: 0.45 },
   media: { nombre: 'Media', px: 1.25, sombra: 2048, ver: 1000, gente: 0.8, plantas: 1, rincones: 1 },
   alta: { nombre: 'Alta', px: 1.5, sombra: 4096, ver: 1700, gente: 1, plantas: 1, cine: 1 },
-  ultra: { nombre: 'Ultra', px: 2, sombra: 8192, ver: 3000, gente: 1.4, plantas: 1, cine: 1 },
-  realista: { nombre: 'Realista', px: 2, sombra: 8192, ver: 3000, gente: 1.4, plantas: 1, cine: 2 },
+  ultra: { nombre: 'Ultra', px: 2, sombra: 8192, ver: 3000, gente: 1.4, plantas: 1, cine: 1, hierba: [9, 130] },
+  realista: { nombre: 'Realista', px: 2, sombra: 8192, ver: 3000, gente: 1.4, plantas: 1, cine: 2, hierba: [22, 190] },
 };
 const ORDEN = ['baja', 'media', 'alta'];
 

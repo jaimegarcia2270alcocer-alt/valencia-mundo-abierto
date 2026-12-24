@@ -8,7 +8,7 @@ const MANIA = ['Guarda las llaves de una casa que todavía no existe.', 'Dice qu
 
 export function familia(P, id, clase) {
   const s = P.semilla * 31 + id, mujer = cifra(s, 1) < 0.5, lejos = clase === 'obrera' ? cifra(s, 2) < 0.7 : cifra(s, 2) < 0.25, ape = clase === 'rica' ? de(RICO, s, 3) : de(lejos ? FUERA : APE, s, 3), nom = de(mujer ? ELLA : EL, s, 4);
-  return { nombre: `${clase === 'rica' ? (mujer ? 'Doña ' : 'Don ') : ''}${nom} ${ape}`, casa: `Los ${ape.split(' ')[0].split('-')[0]}`, trabajo: de(TRABAJO[clase], s, 5), de: clase === 'rica' ? 'de una familia que no dice cuándo llegó' : `de ${de(lejos ? LEJOS : CERCA, s, 6)}`, mania: de(MANIA, s, 7), hijos: Math.floor(cifra(s, 8) * 6) };
+  return { ella: mujer, nombre: `${clase === 'rica' ? (mujer ? 'Doña ' : 'Don ') : ''}${nom} ${ape}`, casa: `Los ${ape.split(' ')[0].split('-')[0]}`, trabajo: de(TRABAJO[clase], s, 5), de: clase === 'rica' ? 'de una familia que no dice cuándo llegó' : `de ${de(lejos ? LEJOS : CERCA, s, 6)}`, mania: de(MANIA, s, 7), hijos: Math.floor(cifra(s, 8) * 6) };
 }
 /** Lo que dice alguien del barrio según cómo va todo. */
 export function voz(P, E, r) {

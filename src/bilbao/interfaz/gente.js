@@ -1,15 +1,15 @@
 // Las hojas de la gente que manda: los empresarios (inventados) y los personajes de la época (reales).
 import * as M from '../simulacion/empresarios.js';
 import * as H from '../simulacion/personajes.js';
-import { busto } from './bustos.js';
 import { RETRATOS } from './archivo.js';
-import { entintada } from '../vista/grabado.js';
 import { dia, esc, icono, medidor, num } from './util.js';
 // Fotos de archivo, si las hay, en ./fotos: su origen y licencia van en docs/BILBAO.md y en CREDITO.
 const F = import.meta.glob('./fotos/*.webp', { eager: true, query: '?inline', import: 'default' }), FOTO = Object.fromEntries(Object.entries(F).map(([k, v]) => [k.split('/').at(-1).slice(0, -5), v]));
 export const CREDITO = RETRATOS;
-/** Un busto pasado por el buril. */
-export const grabado = (k, clase = '') => (entintada(`b-${k}`) ? `<img class="busto ${clase}" src="${entintada(`b-${k}`)}" alt="">` : `<img class="busto ${clase}" data-tinta="buril" data-ancho="300" data-clave="b-${k}" src="${busto(k)}" alt="">`);
+// Fotos de estudio de gente de la época sin identificar, para los personajes inventados. Autor y licencia de cada una, en docs/BILBAO.md.
+const G = import.meta.glob('./fotos/gente/*.webp', { eager: true, query: '?inline', import: 'default' }), CARA = Object.fromEntries(Object.entries(G).map(([k, v]) => [k.split('/').at(-1).slice(0, -5), v]));
+/** El retrato de alguien, como foto de archivo con su marco. */
+export const grabado = (k, clase = '') => `<img class="busto ${clase}" src="${CARA[k] ?? ''}" alt="">`;
 const signo = (v) => `${v > 0 ? '+' : '−'}${Math.abs(v)}`, sello = (t, x) => `<i class="sello ${t}">${x}</i>`;
 export const empresarios = { nombre: 'Empresarios', icono: 'sombrero', abre: 'cuadra', cuerpo: (P) => {
   const l = M.presentes(P), idos = Object.keys(P.jefes ?? {}).filter((k) => !M.aqui(P, k));
