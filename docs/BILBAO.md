@@ -396,7 +396,7 @@ Son datos tomados de resúmenes de búsqueda y contrastados entre sí. Se intent
 
 **Los otros astilleros:** `simulacion/astilleros-dos.js` dice qué hay en Olabeaga y en Sestao cada año, `vista/astilleros-dos.js` lo dibuja y `simulacion/astilleros-historia.js` cuenta su historia con diez sucesos y sus recortes, de 1900 a 1988. Los tres últimos (1983, 1984 y 1988) van sin bromas. Lo que se elige en ellos es inventado; lo que pasó, no. En el juego, el astillero de la villa puede seguir abierto; Euskalduna cierra igual. La Naval duró hasta 2018 y eso queda fuera.
 
-**Basado:** el lugar exacto de las naves y gradas de los dos astilleros. La Carola aparece en Euskalduna desde 1957 si la villa no tiene la suya. Los encargos se acaban cuando los barcos ya no caben en la ría.
+**Basado:** el lugar exacto de las naves y gradas de los dos astilleros. También lo que los rodea (`simulacion/fabril.js` y `vista/fabril.js`): apartadero con vagones, carbón, mineral, tapias, fundiciones y casas de obreros, que llegan entre 1901 y 1918. Son propios de la época, pero ninguno copia un edificio concreto y no dan ni quitan nada en la partida. La Carola aparece en Euskalduna desde 1957 si la villa no tiene la suya. Los encargos se acaban cuando los barcos ya no caben en la ría.
 
 ## Mapa
 

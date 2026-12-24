@@ -1,7 +1,7 @@
 // Euskalduna y La Naval sobre el terreno. Fechas y sitios en simulacion/astilleros-dos.js.
 import * as THREE from 'three';
 import { TIPOS } from '../simulacion/barcos.js';
-import { DIQUE_E as D, enGradaE, enGradaN, estadoE, estadoN, FECHAS, GRADA_E, GRADA_N } from '../simulacion/astilleros-dos.js';
+import { DIQUE_E as D, enGradaE, enGradaN, estadoE, estadoN, FECHAS, GRADA_E, GRADA_N, MASTILES_N } from '../simulacion/astilleros-dos.js';
 import { tiene } from '../simulacion/astilleros.js';
 import { carola, mastil } from './astilleros.js';
 import { materialBarcos } from './barcos/material.js';
@@ -43,7 +43,7 @@ export class Vecinos {
   naval(t, F, x, n) {
     const p = 3, G = GRADA_N; if (n === 1) { t.caja(-6, -35, 40, -15, -1, p, 'piedra', PIE, { techo: 'tierra', cTecho: '#7d705c' }); for (let u = -4; u < 39; u += 6) for (const v of [-34, -16]) t.barra('#8d6a42', [u, v, p], [u, v, p + 10], .28); return; }
     t.caja(-7, -36, 41, -9.6, -1, p, 'piedra', PIE, { techo: 'tierra', cTecho: '#7d705c' }); grada(t, F, G, 12); nave(t, F, -5, -34, 39, -16, p, 11, 3, '#a4654c'); t.tubo('#8d5a46', 37, -12.6, 1.8, 1.2, p, p + 33, 12, 'ladrillo'); x.humo?.push(t.en(37, -12.6, p + 34));
-    t.caja(43, 19, 73, 37, -1, p, 'piedra', PIE, { techo: 'tierra', cTecho: '#7d705c' }); nave(t, F, 46, 23, 70, 35, p, 7.4, 3); for (const [u, v] of [[-5, -11.6], [20, -11.6], [44.4, 20.6], [71.4, 20.6]]) farol(F, x, u, v, p); for (const [u, s] of [[14, -1], [42, -1], [70, -1], [50, 1], [78, 1]]) { const q = t.en(u, s * 13.4, 0); mastil(t, F, u, s * 13.4, u < 41 && s < 0 ? p : Math.max(this.alto(q[0], q[1]), .8), 29, -s); }
+    t.caja(43, 19, 73, 37, -1, p, 'piedra', PIE, { techo: 'tierra', cTecho: '#7d705c' }); nave(t, F, 46, 23, 70, 35, p, 7.4, 3); for (const [u, v] of [[-5, -11.6], [20, -11.6], [44.4, 20.6], [71.4, 20.6]]) farol(F, x, u, v, p); for (const [u, s] of MASTILES_N) { const q = t.en(u, s * 13.4, 0); mastil(t, F, u, s * 13.4, u < 41 && s < 0 ? p : Math.max(this.alto(q[0], q[1]), .8), 29, -s); }
     for (let i = 0; i < 4; i++) t.caja(-4 + i * 8.6, -15.4, 2.4 + i * 8.6, -14.2, p, p + .5 + (i % 2) * .5, 'liso', '#5a4438');
   }
   /** Si alguien está mirando, el barco no cambia de golpe: se espera a que mire a otro lado. */

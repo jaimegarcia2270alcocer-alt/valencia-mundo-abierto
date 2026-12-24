@@ -6,6 +6,7 @@ import { ANCHO, BARRIOS, dentro, en, FONDO, MEDIO } from '../simulacion/plano.js
 import { EDIFICIOS as E } from '../simulacion/catalogo.js';
 import { CAPA, pila } from './laminas.js';
 import { azar, Taller } from './taller.js';
+import { huella } from '../simulacion/fabril.js';
 import { cubo, loco, vagon } from './vida.js';
 import { GRANDES, grande, muestraGrande, rasanteDe } from './grandes.js';
 import { ALTO, andamio, bancal, cargadero, caserio, edificio, farol, horno, obra, tajo } from './modelos.js';
@@ -52,7 +53,7 @@ export class Ciudad {
   }
   /** Reparte caseríos por las laderas, lejos de todo lo que se pueda construir. */
   caserios() {
-    const { T, rutas: R, solares, minas, hornos, muelles, calles, cable } = this.L, est = [...Object.values(R).flat(), ...minas.flatMap((m) => [[m.x, m.y, 90]]), ...hornos.map((h) => [h.x, h.y, 45]), ...muelles.map((h) => [h.x, h.y, 30]), ...[...solares.values()].map((p) => [p.x, p.y, 22]), ...calles.flatMap((c) => [c.a, c.z]), cable.a, cable.z]; this.granjas = []; for (let i = 0; i < 2600 && this.granjas.length < 74; i++) { const x = T.x0 + 90 + azar(i * 1.31 + 4) * (T.x1 - T.x0 - 180), y = T.y0 + 90 + azar(i * 2.17 + 9) * (T.y1 - T.y0 - 180), h = T.altura(x, y); if (h < 5 || h > 125) continue; const q = [[14, 0], [-14, 0], [0, 14], [0, -14]].map(([a, b]) => T.altura(x + a, y + b)); if (Math.max(...q) - Math.min(...q) > 7 || Math.min(...q) < 3) continue; if (this.granjas.some((g) => Math.hypot(g[0] - x, g[1] - y) < 150) || est.some((e) => Math.hypot(e[0] - x, e[1] - y) < (e[2] ?? 0) + 22)) continue; this.granjas.push([x, y, Math.atan2(q[1] - q[0], q[3] - q[2]) + Math.PI, Math.max(h, (Math.max(...q) + h) / 2) + .1]); }
+    const { T, rutas: R, solares, minas, hornos, muelles, calles, cable } = this.L, est = [...Object.values(R).flat(), ...minas.flatMap((m) => [[m.x, m.y, 90]]), ...hornos.map((h) => [h.x, h.y, 45]), ...muelles.map((h) => [h.x, h.y, 30]), ...[...solares.values()].map((p) => [p.x, p.y, 22]), ...calles.flatMap((c) => [c.a, c.z]), cable.a, cable.z, ...huella().map(([x, y]) => [x, y, 24])]; this.granjas = []; for (let i = 0; i < 2600 && this.granjas.length < 74; i++) { const x = T.x0 + 90 + azar(i * 1.31 + 4) * (T.x1 - T.x0 - 180), y = T.y0 + 90 + azar(i * 2.17 + 9) * (T.y1 - T.y0 - 180), h = T.altura(x, y); if (h < 5 || h > 125) continue; const q = [[14, 0], [-14, 0], [0, 14], [0, -14]].map(([a, b]) => T.altura(x + a, y + b)); if (Math.max(...q) - Math.min(...q) > 7 || Math.min(...q) < 3) continue; if (this.granjas.some((g) => Math.hypot(g[0] - x, g[1] - y) < 150) || est.some((e) => Math.hypot(e[0] - x, e[1] - y) < (e[2] ?? 0) + 22)) continue; this.granjas.push([x, y, Math.atan2(q[1] - q[0], q[3] - q[2]) + Math.PI, Math.max(h, (Math.max(...q) + h) / 2) + .1]); }
     for (let k = 0; k < 4; k++) this.poner(`granjas${k}`, (A) => { this.granjas.forEach(([x, y, r, h], i) => { if ((x > 0 ? 1 : 0) + (y > 0 ? 2 : 0) === k) caserio(new Taller(A, x, y, r, h, i + 1)); }); });
   }
   /** Los caminos que ya estaban o hacen falta desde el principio. */
