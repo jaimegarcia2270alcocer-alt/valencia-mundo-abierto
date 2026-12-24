@@ -6,6 +6,7 @@ export const CREDITOS = [
   ['eisenhower', 'Dwight D. Eisenhower, official photo portrait, May 29, 1959', 'Casa Blanca', 'Dominio público', '1959', ''],
   ['grotewohl', 'Bundesarchiv Bild 183-19204-3150, Otto Grotewohl', 'Bundesarchiv, Bild 183-19204-3150 / autor desconocido', 'CC BY-SA 3.0 de', '1950', 'https://creativecommons.org/licenses/by-sa/3.0/de/deed.en'],
   ['halvorsen', 'Gail Halvorsen', 'autor no indicado (subida por hbll-scmwiki)', 'Dominio público', '', ''],
+  ['henselmann', 'Bundesarchiv Bild 183-21634-0002, Berlin, Pressekonferenz Henselmann', 'Bundesarchiv, Bild 183-21634-0002 / Heinz Funck', 'CC BY-SA 3.0 de', '1953', 'https://creativecommons.org/licenses/by-sa/3.0/de/deed.en'],
   ['honecker', 'Bundesarchiv Bild 183-R1220-401, Erich Honecker', 'Bundesarchiv, Bild 183-R1220-401 / autor desconocido', 'CC BY-SA 3.0 de', '1976', 'https://creativecommons.org/licenses/by-sa/3.0/de/deed.en'],
   ['jruschov', 'Nikita Khrushchev TASS Portrait Trim Edit Crop', 'G. Weil for TASS', 'Dominio público', '1948', ''],
   ['kennedy', 'John F. Kennedy, White House color photo portrait', 'Cecil Stoughton, Casa Blanca', 'Dominio público', '1963', ''],
@@ -20,6 +21,19 @@ export const CREDITOS = [
   ['schroeder', 'Bundesarchiv B 145 Bild-F046121-0033, Koblenz, "Rittersturz-Konferenz", Schroeder', 'Bundesarchiv, B 145 Bild-F046121-0033 / Vollrath', 'CC BY-SA 3.0 de', '1948', 'https://creativecommons.org/licenses/by-sa/3.0/de/deed.en'],
   ['truman', 'Harry S Truman, bw half-length photo portrait, facing front, 1945 (cropped)', 'Edmonston Studio', 'Dominio público', '1945', ''],
   ['ulbricht', 'Bundesarchiv Bild 183-J1231-1002-002 Walter Ulbricht, Neujahrsansprache', 'Bundesarchiv, Bild 183-J1231-1002-002 / Hans-Joachim Spremberg', 'CC BY-SA 3.0 de', '1970', 'https://creativecommons.org/licenses/by-sa/3.0/de/deed.en'],
+  ['ampfer', 'Dr. Hetenyi, Hungarian-born research engineer 8d19614v', 'Marjory Collins', 'Dominio público', '', ''],
+  ['brandvogel', 'Mrs. William Wood manages a one hundred and twenty acre farm in Coloma, Michigan, with little male assitance. - NARA - 196428', 'Archivos Nacionales de EE. UU.', 'Dominio público', '', ''],
+  ['fettweis', 'Assistant supervisor of highways chatting with his boss8d23413v', 'Marjory Collins', 'Dominio público', '', ''],
+  ['glimm', 'A secretary in the United States Office of Emergency Management8d14065v', 'Marjory Collins', 'Dominio público', '', ''],
+  ['harnisch', 'Swedish-American foreman at the SKF roller bearing factory 8d27991v', 'Marjory Collins', 'Dominio público', '', ''],
+  ['haselnuss', 'Elderly couple at the corner of High and Dwight, Holyoke, Massachusetts (1941)', 'John Collier', 'Dominio público', '', ''],
+  ['irrgang', 'A girl taking a picture of the ceremony of laying a wreath on the Tomb of the Unknown Soldier, 31770u.tif', 'Esther Bubley', 'Dominio público', '', ''],
+  ['knauer', 'Elderly couple at the corner of High and Dwight, Holyoke, Massachusetts (1941)', 'John Collier', 'Dominio público', '', ''],
+  ['kroeger', 'Sheldon Dick Gilberton bar', 'Sheldon Dick', 'Dominio público', '', ''],
+  ['pagel', "Chef in Marconi's Restaurant on Mulberry Street 8d23895v", 'Marjory Collins', 'Dominio público', '', ''],
+  ['schrott', 'Dock worker 8d20105v', 'Marjory Collins', 'Dominio público', '', ''],
+  ['siebold', 'Swedish-American executive of the SKF roller bearing factory 8d28012v', 'Marjory Collins', 'Dominio público', '', ''],
+  ['zwirn', 'Men talk, street scene at (High Street,) Holyoke, Massachusetts (1941)', 'John Collier', 'Dominio público', '', ''],
   ['alex89', 'Bundesarchiv Bild 183-1989-1104-437, Berlin, Demonstration am 4. November', 'Bundesarchiv, Bild 183-1989-1104-437 / Bernd Settnik', 'CC BY-SA 3.0 de', '1989', 'https://creativecommons.org/licenses/by-sa/3.0/de/deed.en'],
   ['avenida', 'Bundesarchiv Bild 183-13068-0001, Berlin, Bau Karl-Marx-Allee, Block 16, Richtfest', 'Bundesarchiv, Bild 183-13068-0001 / Gustav Köhler', 'CC BY-SA 3.0 de', '1951', 'https://creativecommons.org/licenses/by-sa/3.0/de/deed.en'],
   ['avion', 'C-54 landing at Tempelhof', 'Henry Ries / USAF', 'Dominio público', '1948', ''],
@@ -39,4 +53,4 @@ export const CREDITOS = [
   ['trummerbahn', 'Bundesarchiv Bild 183-M1203-342, Berlin, Trümmerbahn Unter den LInden', 'Bundesarchiv, Bild 183-M1203-342 / Donath (ADN-ZB)', 'CC BY-SA 3.0 de', '1947', 'https://creativecommons.org/licenses/by-sa/3.0/de/deed.en'],
   ['trummerfrau', 'Bundesarchiv Bild 183-S92664, Berlin, Trümmerfrau', 'Bundesarchiv, Bild 183-S92664 / Gustav Köhler', 'CC BY-SA 3.0 de', '1950', 'https://creativecommons.org/licenses/by-sa/3.0/de/deed.en'],
 ];
-export const enCommons = (t) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(`${t.replaceAll(' ', '_')}.jpg`)}`;
+export const enCommons = (t) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(`${t.replaceAll(' ', '_')}${t.endsWith('.tif') ? '' : '.jpg'}`)}`;

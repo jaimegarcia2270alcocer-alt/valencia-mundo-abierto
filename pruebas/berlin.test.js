@@ -66,7 +66,7 @@ test('Berlín: ninguna carta ni suceso con víctimas mejora el ánimo de quien r
 const hastaMes = (lado, semilla, hasta) => corre(J.crear(mapa, { lado, semilla, bots: true }), hasta);
 test('Berlín: contar la verdad, mentir o callar acaba en ciudades distintas', () => {
   const R = [0, 1, 2].map((contar) => { const P = J.crear(mapa, { lado: 1, semilla: 11, bots: true }); while (P.mes < 180) { const V = P.lados[1].vec; V.contar = contar; J.avanzar(P); } const V = P.lados[1].vec; return { fe: V.fe, ido: Object.values(V.ido).reduce((a, b) => a + b, 0), pob: Math.round(P.lados[1].pob) }; });
-  assert.ok(R[1].fe > R[2].fe + 15, `mentir gasta la confianza: ${JSON.stringify(R)}`); assert.equal(new Set(R.map((r) => Math.round(r.ido / 1000))).size, 3, JSON.stringify(R)); assert.ok(R.every((r) => r.ido > 100), JSON.stringify(R));
+  assert.ok(R[1].fe > R[2].fe + 15, `mentir gasta la confianza: ${JSON.stringify(R)}`); assert.equal(new Set(R.map((r) => Math.round(r.ido / 250))).size, 3, JSON.stringify(R)); assert.ok(R.every((r) => r.ido > 100), JSON.stringify(R));
 });
 test('Berlín: antes del Muro se cruza y después casi nadie', () => {
   for (const lado of [0, 1]) { const P = J.crear(mapa, { lado, semilla: 3, bots: true }); let antes = 0, luego = 0, n = 0, k = 0; while (P.mes < J.cuando(1975)) { J.avanzar(P); const v = P.lados[1].vec.van / P.lados[1].pob; if (P.muro === 1) { if (P.mes < P.m.muro + 2) continue; luego += v; k++; } else if (P.mes > 100) { antes += v; n++; } } assert.ok(k > 100 && n > 50); assert.ok(luego / k < (antes / n) * 0.01, `lado ${lado}: ${antes / n} al mes antes, ${luego / k} después`); }

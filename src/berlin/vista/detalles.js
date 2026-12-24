@@ -84,9 +84,25 @@ function fabrica(o, p, t, x, este) {
 }
 /** Con la nieve o en ruinas no se añade nada: solo a lo que está en pie. */
 /** Lo que pone en los letreros luminosos: negocios y películas inventados. */
-const PELIS = [['DOS TRANVIAS', 'EL ABRIGO', 'LLUEVE EN MAYO', 'LA TIA DE HANS'], ['EL ESPIA MIOPE', 'VERANO EN EL LAGO', 'CUATRO PINGUINOS', 'AMOR Y CEMENTO'], ['LA PARED TIENE OIDOS', 'ROBOT Y MARTA', 'EL ULTIMO TAXI', 'NOCHE DE RADIO']], CASAS = ['RADIO KNOPF', 'MODA LILO', 'CAFE STAU', 'ZAPATOS HUHN', 'PIANOS KLIMPER', 'MUEBLES ECK', 'FOTO BLINZEL', 'BANCO TALER'];
+const PELIS = [['DOS TRANVIAS', 'EL ABRIGO', 'LLUEVE EN MAYO', 'LA TIA DE HANS'], ['EL ESPIA MIOPE', 'VERANO EN EL LAGO', 'CUATRO PINGUINOS', 'AMOR Y CEMENTO'], ['LA PARED TIENE OIDOS', 'ROBOT Y MARTA', 'EL ULTIMO TAXI', 'NOCHE DE RADIO']], CASAS = ['RADIO KNOPF', 'MODA LILO', 'CAFE STAU', 'ZAPATOS HUHN', 'PIANOS KLIMPER', 'MUEBLES ECK', 'FOTO BLINZEL', 'BANCO TALER', 'SEGUROS NEBEL', 'CERVEZA BRUMM', 'MEDIAS FLOCK', 'RELOJES TOCK', 'JABON SCHAUM', 'TE KESSELPFIFF', 'VIAJES FERNWEH'];
 function cartel(o, [u, v, h, ancho, tam, peli], p, anyo) { const L = peli ? PELIS[anyo < 1955 ? 0 : anyo < 1970 ? 1 : 2] : CASAS, t = L[(p.id * 7) % L.length]; rotulo(o, t, u, v + 0.16, h, Math.min(tam, (ancho * 5) / (t.length * 4)), '#2a2220'); }
-export function detallar(k, o, p, t, x) { VER[k]?.(o, p, t, { ...x, mj: p.mj ?? 0, este: p.l === 1 ? 1 : 0, arboles: x.arboles }); if (x.cartel) cartel(o, x.cartel, p, x.anyo); }
+/** Azoteas planas por tipo: [u0, v0, u1, v1, altura]. */
+const PLANA = { social: () => [-12, -7, 12, 4, 24.2], panel: () => [-13, -6, 13, 6, 31.8], palacio: (p) => (p.id % 3 === 0 ? [-12, -2.6, 12, 0.6, 30.2] : [-12.6, -11.4, 12.6, 0.6, 30.2]), oficinas: (p) => [-9, -8, 9, 6, (9 + (p.id % 7)) * 3.6 + 5], comercio: (p, x) => (p.a >= 1940 ? [-13, -12.4, 13, 6, 5 + (x.anyo > 1955 ? 4 : 2) * 3.3] : null), tienda: (p) => (p.a >= 1940 ? [-13, -12.4, 13, 2, 14.6] : null), privada: (p) => [-13, -12.2, 13, 0, 4 + (4 + (p.id % 2)) * 3] };
+const LEMAS = ['EL PLAN AVANZA', 'MAS LADRILLO', 'PAZ Y TRABAJO', 'TODO SEGUN LO PREVISTO'], LUZ = ['#ffcf6a', '#ff7a6a', '#8fd8ff', '#a8f0b0', '#ffffff'];
+/** Lo que se acumula en una azotea: parches de tela asfáltica, tubos, trampillas, antenas, la colada y una silla. Arriba del todo, quien paga: una marca o un lema. */
+function azotea(k, o, p, t, x) {
+  const r = PLANA[k]?.(p, x); if (!r) return; const [u0, v0, u1, v1, H] = r, s = t.m, w = u1 - u0, d = v1 - v0, en = (i) => [u0 + 1.4 + azar(s + i * 1.3) * (w - 2.8), v0 + 1.2 + azar(s * 2 + i * 2.7) * (d - 2.4)];
+  for (let i = 0; i < 3; i++) { const [u, v] = en(i), a = 1.4 + azar(s + i * 5) * 3.4, b = 1 + azar(s * 3 + i) * 1.6; caj(o, Math.max(u0 + 0.6, u - a), Math.max(v0 + 0.6, v - b), Math.min(u1 - 0.6, u + a), Math.min(v1 - 0.6, v + b), H, H + 0.03 + i * 0.012, ['#4f4e50', '#8d8b86', '#5f5c58'][(i + p.id) % 3]); }
+  { const [u, v] = en(9), q = Math.min(u, u1 - 2.4); caj(o, q, v - 0.7, q + 1.7, v + 0.7, H, H + 0.75, '#a9a59a', '#5f6a70'); caj(o, u0 + 0.8, v0 + d * 0.62, u1 - 0.8, v0 + d * 0.62 + 0.16, H + 0.12, H + 0.3, '#8b8f8c'); for (let i = 0; i < 4; i++) { const a = u0 + w * (0.14 + i * 0.24); tubo(o, a, v0 + d * 0.62 + 0.08, 0.13, H, H + 1 + azar(s + i) * 0.8, '#7a7f80', 0.13, 6, null, 'fino'); } }
+  if (x.anyo > 1952) { const [u, v] = en(12); antena(o, u, v, H, 3 + azar(s) * 1.6); if (x.anyo > 1960) { const [a, b] = en(14); antena(o, a, b, H, 2.6 + azar(s * 2)); } } if (x.anyo > 1986 && !(x.este && x.anyo < 1990)) { const [u, v] = en(17); parabolica(o, u, v, H, 0.6); }
+  if (azar(s * 6.1) < 0.4 && k !== 'oficinas') { const [u, v] = en(20); caj(o, u - 0.9, v - 0.3, u + 0.9, v + 0.35, H + 0.35, H + 0.42, ['#c9685a', '#5f8fa0', '#d8b04a'][p.id % 3]); caj(o, u + 0.7, v - 0.3, u + 0.8, v + 0.35, H + 0.35, H + 1, ['#c9685a', '#5f8fa0', '#d8b04a'][p.id % 3]); for (const q of [-0.8, 0.7]) caj(o, u + q, v - 0.28, u + q + 0.08, v + 0.33, H, H + 0.36, '#6d6a62'); }
+  // el letrero de arriba
+  const marca = x.este ? x.anyo > 1951 && x.anyo < 1989.9 && azar(s * 11) < 0.2 : x.anyo > 1951 && azar(s * 11) < (k === 'oficinas' || k === 'comercio' ? 0.42 : 0.16); if (!marca) return;
+  const T = x.este ? LEMAS[p.id % 4] : CASAS[Math.floor(azar(s * 17.3 + 4) * CASAS.length)], L = Math.min(w - 3, 5 + T.length * 0.95), h0 = H + 1.7, h1 = h0 + 2.7, c = (u0 + u1) / 2, v = v0 + 0.9; for (let i = 0; i < 4; i++) { const u = c - L / 2 + 0.3 + (i * (L - 0.6)) / 3; lin(o, '#3a3e40', 0.14, [u, v + 0.16, H], [u, v + 0.16, h1]); lin(o, '#3a3e40', 0.1, [u, v + 0.16, h1 - 0.5], [u, v + 2.2, H]); }
+  caj(o, c - L / 2, v, c + L / 2, v + 0.14, h0, h1, x.este ? '#9c2f27' : '#2a2c2e'); if (!x.este) { const q = v - 0.07, N = o.n(0, -1); x.luces.push([[...o.en(c - L / 2 + 0.15, q), h0 + 0.15], [...o.en(c + L / 2 - 0.15, q), h0 + 0.15], h1 - h0 - 0.3, LUZ[p.id % 5], [N[0], N[1], 0]]); }
+  rotulo(o, T, c, v - 0.1, h0 + 0.62, Math.min(1.45, ((L - 1) * 5) / (T.length * 4)), x.este ? '#f4e8cc' : '#2a2420');
+}
+export function detallar(k, o, p, t, x) { VER[k]?.(o, p, t, { ...x, mj: p.mj ?? 0, este: p.l === 1 ? 1 : 0, arboles: x.arboles }); azotea(k, o, p, t, x); if (x.cartel) cartel(o, x.cartel, p, x.anyo); }
 export const TIPOS_CON_DETALLE = Object.keys(VER);
 /** Mesa de dibujo sobre las capas de Berlín: lo menudo va a la capa que solo se ve de cerca. */
 export const obraDe = (p, cerca, lejos) => new Obra(p, (capa) => (capa === 'fino' ? lejos : cerca).de(capa === 'teja' ? 'teja' : 'liso', '#ffffff'));

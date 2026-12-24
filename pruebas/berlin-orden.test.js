@@ -1,5 +1,6 @@
 // Lo que se roba, las patrullas y el canje con el otro lado.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { EDIFICIOS as E } from '../src/berlin/simulacion/catalogo.js'; import { CARACTERES, censo, deBarrio, encaja, noCaracter, ponCaracter } from '../src/berlin/simulacion/barrios.js'; import { comercio, ENCARGOS, firmaRuta, leFalta, maximo, rompeRuta, RUTAS, rutasDe, vivirRutas } from '../src/berlin/simulacion/rutas.js';
 import * as J from '../src/berlin/simulacion/partida.js'; import { CASOS, delito, noRonda, orden, ponRonda, tiende, vivirOrden } from '../src/berlin/simulacion/orden.js'; import { canje, cierra, deja, FIRMA, LOTES, noCanje, vivirCanje } from '../src/berlin/simulacion/canje.js'; import { SUCESOS, AZAR } from '../src/berlin/simulacion/sucesos.js';
 const mapa = JSON.parse(readFileSync(new URL('../public/datos/berlin.json', import.meta.url))), corre = (P, m) => { while (P.mes < m) J.avanzar(P); return P; };
 test('Berlín: más patrullas, menos robos y más miedo; y no se cambian cada semana', () => {
@@ -19,4 +20,15 @@ test('Berlín: el canje no existe antes de 1951, conviene a los dos y se puede d
 });
 test('Berlín: en partidas enteras los robos no se atascan arriba ni desaparecen, y se comercia', () => {
   for (const semilla of [2, 7]) { const P = J.crear(mapa, { lado: semilla % 2, semilla, bots: true }), v = []; while (P.mes < 330 && !P.unida) { J.avanzar(P); if (P.mes > 60) v.push(...P.lados.map((l) => l.ord.v)); } const m = v.reduce((a, b) => a + b, 0) / v.length; console.log('robos', m.toFixed(1), Math.min(...v).toFixed(0), Math.max(...v).toFixed(0), 'canjes', P.canje.n, 'casos', P.lados.map((l) => l.ord.hecho).join('/')); assert.ok(m > 8 && m < 50); assert.ok(P.canje.n > 5); assert.ok(P.lados.every((l) => l.ord.hecho > 3)); }
+});
+test('Berlín: un barrio coge carácter si hay barrio, rinde si encaja y no se cambia cada mes', () => {
+  const P = corre(J.crear(mapa, { lado: 0, semilla: 5, bots: true }), 130), l = P.lados[0]; P.bots = false; l.bar = {}; l.barE = {}; const C = censo(P, l), b = Object.keys(C).sort((x, y) => C[y].total - C[x].total)[0];
+  assert.ok(noCaracter(P, l, b, 'visita')); assert.ok(noCaracter(P, l, '1:nada', 'dormir')); assert.equal(ponCaracter(P, l, b, 'dormir'), ''); assert.ok(deBarrio(l, 'ani') > 0.5); assert.ok(noCaracter(P, l, b, 'noche'));
+  assert.ok(encaja({ total: 10, de: { altbau: 10 } }, CARACTERES[0]) > encaja({ total: 10, de: { industria: 10 } }, CARACTERES[0])); for (const q of CARACTERES) for (const k of q.pide) assert.ok(E[k], `${q.id} ${k}`);
+});
+test('Berlín: se vende fuera desde 1949, con tope de contratos, y los encargos mueven la fama', () => {
+  const P = corre(J.crear(mapa, { lado: 1, semilla: 6, bots: true }), 200), l = P.lados[1]; P.bots = false; P.decision = null; P.cola.length = 0; for (const q of RUTAS) assert.ok(E[q.pide[0]], q.id);
+  assert.ok(Object.keys(comercio(l).con).length > 0, 'la máquina también comercia'); for (const id of Object.keys(comercio(l).con)) rompeRuta(P, l, id); l.rut.no = {}; const S = rutasDe(P, l).filter((q) => !leFalta(P, l, q.id)); assert.ok(S.length >= 2);
+  P.ten = 30; for (const q of S.slice(0, maximo(P))) assert.equal(firmaRuta(P, l, q.id), ''); if (S[maximo(P)]) assert.ok(firmaRuta(P, l, S[maximo(P)].id)); const f = l.rut.fama; J.aplicar(P, 1, { fama: 5 }); assert.equal(l.rut.fama, f + 5); assert.equal(firmaRuta(P, l, 'milan') !== '', true);
+  l.rut.sig = 0; l.rut.vio = {}; vivirRutas(P, l, 0.5); const d = P.decision ?? P.cola[0]; assert.ok(d.id.startsWith('ru-') && !d.texto.includes('{')); assert.ok(ENCARGOS.length > 4);
 });

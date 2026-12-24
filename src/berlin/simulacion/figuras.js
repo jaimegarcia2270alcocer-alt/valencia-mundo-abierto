@@ -29,7 +29,7 @@ export const FIGURAS = {
   kohl: { n: 'Helmut Kohl', q: 'Canciller, democristiano', hechos: [[1982, 'Canciller hasta 1998.'], [1990, 'Firma con Moscú el acuerdo que abre la puerta a la unidad.']] },
   schmidt: { n: 'Helmut Schmidt', q: 'Canciller, socialdemócrata', hechos: [[1974, 'Canciller hasta 1982.'], [1981, 'Se reúne con Honecker en la RDA en diciembre.']] },
   scharoun: { n: 'Hans Scharoun', q: 'Arquitecto', hechos: [[1945, 'Primer concejal de urbanismo de la ciudad tras la guerra.'], [1963, 'Se inaugura su Filarmónica, con el público alrededor de la orquesta.']] },
-  henselmann: { n: 'Hermann Henselmann', q: 'Arquitecto', hechos: [[1951, 'Proyecta en la Weberwiese la primera casa alta de la avenida.'], [1964, 'Se termina su Casa del Maestro, en Alexanderplatz.']] },
+  henselmann: { n: 'Hermann Henselmann', q: 'Arquitecto', hechos: [[1951, 'Proyecta en la Weberwiese la primera casa alta de la avenida.'], [1964, 'Se termina su Casa del Maestro, en Alexanderplatz.']], nota: 'La foto es de su rueda de prensa del 5 de octubre de 1953.' },
   halvorsen: { n: 'Gail Halvorsen', q: 'Piloto del puente aéreo', hechos: [[1948, 'Tira chocolate con paracaídas hechos de pañuelos a los niños de Tempelhof. Otros pilotos le copian.']] },
 };
 /** Los despachos que se ven desde aquí. Cada fila: quién estaba y en qué meses. */

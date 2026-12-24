@@ -191,6 +191,7 @@ Todas de Wikimedia Commons, con la licencia mirada una a una. Se recortan y se p
 | `eisenhower` | [Dwight D. Eisenhower, official photo portrait, May 29, 1959.jpg](https://commons.wikimedia.org/wiki/File:Dwight_D._Eisenhower%2C_official_photo_portrait%2C_May_29%2C_1959.jpg) | Casa Blanca | Dominio público |
 | `grotewohl` | [Bundesarchiv Bild 183-19204-3150, Otto Grotewohl.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-19204-3150%2C_Otto_Grotewohl.jpg) | Bundesarchiv, Bild 183-19204-3150 / autor desconocido | CC BY-SA 3.0 de |
 | `halvorsen` | [Gail Halvorsen.jpg](https://commons.wikimedia.org/wiki/File:Gail_Halvorsen.jpg) | autor no indicado (subida por hbll-scmwiki) | Dominio público |
+| `henselmann` | [Bundesarchiv Bild 183-21634-0002, Berlin, Pressekonferenz Henselmann.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-21634-0002%2C_Berlin%2C_Pressekonferenz_Henselmann.jpg) | Bundesarchiv, Bild 183-21634-0002 / Heinz Funck | CC BY-SA 3.0 de |
 | `honecker` | [Bundesarchiv Bild 183-R1220-401, Erich Honecker.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-R1220-401%2C_Erich_Honecker.jpg) | Bundesarchiv, Bild 183-R1220-401 / autor desconocido | CC BY-SA 3.0 de |
 | `jruschov` | [Nikita Khrushchev TASS Portrait Trim Edit Crop.jpg](https://commons.wikimedia.org/wiki/File:Nikita_Khrushchev_TASS_Portrait_Trim_Edit_Crop.jpg) | G. Weil for TASS | Dominio público |
 | `kennedy` | [John F. Kennedy, White House color photo portrait.jpg](https://commons.wikimedia.org/wiki/File:John_F._Kennedy%2C_White_House_color_photo_portrait.jpg) | Cecil Stoughton, Casa Blanca | Dominio público |
@@ -205,21 +206,39 @@ Todas de Wikimedia Commons, con la licencia mirada una a una. Se recortan y se p
 | `schroeder` | [Bundesarchiv B 145 Bild-F046121-0033, Koblenz, "Rittersturz-Konferenz", Schroeder.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-F046121-0033%2C_Koblenz%2C_%22Rittersturz-Konferenz%22%2C_Schroeder.jpg) | Bundesarchiv, B 145 Bild-F046121-0033 / Vollrath | CC BY-SA 3.0 de |
 | `truman` | [Harry S Truman, bw half-length photo portrait, facing front, 1945 (cropped).jpg](https://commons.wikimedia.org/wiki/File:Harry_S_Truman%2C_bw_half-length_photo_portrait%2C_facing_front%2C_1945_%28cropped%29.jpg) | Edmonston Studio | Dominio público |
 | `ulbricht` | [Bundesarchiv Bild 183-J1231-1002-002 Walter Ulbricht, Neujahrsansprache.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-J1231-1002-002_Walter_Ulbricht%2C_Neujahrsansprache.jpg) | Bundesarchiv, Bild 183-J1231-1002-002 / Hans-Joachim Spremberg | CC BY-SA 3.0 de |
+| `ampfer` | [Dr. Hetenyi, Hungarian-born research engineer 8d19614v.jpg](https://commons.wikimedia.org/wiki/File:Dr._Hetenyi%2C_Hungarian-born_research_engineer_8d19614v.jpg) | Marjory Collins | Dominio público |
+| `brandvogel` | [Mrs. William Wood manages a one hundred and twenty acre farm in Coloma, Michigan, with little male assitance. - NARA - 196428.jpg](https://commons.wikimedia.org/wiki/File:Mrs._William_Wood_manages_a_one_hundred_and_twenty_acre_farm_in_Coloma%2C_Michigan%2C_with_little_male_assitance._-_NARA_-_196428.jpg) | Archivos Nacionales de EE. UU. | Dominio público |
+| `fettweis` | [Assistant supervisor of highways chatting with his boss8d23413v.jpg](https://commons.wikimedia.org/wiki/File:Assistant_supervisor_of_highways_chatting_with_his_boss8d23413v.jpg) | Marjory Collins | Dominio público |
+| `glimm` | [A secretary in the United States Office of Emergency Management8d14065v.jpg](https://commons.wikimedia.org/wiki/File:A_secretary_in_the_United_States_Office_of_Emergency_Management8d14065v.jpg) | Marjory Collins | Dominio público |
+| `harnisch` | [Swedish-American foreman at the SKF roller bearing factory 8d27991v.jpg](https://commons.wikimedia.org/wiki/File:Swedish-American_foreman_at_the_SKF_roller_bearing_factory_8d27991v.jpg) | Marjory Collins | Dominio público |
+| `haselnuss` | [Elderly couple at the corner of High and Dwight, Holyoke, Massachusetts (1941).jpg](https://commons.wikimedia.org/wiki/File:Elderly_couple_at_the_corner_of_High_and_Dwight%2C_Holyoke%2C_Massachusetts_%281941%29.jpg) | John Collier | Dominio público |
+| `irrgang` | [A girl taking a picture of the ceremony of laying a wreath on the Tomb of the Unknown Soldier, 31770u.tif](https://commons.wikimedia.org/wiki/File:A_girl_taking_a_picture_of_the_ceremony_of_laying_a_wreath_on_the_Tomb_of_the_Unknown_Soldier%2C_31770u.tif) | Esther Bubley | Dominio público |
+| `knauer` | [Elderly couple at the corner of High and Dwight, Holyoke, Massachusetts (1941).jpg](https://commons.wikimedia.org/wiki/File:Elderly_couple_at_the_corner_of_High_and_Dwight%2C_Holyoke%2C_Massachusetts_%281941%29.jpg) | John Collier | Dominio público |
+| `kroeger` | [Sheldon Dick Gilberton bar.jpg](https://commons.wikimedia.org/wiki/File:Sheldon_Dick_Gilberton_bar.jpg) | Sheldon Dick | Dominio público |
+| `pagel` | [Chef in Marconi's Restaurant on Mulberry Street 8d23895v.jpg](https://commons.wikimedia.org/wiki/File:Chef_in_Marconi%27s_Restaurant_on_Mulberry_Street_8d23895v.jpg) | Marjory Collins | Dominio público |
+| `schrott` | [Dock worker 8d20105v.jpg](https://commons.wikimedia.org/wiki/File:Dock_worker_8d20105v.jpg) | Marjory Collins | Dominio público |
+| `siebold` | [Swedish-American executive of the SKF roller bearing factory 8d28012v.jpg](https://commons.wikimedia.org/wiki/File:Swedish-American_executive_of_the_SKF_roller_bearing_factory_8d28012v.jpg) | Marjory Collins | Dominio público |
+| `zwirn` | [Men talk, street scene at (High Street,) Holyoke, Massachusetts (1941).jpg](https://commons.wikimedia.org/wiki/File:Men_talk%2C_street_scene_at_%28High_Street%2C%29_Holyoke%2C_Massachusetts_%281941%29.jpg) | John Collier | Dominio público |
 | `alex89` | [Bundesarchiv Bild 183-1989-1104-437, Berlin, Demonstration am 4. November.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-1989-1104-437%2C_Berlin%2C_Demonstration_am_4._November.jpg) | Bundesarchiv, Bild 183-1989-1104-437 / Bernd Settnik | CC BY-SA 3.0 de |
 | `avenida` | [Bundesarchiv Bild 183-13068-0001, Berlin, Bau Karl-Marx-Allee, Block 16, Richtfest.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-13068-0001%2C_Berlin%2C_Bau_Karl-Marx-Allee%2C_Block_16%2C_Richtfest.jpg) | Bundesarchiv, Bild 183-13068-0001 / Gustav Köhler | CC BY-SA 3.0 de |
 | `avion` | [C-54 landing at Tempelhof.jpg](https://commons.wikimedia.org/wiki/File:C-54_landing_at_Tempelhof.jpg) | Henry Ries / USAF | Dominio público |
 | `charlie` | [Bundesarchiv Bild 183-87665-0002, Berlin, Mauerbau, Checkpoint Charlie.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-87665-0002%2C_Berlin%2C_Mauerbau%2C_Checkpoint_Charlie.jpg) | Bundesarchiv, Bild 183-87665-0002 / Rudolf Hesse | CC BY-SA 3.0 de |
 | `festival51` | [Bundesarchiv Bild 183-10640-0019, Berlin, III. Weltfestspiele, Vorbereitung.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-10640-0019%2C_Berlin%2C_III._Weltfestspiele%2C_Vorbereitung.jpg) | Bundesarchiv, Bild 183-10640-0019 / Hans-Günter Quaschinsky | CC BY-SA 3.0 de |
 | `gdr49` | [Bundesarchiv Bild 183-S88618, Berlin 1949, Gründung der DDR.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-S88618%2C_Berlin_1949%2C_Gr%C3%BCndung_der_DDR.jpg) | Bundesarchiv, Bild 183-S88618 / Heilig | CC BY-SA 3.0 de |
+| `junio53` | [Bundesarchiv B 145 Bild-F005191-0040, Berlin, Aufstand, sowjetischer Panzer.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-F005191-0040%2C_Berlin%2C_Aufstand%2C_sowjetischer_Panzer.jpg) | Bundesarchiv, B 145 Bild-F005191-0040 / autor desconocido | CC BY-SA 3.0 de |
 | `kennedyb` | [JFK speech lch bin ein berliner 1.jpg](https://commons.wikimedia.org/wiki/File:JFK_speech_lch_bin_ein_berliner_1.jpg) | Robert Knudsen, White House | Dominio público |
 | `levanta` | [Bundesarchiv Bild 183-S85182, Berlin, Abfahrt des ersten Interzonenzuges.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-S85182%2C_Berlin%2C_Abfahrt_des_ersten_Interzonenzuges.jpg) | Bundesarchiv, Bild 183-S85182 / Helmut Rudolph | CC BY-SA 3.0 de |
 | `luftlager` | [Bundesarchiv Bild 183-2005-0731-524, Berlin, Luftbrücke, Nährmittel-Lager.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-2005-0731-524%2C_Berlin%2C_Luftbr%C3%BCcke%2C_N%C3%A4hrmittel-Lager.jpg) | Bundesarchiv, Bild 183-2005-0731-524 / Erich O. Krueger | CC BY-SA 3.0 de |
 | `marienfelde` | [Bundesarchiv B 145 Bild-P060301, Notaufnahmelager Marienfelde, Flüchtlinge.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-P060301%2C_Notaufnahmelager_Marienfelde%2C_Fl%C3%BCchtlinge.jpg) | Bundesarchiv, B 145 Bild-P060301 / autor desconocido | CC BY-SA 3.0 de |
 | `muro61` | [Bundesarchiv Bild 183-88574-0003, Berlin, Mauerbau, Friedrichstraße, Panzersperre.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-88574-0003%2C_Berlin%2C_Mauerbau%2C_Friedrichstra%C3%9Fe%2C_Panzersperre.jpg) | Bundesarchiv, Bild 183-88574-0003 / Stöhr | CC BY-SA 3.0 de |
+| `muro62` | [Bundesarchiv B 145 Bild-P060484, Berlin, Frauen an der Mauer.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_B_145_Bild-P060484%2C_Berlin%2C_Frauen_an_der_Mauer.jpg) | Bundesarchiv, B 145 Bild-P060484 / autor desconocido | CC BY-SA 3.0 de |
 | `muro89` | [BerlinWall-BrandenburgGate.jpg](https://commons.wikimedia.org/wiki/File:BerlinWall-BrandenburgGate.jpg) | Sue Ream | CC BY 3.0 |
 | `palast` | [Bundesarchiv Bild 183-R0706-417, Berlin, Palast der Republik, Jugendtanz.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-R0706-417%2C_Berlin%2C_Palast_der_Republik%2C_Jugendtanz.jpg) | Bundesarchiv, Bild 183-R0706-417 / Sindermann (ADN-ZB) | CC BY-SA 3.0 de |
+| `trabant` | [Bundesarchiv Bild 183-58282-0002, Berlin, der neue Pkw "Trabant".jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-58282-0002%2C_Berlin%2C_der_neue_Pkw_%22Trabant%22.jpg) | Bundesarchiv, Bild 183-58282-0002 / Bratke | CC BY-SA 3.0 de |
 | `trummerbahn` | [Bundesarchiv Bild 183-M1203-342, Berlin, Trümmerbahn Unter den LInden.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-M1203-342%2C_Berlin%2C_Tr%C3%BCmmerbahn_Unter_den_LInden.jpg) | Bundesarchiv, Bild 183-M1203-342 / Donath (ADN-ZB) | CC BY-SA 3.0 de |
 | `trummerfrau` | [Bundesarchiv Bild 183-S92664, Berlin, Trümmerfrau.jpg](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-S92664%2C_Berlin%2C_Tr%C3%BCmmerfrau.jpg) | Bundesarchiv, Bild 183-S92664 / Gustav Köhler | CC BY-SA 3.0 de |
+
+Las caras de empresarios, directores y consejeros inventados (trece, en `src/berlin/interfaz/caras`; nueve son las mismas fotos que usa Valencia) son de personas sin relación con ellos: sus nombres y sus vidas no se usan en el juego, y los créditos lo dicen.
 
 Sin foto por no estar seguro de quién es quién: Brandt, Sokolovski y Scharoun.
 
@@ -244,16 +263,16 @@ Se consultaron resúmenes de búsqueda de estas páginas, no todos los documento
 | Iconos propios | Hecho |
 | Personajes reales con retrato | Hecho en «El mundo»; faltan retratos de seis |
 | Empresarios con cartas, celos y amenazas | Hecho: empresarios al Oeste, directores al Este |
-| Consejeros con don y vicio | Hecho. Sus caras aún son dibujos |
+| Consejeros con don y vicio | Hecho. Trece caras son fotos de archivo; quien no la tiene lleva una placa velada, porque Commons frenó las descargas |
 | Cartas al alcalde, promesas y lista de pendientes | Hecho |
 | Sindicatos y huelgas | Hecho; en el Este es «una pausa larga» |
 | Normas de la ciudad | Hecho: cuatro por lado |
 | Nivel de vida, familias, ayudas de fuera | Hecho |
 | Liga y chismes de la calle | Hecho |
-| Distritos con normas propias | Falta |
+| Distritos con normas propias | Hecho: cada barrio puede tener su carácter, cuatro por lado, y rinde según lo construido |
 | Crimen y policía conectados con todo | Hecho: robos que suben con hambre, paro y colas; tres clases de patrulla; doce casos de comisaría |
 | Tráfico, hora punta y líneas de tren que se trazan | Falta: hay tranvía y tren, pero no se planean líneas |
-| Comercio con otras ciudades | Hecho con el otro lado («El canje», desde 1951). Con el resto del mundo, falta |
+| Comercio con otras ciudades | Hecho con el otro lado («El canje», desde 1951). Y con catorce ciudades («Vender fuera», desde octubre de 1949), con encargos raros. Contratos inventados |
 | Catálogo numerado de edificios | Falta |
 
 ## Qué falta
