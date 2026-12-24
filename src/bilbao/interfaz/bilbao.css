@@ -114,3 +114,5 @@ body.limpio:not(.menu) :is(#cabina, #mesa, #plano, #encargo, #avisos, #guia, #fi
 
 /* en el móvil caben los siete contadores a la vez */
 @media (max-width: 900px) { #cabina #barra { gap: 2px; } #cabina #barra button { font-size: 14px; gap: 1px; padding: 0 3px 0 1px; letter-spacing: -.1px; } #cabina #barra :is(.ic, svg, img) { width: 15px; height: 15px; margin: 0; flex: none; } }
+/* con la paleta abierta o a media obra, don Prudencio espera: si no, tapa lo que se elige */
+@media (max-width: 900px) { body:is(:has(#opciones:not([hidden])), :has(#confirma:not([hidden]))) #guia { display: none !important; } #secciones button { position: relative; } #secciones .cuenta { position: absolute; top: 1px; right: 1px; min-width: 16px; height: 16px; padding: 0 3px; font-size: 12px; } }

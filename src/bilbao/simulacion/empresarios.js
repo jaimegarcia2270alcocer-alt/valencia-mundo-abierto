@@ -92,7 +92,7 @@ export const PELEA = { id: 'pelea', tipo: 'inventado', varias: true, si: () => f
   texto: (P) => { const a = persona(P, P.decision.k).nombre, b = persona(P, P.decision.r).nombre; return `${a} y ${b} quieren presidir la misma junta y sentarse en el mismo palco. Se han saludado mirando a la pared. Las dos familias preguntan de qué lado está la villa.`; },
   op: (P) => { const { k, r } = P.decision, gana = (a, b) => (Q) => { anima(Q, a, 18); anima(Q, b, -20); }; return [
     { t: `Con ${persona(P, k).nombre}`, n: `${persona(P, r).nombre} lo apunta.`, ef: { hace: gana(k, r) }, d: `${persona(P, k).nombre} sonríe. ${persona(P, r).nombre} ha pedido un mapa de Santander.` }, { t: `Con ${persona(P, r).nombre}`, n: `${persona(P, k).nombre} lo apunta.`, ef: { hace: gana(r, k) }, d: 'El palco ya tiene quien lo ocupe. En el de al lado tosen toda la ópera.' },
-    { t: 'Un palco doble y una junta con dos presidentes', cuesta: 1400, ef: { hace: (Q) => { anima(Q, k, 4); anima(Q, r, 4); } }, d: 'La junta se reúne el doble y decide la mitad.' }]; } };
+    { t: 'Un palco doble y una presidencia por turnos', cuesta: 1400, ef: { hace: (Q) => { anima(Q, k, 4); anima(Q, r, 4); } }, d: 'La junta se reúne el doble y decide la mitad.' }]; } };
 
 /** Una vez al mes: quién llega, quién crece, quién se cansa y quién escribe. */
 export function mesEmpresarios(P) {
