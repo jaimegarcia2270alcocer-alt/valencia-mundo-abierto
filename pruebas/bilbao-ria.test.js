@@ -43,6 +43,9 @@ test('misma partida, mismo astillero; y quien no tiene astillero ni se entera', 
 test('las partidas de antes se abren y las nuevas se guardan enteras', () => {
   const v = J.cargar(readFileSync(new URL('./bilbao-v1.json', import.meta.url), 'utf8'), L); assert.equal(A.nivel(v), 0); assert.ok(barcosEnRia(v).length); for (let i = 0; i < 40; i++) J.pasarDia(v); const P = villa(3000); astillero(P).nivel = 2; corre(P, 200); const Q = J.cargar(J.guardar(P), L); assert.deepEqual(Q.ria, JSON.parse(JSON.stringify(P.ria)));
 });
+test('las mejoras de otra época no se venden antes de tiempo, y los encargos son de su año', () => {
+  const P = villa(6000); astillero(P).nivel = 2; P.lineas.astillero = { k: 'astillero', n: 1, q: 0 }; assert.ok(!A.conocida(P, 'carola')); assert.notEqual(A.impideMejora(P, 'martillo'), ''); for (const dia of [12500, 21500, 34500]) { P.dia = dia; const a = astillero(P); a.ofertas = []; for (let i = 0; i < 500; i++) { corre(P, 1); for (const o of a.ofertas) assert.ok(1876.6 + P.dia / 360 <= TIPOS[o.tipo].hasta + 1.5, `${o.tipo} en ${Math.round(1876 + P.dia / 360)}`); } } P.dia = 12000; P.din = 9e6; assert.equal(A.mejorar(P, 'martillo'), ''); corre(P, 160); assert.ok(A.tiene(P, 'martillo'));
+});
 test('pedirBarco trae uno, y ninguno sale antes de su época', () => {
   const P = villa(2000); assert.equal(pedirBarco(P, 'petrolero'), ''); const id = pedirBarco(P, 'pasaje', 'villa', { nombre: 'Visita' }); assert.equal(id, ''); P.dia = 3000; const b = pedirBarco(P, 'pasaje', 'villa', { nombre: 'Visita' }); assert.ok(barcosEnRia(P).some((q) => q.id === b && q.nombre === 'Visita')); for (const d of [10, 1500, 5000, 13000]) { P.dia = d; for (const q of barcosEnRia(P)) { const a = 1876.6 + d / 360; assert.ok(a >= TIPOS[q.tipo].desde || q.id === b, `${q.tipo} en ${a}`); assert.ok(NAVIERAS[q.casa]); } }
 });
