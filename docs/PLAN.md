@@ -31,6 +31,8 @@
 - [x] Mandos (23-12-2026): pestañas grandes en columna, proyectos con el botón siempre a la vista y «Cómo se consigue», árbol que se arrastra, pantalla completa (F), esconder mandos (H), tamaño de los mandos en Opciones, avisos con botón «Ir» y lista de promesas pendientes (`pendientes.js`)
 - [x] Sonido según la zona que se mira (`entorno` y `mezcla` en `sonido.js`), cámara que frena al soltar y árboles nuevos de copa llena
 
+- [x] Aligerado (23-12-2026): árboles con tres niveles de detalle en bloques pequeños, sombras con el nivel sencillo y dibujo pausado con menús abiertos. A 300 m sobre la ciudad de 1973: Media de 4,8 a 2,0 millones de triángulos, Alta de 6,2 a 2,8, Realista de 8,2 a 4,2
+
 ## Siguiente
 
 0. Optimizar Valencia un poco más y retomar Bilbao y Berlín (usuario, 23-12-2026, después de ver Valencia acabada). Ramas `bilbao`, `bilbao-ria` y `berlin-graficos`.
@@ -188,3 +190,4 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - Coches, camiones y tranvía modelados que cambian con la época (`vehiculos.js`). `clic.js` salva los clics que caían justo al redibujar un botón.
 - Medido a 300 m en la ciudad de 1973, triángulos por cuadro: Media 3,3 M, Alta 4,5 M, Realista 6,4 M. La fluidez en un ordenador con tarjeta gráfica está sin medir.
 - Bilbao 1876 está en el menú; su plan largo está en `docs/BILBAO.md`.
+- Ría de Bilbao: barcos por época, astillero con encargos, botaduras y dique, y gente en los muelles. Quedan Euskalduna y La Naval como astilleros aparte y la reconversión.

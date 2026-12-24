@@ -13,12 +13,15 @@ const hondo = (M, x, y) => { const w = Math.atan2(y - M.y, x - M.x); return Math
 
 /** Cuánto detalle lleva el suelo: 0 llano, 1 con bulto, 2 con todo. */
 export const FINO = { value: 0 };
+/** Rectángulo del plano sin suelo: el dique seco. */
+export const HUECO = { value: new THREE.Vector4(9e5, 9e5, 9e5, 9e5) };
 function material() { // prado, helecho, roca en lo empinado y barro en la orilla, sin texturas
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    s.uniforms.fino = FINO; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM; varying float vLlano;').replace('#include <project_vertex>', '#include <project_vertex>\nvM = (modelMatrix * vec4(transformed, 1.)).xyz; vLlano = normal.y;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vM; varying float vLlano; uniform float fino; float bulto; ${RUIDO}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    s.uniforms.fino = FINO; s.uniforms.hueco = HUECO; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM; varying float vLlano;').replace('#include <project_vertex>', '#include <project_vertex>\nvM = (modelMatrix * vec4(transformed, 1.)).xyz; vLlano = normal.y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vM; varying float vLlano; uniform float fino; uniform vec4 hueco; float bulto; ${RUIDO}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (fino > .5) { vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float de = dot(sx, r1); vec3 g = sign(de) * (dFdx(bulto) * r1 + dFdy(bulto) * r2); normal = normalize(abs(de) * normal + g * .9); }`).replace('#include <color_fragment>', `#include <color_fragment>
+      if (vM.x > hueco.x && vM.x < hueco.z && -vM.z > hueco.y && -vM.z < hueco.w) discard; // el dique seco, que está cavado
       float lejos = distance(vM, cameraPosition), c1 = 1. - smoothstep(120., 900., lejos), c2 = 1. - smoothstep(30., 260., lejos), a = ru2(vM.xz * .011), b = ru2(vM.xz * .05 + 7.), c = ru2(vM.xz * .42), d = ru2(mat2(.8, .6, -.6, .8) * vM.xz * 2.3), e = ru2(mat2(.34, .94, -.94, .34) * vM.xz * 7.1), rojo = smoothstep(1.25, 1.9, diffuseColor.r / max(diffuseColor.g, .001));
       vec2 pc = vM.xz / 62. + vec2(a, b) * .55, ic = floor(pc), fc = fract(pc); float d1 = 9., d2 = 9., tono = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), o = vec2(az2(ic + g), az2(ic + g + 31.7)), r = g + o - fc; float q = max(abs(r.x), abs(r.y)) * .6 + length(r) * .4; if (q < d1) { d2 = d1; d1 = q; tono = az2(ic + g + 9.3); } else if (q < d2) d2 = q; }
       float vega = (1. - smoothstep(70., 130., vM.y)) * smoothstep(3., 7., vM.y) * smoothstep(.93, .98, vLlano), linde = (1. - smoothstep(.02, .075, d2 - d1 - (c - .5) * .04)) * vega; vec3 verde = diffuseColor.rgb * mix(vec3(.74, .86, .74), vec3(1.2, 1.06, .9), a * .6 + b * .4);
@@ -34,12 +37,18 @@ function material() { // prado, helecho, roca en lo empinado y barro en la orill
   }; m.customProgramCacheKey = () => 'suelo-bilbao'; return m;
 }
 export class Suelo {
+  /** El suelo va en teselas que comparten vértices: la tarjeta solo dibuja las que ve la cámara (o el sol, para las sombras). */
+  teselas(g) {
+    const N = 64; this.trozos = []; for (let y = 0; y < this.ny - 1; y += N) for (let x = 0; x < this.nx - 1; x += N) { const idx = []; for (let j = y; j < Math.min(y + N, this.ny - 1); j++) for (let i = x; i < Math.min(x + N, this.nx - 1); i++) { const a = j * this.nx + i, b = a + 1, c = a + this.nx, d = c + 1; idx.push(a, b, c, b, d, c); } const t = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) t.setAttribute(k, g.attributes[k]); t.setIndex(idx); t.boundingSphere = new THREE.Sphere(); const m = new THREE.Mesh(t, this.mat); m.receiveShadow = m.castShadow = true; m.matrixAutoUpdate = false; this.grupo.add(m); this.trozos.push(m); } this.esferas();
+  }
+  /** Lo que ocupa cada tesela. Se repite cuando una mina se come el monte. */
+  esferas() { const p = this.g.attributes.position.array, c = new THREE.Box3(), v = new THREE.Vector3(); for (const { geometry: t } of this.trozos) { c.makeEmpty(); for (const i of t.index.array) c.expandByPoint(v.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2])); c.getBoundingSphere(t.boundingSphere); } }
   constructor(L) {
     this.L = L; const T = this.T = L.T; this.grupo = new THREE.Group(); this.minas = new Map(); const B = 24; this.nx = T.nx + 2; this.ny = T.ny + 2; void B; // un reborde lejano para que el mundo no acabe a cuchillo
     const n = this.nx * this.ny, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), idx = []; this.hv = T.h.slice(); const K = new THREE.Color();
     for (let j = 0; j < this.ny; j++) for (let i = 0; i < this.nx; i++) { const a = lim(i - 1, 0, T.nx - 1), b = lim(j - 1, 0, T.ny - 1), k = j * this.nx + i, h = T.h[b * T.nx + a], f = (i === 0 || i === this.nx - 1 || j === 0 || j === this.ny - 1); pos.set([T.x0 + a * T.p + (i === 0 ? -5000 : i === this.nx - 1 ? 5000 : 0), f && (h > 0 || T.y0 + b * T.p < 900) ? Math.max(h, 0) * .6 + 90 + 45 * Math.sin(a * .13 + b * .17) : h, -(T.y0 + b * T.p + (j === 0 ? -5000 : j === this.ny - 1 ? 5000 : 0))], k * 3); const q = suave(20, 150, h); K.set('#5b7138').lerp(new THREE.Color('#6a6c40'), q).multiplyScalar(this.sombra(a, b)); col.set([K.r, K.g, K.b], k * 3); }
     for (let j = 0; j + 1 < this.ny; j++) for (let i = 0; i + 1 < this.nx; i++) { const a = j * this.nx + i, b = a + 1, c = a + this.nx, d = c + 1; idx.push(a, b, c, b, d, c); }
-    const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); this.mat = material(); this.malla = new THREE.Mesh(g, this.mat); this.malla.receiveShadow = true; this.malla.castShadow = true; this.malla.frustumCulled = false; this.grupo.add(this.malla);
+    const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); this.mat = material(); this.hueco = HUECO.value; this.teselas(g);
     this.ondas = ondas(); this.sucio = { value: 0 }; const x0 = -8000, x1 = T.x1, y0 = T.y0, y1 = 8000, a = new THREE.PlaneGeometry(x1 - x0, y1 - y0); a.rotateX(-Math.PI / 2); a.translate((x0 + x1) / 2, 0, -(y0 + y1) / 2); { const u = a.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * (x1 - x0) / 34, u.getY(i) * (y1 - y0) / 34); }
     const w = this.agua = new THREE.MeshStandardMaterial({ color: '#41605f', normalMap: this.ondas, normalScale: new THREE.Vector2(.2, .2), roughness: .2, metalness: 0 });
     w.onBeforeCompile = (s) => { Object.assign(s.uniforms, { cAlto: cielo.alto, cBajo: cielo.bajo, noche, reloj, sucio: this.sucio }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;').replace('#include <project_vertex>', '#include <project_vertex>\nvM = (modelMatrix * vec4(transformed, 1.)).xyz;');
@@ -57,7 +66,7 @@ export class Suelo {
     const v = this.minas.get(M.id); if (v?.n === n || (!v && !n)) return; const T = this.T; if (v) { this.grupo.remove(v.m); v.m.geometry.dispose(); this.minas.delete(M.id); }
     if (n) this.minas.set(M.id, { n, M, R: R_MINA(n), H0: T.altura(M.x, M.y) }); for (const q of this.minas.values()) if (q.M === M || Math.hypot(q.M.x - M.x, q.M.y - M.y) < q.R + R_MINA(Math.max(n, v?.n ?? 0)) + 46) this.tallar(q);
     const p = this.g.attributes.position; this.hv.set(T.h); for (const { M: q, R } of this.minas.values()) for (let y = q.y - R - 20; y <= q.y + R + 20; y += T.p) for (let x = q.x - R - 20; x <= q.x + R + 20; x += T.p) { const i = Math.round((x - T.x0) / T.p), j = Math.round((y - T.y0) / T.p); if (i < 0 || j < 0 || i >= T.nx || j >= T.ny || hondo(q, T.x0 + i * T.p, T.y0 + j * T.p) > R) continue; this.hv[j * T.nx + i] = Math.min(T.h[j * T.nx + i], T.altura(q.x, q.y)) - 34; }
-    for (let j = 0; j < T.ny; j++) for (let i = 0; i < T.nx; i++) p.setY((j + 1) * this.nx + i + 1, this.hv[j * T.nx + i]); p.needsUpdate = true; this.g.computeVertexNormals(); this.g.attributes.normal.needsUpdate = true;
+    for (let j = 0; j < T.ny; j++) for (let i = 0; i < T.nx; i++) p.setY((j + 1) * this.nx + i + 1, this.hv[j * T.nx + i]); p.needsUpdate = true; this.g.computeVertexNormals(); this.g.attributes.normal.needsUpdate = true; this.esferas();
   }
   tallar(q) {
     const { M, R } = q, T = this.T, paso = 2, N = Math.ceil((R + 30) / paso) * 2, pos = [], col = [], idx = [], K = new THREE.Color(), tonos = ['#7b4a36', '#6a3f30', '#86563c', '#5f3a2f'], X = (i) => Math.round(M.x / 2) * 2 + (i - N / 2) * paso, Y = (j) => Math.round(M.y / 2) * 2 + (j - N / 2) * paso; if (q.m) { this.grupo.remove(q.m); q.m.geometry.dispose(); }

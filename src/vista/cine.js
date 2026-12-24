@@ -33,7 +33,7 @@ export class Cine {
     this.mAlisa = mat({ ao: { value: null }, prof, inv, paso: { value: new THREE.Vector2() } }, `varying vec2 uv2; uniform sampler2D ao; uniform vec2 paso; ${PROF}
       void main() { float z = punto(uv2).z, s = 0., t = 0.; for (int i = -4; i <= 4; i++) { vec2 u = uv2 + paso * float(i); float w = exp(-float(i * i) * .09) * exp(-abs(punto(u).z - z) * 9. / max(1., -z * .02) ); s += texture2D(ao, u).x * w; t += w; } gl_FragColor = vec4(vec3(s / t), 1.); }`);
     this.mBaja = mat({ foto: { value: null }, px: { value: new THREE.Vector2() }, corte: { value: 0 } }, `varying vec2 uv2; uniform sampler2D foto; uniform vec2 px; uniform float corte;
-      vec3 t(float a, float b) { vec3 c = min(texture2D(foto, uv2 + vec2(a, b) * px).rgb, vec3(24.)); if (corte > 0.) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(corte, corte * 2.2, l); } return c; }
+      vec3 t(float a, float b) { vec3 c = texture2D(foto, uv2 + vec2(a, b) * px).rgb; if (any(isnan(c)) || any(isinf(c))) c = vec3(.3); c = clamp(c, 0., 24.); if (corte > 0.) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(corte, corte * 2.2, l); } return c; }
       void main() { gl_FragColor = vec4(t(0., 0.) * .25 + (t(-1., -1.) + t(1., -1.) + t(-1., 1.) + t(1., 1.)) * .125 + (t(-2., 0.) + t(2., 0.) + t(0., 2.) + t(0., -2.)) * .0625, 1.); }`);
     this.mSube = mat({ foto: { value: null }, base: { value: null }, px: { value: new THREE.Vector2() } }, `varying vec2 uv2; uniform sampler2D foto, base; uniform vec2 px; vec3 t(float a, float b) { return texture2D(foto, uv2 + vec2(a, b) * px).rgb; }
       void main() { gl_FragColor = vec4(texture2D(base, uv2).rgb + (t(0., 0.) * 4. + (t(-1., 0.) + t(1., 0.) + t(0., 1.) + t(0., -1.)) * 2. + t(-1., -1.) + t(1., -1.) + t(-1., 1.) + t(1., 1.)) / 16. * .85, 1.); }`);
@@ -43,6 +43,7 @@ export class Cine {
         vec3 c = texture2D(foto, uv2).rgb;
         // un punto de nitidez, como una lente buena
         vec3 v = (texture2D(foto, uv2 + vec2(px.x, 0.)).rgb + texture2D(foto, uv2 - vec2(px.x, 0.)).rgb + texture2D(foto, uv2 + vec2(0., px.y)).rgb + texture2D(foto, uv2 - vec2(0., px.y)).rgb) * .25;
+        if (any(isnan(c)) || any(isnan(v)) || min(c.r, min(c.g, c.b)) < -.5) c = v = texture2D(brillo, uv2).rgb; // un píxel roto no se ve ni mancha
         c = max(c + clamp((c - v) * .32, -.12, .12), 0.);
         float d = texture2D(prof, uv2).x; vec3 p = punto(uv2);
         ${viva ? '' : `{ // enfoque: nítido donde miras; el fondo se ablanda, como en una foto. Con el mapa entero a la vista no se desenfoca

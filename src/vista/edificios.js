@@ -337,7 +337,7 @@ export class Edificios {
   /** Cambia los árboles entre los sencillos y los de hojas sueltas del modo realista. */
   frondoso(si) { this.fronda = si; if (si) { this.hojas ??= frondosos(); this.matFronda ??= matFronda(); } this.grupo.traverse((o) => { if (o.userData.clase) this.vestir(o); }); }
 
-  vestir(m) { const c = m.userData.clase, F = this.fronda ? this.hojas[c] : null; m.userData.arbol = F ? [F, this.hojas[`${c}-lejos`]] : [this.modelos[c], this.modelos[`${c}-lejos`]]; m.geometry = m.userData.arbol[1]; m.material = F ? this.matFronda : this.matArbol; }
+  vestir(m) { const c = m.userData.clase, F = this.fronda ? this.hojas[c] : null; m.userData.arbol = F ? [F, this.hojas[`${c}-lejos`], this.hojas[`${c}-mota`]] : [this.modelos[c], this.modelos[`${c}-lejos`]]; m.geometry = m.userData.arbol[1]; m.material = F ? this.matFronda : this.matArbol; }
 
   constructor(modelos) {
     this.modelos = modelos; this.grupo = new THREE.Group(); this.cuadros = new Map(); this.sucios = new Set();
@@ -468,7 +468,9 @@ export class Edificios {
       m.computeBoundingSphere(); m.castShadow = m.receiveShadow = true; g.add(m);
       return m;
     };
-    for (const [c, l] of Object.entries(inst)) {
+    // los árboles van en cuatro bloques por cuadro: así solo los de verdad cercanos llevan todas las hojas
+    const [ci, cj] = k.split(',').map((n) => (Number(n) + 0.5) * LADO), bloques = Object.entries(inst).flatMap(([c, l]) => (c.startsWith('nave') || l.length < 40 ? [[c, l]] : [0, 1, 2, 3].map((b) => [c, l.filter((s) => (s[0] > ci ? 1 : 0) + (s[1] > cj ? 2 : 0) === b)]).filter(([, l]) => l.length)));
+    for (const [c, l] of bloques) {
       const nave = c.startsWith('nave'), m = siembra(this.modelos[c], nave ? this.matNave : this.matArbol, l);
       if (!nave) { m.setColorAt(0, new THREE.Color('#fff')); l.forEach((s, i) => m.setColorAt(i, verdor(azar(s[0] * 0.13 + s[1] * 0.7)))); m.userData.arbol = [this.modelos[c], this.modelos[`${c}-lejos`]]; m.userData.clase = c; this.vestir(m); }
       const frutales = l.filter((s) => s[5]);
@@ -485,7 +487,7 @@ export class Edificios {
       const [i, j] = k.split(',').map(Number), d = Math.hypot((i + 0.5) * LADO - camara.x, (j + 0.5) * LADO + camara.z, camara.y) - LADO * 0.7, A = this.alcance ?? 1;
       for (const m of c.g.children) {
         if (m.userData.detalle) m.visible = d < m.userData.detalle * A;
-        if (m.userData.arbol) m.geometry = m.userData.arbol[d < (this.fronda ? A > 1 ? 330 + 90 * Math.min(3, A) : 190 : 330 * A) ? 0 : 1]; // de lejos, árboles de pocas piezas
+        if (m.userData.arbol) { const g = m.userData.arbol, B = m.boundingSphere, d = Math.max(0, B.center.distanceTo(camara) - B.radius), k = d < (this.fronda ? (70 + 110 * A) : 330 * A) ? 0 : d < 260 + 340 * A || !g[2] ? 1 : 2; m.geometry = g[k]; m.userData.sombra = g[Math.min(k + 1, g[2] ? 2 : 1)]; } // de lejos, árboles de pocas piezas; para la sombra basta un escalón menos
       }
       if (d < 420 * A) { if (!c.fino && d < cerca) { cerca = d; mejor = [k, c]; } } else if (c.fino && d > 620 * A) { const m = c.g.getObjectByName('fino'); if (m) { c.g.remove(m); m.geometry.dispose(); } c.fino = false; }
     }

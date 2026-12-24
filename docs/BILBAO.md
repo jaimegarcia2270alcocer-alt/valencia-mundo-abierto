@@ -285,6 +285,31 @@ Descartada: el retrato de Casilda Iturrizar que hay en Commons no dice de dónde
 
 Las cifras de vecinos, pesetas y toneladas del juego están escaladas para que se pueda jugar. No son datos históricos.
 
+## Ría, barcos y astilleros
+
+Reglas en `src/bilbao/simulacion/astilleros.js`, `barcos.js` y `canal.js`. Dibujo en `src/bilbao/vista/astilleros.js`, `obra-naval.js`, `peones.js`, `ria.js`, `agua.js` y `barcos/`. Hoja en `src/bilbao/interfaz/astillero.js`.
+
+**Cómo se juega:** se empieza con una grada de madera (3.800 pesetas), desde 1883 se pasa al hierro y desde 1888 al gran astillero. Se firman encargos, se contratan hombres, se compra material, se elige ritmo y se bota. Con prisa sube el cansancio, baja la calidad y puede haber huelga. Un barco tardío cobra menos. Las botaduras salen mal algunas veces, siempre sin heridos.
+
+| Hecho | Marca | Fuente |
+| --- | --- | --- |
+| Astilleros del Nervión: fundados en 1888, José María Martínez de las Rivas con Palmer | Real | [Wikipedia](https://en.wikipedia.org/wiki/Jos%C3%A9_Mar%C3%ADa_Mart%C3%ADnez_de_las_Rivas) |
+| Incautación por el Estado, mayo de 1892 | Real | [Gaceta](https://www.boe.es/gazeta/dias/1892/05/14/pdfs/GMD-1892-135.pdf) |
+| Crucero Infanta María Teresa: quilla 24-7-1889, botadura 30-8-1890 | Real | [Wikipedia](https://en.wikipedia.org/wiki/Spanish_cruiser_Infanta_Maria_Teresa) |
+| Crucero Vizcaya: quilla 7-10-1889, botadura 8-7-1891 | Real | [Wikipedia](https://en.wikipedia.org/wiki/Spanish_cruiser_Vizcaya) |
+| Crucero Almirante Oquendo: quilla 16-11-1889, botadura 3-10-1891 | Real | [Wikipedia](https://en.wikipedia.org/wiki/Spanish_cruiser_Almirante_Oquendo) |
+| Euskalduna, 1900, sobre los Diques Secos de Olabeaga | Real | [Auñamendi](https://aunamendi.eusko-ikaskuntza.eus/en/artikulua/ar-31839/) |
+| Vapores en la flota española: 18 % del tonelaje en 1880, 60 % en 1890, 83 % en 1900 | Real | [Valdaliso, 1992](https://e-archivo.uc3m.es/bitstream/handle/10016/1880/RHE-1992-X-1-Valdaliso.pdf) |
+| Los barcos extranjeros, sobre todo británicos, llevaban casi todo el mineral y el carbón entre 1870 y 1898 | Real | [Torres Villanueva, 1991](https://e-archivo.uc3m.es/bitstream/handle/10016/1838/RHE-1991-IX-1-Torres.Villanueva.pdf) |
+| Grúa Carola, 1957, 60 metros y 30 toneladas | Real | [Turismo Vasco](https://turismovasco.com/bizkaia/que-ver-bizkaia/bilbao-restos-industrializacion/) (el año, solo en esta fuente) |
+| Naviera Sota y Aznar, 1906, al unir compañías de un solo barco | Real | [Bizkaia](https://www.bizkaia.eus/documents/7171139/12295185/11+-+SOTA+Y+AZNAR.pdf) |
+
+Son datos tomados de resúmenes de búsqueda: falta abrir cada página y leerla entera. Hay fuentes que dan otras fechas para las botaduras de los cruceros (las tres en 1891).
+
+**Basado:** la mezcla de vela y vapor de la ría sigue la tabla de la flota española. La parte de barcos de fuera por año es una estimación nuestra. **Inventado:** las navieras, los nombres de los barcos de encargo, los precios, los plazos, el trato de la villa con la Marina y las averías graciosas. Los barcos van a menor escala que los reales para que quepan en la ría.
+
+**Fuera por ahora:** Euskalduna y La Naval como astilleros aparte, y la reconversión contada con sucesos. El astillero del juego recoge algo de los tres: cruceros en 1889, grúa de martillo desde 1908 y la Carola desde 1957, que en la realidad era de Euskalduna. Los encargos se acaban cuando los barcos ya no caben en la ría.
+
 ## Mapa
 
 `tools/bilbao-mapa.py` hace `public/datos/bilbao.json` a partir de:
@@ -301,6 +326,7 @@ node --test pruebas/bilbao.test.js
 node --test pruebas/bilbao-c.test.js
 node --test pruebas/bilbao-d.test.js
 node --test pruebas/bilbao-gobierno.test.js
+node --test pruebas/bilbao-ria.test.js
 node pruebas/bilbao-robot.mjs 3
 ```
 

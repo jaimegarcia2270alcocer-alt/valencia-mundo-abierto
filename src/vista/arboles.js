@@ -114,7 +114,7 @@ function copa(y, ancho, alto, n, r, semilla, llano = 1) {
 /** El bulto oscuro de dentro: da cuerpo a la copa y tapa los huecos entre racimos. */
 const bulto = (l, verde, k = 0.8) => l.map(([x, y, z, r, c = 1], i) => macizo(mata(x * 0.86, y, z * 0.86, r * k, i, [0, y, 0], verde, i ? 0 : 1, c)));
 /** Lo mismo, visto de lejos: una sola pieza. */
-const bola = (y, r, chata, verde) => macizo(mata(0, y, 0, r, 2, [0, y, 0], verde, 1, chata));
+const bola = (y, r, chata, verde, fino = 1) => macizo(mata(0, y, 0, r, 2, [0, y, 0], verde, fino, chata));
 function macizo(g) { const c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setW(i, 0.85); return g; } // 0,85: hoja sin recortar
 
 /** Árboles de hojas sueltas. Las versiones lejanas llevan menos racimos y más grandes. */
@@ -129,6 +129,10 @@ export function frondosos() {
     m[`naranjo${s}`] = junta(palo(V(0, 0, 0), V(0, 0.4, 0), 0.045, 0.035, R, f ? 4 : 5), f ? bola(0.62, 0.36, 0.86, '#304a20') : bulto(C, '#304a20'), fronda(C, 0.135 * t, N(22), 2, '#4f6b3a', [0, 0.45, 0]));
     m[`cipres${s}`] = junta(palo(V(0, 0, 0), V(0, 0.2, 0), 0.02, 0.018, P, f ? 4 : 5), macizo(mata(0, 0.6, 0, 0.085, 2, [0, 0.5, 0], '#2c4227', f ? 0 : 1, 6)), fronda([[0, 0.24, 0, 0.085, 1.6], [0, 0.44, 0, 0.1, 1.6], [0, 0.66, 0, 0.09, 1.7], [0, 0.88, 0, 0.065, 2.2], [0, 1.06, 0, 0.035, 2.4]], 0.052 * t, N(38), 3, '#496541', [0, 0.45, 0]));
   }
+  // muy lejos, y para las sombras: un bulto y diez planchas de hojas, unas cinco veces menos que la versión lejana
+  const mota = (y, R, chata, tam, hoja, dentro, cuadro) => junta(bola(y, R, chata, dentro, 0), fronda([[0, y, 0, R * 0.95, chata]], tam, 11, cuadro, hoja, [0, y - 0.14, 0]));
+  m['arbol-mota'] = mota(0.86, 0.37, 1, 0.23, '#697d4a', '#3c5226', 0); m['pino-mota'] = mota(1.02, 0.42, 0.38, 0.2, '#5c7647', '#2f4526', 1); m['naranjo-mota'] = mota(0.6, 0.39, 0.9, 0.25, '#4f6b3a', '#304a20', 2);
+  m['cipres-mota'] = junta(macizo(mata(0, 0.6, 0, 0.1, 2, [0, 0.5, 0], '#2c4227', 0, 6)), fronda([[0, 0.35, 0, 0.09, 2], [0, 0.8, 0, 0.07, 3]], 0.12, 7, 3, '#496541', [0, 0.45, 0]));
   return m;
 }
 export function matFronda() {
