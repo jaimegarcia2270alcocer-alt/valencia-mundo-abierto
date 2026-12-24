@@ -3,7 +3,7 @@
 import { limitar as lim } from './ciudad.js';
 import { cuando, fecha } from './tiempo.js';
 import { DONES, persona as quien, PERSONAS } from './personas.js';
-import { aviso, gana, noticia, ponDecision } from './partida.js';
+import { aviso, gana, noticia, ponDecision, talla } from './partida.js';
 
 export const CARGOS = [
   { obras: 'Concejal de Obras', dinero: 'Concejal de Hacienda', orden: 'Jefe de Policía', prensa: 'Portavoz del Senado' },
@@ -40,8 +40,8 @@ export function maniobra(P, c, q, l, i = 0) {
 }
 export function intrigar(P, l, dt) {
   if (!l.gab) return; const f = l.k === 1 ? 0.6 + l.miedo / 60 : 0.7 + l.conf / 120; let pufo = 0.05 * f; l.vb = 0;
-  for (const g of Object.values(l.gab)) { const v = VICIOS[g.v]; pufo += (v.pufo ?? 0) * (v.pufo > 0 ? f * 0.55 : 1); g.pod = lim(g.pod + (0.12 + (v.pod ?? 0)) * dt, 0, 100); g.lea = lim(g.lea + ((v.lea ?? 0) + (l.ani - 46) * 0.004 - g.pod * 0.0022) * dt, 0, 100); if (v.miedo) l.miedo += v.miedo * dt; if (v.hilos) l.hilos = Math.min(12, l.hilos + v.hilos * dt); if (v.prd) l.prd *= 1 + v.prd * dt; if (v.pat) l.pat += v.pat * dt; if (v.mentira && l.k === 1) l.mentira += v.mentira * dt; if (v.brig) l.vb += v.brig; if (v.mat && l.k === 1) l.mat = Math.max(0, l.mat + v.mat * dt); }
-  for (const [c, g] of Object.entries(l.gab)) { const a = aporta(g, c); if (!a) continue; const { d, x } = a, t = x * dt; if (d.brig) l.vb += d.brig * x; if (d.mat) l.mat += d.mat * t; if (d.pufo) pufo += d.pufo * x; if (d.din) gana(l, 'Buen olfato', d.din * t * Math.max(1, l.prd)); if (d.prd) l.prd *= 1 + d.prd * t; if (d.ten) P.ten = Math.max(0, P.ten + d.ten * t); if (d.miedo) l.miedo = Math.max(0, l.miedo + d.miedo * t); if (d.hilos) l.hilos = Math.min(12, l.hilos + d.hilos * t); if (d.ani) l.ani = Math.min(100, l.ani + d.ani * t); if (d.pat) l.pat = Math.min(100, l.pat + d.pat * t); }
+  for (const g of Object.values(l.gab)) { const v = VICIOS[g.v]; pufo += (v.pufo ?? 0) * (v.pufo > 0 ? f * 0.55 : 1); g.pod = lim(g.pod + (0.12 + (v.pod ?? 0)) * dt, 0, 100); g.lea = lim(g.lea + ((v.lea ?? 0) + (l.ani - 46) * 0.004 - g.pod * 0.0022) * dt, 0, 100); if (v.miedo) l.miedo += v.miedo * dt; if (v.hilos) l.hilos = Math.min(12, l.hilos + v.hilos * dt); if (v.prd) l.prd *= 1 + v.prd * dt; if (v.pat) l.pat += v.pat * dt; if (v.mentira && l.k === 1) l.mentira += v.mentira * dt; if (v.brig) l.vb += v.brig; if (v.mat && l.k === 1) l.mat = Math.max(0, l.mat + v.mat * talla(l) * dt); }
+  for (const [c, g] of Object.entries(l.gab)) { const a = aporta(g, c); if (!a) continue; const { d, x } = a, t = x * dt; if (d.brig) l.vb += d.brig * x; if (d.mat) l.mat += d.mat * t * talla(l); if (d.pufo) pufo += d.pufo * x; if (d.din) gana(l, 'Buen olfato', d.din * t * talla(l) * Math.max(1, l.prd)); if (d.prd) l.prd *= 1 + d.prd * t; if (d.ten) P.ten = Math.max(0, P.ten + d.ten * t); if (d.miedo) l.miedo = Math.max(0, l.miedo + d.miedo * t); if (d.hilos) l.hilos = Math.min(12, l.hilos + d.hilos * t); if (d.ani) l.ani = Math.min(100, l.ani + d.ani * t); if (d.pat) l.pat = Math.min(100, l.pat + d.pat * t); }
   l.pufo = lim((l.pufo ?? 6) + (pufo - l.pufo * 0.008) * dt, 0, 45);
   const c = rival(l), g = l.gab[c]; if (l.k !== (P.unida ? 2 : P.lado) || P.bots) { if (g.pod > 62 && P.az() < 0.03 * dt && l.hilos > 3) maniobra(P, c, 'cesar', l); if (l.pufo > 26 && P.az() < 0.03 * dt) inspeccion(P, l); return; }
   if (g.pod > 70 && g.lea < 42 && !(P.m.golpe > P.mes)) { P.m.golpe = P.mes + 60; P.m.golpista = c; ponDecision(P, { ...GOLPE[l.k === 1 ? 1 : 0], id: 'golpe' }, l.k); }

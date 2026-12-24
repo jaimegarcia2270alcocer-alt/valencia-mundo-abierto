@@ -1,0 +1,15 @@
+// El dibujo de Berlín sin navegador: que cada edificio se pueda dibujar y que los retoques del sombreador sigan encajando.
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
+import { EDIFICIOS } from '../src/berlin/simulacion/catalogo.js'; import { ALTURA, Edificios, vestir } from '../src/berlin/vista/edificios.js'; import { conDetalle } from '../src/vista/detalle.js'; import { conNieve, LAMINAS } from '../src/berlin/vista/texturas.js';
+
+const falso = { capa: Object.fromEntries(['liso', ...Object.keys(LAMINAS)].map((k, i) => [k, i])), mat: new THREE.MeshBasicMaterial(), neon: new THREE.MeshBasicMaterial() }, hoy = { barracon: 1946, bomba: 1946, palacio: 1953, ministerio: 1996, taller: 1996, vacia: 1995, club: 1994, loft: 1996 };
+test('Berlín: todos los edificios se dibujan, no se salen del solar y caben en su altura', () => {
+  for (const k of Object.keys(EDIFICIOS)) for (const l of [0, 1]) { const g = Edificios.prototype.maqueta.call(falso, { k, l, a: hoy[k] ?? 1962 }, hoy[k] ?? 1962); assert.ok(g.children.length, k); g.traverse((o) => { if (!o.geometry) return; const a = o.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { assert.ok(Number.isFinite(a[i] + a[i + 1] + a[i + 2]), k); assert.ok(Math.abs(a[i]) < 15.2 && a[i + 2] < 17 && a[i + 2] > -15.2, `${k} se sale del solar: ${a[i].toFixed(1)}, ${a[i + 2].toFixed(1)}`); } }); assert.ok(ALTURA({ k, d: 0, mj: 0 }) > 0, k); }
+});
+test('Berlín: el edificio de muestra nunca pinta con el material de fachadas una malla sin lámina', () => { // daba «vector field selection out of range» con el cine
+  const M = new THREE.MeshLambertMaterial(); let luces = 0; for (const k of Object.keys(EDIFICIOS)) { const g = vestir(Edificios.prototype.maqueta.call(falso, { k, l: 0, a: 1962 }, 1962), M); g.traverse((o) => { if (!o.isMesh) return; if (o.geometry.attributes.color.itemSize !== 4) { luces++; assert.ok(!o.visible && o.material !== M, k); } else assert.equal(o.material, M, k); }); } assert.ok(luces > 3, 'hay edificios con rótulos de luz');
+});
+test('Berlín: los retoques del sombreador encuentran el texto que cambian', () => { // si alguien toca src/vista/detalle.js, el cambio se perdería sin avisar
+  const base = () => ({ uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader }), saca = (m) => { const s = base(); m.onBeforeCompile(s, {}); return s.fragmentShader; }, nuevo = () => conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), 'obra', true, { capas: {} }); const antes = saca(nuevo()), luego = saca(conNieve(nuevo(), true));
+  for (const t of ['diffuseColor.rgb *= tx.rgb;', 'diffuseColor.r > diffuseColor.b * 1.7', 'ruido(pr * 31.)', 'if (vMundo.y < .3 && pared < .1) {']) assert.ok(antes.includes(t), `src/vista/detalle.js ya no tiene «${t}»`); assert.ok(luego.includes('if (tx.a < .5) discard') && !luego.includes('diffuseColor.b * 1.7') && !luego.includes('ruido(pr * 31.)') && luego.includes('uniform float nieve'));
+});
