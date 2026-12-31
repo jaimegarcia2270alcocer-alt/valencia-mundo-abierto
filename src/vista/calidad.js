@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Cine } from './cine.js';
 import { ponRealista } from './detalle.js';
+import { Ritmo } from './ritmo.js';
 
 const CLAVE = 'elya-graficos-2';
 /** Cada ajuste tiene escalones de menos a más. «pixel» es la nitidez, «alcance» hasta dónde se ven los detalles. */
@@ -15,7 +16,7 @@ export const NIVELES = {
 export const ESCALONES = { pixel: [0.6, 0.8, 1, 1.25, 1.5, 2], sombras: [0, 1, 2, 3, 4, 5], plantas: [0, 1, 2, 3], alcance: [0.35, 0.8, 1, 1.6, 2, 3], gente: [0, 0.4, 0.8, 1, 1.6], rincones: [false, true], cine: [0, 1, 2] };
 /** Cuánta luz entra: sin revelado, con revelado de colores vivos y con color de película. */
 export const LUZ = [1.12, 2.3, 2.05];
-const ORDEN = ['baja', 'media', 'alta'], SOMBRA = [0, 1024, 2048, 3072, 4096, 8192], SIEMBRA = [0, 300, 480, 640];
+const SOMBRA = [0, 1024, 2048, 3072, 4096, 8192], SIEMBRA = [0, 300, 480, 640];
 const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) ?? {}; } catch { return {}; } };
 
 export class Calidad {
@@ -35,17 +36,17 @@ export class Calidad {
 
   guardar() { try { localStorage.setItem(CLAVE, JSON.stringify({ nivel: this.elegida, a: this.a, fps: this.fps, luz: this.luz, dia: this.dia, contador: this.contador })); } catch { /* sin memoria: vale para esta vez */ } }
 
-  elegir(k) { this.elegida = k; this.fino = 1; this.poner(k === 'auto' ? this.primera() : k); this.v.talla(); this.guardar(); }
+  elegir(k) { this.elegida = k; this.ritmo = null; this.fino = 1; this.poner(k === 'auto' ? this.primera() : k); this.v.talla(); this.guardar(); }
 
   /** Sube o baja un escalón de un ajuste suelto. */
   ajustar(k, d) {
     const E = ESCALONES[k]; let i = 0; E.forEach((v, j) => { if (Math.abs(+v - +this.a[k]) < Math.abs(+E[i] - +this.a[k])) i = j; });
-    this.elegida = 'propia'; this.fino = 1; this.poner('propia', { ...this.a, [k]: E[Math.max(0, Math.min(E.length - 1, i + d))] }); this.v.talla(); this.guardar();
+    this.elegida = 'propia'; this.ritmo = null; this.fino = 1; this.poner('propia', { ...this.a, [k]: E[Math.max(0, Math.min(E.length - 1, i + d))] }); this.v.talla(); this.guardar();
   }
 
   poner(k, a = NIVELES[k]) {
     const { r, sol, edificios, huerta, vida } = this.v, antes = this.a;
-    this.nivel = k; this.a = { ...a }; this.cuadros = 0; this.suma = 0; this.espera = 2;
+    this.nivel = k; this.a = { ...a };
     r.setPixelRatio(this.pixel());
     if (antes?.sombras !== a.sombras) { sol.castShadow = a.sombras > 0; const n = Math.min(r.capabilities.maxTextureSize, SOMBRA[a.sombras] || 512); sol.shadow.mapSize.set(n, n); sol.shadow.map?.dispose(); sol.shadow.map = null; this.v.sombrear = true; }
     this.a.cine = +a.cine || 0; r.toneMapping = a.cine ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = LUZ[this.a.cine]; ponRealista(!!a.cine, this.a.cine === 2); if (this.v.ambiente) this.v.ambiente.de.set(0, 1, 0); // al cambiar de modo el sol se recoloca
@@ -57,7 +58,7 @@ export class Calidad {
   pixel() { return Math.max(0.5, Math.min(devicePixelRatio, this.a.pixel) * this.fino); }
 
   /** Si al equipo le sobra fuerza y la pantalla tiene más puntos, el automático sube la nitidez poco a poco. */
-  cima() { return Math.max(1, Math.min(this.techo ?? 2, 2, devicePixelRatio / this.a.pixel)); }
+  cima() { return Math.max(1, Math.min(2, devicePixelRatio / this.a.pixel)); }
 
   talla(w = this.w, h = this.h) { this.w = w; this.h = h; this.mezcla?.dispose(); this.mezcla = null; }
 
@@ -68,14 +69,9 @@ export class Calidad {
     if (dt > 0.4 || document.hidden || this.quieta) return;
     this.media += (dt * 1000 - this.media) * 0.05;
     if (this.elegida !== 'auto') return;
-    if (this.espera > 0) { this.espera -= dt; return; }
-    this.suma += dt; this.cuadros++;
-    if (this.suma < 2) return;
-    // primero se afina la nitidez, que casi no se nota; solo si no basta se baja de nivel
-    const ms = (this.suma / this.cuadros) * 1000, tope = 1000 / this.fps, i = ORDEN.indexOf(this.nivel); this.suma = this.cuadros = 0;
-    if (this.prueba && ms > tope * 1.25) { this.techo = this.fino = this.prueba; this.prueba = 0; this.v.talla(); this.espera = 1; return; } // la última subida no salió gratis: se deshace y no se repite
-    this.prueba = 0;
-    if (ms > tope * 1.45) { if (this.fino > 0.82) this.fino = Math.max(0.8, this.fino - (ms > tope * 2 ? 0.2 : 0.1)); else if (i > 0) { this.fino = 0.9; this.poner(ORDEN[i - 1]); } else return; this.v.talla(); this.espera = 1; } else if (ms < tope * 1.08 && this.fino < this.cima() && (this.calma = (this.calma ?? 0) + 1) > (this.fino < 1 ? 5 : 3)) { this.calma = 0; this.prueba = this.fino; this.fino = Math.min(this.cima(), this.fino + 0.1); this.v.talla(); this.espera = 1; } else if (ms >= tope * 1.08) this.calma = 0;
+    const R = this.ritmo ??= new Ritmo(this.primera());
+    if (!R.paso(dt, this.fps, this.cima())) return;
+    this.fino = R.fino; if (R.nivel !== this.nivel) this.poner(R.nivel); this.v.talla();
   }
 }
 

@@ -238,10 +238,12 @@ export class Escena {
 
   /** Enseña el edificio que se va a poner, en la parcela o suelto bajo el ratón. Sin nada, lo quita. */
   verFantasma(sv, sitio, mal) {
-    if (this.previo) { this.escena.remove(this.previo); this.previo = null; }
+    if (this.previo) { this.escena.remove(this.previo, this.flecha); this.previo = null; }
     if (!sv) return;
     const g = this.previo = this.edificios.fantasma(sv, !!mal);
     g.position.set(sitio.x, 0.4, -sitio.y); g.rotation.y = sitio.r ?? 0; g.traverse((o) => { o.renderOrder = 6; }); this.escena.add(g); // encima de la marca de color
+    g.userData.alto ??= new THREE.Box3().setFromObject(g).max.y; const f = this.flecha ??= new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.3, 4).rotateX(Math.PI).translate(0, 0.65, 0), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, toneMapped: false }));
+    f.material.color.set(mal ? '#e0452f' : '#4fd65e'); f.renderOrder = 9; f.position.set(sitio.x, g.userData.alto, -sitio.y); this.escena.add(f); // la flecha se ve aunque haya una torre delante
   }
 
   /** Una calle que sube o baja: el puente a su altura, con pilares; el túnel, a trazos azules. */
@@ -279,6 +281,7 @@ export class Escena {
     this.hierba.mover(P.red, t.x, -t.z, d, this.calidad.a.cine);
     if (this.edificios.sucios.size) this.sombrear = true;
     this.edificios.poner({ x: t.x, y: -t.z }, this.edificios.sucios.size > 40 ? 6 : 2);
+    if (this.previo) { const k = this.camara.position.distanceTo(this.flecha.position) * 0.045; this.flecha.scale.setScalar(k); this.flecha.position.y = this.previo.userData.alto + k * (0.25 + 0.15 * Math.sin(reloj * 4)); this.flecha.rotation.y = reloj; }
     this.edificios.detalle(this.camara.position); this.vida.mover(P, t.x, -t.z, corre ? Math.min(dt, 0.1) : 0, d, this.camara, this.ambiente.reloj, this.transportes.pasos.cierra); this.escenas.mover(P, t.x, -t.z, corre ? Math.min(dt, 0.1) : 0, d); this.escenas.castillo.mover(P, corre ? Math.min(dt, 0.1) : 0, NOCHE.value);
     RELOJ.value = reloj % 7200; this.calles.noche(); this.calles.detalle(this.camara.position, this.calidad.a.alcance); this.terreno.mover(reloj); this.calles.semaforos(reloj);
     for (const k of ['agua', 'luz']) if (this[`avisos_${k}`]) this[`avisos_${k}`].visible = d < 1700;

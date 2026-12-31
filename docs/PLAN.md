@@ -191,3 +191,10 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - Medido a 300 m en la ciudad de 1973, triángulos por cuadro: Media 3,3 M, Alta 4,5 M, Realista 6,4 M. La fluidez en un ordenador con tarjeta gráfica está sin medir.
 - Bilbao 1876 está en el menú; su plan largo está en `docs/BILBAO.md`.
 - Ría de Bilbao: barcos por época, astillero con encargos, botaduras y dique, y gente en los muelles. Euskalduna y La Naval ya están en su sitio y su historia se cuenta con sucesos hasta 1988. Alrededor hay zona fabril (vías, vagones, carbón, tapias y casas obreras) y cada avería de botadura tiene su encuadre y su texto. Queda abrir las páginas de las fuentes y leerlas enteras.
+
+## Colocar edificios sin pelearse, y gráficos que no se hunden (hecho)
+
+- `red.solarCerca()` es el imán: apuntando cerca de una calle, el edificio cae en el mejor solar libre (antes uno vacío que un campo) y no salta con un temblor. Lo que se ve es lo que se pone. Cruces, calles y carriles también se cogen apuntando cerca.
+- En el móvil, al levantar el dedo se borraba el edificio de muestra (`pointerleave` del dedo) y se confirmaba a ciegas. Arreglado, con una flecha que se ve aunque haya una torre delante. La yema puede resbalar 14 puntos y un doble clic no pone dos.
+- `src/vista/ritmo.js` decide cuándo bajan los gráficos en automático: no cuenta los tirones sueltos, deshace la bajada si no ayuda, vuelve a subir y no pasa de «Media» hacia abajo salvo apuro grande. Solo en Valencia; Berlín y Bilbao siguen con el de antes.
+- Queda: medir la fluidez en un teléfono y un portátil de verdad.

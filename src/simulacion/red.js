@@ -297,6 +297,19 @@ export class Red {
     return null;
   }
 
+  /** El solar que mejor va cerca de un punto. «pega» dice qué le falta a cada uno; «fijo» es el de ahora, que no se suelta por un temblor. */
+  solarCerca(x, y, pega, radio, fijo) {
+    const l = [];
+    for (const p of this.parcelas.values()) {
+      if (p.f) continue; const dx = x - p.x, dy = y - p.y; if (dx * dx + dy * dy > (radio + 20) ** 2) continue;
+      const c = Math.cos(p.r), s = Math.sin(p.r), d = Math.hypot(Math.max(0, Math.abs(dx * c + dy * s) - FRENTE / 2), Math.max(0, Math.abs(-dx * s + dy * c) - FONDO / 2)); // hasta el borde: dentro es cero
+      if (d <= radio) l.push({ p, d, peso: d + Math.hypot(dx, dy) * 0.01 + (d && p.n ? 18 : 0) - (p.id === fijo ? 5 : 0) }); // antes uno vacío que expropiar un campo
+    }
+    l.sort((a, b) => a.peso - b.peso); let mal = '';
+    for (const q of l.slice(0, 40)) { const m = pega(q.p); if (!m) return { p: q.p, mal: '' }; mal ||= m; }
+    return l.length && !l[0].d ? { p: l[0].p, mal } : { p: null, mal: mal || pega(null) };
+  }
+
   /** Parte un camino largo en trozos que se pueden construir, sin que ninguno acabe en el agua. */
   trozos(puntos, paso = 800) {
     const l = []; let a = puntos[0];
