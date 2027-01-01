@@ -354,3 +354,13 @@ button#demanda { cursor: pointer; }
 #deshacer { pointer-events: auto; justify-self: start; width: 50px; height: 50px; min-height: 0; padding: 9px; } #deshacer svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } #deshacer[hidden], .menu #deshacer, body.limpio #deshacer, body:has(#panel:not([hidden])) #deshacer { display: none; }
 .suministro button { min-height: 34px; padding: 2px 12px; pointer-events: auto; }
 .suministro.piden { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: auto; } .suministro.piden button { flex: none; } body:has(#avisos .pide) .suministro.piden { display: none; }
+/* Política, Rumbo */
+.sube { color: #a8dc6e; } .baja { color: #ff9b7d; }
+.rasgos { display: grid; grid-template-columns: repeat(auto-fit, minmax(258px, 1fr)); gap: 7px; }
+.rasgo { display: grid; gap: 5px; align-content: start; padding: 9px 12px; background: linear-gradient(#1a1c16, #22251e); border: 1px solid #0b0c09; border-left: 4px solid #7d8271; box-shadow: inset 0 2px 5px #0009, 0 1px 0 #ffffff1c; } .rasgo.bien { border-left-color: #6fae3c; } .rasgo.mal { border-left-color: #c0452c; } .rasgo.mixto { border-left-color: #c98a1b; } .rasgo.viene { margin-bottom: 7px; }
+.rasgo h4 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; } .rasgo h4 em { font-style: normal; font-size: 15px; color: var(--suave); text-align: right; } .rasgo p { margin: 0; line-height: 1.3; font-size: 16.5px; } .rasgo > small { color: var(--suave); font-size: 15px; } .rasgo .motivos { margin-bottom: 0; }
+.efectos, .bandos { display: flex; flex-wrap: wrap; gap: 2px 14px; } .efectos span { font-weight: 600; font-size: 16px; } .niveles .bandos { font-size: 15px; line-height: 1.2; }
+.condiciones { list-style: none; display: grid; gap: 3px; margin: 0; padding: 0; } .condiciones button { width: 100%; min-height: 36px; text-align: left; color: inherit; font-size: 16px; }
+.suceso .recuerda { padding: 7px 12px; border-left: 4px solid #8a6f2d; background: #00000012; font-size: 17px; line-height: 1.3; } .suceso .recuerda.mal { border-left-color: #c0452c; } .suceso .recuerda.bien { border-left-color: #6fae3c; }
+.rasgo.bien, .rasgo.mal, .suceso .recuerda.bien, .suceso .recuerda.mal { color: inherit; } .rasgo.mal .como b { color: #ff9b7d; } .rasgo.bien .como b { color: #a8dc6e; } .rasgo .como { border: 0; padding: 0; background: none; } .suceso .recuerda.mal b { color: #9c2413; } .suceso .recuerda.bien b { color: #3c6a17; }
+.grupos small span { font: inherit; }

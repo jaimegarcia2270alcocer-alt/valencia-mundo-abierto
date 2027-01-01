@@ -28,6 +28,7 @@ import { portadaDecada } from './interfaz/vecinos.js';
 import { periodico } from './interfaz/periodico.js';
 import { cadenaDe, MAGNATES, marca } from './simulacion/magnates.js';
 import { CAPITULOS, DECADAS, LOGROS, PUNTOS } from './simulacion/avance.js';
+import { pactarCon, romperPacto } from './simulacion/rumbo.js';
 import { alternar, ambiente, subir, suena, suenaAlgo, volumen } from './interfaz/sonido.js';
 import { cargarModelos } from './vista/modelos.js';
 import { Escena } from './vista/escena.js';
@@ -410,10 +411,10 @@ const ACCIONES = {
   /** Lleva a donde se arregla algo: una pestaña, un menú o una herramienta. */
   ir: (v) => {
     if (juego.cual === 'demanda') { juego.cual = null; juego.avisos(); }
-    if (['normas', 'proyectos', 'fiestas', 'gobierno', 'ayudas'].includes(v)) { if (!juego.P.abierto(v === 'gobierno' ? 'politica' : v === 'ayudas' ? 'normas' : v)) return juego.avisa('Eso todavía no está abierto'); juego.nuevas.delete('proyectos'); juego.nuevas.delete('fiestas'); if (juego.panel !== 'politica') juego.abrir('politica'); juego.pestana = v; return juego.paneles(); }
+    if (['rumbo', 'normas', 'proyectos', 'fiestas', 'gobierno', 'ayudas'].includes(v)) { if (!juego.P.abierto(v === 'gobierno' ? 'politica' : v === 'ayudas' ? 'normas' : v)) return juego.avisa('Eso todavía no está abierto'); juego.nuevas.delete('proyectos'); juego.nuevas.delete('fiestas'); if (juego.panel !== 'politica') juego.abrir('politica'); juego.pestana = v; return juego.paneles(); }
     if (['cuentas', 'impuestos', 'comercio', 'comarcas', 'vida', 'plan'].includes(v)) { juego.pestanaEco = v; if (juego.panel !== 'economia') juego.abrir('economia'); return juego.paneles(); }
     if (v === 'avance' || v === 'trafico') { if (juego.panel !== v) juego.abrir(v); return; }
-    if (v === 'vecinos') { if (juego.panel !== v) juego.abrir(v); return; }
+    if (v === 'vecinos' || (v === 'mundo' && juego.P.abierto(v))) { if (juego.panel !== v) juego.abrir(v); return; }
     if (v === 'mejoras') return ACCIONES.irA('mejoras');
     if (!juego.P.abierto(v)) return juego.avisa('Eso todavía no está abierto');
     juego.panel = null; juego.paneles(); juego.secciones(); juego.plegado = false; juego.elegir(v);
@@ -425,7 +426,7 @@ const ACCIONES = {
   },
   esconder: () => { document.body.classList.toggle('limpio'); if (document.body.classList.contains('limpio')) { juego.panel = null; juego.paneles(); juego.secciones(); } },
   irA: (que, a) => {
-    if (que === 'orden' || que === 'distritos' || que === 'futuro') { juego.pestana = que; if (juego.panel !== 'politica') juego.abrir('politica'); juego.pestana = que; return juego.paneles(); }
+    if (que === 'orden' || que === 'distritos' || que === 'futuro' || que === 'rumbo') { juego.pestana = que; if (juego.panel !== 'politica') juego.abrir('politica'); juego.pestana = que; return juego.paneles(); }
     juego.panel = null; juego.paneles(); juego.secciones(); juego.plegado = false;
     if (que === 'mejoras') { const p = mejorable(juego.P); if (p) { juego.elegir('mirar'); juego.vista.irA(p.x, p.y, 170, 0.9); juego.mirar(p, null, p); } return; }
     if (que === 'trafico') return juego.abrir('trafico');
@@ -495,6 +496,8 @@ const ACCIONES = {
   viajar: (v) => { juego.P.viajar(v); juego.barra(); juego.paneles(); },
   intro: (v) => { const n = $('nombre')?.value.trim(); if (n) juego.P.nombre = n; juego.intro = v === 'saltar' || juego.intro >= 2 ? null : juego.intro + 1; juego.cartel(); },
   empezar: (v) => { if (juego.P.empezar(v)) juego.hecho('proyecto'); juego.paneles(); },
+  pactarCon: (v) => { if (pactarCon(juego.P, v)) suena('toque'); juego.barra(); juego.paneles(); },
+  romperPacto: () => { romperPacto(juego.P); juego.barra(); juego.paneles(); },
   ordenanza: (v) => { if (juego.P.atadas()) juego.avisa(juego.P.atadas()); juego.P.ordenanza(v); juego.barra(); juego.paneles(); },
   responder: (v) => { juego.pila = []; juego.P.responder(+v); juego.vista.actualizar(juego.P); juego.todo(); },
   seguir: () => { juego.P.novedad = null; juego.cartel(); },

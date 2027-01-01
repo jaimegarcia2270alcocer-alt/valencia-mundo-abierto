@@ -99,3 +99,9 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 
 - «Que cada aviso signifique algo»: había demasiados y mandaban a un panel que decía lo contrario. Cada aviso lleva causa con cifra, qué pasa si no haces nada y un botón a donde se arregla. Tres a la vez como mucho, y se pueden callar.
 - «El juego tiene que ser más profesional»: se trabaja con la lista de [PULIDO.md](PULIDO.md).
+
+## Historia y política (dicho por el usuario, 1-1-2027)
+
+- «Pule la historia y política y cómo se interrelacionan»: mirando los juegos de Paradox, sobre todo HOI4, sin la parte bélica, y cómo simulan la historia. Se toman las ideas, nunca textos, dibujos ni código.
+- La fecha la pone la historia; la fuerza del golpe, la ciudad. Lo que se acerca se enseña antes, con sus motivos y un botón a donde se arregla.
+- Toda decisión importante tiene que notarse después: un rasgo, un recuerdo o un pacto.

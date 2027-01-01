@@ -20,6 +20,7 @@ import { deFuera, vuelos } from './vuelos.js';
 import { lago } from './lago.js';
 import { grandes } from './grandes.js';
 import { plan } from './plan.js';
+import { bandos, rumbo } from './rumbo.js';
 import { distritos, futuro, orden } from './ciudad.js';
 import { ESTADOS, independiente } from '../simulacion/futuro.js';
 import { TRANSPORTE } from '../simulacion/trafico.js';
@@ -106,10 +107,10 @@ function arbol(lista, { hechos, pega, sel, accion, pie, avance, ramas = [], alto
 
 const escanos = (e) => `<div class="escanos" role="img" aria-label="Reparto de los ${ESCANOS} escaños">${Object.entries(PARTIDOS).map(([k, p]) => `<i style="flex:${e[k]};background:${p.color}"></i>`).join('')}</div><ul class="partidos">${Object.entries(PARTIDOS).map(([k, p]) => `<li><i style="background:${p.color}"></i>${p.nombre} <small>(${p.texto})</small> <b>${e[k]}</b></li>`).join('')}</ul>`;
 const FOTO_MADRID = { 'Laureano López Rodó': 'lopez', 'Luis Carrero Blanco': 'carrero', 'Carlos Arias Navarro': 'arias', 'Adolfo Suárez': 'suarez' };
-const PESTANAS = { gobierno: 'Gobierno', normas: 'Normas', ayudas: 'Ayudas', orden: 'Orden', distritos: 'Distritos', proyectos: 'Proyectos', fiestas: 'Fiestas', futuro: 'Futuro' };
+const PESTANAS = { gobierno: 'Gobierno', rumbo: 'Rumbo', normas: 'Normas', ayudas: 'Ayudas', orden: 'Orden', distritos: 'Distritos', proyectos: 'Proyectos', fiestas: 'Fiestas', futuro: 'Futuro' };
 
 export function politica(P, { pestana, sel, selFiesta, selDistrito }) {
-  const at = P.atadas(); return `${cabeza('Política')}${pestanas(Object.fromEntries(Object.entries(PESTANAS).filter(([k]) => P.abierto(k === 'ayudas' ? 'normas' : k))), pestana, 'pestana')}<div class="cuerpo ancho">${at && ['gobierno', 'normas', 'ayudas'].includes(pestana) ? `<p class="atada">${at}. Puedes seguir construyendo.</p>` : ''}${{ gobierno, normas, ayudas, orden, futuro, distritos: (p) => distritos(p, selDistrito), proyectos: (p) => proyectos(p, sel), fiestas: (p) => fiestas(p, selFiesta) }[pestana](P)}</div>`;
+  const at = P.atadas(); return `${cabeza('Política')}${pestanas(Object.fromEntries(Object.entries(PESTANAS).filter(([k]) => P.abierto(k === 'ayudas' ? 'normas' : k))), pestana, 'pestana')}<div class="cuerpo ancho">${at && ['gobierno', 'normas', 'ayudas'].includes(pestana) ? `<p class="atada">${at}. Puedes seguir construyendo.</p>` : ''}${{ gobierno, rumbo, normas, ayudas, orden, futuro, distritos: (p) => distritos(p, selDistrito), proyectos: (p) => proyectos(p, sel), fiestas: (p) => fiestas(p, selFiesta) }[pestana](P)}</div>`;
 }
 
 function gobierno(P) {
@@ -127,8 +128,8 @@ function gobierno(P) {
 
 function normas(P) {
   const dem = P.regimen() === 'democracia';
-  return `<h3>Qué se puede hacer y decir</h3><p class="nota">${dem ? 'Ahora las leyes pasan por el Parlamento.' : 'Mandas tú. A más libertad, más contentos los vecinos y menos Madrid.'} Tienes ${num(P.influencia)} puntos de política.</p>
-  <div class="leyes">${Object.entries(LEYES).filter(([, L]) => !L.ayuda).map(([k, L]) => `<section><h4>${L.nombre}</h4><div class="niveles">${L.niveles.map((n, i) => { const c = P.costeLey(k, i), on = P.leyes[k] === i; return `<button id="le-${k}${i}" data-a="ley" data-k="${k}" data-v="${i}" aria-pressed="${on}" ${!on && P.influencia < c ? 'disabled' : ''}><b>${n}</b><span>${L.textos[i]}</span><small>${on ? 'En vigor' : `${c} de política`}</small></button>`; }).join('')}</div></section>`).join('')}</div>
+  return `<h3>Qué se puede hacer y decir</h3><p class="nota">${dem ? 'Ahora las leyes pasan por el Parlamento.' : 'Mandas tú. A más libertad, más contentos los vecinos y menos Madrid.'} Si los que más pesan están en contra, sale más caro. Tienes ${num(P.influencia)} puntos de política.</p>
+  <div class="leyes">${Object.entries(LEYES).filter(([, L]) => !L.ayuda).map(([k, L]) => `<section><h4>${L.nombre}</h4><div class="niveles">${L.niveles.map((n, i) => { const c = P.costeLey(k, i), on = P.leyes[k] === i; return `<button id="le-${k}${i}" data-a="ley" data-k="${k}" data-v="${i}" aria-pressed="${on}" ${!on && P.influencia < c ? 'disabled' : ''}><b>${n}</b><span>${L.textos[i]}</span>${on ? '' : `<span class="bandos">${bandos(P.gustos(k, i))}</span>`}<small>${on ? 'En vigor' : `${c} de política`}</small></button>`; }).join('')}</div></section>`).join('')}</div>
   <h3>Ordenanzas <em>${P.ordenanzas.length} de 3</em></h3><div class="ordenanzas">${Object.entries(ORDENANZAS).map(([k, o]) => { const on = P.ordenanzas.includes(k), c = o.inf + P.pactar(o.g), no = !on && (P.influencia < c || P.ordenanzas.length >= 3); return `<button id="or-${k}" data-a="ordenanza" data-v="${k}" aria-pressed="${on}" ${no ? 'disabled' : ''}><b>${o.nombre}</b><span>${o.texto}</span><small>${on ? 'En vigor. Toca para retirarla' : `${c} de política`}</small></button>`; }).join('')}</div>
   <p class="nota">Qué se construye en cada parcela (altura y vivienda barata, normal o cara) se elige con la herramienta Zonas. Los impuestos están en Economía.</p>`;
 }
@@ -241,7 +242,7 @@ export function partida(P, g, aviso) {
 
 const CARA = Object.fromEntries(Object.values(MINISTERIOS).flatMap((M) => Object.entries(M.gente).map(([id, g]) => [g.nombre, id])));
 export function suceso(s, consejo) {
-  return `<article class="suceso ${s.carta ? 'carta' : ''}" role="dialog" aria-modal="true" aria-labelledby="t-suceso">${s.carta ? '' : '<div class="foto" role="img" aria-label="Foto de tu ciudad"></div>'}<small class="${s.tipo}">${TIPO_SUCESO[s.tipo]}${s.trama ? ` · Historia en ${s.trama[1]} partes, la ${['primera', 'segunda', 'tercera'][s.trama[0] - 1]}` : ''}</small><h2 id="t-suceso">${s.titulo}</h2><p>${s.texto}</p>${consejo ? `<p class="consejo">${CARA[consejo.nombre] ? retrato(CARA[consejo.nombre]) : '<span></span>'}<span><b>${consejo.nombre}, ${consejo.quien}, te aconseja:</b> «${s.op[consejo.op].t.replace(/ \(.*?\)|[«»]/g, '')}».</span></p>` : ''}<div>${s.op.map((o, i) => `<button data-a="responder" data-v="${i}" ${o.no ? 'disabled' : ''}>${conPrecio(o.t)}<span>${o.no || [o.e.dinero > 0 && !o.e.magnate && !/\(\+/.test(o.t) ? pts(o.e.dinero, true) : '', consecuencias(o.e), o.e.dinero && o.e.magnate ? `${pts(o.e.dinero)}` : '', o.ojo].filter(Boolean).join(' · ')}</span></button>`).join('')}</div></article>`;
+  return `<article class="suceso ${s.carta ? 'carta' : ''}" role="dialog" aria-modal="true" aria-labelledby="t-suceso">${s.carta ? '' : '<div class="foto" role="img" aria-label="Foto de tu ciudad"></div>'}<small class="${s.tipo}">${TIPO_SUCESO[s.tipo]}${s.trama ? ` · Historia en ${s.trama[1]} partes, la ${['primera', 'segunda', 'tercera'][s.trama[0] - 1]}` : ''}</small><h2 id="t-suceso">${s.titulo}</h2><p>${s.texto}</p>${s.recuerda ? `<p class="recuerda"><b>Por lo de ${s.recuerda.anyo}:</b> ${s.recuerda.texto}</p>` : ''}${s.pilla ? `<p class="recuerda ${s.pilla.c}"><b>La Zona llega:</b> ${s.pilla.texto[0].toLowerCase()}${s.pilla.texto.slice(1)}</p>` : ''}${consejo ? `<p class="consejo">${CARA[consejo.nombre] ? retrato(CARA[consejo.nombre]) : '<span></span>'}<span><b>${consejo.nombre}, ${consejo.quien}, te aconseja:</b> «${s.op[consejo.op].t.replace(/ \(.*?\)|[«»]/g, '')}».</span></p>` : ''}<div>${s.op.map((o, i) => `<button data-a="responder" data-v="${i}" ${o.no ? 'disabled' : ''}>${conPrecio(o.t)}<span>${o.no || [o.e.dinero > 0 && !o.e.magnate && !/\(\+/.test(o.t) ? pts(o.e.dinero, true) : '', consecuencias(o.e), o.e.dinero && o.e.magnate ? `${pts(o.e.dinero)}` : '', o.ojo].filter(Boolean).join(' · ')}</span></button>`).join('')}</div></article>`;
 }
 
 function consecuencias(e) {

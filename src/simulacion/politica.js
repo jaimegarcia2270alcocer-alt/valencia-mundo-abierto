@@ -184,11 +184,11 @@ export const PARTIDOS = {
 export const ESCANOS = 99, MAYORIA = 50;
 
 /** Reparte 99 escaños según el apoyo de cada grupo (ley D'Hondt). */
-export function repartirEscanos(grupos, tiron = 1) {
+export function repartirEscanos(grupos, tiron = 1, pesos = null) {
   const votos = { tuyo: 0, vecinos: 0, comercio: 0, huerta: 0 };
   for (const [k, g] of Object.entries(GRUPOS)) {
-    const mio = Math.max(0.03, Math.min(0.92, ((grupos[k] - 18) / 70) * tiron)) * g.peso;
-    votos.tuyo += mio; votos[k === 'empresa' ? 'comercio' : k] += g.peso - mio;
+    const peso = pesos?.[k] ?? g.peso, mio = Math.max(0.03, Math.min(0.92, ((grupos[k] - 18) / 70) * tiron)) * peso;
+    votos.tuyo += mio; votos[k === 'empresa' ? 'comercio' : k] += peso - mio;
   }
   const e = { tuyo: 0, vecinos: 0, comercio: 0, huerta: 0 };
   for (let i = 0; i < ESCANOS; i++) { const k = Object.keys(e).reduce((a, b) => (votos[b] / (e[b] + 1) > votos[a] / (e[a] + 1) ? b : a)); e[k]++; }

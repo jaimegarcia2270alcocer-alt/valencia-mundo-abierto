@@ -32,6 +32,19 @@ Se toman ideas de funcionamiento de otros juegos; nunca código, textos, nombres
 - **Después de 2026.** Todo inventado y marcado así: quedarse, España federal, pactar la salida o irse por las bravas, con la Unión Europea dentro o fuera según el camino.
 - **Expectativas. Si la Zona crece menos de lo prometido, baja el apoyo.
 
+## Cómo se unen historia y política
+
+Ciudad → peso de los grupos → votos y precio de las normas → rasgos → cómo golpea cada suceso → recuerdos en los siguientes. Está en `src/simulacion/rumbo.js`.
+
+| Idea | De dónde viene | Cómo está aquí |
+|---|---|---|
+| Rasgos | Espíritus nacionales de HOI4 | Nacen de decisiones o del estado de la ciudad, dicen por qué y cómo se van |
+| Peso | Grupos de interés de Victoria 3 | Empleo en tiendas, talleres y campos |
+| Lo que se acerca | Crisis con medidor de otros juegos de Paradox | Fecha real fija; de 0 a 100, lo mal que te pilla. Cambia el golpe entre −40 % y +40 % |
+| Pactos | Gobiernos de coalición | Dos normas a cambio de sus votos; diez meses sin cumplir y se rompe |
+
+Son reales los sucesos y sus fechas. Son inventados los rasgos, los pactos, los recuerdos y las cifras. Un suceso nuevo se anuncia añadiéndolo a `VIENEN`; un recuerdo, a `RECUERDOS`.
+
 ## Real e inventado
 
 - **Real:** río, costa, trazado simplificado de Patraix, cargos de Madrid y los sucesos marcados como «Pasó de verdad».
