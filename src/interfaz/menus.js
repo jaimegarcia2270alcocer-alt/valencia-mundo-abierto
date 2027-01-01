@@ -3,6 +3,8 @@ import { COMPLEJIDAD } from '../simulacion/avance.js';
 import { escudo, pintado } from './arte.js';
 import { FOTOS_CREDITO } from './creditos.js';
 import { esc, icono, num } from './formato.js';
+import { quiere } from './completa.js';
+import { hace } from '../guardado/guardado.js';
 
 const NIVEL = { auto: 'Automático', baja: 'Bajos', media: 'Medios', alta: 'Altos', ultra: 'Ultra', realista: 'Realista' };
 const AJUSTES = [
@@ -15,10 +17,10 @@ const AJUSTES = [
   ['gente', 'Gente y coches aparcados', ['No', 'Pocos', 'Bastantes', 'Muchos', 'Multitud'], 'Cuánta gente anda por la calle. De cerca salen con todo el detalle.'],
 ];
 
-export function principal(guardada) {
+export function principal(guardada, cuantas = 0) {
   const b = (a, v, t, s, c = '') => `<button data-a="${a}" data-v="${v}" class="${c}"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</button>`;
   return `${escudo().replace('pinta', 'pinta marca')}<p class="sobre">La Zona Económica de Valencia</p><h1>Esto lo<br>arreglo yo</h1><p class="lema">Patraix, 1964. No hay casas, no hay ministros y te han puesto al mando a ti.</p>
-  <nav>${guardada ? b('jugar', 'seguir', 'Continuar', `${guardada.fecha}, ${num(guardada.pob)} vecinos`, 'fuerte') : ''}${b(guardada ? 'nuevaMenu' : 'jugar', 'nueva', 'Nueva partida', guardada ? '' : 'Empieza de cero', guardada ? '' : 'fuerte')}${b('ventana', 'opciones', 'Opciones')}${b('ventana', 'ayuda', 'Cómo se juega')}${b('ventana', 'creditos', 'Créditos')}<div class="ciudades">${b('otraCiudad', 'berlin', 'Berlín, 1945', 'Partida en dos')}${b('otraCiudad', 'bilbao', 'Bilbao, 1876', 'Falta construirla')}</div></nav>`;
+  <nav>${guardada ? b('jugar', 'seguir', 'Continuar', `${guardada.fecha}, ${num(guardada.pob)} vecinos`, 'fuerte') : ''}${b('jugar', 'nueva', 'Nueva partida', guardada ? 'La de ahora se queda guardada' : 'Empieza de cero', guardada ? '' : 'fuerte')}${cuantas > 1 ? b('ventana', 'ciudades', 'Mis ciudades', `${cuantas} guardadas`) : ''}${b('ventana', 'opciones', 'Opciones')}${b('ventana', 'ayuda', 'Cómo se juega')}${b('ventana', 'creditos', 'Créditos')}<div class="ciudades">${b('otraCiudad', 'berlin', 'Berlín, 1945', 'Partida en dos')}${b('otraCiudad', 'bilbao', 'Bilbao, 1876', 'Falta construirla')}</div></nav>`;
 }
 
 const marco = (t, cuerpo, clase = '') => `<article class="ventana ${clase}" role="dialog" aria-modal="true" aria-label="${t}"><header>${pintado({ Opciones: 'engrane', 'Cómo se juega': 'libro', Créditos: 'historia' }[t] ?? 'telegrama')}<h2>${t}</h2><button data-a="ventana" data-v="atras" class="cerrar" aria-label="Cerrar">${icono('quitar')}</button></header>${cuerpo}</article>`;
@@ -38,6 +40,7 @@ export function opciones(c, escalones, pestana, volumen, complejidad, talla = 'a
     <p class="nota">${c.elegida === 'auto' ? `Se adapta a tu equipo: ahora van en ${NIVEL[c.nivel]?.toLowerCase() ?? 'propios'}, a ${Math.round(c.pixel() / Math.min(devicePixelRatio, c.a.pixel) * 100)} % de nitidez.` : c.elegida === 'propia' ? 'Ajustes a tu medida.' : c.elegida === 'realista' ? 'Para ordenadores con tarjeta gráfica dedicada. En un portátil sin ella irá a tirones.' : 'Puedes retocar cualquier ajuste suelto.'} <span id="ritmo"></span></p>
     ${AJUSTES.map(([k, n, l, a]) => paso(k, n, l, i(k), a)).join('')}
     ${elige('talla', 'Tamaño de los mandos', [['auto', 'Automático'], ['chico', 'Pequeño'], ['normal', 'Normal'], ['grande', 'Grande']], talla, 'Más pequeños dejan más sitio al mapa.')}
+    ${elige('completa', 'Pantalla completa al jugar', [[true, 'Sí'], [false, 'No']], quiere(), 'Entra sola al pulsar Continuar o Nueva partida.')}
     ${elige('luz', 'Hora del día', [['ciclo', 'Va pasando'], ['dia', 'Día'], ['tarde', 'Tarde'], ['noche', 'Noche']], c.luz)}
     ${c.luz === 'ciclo' ? elige('dia', 'Un día dura', [['12', '12 minutos'], ['24', '24 minutos'], ['60', 'Una hora']], c.dia) : ''}
     ${elige('fps', 'Imágenes por segundo', [[60, 'Fluido'], [30, 'Ahorro']], c.fps, 'En ahorro calienta menos y dura más la batería.')}
@@ -49,7 +52,7 @@ export function opciones(c, escalones, pestana, volumen, complejidad, talla = 'a
 const t = (...l) => l.map((x) => `<kbd>${x}</kbd>`).join(' ');
 const CONTROLES = `<div class="controles"><h3>Ratón y teclado</h3><dl><dt>Mover el mapa</dt><dd>Arrastrar, ${t('W', 'A', 'S', 'D')}</dd><dt>Acercar y alejar</dt><dd>Rueda</dd><dt>Girar</dt><dd>Botón derecho, ${t('Q', 'E')}</dd><dt>Parar el tiempo</dt><dd>${t('Espacio')}</dd><dt>Velocidad</dt><dd>${t('1', '2', '3')}</dd><dt>Pantalla completa</dt><dd>${t('F')}</dd><dt>Esconder los mandos</dt><dd>${t('H')}</dd><dt>Cambiar de pestaña en un menú</dt><dd>${t('↑', '↓')}</dd><dt>Soltar la herramienta o menú</dt><dd>${t('Esc')}</dd></dl><h3>Con los dedos</h3><dl><dt>Mover o dibujar</dt><dd>Un dedo</dd><dt>Acercar y girar</dt><dd>Dos dedos</dd></dl></div>`;
 
-export const pantalla = () => marco('Pantalla completa', `<div class="cuerpo ayuda"><p>El visor donde está abierto el juego no da permiso para ocupar toda la pantalla. Se arregla así:</p><ol><li><b>Abre el juego en su propia pestaña.</b> Pega su enlace en el navegador, fuera de la conversación.</li><li><b>Pulsa ${t('F11')}.</b> Desaparecen las barras del navegador. Con la misma tecla se vuelve.</li><li><b>Pulsa ${t('H')} para esconder los mandos</b> y ver solo la ciudad.</li></ol><p class="nota">Si faltan mandos por el tamaño, cámbialo en Opciones, Gráficos.</p></div>`, 'estrecha');
+export const pantalla = () => marco('Pantalla completa', `<div class="cuerpo ayuda"><p>Este navegador no da permiso para ocupar toda la pantalla. Se arregla así:</p><ol><li><b>Pulsa ${t('F11')}.</b> Desaparecen las barras del navegador. Con la misma tecla se vuelve.</li><li><b>Pliega la barra de encima del juego</b> con su flechita, si la ves.</li><li><b>Pulsa ${t('H')} para esconder los mandos</b> y ver solo la ciudad.</li></ol><p class="nota">Si faltan mandos por el tamaño, cámbialo en Opciones, Gráficos.</p></div>`, 'estrecha');
 
 export const ayuda = () => marco('Cómo se juega', `<div class="cuerpo ayuda"><ol>
   <li><b>Abre calles.</b> El agua y la luz van por debajo. Los caminos de tierra no llevan nada.</li>
@@ -62,4 +65,6 @@ export const ayuda = () => marco('Cómo se juega', `<div class="cuerpo ayuda"><o
 
 export const creditos = () => marco('Créditos', `<div class="cuerpo"><p>Mapa: © OpenStreetMap contributors, a través de Overture Maps.</p><p>Naves industriales: Kenney. Aviones y barcos: OpenGameArt. Todos de dominio público. Programa de dibujo en 3D: Three.js.</p><p>Letras: Alegreya Sans, de Juan Pablo del Peral, y Barlow, de Jeremy Tribby.</p><p>El resto está hecho para este juego: edificios, árboles, monumentos, iconos, sonidos y textos.</p><p><b>Los ministros son inventados.</b> Sus caras son fotos de archivo de personas que no tienen nada que ver con ellos. Los políticos de Madrid sí son los de verdad.</p><details><summary>Autores y licencias de las fotos</summary>${FOTOS_CREDITO}</details><p class="nota">Esto es una realidad alternativa. Dentro del juego, cada suceso dice si pasó de verdad, si está basado en la historia o si es inventado.</p></div>`);
 
-export const segura = () => marco('Nueva partida', `<div class="cuerpo lista"><p>Ya tienes una ciudad guardada. Se borrará cuando la nueva se guarde por primera vez.</p><button data-a="jugar" data-v="nueva" class="fuerte">Empezar de cero</button><button data-a="ventana" data-v="atras">Volver</button></div>`, 'estrecha');
+/** Todas las ciudades guardadas, aquí o en la cuenta. */
+export const ciudades = (l, actual, ahora) => marco('Mis ciudades', `<div class="cuerpo"><div class="lista-elige">${l.map((f) => `<button data-a="ciudad" data-v="${esc(f.k ?? f.id)}"><b>${esc(f.r?.fecha ?? 'Sin fecha')}, ${num(f.r?.pob ?? 0)} vecinos</b><small>${f.id === actual ? 'Es la de ahora' : `Jugada ${hace(ahora - f.t)}`}${f.sitio === 'cuenta' ? ', en otro aparato' : ''}</small></button>`).join('')}</div></div>`, 'estrecha');
+export const duda = (d) => marco(d.titulo, `<div class="cuerpo lista"><p>${esc(d.texto)}</p>${d.op.map(([v, t], i) => `<button data-a="decide" data-v="${v}" class="${i ? '' : 'fuerte'}">${t}</button>`).join('')}</div>`, 'estrecha');

@@ -33,6 +33,9 @@
 
 - [x] Aligerado (23-12-2026): árboles con tres niveles de detalle en bloques pequeños, sombras con el nivel sencillo y dibujo pausado con menús abiertos. A 300 m sobre la ciudad de 1973: Media de 4,8 a 2,0 millones de triángulos, Alta de 6,2 a 2,8, Realista de 8,2 a 4,2
 
+- [x] Guardado que no se pierde (1-1-2027, `src/guardado/`): antes se escribía cada tres meses de juego en `localStorage`, que tarda hasta dos minutos en llegar al disco; si el móvil cerraba la aplicación, se perdía (probado: semana 85 → 12). Ahora, cada 10 segundos si algo ha cambiado, a IndexedDB; al salir, también al cajón de siempre; y cada 45 segundos, comprimida, a la cuenta de Claude de quien puede escribir en la página (capacidades `db` y `user`). Varias ciudades a la vez, copias para volver atrás, aviso si no se puede guardar y pregunta si se ha seguido en otra ventana o aparato. Igual en las tres ciudades. Pruebas: `pruebas/guardado.test.js` y `npm run guardado` (juega, mata el navegador y mira qué queda)
+- [x] Pantalla completa sola al pulsar Continuar o Nueva partida, en las tres ciudades (`src/interfaz/completa.js`). Se quita con el botón, con F o en Opciones, y se acuerda
+
 ## Siguiente
 
 0. Optimizar Valencia un poco más y retomar Bilbao y Berlín (usuario, 23-12-2026, después de ver Valencia acabada). Ramas `bilbao`, `bilbao-ria` y `berlin-graficos`.

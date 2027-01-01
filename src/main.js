@@ -51,6 +51,9 @@ import { pendientes } from './simulacion/pendientes.js';
 import { mejorable, mejorar, modernizar, modernizarTodo, ser } from './simulacion/mejoras.js';
 import { barra, enEuros, enMoneda, esc, icono, kilo, num, ponMoneda, pts } from './interfaz/formato.js';
 import { rescatarClics } from './interfaz/clic.js';
+import { alJugar, cambia as cambiaPantalla, prefiere } from './interfaz/completa.js';
+import { frase, Guardado } from './guardado/guardado.js';
+import { duda, MAL, resuelve } from './guardado/cartas.js';
 
 const $ = (i) => document.getElementById(i), CLAVE = 'esto-lo-arreglo-yo', RITMO = [0, 5, 2, 0.6]; // segundos por semana de juego
 const PASOS = [
@@ -162,9 +165,10 @@ const juego = {
     const VA = [[/Fiestas/, 'fiestas'], [/proyecto/, 'proyectos'], [/ministros/, 'gobierno'], [/^Prometiste|malestar/, 'vida'], [/luz/i, 'luz'], [/agua/i, 'agua'], [/[Rr]iada/, 'rio'], [/casas|vivienda|chabolas/, 'zona'], [/atascos/, 'trafico'], [/números rojos|Gastas|millones parados/, 'cuentas'], [/comida/, 'comarcas'], [/sin trabajo/, 'zona'], [/puntos/, 'avance'], [/fábricas/, 'mejoras'], [/escaños|interventor/, 'gobierno']], va = (t) => { const k = VA.find(([e]) => e.test(t))?.[1]; return k ? `data-a="ir" data-v="${k}"` : ''; };
     if (this.P.nota) { const n = this.P.nota; this.P.nota = null; this.nota = n; clearTimeout(this.relojNota); this.relojNota = setTimeout(() => { this.nota = null; this.avisos(); }, 9000); }
     if (this.nota) l.unshift(['nuevo', this.nota]);
+    if (G.mal && this.corre) l.unshift(['mal', MAL]);
     if (this.aviso) l.unshift(['mal', this.aviso]);
     const guiado = this.P.tutorial < PASOS.length, DE = [[/agua|sed/i, 'agua'], [/luz|apag/i, 'luz'], [/atasc|coche|calle/i, 'trafico'], [/dinero|deuda|caja|p[ée]rdida/i, 'dinero'], [/madrid/i, 'madrid'], [/paro|trabaj|obrer|puesto/i, 'maletin'], [/casa|vivienda|piso|chabol/i, 'casas'], [/barro|riada|r[ií]o/i, 'rio'], [/vecin|apoyo|protest/i, 'gente']], dib = (t) => pintado(DE.find(([e]) => e.test(t))?.[1] ?? 'telegrama');
-    const html = guiado && !this.aviso ? '' : `${!guiado && l.length > 1 ? `<div class="fila">${l.slice(0, 6).map(([c, t], i) => `<button class="chapita ${c}" id="av-${i}" ${va(t)} data-g="Aviso|${esc(t)}" aria-label="${esc(t)}">${dib(t)}</button>`).join('')}</div>` : ''}${l.slice(0, 1).map(([c, t]) => { const k = va(t); return `<p class="${c}">${esc(t)}${k ? ` <button ${k}>Ir</button>` : ''}</p>`; }).join('')}`;
+    const html = guiado && !this.aviso && !G.mal ? '' : `${!guiado && l.length > 1 ? `<div class="fila">${l.slice(0, 6).map(([c, t], i) => `<button class="chapita ${c}" id="av-${i}" ${va(t)} data-g="Aviso|${esc(t)}" aria-label="${esc(t)}">${dib(t)}</button>`).join('')}</div>` : ''}${l.slice(0, 1).map(([c, t]) => { const k = va(t); return `<p class="${c}">${esc(t)}${k ? ` <button ${k}>Ir</button>` : ''}</p>`; }).join('')}`;
     if (html !== this.ultimoAviso) $('avisos').innerHTML = this.ultimoAviso = html;
   },
 
@@ -224,7 +228,7 @@ const juego = {
     e.hidden = !panel; e.className = panel ?? ''; e.style.setProperty('--c', paneles.COLOR[panel] ?? '');
     if (!panel) return;
     const foco = document.activeElement?.id, c = e.querySelector('.cuerpo')?.scrollTop ?? 0, s = e.querySelector('.scroll')?.scrollLeft ?? 0, s2 = e.querySelector('.scroll')?.scrollTop ?? 0, s3 = e.querySelector('.pestanas')?.scrollLeft ?? 0, s4 = e.querySelector('.pestanas')?.scrollTop ?? 0;
-    e.innerHTML = enMoneda(panel === 'politica' ? paneles.politica(P, this) : panel === 'economia' ? paneles.economia(P, this.pestanaEco, this.selRuta) : panel === 'avance' ? paneles.avance(P) : panel === 'ciencia' ? paneles.ciencia(P, this.selC) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, !!leer(), this.codigoAviso) : paneles[panel](P));
+    e.innerHTML = enMoneda(panel === 'politica' ? paneles.politica(P, this) : panel === 'economia' ? paneles.economia(P, this.pestanaEco, this.selRuta) : panel === 'avance' ? paneles.avance(P) : panel === 'ciencia' ? paneles.ciencia(P, this.selC) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, { frase: frase(G), copias: G.yo ? G.copias(G.yo.id) : [], ciudades: G.todas().length, ahora: G.ahora() }, this.codigoAviso) : paneles[panel](P));
     e.querySelector('.cuerpo').scrollTop = c; const t = e.querySelector('.scroll'); if (t) { t.scrollLeft = s; t.scrollTop = s2; } const pe = e.querySelector('.pestanas'); if (pe) { pe.scrollLeft = s3; pe.scrollTop = s4; }
     if (foco && e.querySelector(`#${CSS.escape(foco)}`)) $(foco).focus({ preventScroll: true });
   },
@@ -232,7 +236,8 @@ const juego = {
   cartel() {
     const { P } = this, s = P.fichaSuceso(), c = $('cartel');
     let html = '';
-    if (this.intro !== null) html = paneles.intro(this.intro, P.nombre);
+    if (!this.corre) html = ''; // en la portada la ciudad es solo el fondo
+    else if (this.intro !== null) html = paneles.intro(this.intro, P.nombre);
     else if (s) html = paneles.suceso(s, P.consejo(s));
     else if (P.novedad) {
       const p = PROYECTOS[P.novedad], e = P.parlamento?.escanos.tuyo;
@@ -253,15 +258,15 @@ const juego = {
 
   /** Pausa, opciones, ayuda y créditos: una sola ventana encima de todo. */
   ventana() {
+    if (this.capas.at(-1) === 'duda' && !duda(G)) this.capas.pop();
     const e = $('ventana'), v = this.capas.at(-1), c = e.querySelector('.cuerpo')?.scrollTop ?? 0, igual = e.dataset.v === v, foco = document.activeElement?.dataset;
-    e.innerHTML = !v ? '' : v === 'opciones' ? menus.opciones(this.vista.calidad, ESCALONES, this.pestanaOp, volumen(), this.corre ? this.P.complejidad : undefined, talla()) : v === 'pausa' ? menus.pausa(this.P, this.codigoAviso) : menus[v](); e.dataset.v = v ?? '';
+    e.innerHTML = !v ? '' : v === 'opciones' ? menus.opciones(this.vista.calidad, ESCALONES, this.pestanaOp, volumen(), this.corre ? this.P.complejidad : undefined, talla()) : v === 'pausa' ? menus.pausa(this.P, this.codigoAviso) : v === 'ciudades' ? menus.ciudades(G.todas(), G.yo?.id, G.ahora()) : v === 'duda' ? menus.duda(duda(G)) : menus[v](); e.dataset.v = v ?? '';
     if (igual && v) { e.firstChild.style.animation = 'none'; e.querySelector('.cuerpo').scrollTop = c; } if (v) ((igual && foco?.a && e.querySelector(`[data-a="${foco.a}"][data-v="${foco.v}"]${foco.k ? `[data-k="${foco.k}"]` : ''}:not(:disabled)`)) || e.querySelector('.cuerpo button:not(:disabled), .cerrar')).focus({ preventScroll: true });
   },
 
   /** Menú principal con una ciudad viva detrás. */
   menu() {
-    const t = leer(); let g = null; if (t) try { const P = Partida.cargar(this.mapa, t); g = { fecha: P.fecha(), pob: P.pob }; } catch { /* guardada estropeada: no se ofrece */ }
-    $('menu').innerHTML = menus.principal(g); $('portada').hidden = false; $('portada').style.opacity = ''; $('portada').classList.add('lista'); document.body.classList.add('menu'); $('mapita').hidden = true; this.corre = false; this.vista.ambiente.fija = cicloDe(19.2);
+    $('menu').innerHTML = menus.principal(G.puesta?.ficha.r, G.todas().length); $('portada').hidden = false; $('portada').style.opacity = ''; $('portada').classList.add('lista'); document.body.classList.add('menu'); $('mapita').hidden = true; this.corre = false; this.cartel(); this.vista.ambiente.fija = cicloDe(19.2);
   },
 
   etiqueta(t, x, y, mal) { const e = $('etiqueta'); e.hidden = !t; if (!t) return; e.textContent = t; e.className = mal ? 'mal' : ''; e.style.left = `${Math.min(x, innerWidth - 240)}px`; e.style.top = `${Math.max(y, 110)}px`; },
@@ -328,11 +333,10 @@ const juego = {
     if (this.P.suceso || !this.P.avanzarPoco()) return; // cada fotograma, un trozo de la semana
     const { P } = this;
     if (P.semana % 4 === 0) { this.presentar(); this.vista.avisar(P); if (['agua', 'luz'].includes(this.h.activa)) { this.vista.calles.verRed(P, this.h.activa); this.herramientas(); } }
-    this.barra(); this.avisos(); this.recado(); this.deberes(); if (P.semana % 4 === 0) this.radio();
+    G.toca(); this.barra(); this.avisos(); this.recado(); this.deberes(); if (P.semana % 4 === 0) this.radio();
     if (P.semana % 4 === 0) {
       this.secciones();
       if (this.panel && !['partida', 'historia'].includes(this.panel) && !document.activeElement?.matches?.('input[type=range]')) this.paneles();
-      if (P.semana % 12 === 0) guardar(P);
     }
     if (this.calor && P.semana % 2 === 0) this.vista.calles.verCalor(P.red, this.calor);
     if (this.h.activa === 'zona' && P.semana % 4 === 0) this.h.zonas();
@@ -347,8 +351,16 @@ const HITOS = {
 };
 
 // ---- guardar ----
-function leer() { try { return localStorage.getItem(CLAVE); } catch { return null; } }
-function guardar(P) { try { localStorage.setItem(CLAVE, P.guardar()); return true; } catch { return false; } }
+// Dónde y cada cuánto: src/guardado. Una ciudad recién empezada y sin tocar no se guarda.
+const resumen = (P) => ({ fecha: P.fecha(), pob: P.pob, s: P.semana });
+const G = new Guardado({ ciudad: 'valencia', clave: CLAVE, saca: () => { const t = juego.P.guardar(); return t === juego.vacia ? null : { texto: t, r: resumen(juego.P) }; }, resume: (t) => resumen(Partida.cargar(juego.mapa, t)), al: (que, d) => {
+  if (que === 'mejor') G.muestra(d, abrir).then((ok) => { if (ok && !juego.corre) { juego.muestra = false; juego.menu(); } }).catch(() => {});
+  else if (que === 'otra' || que === 'choque') { if (juego.corre && !juego.capas.includes('duda')) { juego.capas.push('duda'); juego.ventana(); } }
+  else if (que === 'mal') juego.avisos();
+  else if (que === 'lista' && !juego.corre && juego.P && G.puesta && !juego.capas.length) $('menu').innerHTML = menus.principal(G.puesta.ficha.r, G.todas().length);
+  if (que === 'estado' && juego.panel === 'partida') { const e = $('donde-guarda'); if (e) e.textContent = frase(G); }
+} });
+const SIN = 'Este navegador no deja guardar. En Partida puedes copiar el código para no perderla.';
 
 function fichaMuro(P, l) {
   const e = P.red.muralla[l.i], boton = (que, t, s) => { const no = P.pegaMuro(l.i, que); return `<button data-a="muro" data-v="${que}" data-k="${l.i}" ${no ? 'disabled' : ''}><b>${t}</b><small>${pts(PRECIO_MURO[que])} · ${no || s}</small></button>`; };
@@ -394,8 +406,7 @@ const ACCIONES = {
   rama: (v) => { $('panel').querySelector('.scroll')?.scrollTo({ left: +v, behavior: 'smooth' }); },
   deberes: () => { juego.sinDeberes = !(juego.sinDeberes ?? innerWidth < 900); suena('toque'); juego.deberes(); },
   pantalla: async () => {
-    if (document.fullscreenElement) return document.exitFullscreen();
-    try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch { juego.capas.push('pantalla'); juego.ventana(); } // hay visores que no dan permiso
+    if (!(await cambiaPantalla())) { juego.capas.push('pantalla'); juego.ventana(); } // hay visores que no dan permiso
   },
   esconder: () => { document.body.classList.toggle('limpio'); if (document.body.classList.contains('limpio')) { juego.panel = null; juego.paneles(); juego.secciones(); } },
   irA: (que, a) => {
@@ -480,36 +491,45 @@ const ACCIONES = {
   irRadio: () => { const r = juego.P.gente.radio[0]; $('radio').hidden = true; if (r?.x !== undefined) juego.vista.irA(r.x, r.y, 190, 0.95); else if (juego.panel !== 'vecinos') juego.abrir('vecinos'); },
   graficos: (v) => { juego.vista.calidad.elegir(v); juego.ventana(); },
   ajuste: (v, d) => { if (d.k === 'volumen') subir(+v); else juego.vista.calidad.ajustar(d.k, +v); juego.ventana(); juego.barra(); },
-  elige: (v, d) => { const c = juego.vista.calidad; if (d.k === 'talla') { ponTalla(v); return juego.ventana(); } if (d.k === 'luz') { c.luz = juego.vista.ambiente.modo = v; if (!juego.corre) juego.vista.ambiente.fija = v === 'ciclo' ? cicloDe(19.2) : null; } else c[d.k] = d.k === 'fps' ? +v : v === 'true'; c.guardar(); $('contador').hidden = !c.contador; juego.ventana(); },
+  elige: (v, d) => { const c = juego.vista.calidad; if (d.k === 'talla') { ponTalla(v); return juego.ventana(); } if (d.k === 'completa') { prefiere(v === 'true'); return juego.ventana(); } if (d.k === 'luz') { c.luz = juego.vista.ambiente.modo = v; if (!juego.corre) juego.vista.ambiente.fija = v === 'ciclo' ? cicloDe(19.2) : null; } else c[d.k] = d.k === 'fps' ? +v : v === 'true'; c.guardar(); $('contador').hidden = !c.contador; juego.ventana(); },
   opcionesDe: (v) => { juego.pestanaOp = v; juego.ventana(); },
-  ventana: (v) => { suena('toque'); juego.codigoAviso = ''; if (v === 'atras') juego.capas.pop(); else juego.capas.push(v); juego.ventana(); },
-  guardarPausa: () => { juego.codigoAviso = guardar(juego.P) ? 'Guardada.' : 'Este navegador no deja guardar. En Partida puedes copiar el código.'; juego.ventana(); },
-  salir: () => { guardar(juego.P); juego.capas = []; juego.ventana(); juego.panel = null; juego.paneles(); juego.elegir('mirar'); juego.menu(); },
-  nuevaMenu: () => { juego.capas.push('segura'); juego.ventana(); },
+  ventana: (v) => { suena('toque'); juego.codigoAviso = ''; if (v === 'atras' && juego.capas.at(-1) === 'duda') return ACCIONES.decide('aqui'); if (v === 'atras') juego.capas.pop(); else juego.capas.push(v); juego.ventana(); },
+  guardarPausa: async () => { juego.codigoAviso = (await G.guarda('mano')) ? 'Guardada.' : SIN; juego.ventana(); },
+  salir: () => { G.deja(); juego.capas = []; juego.ventana(); juego.panel = null; juego.paneles(); juego.elegir('mirar'); juego.menu(); },
+  decide: async (v) => { juego.capas = juego.capas.filter((c) => c !== 'duda'); juego.ventana(); try { await resuelve(G, v, abrir); } catch { juego.avisa('No se ha podido abrir. Sigues con la de aquí.'); } juego.cartel(); },
+  ciudad: async (v) => { const f = G.todas().find((x) => x.k === v || x.id === v); if (!f) return; if (f.id === G.yo?.id) { juego.capas = []; juego.ventana(); return; } alJugar(); await abrirCopia(f); },
+  volver: (v) => { const f = G.fichas.find((x) => x.k === v); if (f) abrirCopia(f); },
   mapita: () => { const m = $('mapita'); m.classList.toggle('plegado'); juego.mapita.P = null; ponIconoMapita(); },
   andada: () => { const t = juego.P.masAndada(), a = juego.P.red.nodos.get(t.a), b = juego.P.red.nodos.get(t.b); juego.vista.irA((a.x + b.x) / 2, (a.y + b.y) / 2, 160, 0.95); if (innerWidth < 700) ACCIONES.cerrar(); },
   calor: (v = 'coches') => { juego.calor = juego.calor === v ? false : v; juego.vista.calles.verCalor(juego.P.red, juego.calor); juego.paneles(); },
   peor: () => { const t = juego.P.peorTramo(), a = juego.P.red.nodos.get(t.a), b = juego.P.red.nodos.get(t.b); juego.vista.irA((a.x + b.x) / 2, (a.y + b.y) / 2, 480, 0.75); if (!juego.calor) ACCIONES.calor(); if (innerWidth < 700) ACCIONES.cerrar(); },
   bus: (v, d) => { const l = juego.P.lineas[+d.l]; l.buses = Math.max(1, Math.min(12, l.buses + +v)); juego.vista.coches.buses(juego.P); juego.vista.transportes.estado(juego.P); juego.paneles(); },
   borrarLinea: (v, d) => { juego.P.lineas.splice(+d.l, 1); juego.vista.coches.buses(juego.P); juego.vista.transportes.estado(juego.P); juego.vista.calles.verLineas(juego.P, true); juego.paneles(); },
-  guardar: () => { juego.codigoAviso = guardar(juego.P) ? `Guardada: ${juego.P.fecha()}.` : 'Este navegador no deja guardar. Copia el código para no perderla.'; juego.paneles(); },
-  cargar: () => abrirCodigo(leer()),
+  guardar: async () => { juego.codigoAviso = (await G.guarda('mano')) ? `Guardada: ${juego.P.fecha()}.` : SIN; juego.paneles(); },
   copiar: async () => { const t = juego.P.guardar(); try { await navigator.clipboard.writeText(t); juego.codigoAviso = 'Código copiado.'; } catch { juego.codigoAviso = 'No se ha podido copiar solo: selecciona el código de abajo y cópialo.'; } juego.paneles(); if (!juego.codigoAviso.startsWith('Código')) { $('codigo').value = t; $('codigo').select(); } },
   pegar: () => abrirCodigo($('codigo').value.trim()),
-  nueva: () => { const c = $('cartel'); juego.ultimoCartel = c.innerHTML = '<article class="suceso"><h2>¿Empezar de cero?</h2><p>La partida guardada se borrará cuando la nueva se guarde por primera vez.</p><div><button data-a="nuevaSi">Sí, nueva partida</button><button data-a="nuevaNo">No, seguir con esta</button></div></article>'; },
-  nuevaSi: () => { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, Math.floor(Math.random() * 1e9))); ACCIONES.vel(0); },
+  nueva: () => { const c = $('cartel'); juego.ultimoCartel = c.innerHTML = '<article class="suceso"><h2>¿Empezar de cero?</h2><p>Esta ciudad no se pierde: se queda en Mis ciudades.</p><div><button data-a="nuevaSi">Sí, nueva partida</button><button data-a="nuevaNo">No, seguir con esta</button></div></article>'; },
+  nuevaSi: () => { empezar(Math.floor(Math.random() * 1e9)); ACCIONES.vel(0); juego.cartel(); },
   nuevaNo: () => { juego.ultimoCartel = null; juego.cartel(); },
   jugar: (v) => {
     suena('campana'); juego.capas = []; juego.ventana(); juego.vel = 1;
-    if (v === 'nueva') { juego.intro = 0; juego.poner(Partida.nueva(juego.mapa, leer() ? Math.floor(Math.random() * 1e9) : 57)); ACCIONES.vel(0); } else if (juego.muestra) abrirCodigo(leer());
+    alJugar(); if (v === 'nueva') { empezar(G.todas().length ? Math.floor(Math.random() * 1e9) : 57); ACCIONES.vel(0); } else if (v === 'seguir') G.continua(abrir).then((ok) => { if (!ok) juego.avisa('No se ha podido abrir la partida guardada.'); juego.cartel(); });
     juego.muestra = false; juego.vista.ambiente.fija = null; juego.vista.ambiente.hora = cicloDe(8); juego.barra();
-    $('portada').style.opacity = 0; document.body.classList.remove('menu'); $('mapita').hidden = false; setTimeout(() => { if (juego.corre) $('portada').hidden = true; }, 600); juego.corre = true;
+    $('portada').style.opacity = 0; document.body.classList.remove('menu'); $('mapita').hidden = false; setTimeout(() => { if (juego.corre) $('portada').hidden = true; }, 600); juego.corre = true; juego.avisos(); juego.cartel();
     juego.vista.irA(juego.mapa.casco[0] + 30, juego.mapa.casco[1] - 70, innerWidth < 600 ? 760 : 620, 0.84); $('mapa').focus({ preventScroll: true });
   },
 };
 
+/** Pone en pantalla una partida guardada. Si no se puede, deja la que había y lanza el fallo. */
+function abrir(texto) { const era = juego.P, P = Partida.cargar(juego.mapa, texto); juego.intro = null; try { juego.poner(P); } catch (e) { juego.poner(era); throw e; } juego.vel = 0; juego.barra(); return true; }
+function empezar(semilla) { G.nueva(() => { juego.intro = 0; const P = Partida.nueva(juego.mapa, semilla); juego.vacia = P.guardar(); juego.poner(P); }); }
+/** Otra ciudad, o una copia de antes: la de ahora se guarda primero. */
+async function abrirCopia(f) {
+  let ok = false; try { ok = await G.cambia(f, abrir); } catch { /* no está o no se llega */ }
+  if (!ok) { juego.avisa('Esa copia no se puede abrir. No se ha cambiado nada.'); return; } if (juego.corre) { juego.capas = []; juego.ventana(); juego.panel = null; juego.todo(); } else ACCIONES.jugar('puesta');
+}
 function abrirCodigo(texto) {
-  try { juego.poner(Partida.cargar(juego.mapa, texto)); juego.vel = 0; juego.barra(); return true; } catch { juego.codigoAviso = 'Ese código no es de una partida válida. No se ha cambiado nada.'; if (juego.panel === 'partida') { const v = $('codigo')?.value; juego.paneles(); if (v) $('codigo').value = v; } return false; }
+  try { G.nueva(() => abrir(texto)); G.toca(); return true; } catch { juego.codigoAviso = 'Ese código no es de una partida válida. No se ha cambiado nada.'; if (juego.panel === 'partida') { const v = $('codigo')?.value; juego.paneles(); if (v) $('codigo').value = v; } return false; }
 }
 
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACCIONES[b.dataset.a](b.dataset.v, b.dataset); });
@@ -538,7 +558,6 @@ addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
 addEventListener('blur', () => teclas.clear());
 rescatarClics();
 addEventListener('resize', () => juego.vista?.talla());
-document.addEventListener('visibilitychange', () => { if (document.hidden && juego.corre) guardar(juego.P); });
 
 /** Tamaño de los mandos. En automático se encogen un poco cuando la pantalla es baja, para dejar sitio al mapa. */
 const TALLA = 'esto-talla', TALLAS_UI = { chico: 0.84, normal: 1, grande: 1.15 };
@@ -612,12 +631,12 @@ async function arrancar(guardado) {
     juego.prueba = new URLSearchParams(location.search).has('prueba');
     juego.poner(juego.P);
     juego.mapita = new Mapita($('mapita').querySelector('canvas'), juego.vista); ponIconoMapita(); $('contador').hidden = !juego.vista.calidad.contador; $('escudo').innerHTML = escudo();
-    const previo = guardado?.partida ?? leer(); let sigue = previo && abrirCodigo(previo);
+    await G.abre(guardado?.partida); const sigue = await G.primera(abrir);
     if (!sigue) { juego.muestra = true; try { const t = await fetch('./datos/escaparate.json').then((r) => r.text()); juego.poner(Partida.cargar(mapa, t)); } catch { /* sin ciudad de muestra se ve la huerta vacía */ } }
-    juego.P.suceso = juego.P.novedad = null; juego.vel = 1; juego.todo(); juego.vista.irA(mapa.casco[0] + (innerWidth < 700 ? 0 : -110), mapa.casco[1] - 20, innerWidth < 700 ? 620 : 470, 1.12);
+    if (!sigue) juego.P.suceso = juego.P.novedad = null; juego.vel = 1; juego.todo(); juego.vista.irA(mapa.casco[0] + (innerWidth < 700 ? 0 : -110), mapa.casco[1] - 20, innerWidth < 700 ? 620 : 470, 1.12);
     $('carga').firstElementChild.style.width = '100%'; juego.menu();
-    window.claude?.hot?.snapshot?.(() => (juego.corre ? { partida: juego.P.guardar() } : {}));
-    if (juego.prueba) window.juego = { juego, ACCIONES, bucle, Partida, barra, tierra: { pasada }, medidas: { TIPOS, VIAS, ANCHO_VIA, curva, pasosNivel }, todos: { logros: LOGROS.map((l) => l.id), capitulos: CAPITULOS.map((c) => c.id), decadas: DECADAS.map((d) => d.hasta), servicios: Object.keys(SERVICIOS), tecnicas: Object.keys(TECNICAS) } };
+    window.claude?.hot?.snapshot?.(() => (juego.corre ? { partida: G.entrega() } : {})); G.vigila(() => !juego.P.trozo || G.ahora() - G.mirado > 30e3); G.conecta();
+    if (juego.prueba) window.juego = { juego, G, ACCIONES, bucle, Partida, barra, tierra: { pasada }, medidas: { TIPOS, VIAS, ANCHO_VIA, curva, pasosNivel }, todos: { logros: LOGROS.map((l) => l.id), capitulos: CAPITULOS.map((c) => c.id), decadas: DECADAS.map((d) => d.hasta), servicios: Object.keys(SERVICIOS), tecnicas: Object.keys(TECNICAS) } };
     if (guardado?.partida && sigue) ACCIONES.jugar('seguir');
     requestAnimationFrame((t) => { antes = t; bucle(t); });
   } catch (e) { console.error(e); $('estado').textContent = 'No se ha podido abrir el juego. Recarga la página; si sigue igual, prueba con otro navegador.'; }

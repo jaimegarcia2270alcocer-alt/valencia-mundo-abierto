@@ -1,4 +1,5 @@
 // Mandos comunes a todas las pantallas: moverse con teclas, pantalla completa, esconder los mandos y tamaño según la pantalla. Lo pidió el autor jugando a Valencia.
+import { cambia } from '../../interfaz/completa.js';
 const teclas = new Set(), marcha = { x: 0, z: 0, g: 0 }, si = (...l) => (l.some((k) => teclas.has(k)) ? 1 : 0), VALE = ['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
 export function teclado(libre) {
   addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select') || !libre()) return; if (VALE.includes(k)) { teclas.add(k); if (k.startsWith('arrow')) e.preventDefault(); } });
@@ -12,7 +13,7 @@ export function pasear(escena, dt) {
   const g = marcha.g * dt * 1.4; if (g) { const k = Math.cos(g), s = Math.sin(g), ox = c.x - t.x, oz = c.z - t.z; c.x = t.x + ox * k - oz * s; c.z = t.z + ox * s + oz * k; } return true;
 }
 /** Pantalla completa. Hay visores que no dan permiso: entonces devuelve por qué. */
-export async function pantalla() { if (document.fullscreenElement) { await document.exitFullscreen(); return ''; } try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); return ''; } catch { return 'Este visor no deja llenar la pantalla. Pruebe con la tecla F11.'; } }
+export async function pantalla() { return (await cambia()) ? '' : 'Este navegador no deja llenar la pantalla. Pruebe con la tecla F11.'; }
 const CLAVE = 'bilbao-talla', T = { chico: .84, normal: 1, grande: 1.15 };
 export const TALLAS = { auto: 'Automático', chico: 'Pequeños', normal: 'Normales', grande: 'Grandes' };
 export function talla() { try { const v = localStorage.getItem(CLAVE); return T[v] ? v : 'auto'; } catch { return 'auto'; } }

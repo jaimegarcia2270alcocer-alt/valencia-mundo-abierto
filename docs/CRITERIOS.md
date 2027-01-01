@@ -83,7 +83,8 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 
 - El sonido cambia según la zona: en una calle de casas no puede ser fuerte.
 - Pestañas grandes. Los menús tienen que ser ágiles: el botón de hacer algo, siempre a la vista, y si no se puede, decir cómo se consigue.
-- Que se pueda jugar a pantalla completa.
+- Que se pueda jugar a pantalla completa; y que entre sola al empezar (1-1-2027).
+- Que la partida no se pierda nunca y que esté claro dónde se guarda (1-1-2027).
 - La cámara no debe seguir sola al soltar.
 - Lo prometido sale como tarea pendiente. Cumplirlo o no lo decide quien juega.
 - Los árboles tienen que verse bien, con copa llena.

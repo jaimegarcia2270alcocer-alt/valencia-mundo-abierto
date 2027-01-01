@@ -52,7 +52,7 @@ npm run berlin:robot -- 45 1,2,3     # juega en un navegador: segundos y semilla
 npm run berlin:equilibrio -- 1 12    # partidas enteras hasta 2005 con las dos mitades solas
 ```
 
-`berlin.html?prueba&semilla=5` deja `window.juego` a la vista. La partida se guarda en el navegador con la clave `esto-lo-arreglo-yo-berlin`, distinta de la de Valencia.
+`berlin.html?prueba&semilla=5` deja `window.juego` a la vista. La partida se guarda con `src/guardado/`, igual que en Valencia y aparte de ella.
 
 ## Dibujo
 

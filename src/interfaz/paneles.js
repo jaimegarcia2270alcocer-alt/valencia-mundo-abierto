@@ -1,4 +1,6 @@
 // Los paneles de Economía, Política, Tráfico, Historia y Partida. Cada función devuelve HTML a partir de la partida.
+import { COPIA } from '../guardado/cartas.js';
+import { hace } from '../guardado/guardado.js';
 import { nomina, plazas, quieren, RAMAS, ritmo, SUELDOS, TECNICAS, titulados, meses as mesesTecnica } from '../simulacion/ciencia.js';
 import { miniatura as foto2 } from './miniaturas.js';
 import { ayudas } from './periodico.js';
@@ -218,11 +220,12 @@ export function historia(P) {
   <p>Son inventados tú, tu familia, el periódico, los empresarios con cadenas, las familias de Vecinos, la Unió Esportiva Patraix, los nombres de las tiendas, tus ministros, los partidos de la Zona, los precios y las empresas de los sucesos.</p></div>`;
 }
 
-export function partida(P, hay, aviso) {
+export function partida(P, g, aviso) {
   return `${cabeza('Partida')}<div class="cuerpo">
-  <p>La partida se guarda sola en este navegador cada tres meses de juego.</p>
-  <div class="fila"><button data-a="guardar" class="fuerte">Guardar ahora</button><button data-a="cargar" ${hay ? '' : 'disabled'}>Volver a lo guardado</button></div>
+  <p id="donde-guarda">${g.frase}</p>
+  <div class="fila"><button data-a="guardar" class="fuerte">Guardar ahora</button>${g.ciudades > 1 ? '<button data-a="ventana" data-v="ciudades">Mis ciudades</button>' : ''}</div>
   <p class="nota" id="aviso-partida" role="status">${aviso ?? ''}</p>
+  ${g.copias.length ? `<h3>Volver atrás</h3><p class="nota">La de ahora se guarda antes de cambiar.</p><div class="lista-elige">${g.copias.map((f) => `<button data-a="volver" data-v="${esc(f.k)}"><b>${COPIA[f.tipo]}</b><small>${esc(f.r?.fecha ?? '')}, ${num(f.r?.pob ?? 0)} vecinos, ${hace(g.ahora - f.t)}</small></button>`).join('')}</div>` : ''}
   <h3>Qué se puede usar</h3><p class="nota">${P.libre ? 'Todo abierto desde ya, sin esperar.' : 'Las cosas se van abriendo al crecer y con los años.'}</p><div class="fila"><button data-a="libre" ${P.libre ? '' : 'disabled'}>Poco a poco</button><button data-a="libre" ${P.libre ? 'disabled' : ''}>Todo abierto</button></div>
   <h3>Complejidad de la economía</h3><p class="nota">${COMPLEJIDAD[P.complejidad][1]}</p><div class="fila">${COMPLEJIDAD.map(([n], i) => `<button id="cx-${i}" data-a="complejidad" data-v="${i}" aria-pressed="${P.complejidad === i}">${n}</button>`).join('')}</div>
   <h3>Ajustes</h3><button data-a="ventana" data-v="opciones">Gráficos, sonido y controles</button>

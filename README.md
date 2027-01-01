@@ -20,7 +20,7 @@ npm install
 npm run dev
 ```
 
-Pruebas: `npm test`. Un robot que juega y busca fallos: `npm run robot`. Cómo va la economía a lo largo de los años: `npm run equilibrio`.
+Pruebas: `npm test`. Un robot que juega y busca fallos: `npm run robot`. Cómo va la economía a lo largo de los años: `npm run equilibrio`. Que la partida no se pierda al cerrar de mala manera: `npm run build` y `npm run guardado`.
 
 ## Cómo está ordenado
 
