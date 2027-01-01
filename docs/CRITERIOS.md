@@ -94,3 +94,8 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 
 - Recortes de prensa de época, iconos propios de cada ciudad, personajes históricos con retrato de archivo y empresarios con cartas, exigencias y celos. «Todo»: lo que tiene Valencia, con el carácter de cada una.
 - Personas reales, solo hechos documentados. Los empresarios que exigen o hacen trampas son inventados.
+
+## Avisos y acabado profesional (dicho por el usuario, 1-1-2027)
+
+- «Que cada aviso signifique algo»: había demasiados y mandaban a un panel que decía lo contrario. Cada aviso lleva causa con cifra, qué pasa si no haces nada y un botón a donde se arregla. Tres a la vez como mucho, y se pueden callar.
+- «El juego tiene que ser más profesional»: se trabaja con la lista de [PULIDO.md](PULIDO.md).

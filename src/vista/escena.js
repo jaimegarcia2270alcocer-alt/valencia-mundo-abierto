@@ -225,7 +225,7 @@ export class Escena {
       const { a, b, medio } = e.tramo; this.tira(s, a, b, medio + 1);
     } else {
       if (e.b && e.largo > 1) this.tira(s, e.a, e.b, TIPOS[e.tipo].medio);
-      for (const p of [e.a, e.b]) if (p) s.tapa([Array.from({ length: 20 }, (_, i) => [p.x + (p.nodo || p.tramo ? 13 : 9) * Math.cos(i / 3.183), p.y + (p.nodo || p.tramo ? 13 : 9) * Math.sin(i / 3.183)])], 1.4);
+      for (const p of [e.a, e.b]) if (p) s.tapa([Array.from({ length: 20 }, (_, i) => { const r = e.radio || (p.nodo || p.tramo ? 13 : 9); return [p.x + r * Math.cos(i / 3.183), p.y + r * Math.sin(i / 3.183)]; })], 1.4);
     }
     for (const [a, b] of e.guias ?? []) { // líneas de ayuda, a trazos
       const l = Math.hypot(b.x - a.x, b.y - a.y), u = (d) => ({ x: a.x + ((b.x - a.x) * d) / l, y: a.y + ((b.y - a.y) * d) / l });

@@ -72,7 +72,7 @@ export class Coches {
       const a = red.nodos.get(s > 0 ? t.a : t.b), b = red.nodos.get(s > 0 ? t.b : t.a), ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, l = -(TIPOS[t.tipo].medio * (t.tapada ? 0.8 : t.tipo > 1 && t.tipo < 4 ? (c.n % 2 ? 0.31 : 0.63) : 0.42));
       let X = a.x + ux * c.d - uy * l, Z = a.y + uy * c.d + ux * l, giro = Math.atan2(uy, ux);
       for (const n of [a, b]) if (n.c === 2 && n.tramos.length > 2) { // en la rotonda se rodea el centro
-        const R = red.radioRotonda(n) - 3.6, dx = X - n.x, dy = Z - n.y, d = Math.hypot(dx, dy) || 1;
+        const R = (red.radioRotonda(n) * 0.48 + red.isla(n) * 0.52), dx = X - n.x, dy = Z - n.y, d = Math.hypot(dx, dy) || 1;
         if (d < R) { X = n.x + (dx / d) * R; Z = n.y + (dy / d) * R; giro = Math.atan2(dx, -dy); }
       }
       let z = 0, cae = 0; if (t.alto) { const p = s > 0 ? c.d : t.largo - c.d; z = alturaEn(t.perfil, p); cae = Math.atan((alturaEn(t.perfil, p + 2) - alturaEn(t.perfil, p - 2)) / 4) * s; }

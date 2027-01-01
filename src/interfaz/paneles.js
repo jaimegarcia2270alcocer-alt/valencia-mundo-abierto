@@ -5,7 +5,8 @@ import { nomina, plazas, quieren, RAMAS, ritmo, SUELDOS, TECNICAS, titulados, me
 import { miniatura as foto2 } from './miniaturas.js';
 import { ayudas } from './periodico.js';
 import { vecinos as fichasVecinos } from './vecinos.js';
-import { barra, conPrecio, esc, grafica, icono, num, pts } from './formato.js';
+import { barra, conPrecio, esc, grafica, icono, motivos, num, pts } from './formato.js';
+import { motivosVecinos } from '../simulacion/motivos.js';
 import { DIBUJO_PUNTOS, foto, pintado, portada, recorte, retrato, vacante } from './arte.js';
 import { BIENES, SERVICIOS } from '../simulacion/economia.js';
 import { AUTONOMIA, enMadrid, ESCANOS, ETAPAS, EXTERIOR, FIESTAS, GRUPOS, LEYES, MADRID, MINISTERIOS, MISION, ORDENANZAS, PARTIDOS, PROYECTOS } from '../simulacion/politica.js';
@@ -117,6 +118,7 @@ function gobierno(P) {
   return `<div class="portadilla casa"><div class="cabecera"><b>La Voz de la Zona</b><span>Patraix, ${P.anyo()} · Diario de la mañana · 2 ptas.</span></div><h4>${titular}</h4><figure><img src="${foto('ayuntamiento')}" alt="Dibujo de la fachada del Ayuntamiento de València" width="660" height="440"><figcaption>Dibujo de esta redacción, inspirado en el Ayuntamiento de València.</figcaption></figure><p class="lead"><b>${ETAPAS[et].nombre}.</b> ${ETAPAS[et].texto}</p></div>
   <div class="grupos">${Object.entries(GRUPOS).map(([k, g]) => `<div><b>${g.nombre}</b><span>${num(P.grupos[k])}</span>${barra(P.grupos[k], P.grupos[k] < 35 ? 'mal' : P.grupos[k] > 60 ? 'bien' : '')}<small>Quieren ${g.quiere}.</small></div>`).join('')}
   <div><b>Corrupción</b><span>${num(P.corrupcion)}</span>${barra(P.corrupcion, 'mal')}<small>${['Con censura tarda en saberse.', 'Si pasa de 48, saldrá en los periódicos.', 'Con prensa libre se sabe enseguida.'][P.leyes.prensa]}</small></div></div>
+  <h3>Por qué los vecinos te apoyan o no</h3><p class="nota">Todos los alcaldes parten de 50. Toca un motivo para ir a donde se cambia.</p>${motivos(motivosVecinos(P))}
   ${et === 'tecnocracia' ? '' : `<h3>${et === 'democracia' ? 'Parlamento de la Zona' : 'Si se votara hoy'} <em>${ESCANOS} escaños</em></h3>${escanos((et === 'democracia' ? P.parlamento : P.encuesta()).escanos)}<p class="nota">${et === 'democracia' ? 'Hacen falta 50 votos. Lo que no apoya nadie más se pacta con puntos de política, y sale más caro. Hay elecciones cada cuatro años.' : 'Las elecciones son en junio de 1977. Si otro partido saca más que tú, gobernará cuatro años y tú pasarás a la oposición.'}</p>`}
   <h3>Tus ministros <em>${pts(P.sueldos())} al mes</em></h3><p class="nota">Dan ventajas y opinan en cada decisión. La última palabra es tuya. Nombrar a uno cuesta 6 puntos de política.</p>
   <div class="ministerios">${Object.entries(MINISTERIOS).map(([k, M]) => `<section><h4>${M.nombre}</h4><div class="sillon">${P.gabinete[k] ? `${retrato(P.gabinete[k])}<div><b>${M.gente[P.gabinete[k]].nombre}</b><p class="dice">«${P.informe(k)}»</p></div>` : `${vacante()}<p class="nota">Puesto libre. Elige a alguien.</p>`}</div>${Object.entries(M.gente).map(([id, g]) => `<button id="mi-${id}" data-a="nombrar" data-k="${k}" data-v="${id}" aria-pressed="${P.gabinete[k] === id}">${retrato(id)}<b>${g.nombre}, ${g.quien}</b><span>${g.texto}</span><small>Sabe ${'●'.repeat(g.saber)}${'○'.repeat(5 - g.saber)} · ${g.sueldo ? `${pts(g.sueldo)} al mes` : 'no cobra'}</small></button>`).join('')}</section>`).join('')}</div>

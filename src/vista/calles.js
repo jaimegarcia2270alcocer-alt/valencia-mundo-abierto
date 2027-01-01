@@ -61,6 +61,7 @@ export class Calles {
       if ((t.tipo === 1 || t.tipo === 2) && fin - ini > 16) for (let d = ini; d < fin; d += 13) if (!tapa(t, d) && !cerca(d, 5)) franja(d, d + 5, -0.22, 0.22, 0.3);
       if (t.tipo === 2 && fin - ini > 16) for (const l of [-5, 5]) for (let d = ini; d < fin; d += 13) if (!cerca(d, 4)) franja(d, d + 4, l - 0.15, l + 0.15, 0.3);
       for (const [d, o] of [[cebras[0], A], [cebras[1], B]]) if (d !== null && !enVia(d) && !(t.tapada && o.tramos.some((i) => red.tramos.get(i).alto))) for (let k = -T.medio + 1; k < T.medio - 0.8; k += 1.8) franja(d, d + 3, k, k + 0.9, 0.3);
+      s.tinte('#e9e4d4'); for (const [o, d, l] of [[A, ra - 1.5, 1], [B, L - rb + 1, -1]]) if (o.c === 2 && o.tramos.length > 2 && T.medio > 5 && !enVia(d)) for (let k = 0.5; k < T.medio - 1; k += 1.5) franja(d, d + 0.5, Math.min(l * k, l * (k + 0.9)), Math.max(l * k, l * (k + 0.9)), 0.37); // ceda el paso
       if (t.tipo === 3) {
         s.tinte('#8a9c50'); if (!t.tapada) franja(ra + 5, Math.max(ra + 5, L - rb - 5), -3.4, 3.4, 0.45); else for (let d = ra + 5; d + 6 < L - rb - 5; d += 6) if (!tapa(t, d) && !tapa(t, d + 6)) franja(d, d + 6, -3.4, 3.4, 0.45);
         if (!t.puente) for (let d = ra + 10; d < L - rb - 8; d += 13) if (!tapa(t, d) && !enVia(d)) this.arboles.push({ x: P(d, 0)[0], y: P(d, 0)[1], h: 0.3, e: 6.5, k: Math.round(d) % 3 ? 'arbol' : 'palmera', g: d });
@@ -89,12 +90,12 @@ export class Calles {
       }
     }
     this.niveles(red, altas);
-    for (const o of n) { if (o.nivel) continue; [s] = en(o.x, o.y); s.tinte(ASFALTO[o.tramos.map((i) => red.tramos.get(i).tipo).sort((a, b) => TIPOS[b].medio - TIPOS[a].medio)[0]]); disco(s, o.x, o.y, medio(o), 0.25, o.c === 2 ? 40 : 18);
+    for (const o of n) { if (o.nivel) continue; [s] = en(o.x, o.y); s.tinte(ASFALTO[o.tramos.map((i) => red.tramos.get(i).tipo).sort((a, b) => TIPOS[b].medio - TIPOS[a].medio)[0]]); disco(s, o.x, o.y, medio(o), o.c === 2 && o.tramos.length > 2 ? 0.33 : 0.25, o.c === 2 ? 40 : 18);
       if (o.c !== 2 || o.tramos.length < 3) continue;
-      const R = medio(o) - 7.5; // la rotonda: bordillo, césped, azulejo y una palmera
+      const R = red.isla(o); // la rotonda: bordillo, césped, azulejo y una palmera
       s.tinte('#fdfcf7'); disco(s, o.x, o.y, R + 0.5, 0.5, 32); s.tinte('#7fae4c'); disco(s, o.x, o.y, R, 0.62, 32);
       s.tinte('#1b3f8b'); disco(s, o.x, o.y, Math.min(3, R * 0.5), 1, 16); s.tinte('#f0c75a'); disco(s, o.x, o.y, Math.min(2.2, R * 0.35), 1.1, 16);
-      this.arboles.push({ x: o.x, y: o.y, h: 1, e: 8, k: 'palmera', g: o.id });
+      this.arboles.push({ x: o.x, y: o.y, h: 1, e: R > 5 ? 8 : 4, k: R > 5 ? 'palmera' : 'naranjo', g: o.id });
       if (R > 6) for (let i = 0; i < 5; i++) this.arboles.push({ x: o.x + Math.cos(i * 1.257) * R * 0.72, y: o.y + Math.sin(i * 1.257) * R * 0.72, h: 0.5, e: 3.2, k: 'naranjo', g: i });
     }
     for (const m of this.focos ?? []) { this.grupo.remove(m); m.geometry.dispose(); }

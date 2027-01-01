@@ -10,6 +10,7 @@ export const TIPOS = [
   { nombre: 'Carrer viejo', medio: 3.4, capacidad: 120, velocidad: 5.5, coste: 2, cuidado: 0.008 }, // las de la Ciutat Vella: lleva agua y luz, pero es estrecha
 ]; // coste y cuidado mensual, en miles de pesetas por metro
 export const ZONA = { LIBRE: 0, VIVIENDA: 1, COMERCIO: 2, TALLER: 3, HUERTA: 4, SERVICIO: 5, OFICINA: 6 };
+export const ROTONDAS = [9, 5, 2.5]; // lo que sobresale cada tamaño de rotonda
 export const FRENTE = 26, FONDO = 26, FONDO_HUERTA = 44, ACERA = 2;
 const CELDA = 4, AGUA = 1, CALLE = 2, PARCELA = 3, HITO = 4, CAUCE = 5, MURO = 6, VIA = 7;
 export const BLOQUE = 900; // lado de cada terreno que se compra
@@ -571,7 +572,24 @@ export class Red {
     this.cambio++;
   }
 
-  radioRotonda(n) { return Math.max(...n.tramos.map((i) => TIPOS[this.tramos.get(i).tipo].medio)) + 9; }
+  /** Radio de fuera. «e» es lo que sobresale de la calle más ancha: 9 la grande, 5 la mediana y 2,5 la pequeña. */
+  radioRotonda(n, e = n.e ?? 9) { return Math.max(...n.tramos.map((i) => TIPOS[this.tramos.get(i).tipo].medio)) + e; }
+
+  /** Radio del jardín del centro: lo que queda al quitar el carril. */
+  isla(n) { const e = n.e ?? 9; return this.radioRotonda(n) - (e > 8 ? 7.5 : e > 4 ? 5.8 : 5); }
+
+  /** La rotonda más grande que cabe en un cruce sin tocar ningún edificio, o 0. */
+  rotondaQueCabe(n) {
+    const cerca = [...this.parcelas.values()].filter((p) => (p.n || p.obra) && p.z !== ZONA.HUERTA && Math.hypot(p.x - n.x, p.y - n.y) < 60);
+    return ROTONDAS.find((e) => { const r = this.radioRotonda(n, e); return !cerca.some((p) => this.pisa(p, (x, y) => Math.hypot(n.x - x, n.y - y) < r)); }) ?? 0;
+  }
+
+  /** Si algún punto de la parcela cumple f. */
+  pisa(p, f) {
+    const c = Math.cos(p.r), s = Math.sin(p.r), H = p.f ? FONDO_HUERTA : FONDO;
+    for (let i = 0; i <= 4; i++) for (let j = 0; j <= 6; j++) { const u = (i / 4 - 0.5) * (FRENTE - 1), v = (j / 6 - 0.5) * (H - 1); if (f(p.x + u * c - v * s, p.y + u * s + v * c)) return true; }
+    return false;
+  }
 
   cabe(p) { return this.rect(this.suelo, p.x, p.y, p.r, FRENTE - 6, (p.f ? FONDO_HUERTA : FONDO) - 6, (v) => (v ? null : v)) && !this.pisaCalle(p); }
 
@@ -579,8 +597,7 @@ export class Red {
 
   /** Si la parcela se mete en una calle que no es la suya o en una rotonda. */
   pisaCalle(p) {
-    const c = Math.cos(p.r), s = Math.sin(p.r), H = p.f ? FONDO_HUERTA : FONDO, R = Math.hypot(FRENTE, H) / 2;
-    const toca = (f) => { for (let i = 0; i <= 4; i++) for (let j = 0; j <= 6; j++) { const u = (i / 4 - 0.5) * (FRENTE - 1), v = (j / 6 - 0.5) * (H - 1); if (f(p.x + u * c - v * s, p.y + u * s + v * c)) return true; } return false; };
+    const R = Math.hypot(FRENTE, p.f ? FONDO_HUERTA : FONDO) / 2, toca = (f) => this.pisa(p, f);
     for (const t of this.porTramo.get(this.lugar(p.x, p.y)) ?? []) {
       if (t.id === p.t) continue;
       const a = this.nodos.get(t.a), b = this.nodos.get(t.b), m = TIPOS[t.tipo].medio + 0.8, dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;

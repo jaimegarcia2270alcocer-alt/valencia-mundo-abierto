@@ -26,7 +26,7 @@ export const paseo = (t) => (t.alto ? Infinity : t.largo * (t.peatonal ? 0.6 : [
 
 /** Lo que cuesta pasar por los cruces de cada calle: nada si solo es una curva, menos con semáforo y aún menos con rotonda. */
 export function medirCruces(red) {
-  const pasa = (n) => (n.tramos.length < 3 ? 0.1 : n.c === 2 ? 0.45 : n.c === 1 ? 0.7 : 1);
+  const pasa = (n) => (n.tramos.length < 3 ? 0.1 : n.c === 2 ? (n.e === 2.5 ? 0.6 : n.e === 5 ? 0.52 : 0.45) : n.c === 1 ? 0.7 : 1);
   for (const t of red.tramos.values()) t.cruce = (pasa(red.nodos.get(t.a)) + pasa(red.nodos.get(t.b))) / 2;
 }
 

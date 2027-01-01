@@ -79,6 +79,13 @@ export const SERVICIOS = {
 };
 conServicios(SERVICIOS);
 
+/** Los que van con sirena: si su calle o la ciudad están atascadas, llegan menos lejos. */
+export const URGE = new Set(['bomberos', 'ambulatorio', 'hospital', 'materno', 'socorro', 'comisaria'].filter((k) => SERVICIOS[k]));
+export function alcance(P, p) {
+  const R = ser(p).radio; if (!URGE.has(p.sv)) return R; const t = P.red.tramos.get(p.t);
+  return R * (1 - Math.min(0.45, Math.max(0, P.trafico.atasco - 0.08) * 0.9 + (t ? limitar(carga(t) - 0.85, 0, 0.5) * 0.4 : 0)));
+}
+
 export function calcularBarrios(P) {
   calcularRedes(P);
   const { red } = P, servicios = [], humos = [], bus = coberturaBus(P);
@@ -98,7 +105,8 @@ export function calcularBarrios(P) {
   const murallas = red.lienzos.flatMap((l) => (red.muralla[l.i] === 2 ? [] : l.trozos.flatMap((t) => { const n = Math.ceil(t.largo / 120); return Array.from({ length: n }, (_, i) => { const s = ((i + 0.5) / n - 0.5) * t.largo; return { x: t.x + Math.cos(t.r) * s, y: t.y + Math.sin(t.r) * s, R: red.muralla[l.i] ? 210 : 100, da: red.muralla[l.i] ? 7 : -3 }; }); }))).sort((a, b) => b.da - a.da);
   // cada servicio y cada humo se apunta en los cuadros a los que alcanza: así cada parcela solo mira los suyos
   const cerca = (l, sitio, radio) => { const m = new Map(); for (const e of l) { const [x, y] = sitio(e), R = radio(e); for (let i = Math.floor((x - R) / 200); i <= (x + R) / 200; i++) for (let j = Math.floor((y - R) / 200); j <= (y + R) / 200; j++) { const k = i * 4096 + j, q = m.get(k); if (q) q.push(e); else m.set(k, [e]); } } return m; };
-  const deServicio = cerca(servicios, (s) => [s.x, s.y], (s) => ser(s).radio), deHumo = cerca(humos, (h) => [h[0].x, h[0].y], (h) => h[2]);
+  const lejos = new Map(servicios.map((s) => [s, alcance(P, s)]));
+  const deServicio = cerca(servicios, (s) => [s.x, s.y], (s) => lejos.get(s)), deHumo = cerca(humos, (h) => [h[0].x, h[0].y], (h) => h[2]);
   const M = { ruido: P.mod('ruido', 1), valor: P.mod('valor', 0), calidad: P.mod('calidad', 0) }, conMercado = P.hechos.includes('mercado');
   const { hitos, casco } = P.red.mapa, comida = P.precios.hortaliza / BIENES.hortaliza.base - 1;
   const agobio = 5.5 * Math.log(Math.max(1, P.pob / 6000)); // una ciudad grande agobia, pero cada vecino más pesa menos
@@ -111,7 +119,7 @@ export function calcularBarrios(P) {
     const visto = {};
     for (const s of deServicio.get(cuadro) ?? []) {
       const S = ser(s), d = Math.hypot(p.x - s.x, p.y - s.y);
-      if (d < S.radio && !visto[s.sv]) { visto[s.sv] = 1; da += S.da; if (s.sv === 'parque') verde = 1; }
+      if (d < lejos.get(s) && !visto[s.sv]) { visto[s.sv] = 1; da += S.da; if (s.sv === 'parque') verde = 1; }
     }
     if (enMuro) for (const w of murallas) { const d = (p.x - w.x) ** 2 + (p.y - w.y) ** 2; if (d < w.R * w.R) { da += w.da; break; } } // una muralla cuidada da gusto; en ruinas, no
     if (da > 38) da = 38 + (da - 38) * 0.3; // a partir de ahí, otro edificio bueno se nota menos
@@ -184,7 +192,7 @@ export function crecer(P) {
       continue;
     }
     if (!p.z) continue;
-    if (p.dano) { p.dano = Math.max(0, p.dano - (auxilio.some((b) => Math.hypot(b.x - p.x, b.y - p.y) < 1300) ? 2 : 1)); if (!p.dano) P.cambiadas.add(p.id); continue; }
+    if (p.dano) { p.dano = Math.max(0, p.dano - (auxilio.some((b) => Math.hypot(b.x - p.x, b.y - p.y) < alcance(P, b)) ? 2 : 1)); if (!p.dano) P.cambiadas.add(p.id); continue; }
     if (p.z !== ZONA.SERVICIO && cupo[p.z] > 0 && !(p.z === ZONA.TALLER && p.dn?.humos === 2) && !(p.z === ZONA.VIVIENDA && p.dn?.alquiler && P.azar() < 0.35) && !faltaRed(P, p)) {
       if (!p.n) {
         if (p.z === ZONA.VIVIENDA && p.e === 3 && pegaLujo(p).length) continue; // el dinero no va a cualquier sitio

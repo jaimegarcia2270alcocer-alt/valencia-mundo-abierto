@@ -1,5 +1,7 @@
 // Trabajadores, vecinos y llauradors que se organizan: qué piden, qué prometes y qué pasa si no cumples.
 // Las peticiones salen de reivindicaciones reales de los años 60 a 90; el sitio, las cifras y sus efectos son del juego.
+import { motivosCalle, suma } from './motivos.js';
+
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Qué parte de las casas tiene cerca escuela, médico o jardín. */
 export const servidos = (P) => { let n = 0, s = 0; for (const p of P.red.parcelas.values()) if (p.z === 1 && p.n) { n++; if (p.da > 5) s++; } return n ? s / n : 1; };
@@ -17,8 +19,8 @@ export const PETICIONES = {
 };
 
 const cuando = {
-  salario: (P) => P.leyes.salario < 2 && P.vida.gasto[0] / P.vida.entra[0] > 0.86,
-  alquiler: (P) => P.alquiler > 1.3,
+  salario: (P) => P.leyes.salario < 2 && P.vida.gasto[0] / P.vida.entra[0] > 0.86 && P.cuenta.gente[0] > P.pob * 0.12,
+  alquiler: (P) => P.alquiler > 1.3 && P.vida.alquiler[1] > 27,
   barrio: (P) => P.pob > 900 && servidos(P) < 0.55,
   compra: (P) => P.precios.hortaliza / P.base.hortaliza > 1.3,
   libertad: (P) => P.leyes.sindicatos < 2 && P.lucha.malestar > 38 && P.cuenta.taller > 200,
@@ -27,9 +29,9 @@ const cuando = {
 };
 const TEXTO = {
   salario: (P) => `Con lo que cobra, una familia de jornaleros gasta el ${Math.round((P.vida.gasto[0] / P.vida.entra[0]) * 100)} % en lo más básico. Quieren que suba el salario mínimo.`,
-  alquiler: (P) => `Un obrero paga de alquiler el ${Math.round(P.vida.alquiler[1])} % de lo que entra en casa, y cada mes sube.`,
-  barrio: () => 'Media ciudad no tiene cerca ni escuela ni médico. Hay firmas, pancartas en los balcones y una reunión en la parroquia.',
-  compra: () => 'La verdura está más cara que nunca. Han decidido no comprar hasta que baje.',
+  alquiler: (P) => `Un obrero paga de alquiler el ${Math.round(P.vida.alquiler[1])} % de lo que entra en casa. Hace nada pagaba menos.`,
+  barrio: (P) => `El ${Math.round((1 - servidos(P)) * 100)} % de las casas no tiene cerca escuela, médico ni jardín. Hay firmas, pancartas y una reunión en la parroquia.`,
+  compra: (P) => `La verdura cuesta un ${Math.round((P.precios.hortaliza / P.base.hortaliza - 1) * 100)} % más de lo normal. Han decidido no comprar hasta que baje.`,
   libertad: () => 'No quieren más al sindicato vertical. Se reúnen en las parroquias y en los bares y ya son muchos.',
   campo: () => 'Dicen que venden por menos de lo que les cuesta. Hay tractores en fila a la entrada de la ciudad.',
   bus: () => 'Una hora andando para ir a trabajar. Han parado un autobús en mitad de la calle y no se bajan.',
@@ -51,15 +53,15 @@ export const nuevaLucha = () => ({ malestar: 18, organizados: 0, promesas: [], c
 
 /** Cada mes: sube o baja el malestar, y se mira si has cumplido lo prometido. */
 export function cerrarLucha(P) {
-  const L = P.lucha, V = P.vida;
-  const meta = limitar(12 + V.ahogo * 0.42 + Math.max(0, V.gini - 0.36) * 120 + Math.max(0, P.paro - 7) * 1.3 + Math.max(0, P.alquiler - 1.2) * 26 + Math.max(0, P.impuestos.vivienda - 9) * 3.5 + [7, 2, -6][P.leyes.sindicatos] + [5, 0, -5][P.leyes.salario] - (P.calidad - 45) * 0.35, 0, 100);
+  const L = P.lucha;
+  const meta = limitar(suma(motivosCalle(P)), 0, 100);
   L.malestar = limitar(L.malestar + (meta - L.malestar) * 0.05, 0, 100);
   const org = limitar((P.cuenta.taller / Math.max(300, P.cuenta.activos)) * 45 + [2, 16, 32][P.leyes.sindicatos] + (P.anyo() - 1964) * 0.8, 0, 90);
   L.organizados += (org - L.organizados) * 0.04;
   for (const p of [...L.promesas]) {
     const D = PETICIONES[p.que]; p.quedan--;
     if (D.listo(P, p.foto)) { L.promesas.splice(L.promesas.indexOf(p), 1); L.cumplidas++; P.efecto({ malestar: -15, vecinos: 6, influencia: 5 }); P.diario.unshift({ mes: P.mes(), titulo: `Promesa cumplida: ${D.nombre.toLowerCase()}`, tipo: 'proyecto' }); P.nota = `Has cumplido: «${D.nombre}». Se nota en la calle.`; } else if (p.quedan <= 0) {
-      L.promesas.splice(L.promesas.indexOf(p), 1); L.rotas++; P.efecto({ malestar: 16, vecinos: -8, mod: huelga(3) }); P.diario.unshift({ mes: P.mes(), titulo: `Huelga: no cumpliste «${D.nombre.toLowerCase()}»`, tipo: 'inventado' }); P.nota = `No cumpliste «${D.nombre}». Hay huelga durante tres meses.`;
+      L.promesas.splice(L.promesas.indexOf(p), 1); L.rotas++; L.por = [`No cumpliste «${D.nombre.toLowerCase()}»`, P.luna()]; P.efecto({ malestar: 16, vecinos: -8, mod: huelga(3) }); P.diario.unshift({ mes: P.mes(), titulo: `Huelga: no cumpliste «${D.nombre.toLowerCase()}»`, tipo: 'inventado' }); P.nota = `No cumpliste «${D.nombre}». Hay huelga durante tres meses.`;
     }
   }
 }

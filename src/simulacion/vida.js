@@ -34,8 +34,9 @@ export function calcularVida(P) {
   const gini = N && S ? 1 - (2 * area) / (N * S) : 0;
   const parte = c.gente.map((g) => g / Math.max(1, c.gente[0] + c.gente[1] + c.gente[2])), coste = gasto.reduce((s, g, l) => s + (g / BASE[l]) * (total ? parte[l] : 1 / 3), 0) * 100;
   // a partir de qué sueldo (entre familias hay más diferencia que entre sueldos: unas tienen un sueldo y otras tres) llega cada familia a fin de mes
-  let ahogo = 0; for (let l = 0; l < 3; l++) { const justo = gasto[l] / SUELDOS; ahogo += parte[l] * limitar((Math.log(justo / (cobra[l] + (media - cobra[l]) * t)) / 0.3 + 1.7) / 3.4, 0, 1); }
-  P.vida = { mediana, media, gini, coste, real: (mediana / coste) * 100, ahogo: ahogo * 100, gasto, entra, alquiler: gasto.map((g, l) => ((RENTA[l] * P.alquiler * F ** 0.8) / entra[l]) * 100) };
+  const apuro = []; for (let l = 0; l < 3; l++) { const justo = gasto[l] / SUELDOS; apuro[l] = 100 * limitar((Math.log(justo / (cobra[l] + (media - cobra[l]) * t)) / 0.3 + 1.7) / 3.4, 0, 1); }
+  const ahogo = apuro.reduce((s, v, l) => s + v * parte[l], 0);
+  P.vida = { mediana, media, gini, coste, real: (mediana / coste) * 100, ahogo, apuro, gasto, entra, alquiler: gasto.map((g, l) => ((RENTA[l] * P.alquiler * F ** 0.8) / entra[l]) * 100) };
 }
 
 /** Una frase sobre cómo vive cada nivel. */

@@ -13,6 +13,7 @@ import { EMPRESAS } from './empresas.js';
 import { repartirNormas } from './distritos.js';
 import { atadas, gobiernaOtro, parado, topeDeuda, tropezar } from './tropiezos.js';
 import { aFamilia, CARTAS, cerrarGente, ECOS, nuevaGente } from './familias.js';
+import { motivosVecinos, suma } from './motivos.js';
 import { cerrarPulso, nuevoPulso } from './pulso.js';
 import { mirarRecados, nuevosRecados } from './recados.js';
 import { CARTA_MAGNATE, cartaMagnate, cerrarMagnates, responderMagnate } from './magnates.js';
@@ -31,7 +32,7 @@ import { AZAR_FUTURO, FECHAS_2 } from './historia.js';
 import { FECHAS_4 } from './historia2.js';
 import { cerrarFuturo, ESTADOS, independiente, nuevoFuturo } from './futuro.js';
 import { AUTONOMIA, enMadrid, EXTERIOR, FIESTAS, GRUPOS, LEYES, MAYORIA, MINISTERIOS, MISION, ORDENANZAS, PLAN, PLANES, PROYECTOS, repartirEscanos, VERBENA } from './politica.js';
-import { cerrarOpinion, enfado, nuevaOpinion } from './opinion.js';
+import { cerrarOpinion, nuevaOpinion } from './opinion.js';
 import { mazo } from './reparto.js';
 import { cerrarVuelos, nuevosVuelos } from './aerolineas.js';
 import { aLago, AZAR_LAGO, cerrarAlbufera, FECHAS_LAGO, nuevaAlbufera } from './albufera.js';
@@ -48,7 +49,8 @@ export const VERSION = 5, SEMANAS = 4, MUERTE = 1975 * 12 + 11, VOTACION = 1977 
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const PRECIO_ZONA = { 1: 3, 2: 4, 3: 5, 4: 1, 6: 7 };
 export const PRECIO_CAMPO = { justo: 45, poco: 14 }; // lo que se paga por expropiar un campo
-export const PRECIO_CRUCE = { 1: 120, 2: 350 }; // semáforo y rotonda
+export const PRECIO_CRUCE = { 1: 120, 2: 350 }; // semáforo y rotonda grande
+export const ROTONDA = { 9: ['Rotonda grande', 350], 5: ['Rotonda mediana', 240], 2.5: ['Rotonda pequeña', 150] };
 export const PRECIO_PEATONAL = 2.4; // quitar el asfalto y poner losa, árboles y bancos
 export const PRECIO_BICI = 0.7; // miles de pesetas por metro
 export const PRECIO_MURO = { derribar: 160, rehabilitar: 1500 }, PRECIO_VELLA = { dinero: 3800, puntos: 18 };
@@ -70,7 +72,7 @@ export class Partida {
       grupos: { vecinos: 55, comercio: 52, huerta: 50, empresa: 52 }, precios: {}, mundo: {}, historia: [], diario: [],
       trafico: { coches: 0, media: 90, peor: 0, atasco: 0, bus: 0, andando: 0 }, pob: 0, paro: 5, calidad: 50, exporta: 0, importa: 0, comercioExterior: {}, valorHuerta: 0, valorTaller: 0, pib: 0, pibCap: 0, sectores: {}, redes: [],
       sueldo: NIVELES.map((n) => n.base), alquiler: 0.9, cubierto: [0, 0, 0], paroNivel: [0, 0, 0], quieren: [0, 0, 0], apetece: [1, 1, 1], chabolas: [0, 0], sinCasa: 0, sedera: 0, apoyo: null, justo: true, ultimaVotacion: null, ultimaVerbena: -99,
-      comercio: nuevoComercio(), empresas: [], distritos: [], cuadros: {}, orden: nuevoOrden(), futuro: nuevoFuturo(), complejidad: 1, moneda: 'peseta', burbuja: 0, quemado: -99, lucha: nuevaLucha(), capitulos: [], ultimoCapitulo: -99, vida: { mediana: 0, media: 0, gini: 0, coste: 100, real: 0, ahogo: 0, gasto: [1, 1, 1], entra: [1, 1, 1], alquiler: [0, 0, 0] }, ventas: [], uso: { camion: 0, tren: 0, barco: 0, avion: 0, barcos: {} },
+      callados: {}, comercio: nuevoComercio(), empresas: [], distritos: [], cuadros: {}, orden: nuevoOrden(), futuro: nuevoFuturo(), complejidad: 1, moneda: 'peseta', burbuja: 0, quemado: -99, lucha: nuevaLucha(), capitulos: [], ultimoCapitulo: -99, vida: { mediana: 0, media: 0, gini: 0, coste: 100, real: 0, ahogo: 0, gasto: [1, 1, 1], entra: [1, 1, 1], alquiler: [0, 0, 0] }, ventas: [], uso: { camion: 0, tren: 0, barco: 0, avion: 0, barcos: {} },
     });
     for (const [b, B] of Object.entries(BIENES)) { this.precios[b] = B.base; this.mundo[b] = 1; }
     this.base = Object.fromEntries(Object.entries(BIENES).map(([b, B]) => [b, B.base]));
@@ -452,14 +454,18 @@ export class Partida {
   }
   costeParada(l, n) { const T = TRANSPORTE[l.tipo ?? 'bus'], u = this.red.nodos.get(l.paradas.at(-1)); if (!u) return T.parada; const m = largoLinea(this, { ...l, paradas: [u.id, n.id] }); return m ? T.parada + (m / 1000) * T.km : null; }
 
+  /** Qué pasaría en un cruce al poner eso: precio, tamaño de la rotonda que cabe y pegas. */
+  estudiaCruce(n, c) {
+    if (n.tramos.length < 3) return { motivo: 'Hace falta un cruce de tres calles o más' }; if ((n.c ?? 0) === c) return { motivo: 'Ya está puesto' };
+    if (!c) return { coste: 0 }; if (n.nivel || n.tramos.some((i) => this.red.tramos.get(i).puente)) return { motivo: 'En un puente no cabe' };
+    if (c !== 2) return { coste: PRECIO_CRUCE[c] }; const e = this.red.rotondaQueCabe(n);
+    return e ? { e, coste: ROTONDA[e][1] } : { motivo: 'No cabe: derriba antes los edificios de las esquinas' };
+  }
+
   /** Pone un semáforo (1), una rotonda (2) o nada (0) en un cruce. */
   cruce(n, c) {
-    if ((n.c ?? 0) === c || n.tramos.length < 3) return n.tramos.length < 3 ? 'Hace falta un cruce de tres calles o más' : 'Ya está puesto';
-    if (c && this.dinero < PRECIO_CRUCE[c]) return 'No hay dinero';
-    if (n.nivel || n.tramos.some((i) => this.red.tramos.get(i).puente)) return 'En un puente no cabe';
-    if (c === 2) { const R = this.red.radioRotonda(n) + 2; for (const p of this.red.parcelas.values()) if ((p.n || p.obra) && p.z !== ZONA.HUERTA && Math.hypot(p.x - n.x, p.y - n.y) < R + 11) return 'No cabe: derriba antes los edificios de las esquinas'; }
-    if (c) this.dinero -= PRECIO_CRUCE[c];
-    n.c = c; this.red.repasar(n.tramos.map((i) => this.red.tramos.get(i)));
+    const { motivo, coste, e } = this.estudiaCruce(n, c); if (motivo) return motivo; if (this.dinero < coste) return 'No hay dinero';
+    this.dinero -= coste; n.c = c; if (c === 2) n.e = e; else delete n.e; this.red.repasar(n.tramos.map((i) => this.red.tramos.get(i)));
     return '';
   }
 
@@ -622,6 +628,7 @@ export class Partida {
     this.suceso = null; this.memoria[s.id] = [i, this.anyo()];
     const e = { ...s.op[i].e }; if (!e.magnate && s.op.length > 1) noticia(this, s.titulo, `El alcalde decide: ${s.op[i].t.replace(/ \(.*?\)|[«»]/g, '').replace(/\.$/, '').toLowerCase()}. ${reaccion(this, i)}`, 'politica', s.fuerte || s.tipo === 'real' ? 7 : 4);
     if (this.ordenanzas.includes('cosechas') && s.id === 'helada') e.mod = [e.mod[0], Math.ceil(e.mod[1] / 2), e.mod[2]];
+    if (e.malestar >= 6) this.lucha.por = [s.titulo, this.luna()];
     this.efecto(e);
   }
 
@@ -639,7 +646,7 @@ export class Partida {
     const g = MINISTERIOS[k].gente[this.gabinete[k]];
     if (g.saber < 3) return { hacienda: 'Tú gasta, que ya entrará.', obras: 'Va todo sobre ruedas. Más o menos.', orden: 'La gente está encantada. Los que no, no lo dicen.', campo: 'El campo está donde siempre.' }[k];
     if (k === 'hacienda') return this.saldo < 0 ? 'Gastamos más de lo que entra. Sube un impuesto o frena las obras.' : this.asignacion() > 0 ? `Sin el dinero de Madrid, el mes ${this.saldo > this.asignacion() ? 'también cuadraría' : 'no cuadraría'}.` : 'Las cuentas cuadran. Es momento de invertir.';
-    if (k === 'obras') return this.trafico.atasco > 0.08 ? 'Hay atascos. Abre otra calle paralela a la más cargada.' : this.demanda.vivienda > 35 ? 'Falta vivienda. Pinta más suelo o sube la densidad.' : 'Vivienda y calles van bien por ahora.';
+    if (k === 'obras') return this.trafico.atasco > 0.2 ? 'Hay atascos. Abre otra calle paralela a la más cargada.' : this.demanda.vivienda > 35 ? 'Falta vivienda. Pinta más suelo o sube la densidad.' : 'Vivienda y calles van bien por ahora.';
     if (k === 'orden') return this.corrupcion > 25 ? 'Se habla de sobres. Si sale en los papeles, lo pagaremos.' : this.grupos.vecinos < 45 ? 'Los vecinos están hartos. Escuelas y un poco de libertad ayudarían.' : 'La calle está tranquila.';
     return this.paro > 9 ? `El paro está en el ${Math.round(this.paro)} %. Hacen falta talleres.` : this.paro < 2.5 ? 'Falta gente para trabajar. Hay que traer vecinos.' : 'Hay trabajo para casi todos.';
   }
@@ -739,7 +746,7 @@ export class Partida {
     const G = this.grupos, T = this.trafico, I = this.impuestos;
     const leyes = (g) => Object.entries(this.leyes).reduce((s, [k, l]) => s + (LEYES[k][g]?.[l] ?? 0), 0), etapa = this.regimen(), ar = this.comercio.aranceles;
     const metas = {
-      vecinos: this.calidad + (this.capitulos.includes('orden') ? 9.5 : 8) - Math.max(0, this.vida.ahogo - 8) * 0.28 + leyes('vecinos') * (etapa === 'tecnocracia' ? 0.6 : 1.5) + this.mod('vecinosMeta', 0) + tono(this) * 0.05 - enfado(this) - Math.max(0, this.paro - 9) * 0.8 - this.corrupcion * 0.12 - Math.min(18, parado(this) * 10) - Math.max(0, this.demanda.vivienda - 60) * 0.4 - this.retraso() * 40 - Math.min(14, (this.chabolas[0] + this.chabolas[1]) / Math.max(200, this.pob) * 60),
+      vecinos: suma(motivosVecinos(this)),
       comercio: 56 - ar.fabrica * 0.28 - ar.campo * 0.15 + this.mod('comercioMeta', 0) + leyes('comercio') - this.retraso() * 14 + limitar(this.demanda.comercio, -60, 60) * 0.14 - T.atasco * 70 - (I.comercio - 9) * 3,
       huerta: 52 - Math.min(16, (this.cuenta.tomas ?? 0) * 2.5) + ar.campo * 0.3 + leyes('huerta') + this.mod('huertaMeta', 0) + (this.precios.hortaliza / 4 - 1) * 26 + (this.precios.naranja / 6 - 1) * 16 - (I.huerta - 6) * 4,
       empresa: 54 - ar.materia * 0.55 + ar.fabrica * 0.12 + leyes('empresa') + limitar(this.demanda.taller, -60, 60) * 0.12 - (I.taller - 9) * 3 - T.atasco * 40 - (this.paro < 3 ? 5 : 0),
@@ -797,33 +804,6 @@ export class Partida {
     this.red.ponerVia(...SUELO[id]); this.apear(id); this.limpiarLineas(); calcularBarrios(this);
   }
 
-  avisos() {
-    const a = [], S = this.suministro, casas = this.cuenta.casas;
-    if (this.dinero < 0) a.push(['mal', `Estás en números rojos. Si la deuda pasa de ${Math.round(topeDeuda(this) / 1000)} millones, quiebras y vendrán a intervenir.`]);
-    else if (this.saldo < -30 && this.dinero < -this.saldo * 14) a.push(['mal', 'Gastas más de lo que entra. Mira Economía.']);
-    if (!S.luz.da) a.push(['ojo', 'No hay luz: sin ella nadie construye. Pon una fábrica de luz junto a una calle, algo apartada de las casas.']);
-    else if (S.luz.pide > S.luz.da * 0.97) a.push(['ojo', 'La luz no llega para todos. Añade otra central en Luz.']);
-    if (S.agua.pide > S.agua.da * 0.97) a.push(['ojo', 'El agua no llega para todos. Añade otro pozo en Agua.']);
-    if (this.malos > 2) a.push(['mal', `Madrid ha perdido la paciencia: ${10 - this.malos} meses para que manden un interventor.`]);
-    else if (this.quieto > 45) a.push([this.quieto > 60 ? 'mal' : 'ojo', this.regimen() === 'tecnocracia' ? 'En Madrid preguntan qué haces. Gasta puntos para que la historia avance: mira Avance.' : 'La gente espera algo nuevo. Gasta puntos para que la historia avance.']);
-    if (parado(this) > 0.15) a.push(['ojo', `Tienes ${Math.round(this.dinero / 1000)} millones parados y la gente lo sabe. Gástalos en servicios, proyectos o calles, o baja impuestos. Si no, Madrid pasará el cepillo.`]);
-    if (this.demanda.vivienda > 45 && ![...this.red.parcelas.values()].some((p) => p.z === 1 && !p.n)) a.push(['ojo', casas ? 'Hay trabajo y faltan casas. Pinta más suelo de vivienda.' : 'La sedera busca obreros y no hay ni una casa. Pinta suelo de vivienda.']);
-    if (this.chabolas[0] + this.chabolas[1] > 15) a.push(['ojo', `${Math.round(this.chabolas[0] + this.chabolas[1])} personas viven en chabolas. Hace falta vivienda, mejor si es barata.`]);
-    if (this.trafico.atasco > 0.1) a.push(['ojo', 'Hay atascos. Abre otra calle para repartir los coches.']);
-    const agua = falta(this); if (agua !== null && agua <= 8 && !this.crecida) a.push([this.rio.prot !== null && this.rio.prot > 90 ? 'bien' : 'mal', `Riada en ${Math.max(1, agua)} ${agua <= 1 ? 'mes' : 'meses'}. ${this.rio.prot === null || this.rio.viejo ? 'No sabes por dónde entrará: encarga un estudio en Río.' : `Hoy se salvaría el ${this.rio.prot} % de la ciudad.`}`]);
-    if (this.paro > 13) a.push(['ojo', 'Mucha gente sin trabajo. Faltan talleres, comercios o huerta.']);
-    if (this.retraso() > 0.35) a.push(['ojo', 'La Zona crece poco para el año que es, y la gente se cansa.']);
-    for (const p of this.lucha.promesas) if (p.quedan <= 4) a.push(['ojo', `Prometiste «${PETICIONES[p.que].nombre.toLowerCase()}» y quedan ${p.quedan} ${p.quedan === 1 ? 'mes' : 'meses'}. Toca ${PETICIONES[p.que].pide}.`]);
-    if (this.capitulos.includes('compra') && this.despensa() < 0.3) a.push(['ojo', `Casi toda la comida viene de fuera: solo el ${Math.round(this.despensa() * 100)} % es tuya. Pinta huerta o pon dinero en una comarca.`]);
-    if (this.capitulos.includes('sindicatos') && this.lucha.malestar > 55) a.push(['mal', 'Hay mucho malestar en la calle. Mira cómo vive la gente en Economía.']);
-    if (this.regimen() === 'transicion') { const e = this.encuesta().escanos; a.push([e.tuyo > Math.max(e.vecinos, e.comercio, e.huerta) ? 'bien' : 'mal', `Si se votara hoy sacarías ${e.tuyo} de 99 escaños. Se vota en junio de 1977.`]); }
-    if (this.capitulos.includes('mejoras')) { const viejos = [...this.red.parcelas.values()].filter((p) => p.z === 3 && p.at > 1).length; if (viejos > 5) a.push(['ojo', `${viejos} fábricas se han quedado viejas y rinden menos. Toca una para modernizarla.`]); }
-    if (this.abierto('politica') && !Object.keys(this.gabinete).length) a.push(['bien', 'No tienes ministros. Nombra a alguien en Política, aunque sea tu primo.']);
-    if (this.abierto('fiestas') && !this.pegaFiesta('fallas')) a.push(['bien', 'Los vecinos quieren plantar una falla. Mira Fiestas, en Política.']);
-    if (this.abierto('proyectos') && !this.enCurso && this.puntos.desarrollo > 35) a.push(['bien', 'Tienes puntos de desarrollo de sobra. Elige un proyecto en Política.']);
-    return a;
-  }
-
   masAndada() { let m = null; for (const t of this.red.tramos.values()) if (!m || (t.pie ?? 0) > m.pie) m = t; return m; }
   peorTramo() { let m = null; for (const t of this.red.tramos.values()) if (!m || carga(t) > carga(m)) m = t; return m; }
 
@@ -832,9 +812,9 @@ export class Partida {
     while (this.trozo) this.avanzarPoco(); // nunca se guarda media semana
     const r1 = (v) => Math.round(v * 100) / 100, { red } = this, s = {};
     for (const k of ['semilla', 'cuna', 'vuelos', 'albufera', 'grandes', 'cuatro', 'carbon', 'recados', 'expats', 'opinion', 'cabecera', 'semana', 'avance', 'compas', 'inercia', 'empuje', 'planes', 'decada', 'puntos', 'gastado', 'logros', 'quieto', 'pib', 'pibCap', 'sueldo', 'alquiler', 'chabolas', 'sinCasa', 'apoyo', 'justo', 'ultimaVotacion', 'ultimaVerbena', 'dinero', 'saldo', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'libre', 'oposicion', 'intervenida', 'rescates', 'tropiezos', 'golpe', 'gente', 'pulso', 'memoria', 'portadas', 'magnates', 'ultimoMagnate', 'carta', 'prensa', 'regalo', 'marca', 'cola', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta', 'importa', 'comercio', 'empresas', 'distritos', 'cuadros', 'orden', 'futuro', 'complejidad', 'moneda', 'burbuja', 'quemado', 'lucha', 'capitulos', 'ultimoCapitulo', 'uso', 'vida', 'ventas', 'novedad', 'entradas', 'gastos']) s[k] = this[k];
-    s.acera = 1; s.lejos = 1; s.epocas = 1; s.ciencia = this.ciencia; s.estaciones = this.estaciones; s.tendido = this.tendido; s.rio = this.rio; s.tierra = this.tierra; s.terrenos = [...red.terrenos]; s.muralla = [...red.muralla];
+    s.callados = this.callados; s.acera = 1; s.lejos = 1; s.epocas = 1; s.ciencia = this.ciencia; s.estaciones = this.estaciones; s.tendido = this.tendido; s.rio = this.rio; s.tierra = this.tierra; s.terrenos = [...red.terrenos]; s.muralla = [...red.muralla];
     return JSON.stringify({ v: VERSION, s, sig: red.siguiente,
-      n: [...red.nodos.values()].map((n) => [n.id, r1(n.x), r1(n.y), n.c ?? 0, ...(n.nivel ? [n.nivel] : [])]),
+      n: [...red.nodos.values()].map((n) => [n.id, r1(n.x), r1(n.y), n.c === 2 && n.e < 9 ? (n.e === 5 ? 3 : 4) : n.c ?? 0, ...(n.nivel ? [n.nivel] : [])]),
       t: [...red.tramos.values()].map((t) => [t.id, t.a, t.b, t.tipo, t.nombre ?? '', [...t.flujo, t.pie ?? 0].map(Math.round), ...(t.bici || t.peatonal || t.alto ? [(t.bici ? 1 : 0) + (t.peatonal ? 2 : 0)] : []), ...(t.alto ? [t.nivel] : [])]),
       p: [...red.parcelas.values()].map((p) => [p.id, p.x, p.y, Math.round(p.r * 1e5) / 1e5, p.f, p.t, p.z, p.n, r1(p.o), r1(p.p), r1(p.q), p.obra ?? 0, p.c ?? 0, p.sv ?? 0, p.dano ?? 0, p.d ?? 1, p.e ?? 1, ...p.g.map(r1), ...guardarMejoras(p)]) });
   }
@@ -851,7 +831,7 @@ export class Partida {
     if (P.suceso?.id === 'pandemia') P.suceso = null; P.mods = P.mods.filter((m) => m.nombre !== 'Pandemia'); // ese capítulo ya no existe
     if (P.tutorial === 99) P.tutorial = 7; // «Lo quiero todo ya» parecía saltar la guía y abría el juego entero: ahora se va abriendo
     red.terrenos = new Set(d.s.terrenos); delete P.terrenos; red.muralla = [...d.s.muralla]; delete P.muralla;
-    for (const [id, x, y, c, nivel] of d.n) red.nodos.set(id, { id, x, y, c, tramos: [], ...(nivel ? { nivel } : {}) });
+    for (const [id, x, y, c, nivel] of d.n) red.nodos.set(id, { id, x, y, c: Math.min(c, 2), tramos: [], ...(c > 1 ? { e: [9, 5, 2.5][c - 2] } : {}), ...(nivel ? { nivel } : {}) });
     for (const h of P.hechos) if (SUELO[h]) red.marcarVia(...SUELO[h]);
     marcarTierra(P);
     for (const [id, a, b, tipo, nombre, flujo, bici, nivel] of d.t) {

@@ -53,3 +53,6 @@ export function grafica(valores, titulo) {
   return `<figure class="grafica"><figcaption>${titulo}: entre ${num(min)} y ${num(max)}</figcaption><svg viewBox="0 0 300 72" preserveAspectRatio="none" role="img" aria-label="${titulo}: de ${num(valores[0])} a ${num(valores.at(-1))}"><polygon points="0,72 ${p.join(' ')} 300,72"/><polyline points="${p.join(' ')}"/></svg></figure>`;
 }
 export const barra = (v, clase = '') => `<span class="medidor ${clase}"><i style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;
+
+/** Los sumandos de una cifra, del que más pesa al que menos. malo: cuando sumar es lo malo. Al tocar uno vas a donde se arregla. */
+export const motivos = (l, malo = false) => { const f = l.filter((m) => m.nombre && Math.abs(m.v) >= 0.8).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 6); return f.length ? `<div class="motivos">${f.map((m) => { const c = m.v > 0 === malo ? 'mal' : 'bien', t = `${m.nombre}<b>${m.v > 0 ? '+' : '−'}${Math.round(Math.abs(m.v)) || 1}</b>`; return m.ir ? `<button class="${c}" data-a="ir" data-v="${m.ir}">${t}</button>` : `<span class="${c}">${t}</span>`; }).join('')}</div>` : ''; };
