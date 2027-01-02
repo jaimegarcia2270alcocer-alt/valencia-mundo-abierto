@@ -10,6 +10,10 @@ import * as CON from '../src/bilbao/simulacion/concejo.js';
 import * as ORD from '../src/bilbao/simulacion/ordenanzas.js';
 import * as TRA from '../src/bilbao/simulacion/trabajo.js';
 import * as COR from '../src/bilbao/simulacion/correo.js';
+import * as SER from '../src/bilbao/simulacion/orden.js';
+import * as TEC from '../src/bilbao/simulacion/tecnica.js';
+import * as RIA from '../src/bilbao/simulacion/riada.js';
+import * as LIN from '../src/bilbao/simulacion/transporte.js';
 import * as ORO from '../src/bilbao/simulacion/oro.js';
 import { digno, peso } from '../src/bilbao/simulacion/economia.js';
 import { EDIFICIOS as E, OBRAS as O } from '../src/bilbao/simulacion/catalogo.js';
@@ -36,6 +40,7 @@ export function jugar(semilla, modo = 'listo', dias = J.FIN + 60, { P = J.crear(
   return Object.assign(r, { P, e: J.estado(P) });
 }
 function actua(P, modo, C, dado, uno) {
+  if (modo !== 'vago' && dado() < 0.12) servicios(P, modo, dado, uno);
   for (const q of COR.buzon(P)) if (dado() < 0.12) COR.contestar(P, q.n, modo === 'mina' ? 1 : dado() < 0.6 ? 0 : 1);
   if (modo !== 'vago' && dado() < 0.05) { const c = uno(CON.cargos(P)); if (!P.concejo?.[c] || modo === 'loco') CON.nombrar(P, uno(CON.opciones(P, c)) ?? `${c}:0:0`); if (modo === 'loco' && dado() < 0.3) CON.cesar(P, c); }
   if (modo !== 'vago' && ORD.abiertoN(P) && dado() < 0.03) { const b = uno(P.barrios), l = ORD.posibles(P, b); if (modo === 'loco' || ORD.puestas(P, b).length < 2) ORD.norma(P, b, uno(l)); }
@@ -67,4 +72,12 @@ function actua(P, modo, C, dado, uno) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) for (const modo of process.argv[3] ? [process.argv[3]] : Object.keys(MODOS)) for (let i = 1; i <= +(process.argv[2] ?? 2); i++) {
   const t = performance.now(), R = jugar(i, modo), { P, e } = R, w = peso(P), n = (v) => Math.round(v).toLocaleString('es-ES'); console.log(`${modo} ${i}: encargos ${P.enc}, vecinos ${n(e.pob)}, caja ${n(P.din)} (mín ${n(R.min)}, máx ${n(R.max)}), PIB ${n(P.pib.t)} = ${w.parte.toFixed(2)} % de España, ${w.rel.toFixed(2)} por cabeza; mina ${Math.round(P.pib.s.mina / P.pib.t * 100)} %, hierro ${Math.round(P.pib.s.hierro / P.pib.t * 100)} %, puerto ${Math.round(P.pib.s.puerto / P.pib.t * 100)} %; clima ${P.inv.clima.toFixed(0)}, tensión ${P.tension.toFixed(0)}, ánimo ${P.animo.toFixed(0)}, salud ${P.salud.toFixed(0)}, recelo ${P.sospecha.toFixed(0)}, influencia ${P.infl.toFixed(0)}, flota ${P.flota.n}+${P.flota.otros}, colonia ${M.colonia(P).toFixed(0)}; sucesos ${R.sucesos}, gacetas ${P.ed.at(-1)?.n}; ${(performance.now() - t).toFixed(0)} ms`);
   if (process.argv[4]) { console.log('  encargos por año:', R.hitos.map(([, d]) => (1876.6 + d / 360).toFixed(1)).join(' ')); console.log('  caja por año (miles):', R.caja.join(' ')); console.log('  PIB:', P.pibs.filter((_, j) => j % 4 === 0).map((q) => Math.round(q[1] / 1000)).join(' ')); }
+}
+
+/** Guardias, adelantos, defensas de la ría y líneas: lo justo para que todo se use. */
+function servicios(P, modo, dado, uno) {
+  const O = P.orden, T = P.tec, loco = modo === 'loco'; if (O) { if (O.g < SER.faltan(P) * (loco ? 2 : 0.8) && P.din > 9000) SER.ajustaGuardia(P, 1); if (dado() < 0.2) SER.mandaRonda(P, uno(['ronda:calle', 'ronda:muelle', 'ronda:taberna', 'trato:charla', 'trato:mano'])); }
+  if (T) { if (!T.c) for (const k of Object.keys(TEC.ADELANTOS)) if (!TEC.impideT(P, k)) { TEC.estudia(P, k); break; } if (!TEC.escuelaIng(P) && P.din > TEC.costeEscuela(P) * 3) TEC.fundaEscuela(P); TEC.gastaT(P, P.din > 200000 ? 2 : 1); }
+  if (RIA.abiertoR(P)) { const k = uno(Object.keys(RIA.OBRAS_R)); if (P.din > RIA.precioR(P, k) * 4) RIA.obraR(P, k); }
+  if (LIN.abiertoV(P)) { const l = P.tra?.l ?? [], a = uno(P.barrios), b = uno(P.barrios), t = uno(Object.keys(LIN.TIPOS)); if (!LIN.impideL(P, a, b, t) && P.din > LIN.precioL(P, a, b, t) * 4) LIN.abrirL(P, a, b, t); for (const q of [...l]) { const c = LIN.cuentaL(P, q); if (c.lleno > 1.05) LIN.tocaL(P, q.id, 'mas'); else if (c.lleno < 0.4 && q.n > 1) LIN.tocaL(P, q.id, 'menos'); if (c.entra < c.gasta && P.dia % 3 === 0) { LIN.tocaL(P, q.id, q.p < 20 ? 'sube' : 'quita'); } } }
 }

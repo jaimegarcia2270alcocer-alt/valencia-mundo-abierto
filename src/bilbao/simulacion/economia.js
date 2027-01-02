@@ -5,6 +5,9 @@ import { cifra } from './vecinos.js';
 import { ayudaMar, lleva, libres } from './mundo.js';
 import { bonoConcejo } from './concejo.js';
 import { bonoNormas } from './ordenanzas.js';
+import { bonoOrden } from './orden.js';
+import { bonoTecnica } from './tecnica.js';
+import { bonoTransporte } from './transporte.js';
 
 /** Un vecino, una peseta o una tonelada del juego cuentan por tantos de verdad. */
 export const ESCALA = 25;
@@ -26,7 +29,7 @@ export const POR_CABEZA = { espana: curva([[1870, 1207], [1913, 2056], [1914, 20
 const ANYO0 = 1876 + 7 / 12, lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const anyo = (P) => ANYO0 + P.dia / 360;
 const salto = (P, n) => (cifra(P.semilla * 13 + n, Math.floor(P.dia / 30)) - 0.5) * 2 * [0, 0.05, 0.15][P.modo ?? 1];
-export const efecto = (P, k) => P.efectos.reduce((t, e) => t + (e.k === k && e.hasta > P.dia ? e.v : 0), 0) + bonoConcejo(P, k) + bonoNormas(P, k);
+export const efecto = (P, k) => P.efectos.reduce((t, e) => t + (e.k === k && e.hasta > P.dia ? e.v : 0), 0) + bonoConcejo(P, k) + bonoNormas(P, k) + bonoOrden(P, k) + bonoTecnica(P, k) + bonoTransporte(P, k);
 export const mercado = (P) => { const a = anyo(P); return { mineral: MINERAL(a) * (1 + salto(P, 1)), acero: ACERO(a) * (1 + salto(P, 2)), flete: FLETE(a) * (1 + salto(P, 3) * 1.6), veta: VETA(a) }; };
 export const nivel = (P, k) => P.comarcas?.[k]?.n ?? 0, ley = (P, k) => (P.leyes?.[k] ?? -1) > P.dia;
 /** Lo que cuesta vivir y el jornal con el que se vive sin apuros. */

@@ -20,6 +20,11 @@ import { mesConcejo, nominas, SISA } from './concejo.js';
 import { costeNormas } from './ordenanzas.js';
 import { costeCajas, mesTrabajo, PARO } from './trabajo.js';
 import { mesCorreo } from './correo.js';
+import { costeOrden, mesOrden, SUCESOS_O } from './orden.js';
+import { costeTec, mesTecnica } from './tecnica.js';
+import { mesRiada, RIADA } from './riada.js';
+import { dineroL, mesTransporte } from './transporte.js';
+import { CAPITULO, mesHistorias } from './historias.js';
 
 export const MES = 30, ANYO = 360, lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const fecha = (d) => { const n = INICIO.anyo * 12 + INICIO.mes - 1 + Math.floor(d / MES); return { a: Math.floor(n / 12), m: (n % 12) + 1, d: (Math.floor(d) % MES) + 1 }; };
@@ -165,7 +170,7 @@ const RENTAS = ['puentev', 'tranvia', 'aceria', 'astillero', 'estadio'];
 export function cuentasDe(P, s) {
   const G = P.gente, M = mercado(P), C = caro(P), t = P.pib, para = efecto(P, 'huelga') > 0 ? 0.3 : 1; let obras = 0; for (const k of RENTAS) { const q = P.lineas[k]; if (q?.n) obras += O[k].renta * q.n * (q.priv ? q.parte ?? 0 : 1) * (k === 'aceria' || k === 'astillero' ? M.acero * Math.max(0.3, s.plantilla) * para : 1); }
   const hac = 1 + efecto(P, 'hacienda'); return { consumos: hac * (G.casco + G.obrera * 0.7 + G.rica * 14) * P.tasas.consumos * 2.4 * (0.6 + 0.4 * C + Math.max(0, C - 1.8) * 0.5), mineral: P.mineral ?? 0, negocios: s.renta * Math.min(1, s.pob / 250), horno: ((P.fundidoMio ?? 0) / O.horno.come) * O.horno.renta * M.acero, obras, industria: hac * ((t.s.hierro ?? 0) + (t.s.puerto ?? 0) + (t.s.comercio ?? 0) * 0.2) / 12 * 0.014, barcos: libres(P) * 420 * M.flete, rutas: P.dineroMar ?? 0, astillero: cuentaAstillero(P), oro: custodia(P), interes: (P.credito * (0.045 + efecto(P, 'interes'))) / 12,
-    gastos: -(s.mes + 60 + P.calles.length * 14 + s.pob * Math.min(1.5, s.pob / 2400) * pide(P)) * C, sueldos: -nominas(P), normas: -costeNormas(P), cajas: -costeCajas(P), cupo: -cupo(P) };
+    gastos: -(s.mes + 60 + P.calles.length * 14 + s.pob * Math.min(1.5, s.pob / 2400) * pide(P)) * C, sueldos: -nominas(P), normas: -costeNormas(P), cajas: -costeCajas(P), lineas: dineroL(P), orden: -costeOrden(P), tecnica: -costeTec(P), cupo: -cupo(P) };
 }
 /** Lo que llega de fuera cada mes: respuestas, delegaciones, averías y noticias. */
 function cuentaMundo(P) {
@@ -188,7 +193,7 @@ function mes(P) {
   if (cu && cu < 60000 && P.dia - (P.m.encDia ?? 0) > 240 && P.din < cu && P.m.adelanto !== e.id) { P.m.adelanto = e.id; const d = Math.round((cu * 0.7) / 100) * 100; P.din += d; P.sospecha = lim(P.sospecha + 3); aviso(P, `Una casa inglesa adelanta ${letra(d)} pesetas para esto: ${e.t}. Sonríe al firmar.`, 'bien'); }
   P.serie.push([P.dia, Math.round(s.pob), Math.round(P.din), Math.round(P.export)]); P.efectos = P.efectos.filter((q) => q.hasta > P.dia); mesRecado(P, s);
   if (s.pob > 25 && azar(P) < 0.26) aviso(P, `«${voz(P, s, azar(P))}»`, 'voz');
-  editar(P); mesCorreo(P); mirarOro(P); mesTrabajo(P); mesConcejo(P); mesEmpresarios(P); mirarSucesos(P);
+  editar(P); mesCorreo(P); mirarOro(P); mesTrabajo(P); mesConcejo(P); mesEmpresarios(P); mesOrden(P, s); mesTecnica(P, s); mesTransporte(P); mesRiada(P); mesHistorias(P); mirarSucesos(P);
 }
 
 // ---- encargos ----
@@ -200,7 +205,7 @@ function encargo(P) { if (P.dia > DEUSTO && !P.barrios.includes('deusto')) desbl
 // ---- decisiones ----
 const vale = (v, P) => (typeof v === 'function' ? v(P) : v), cuanto = (P, v, fijo) => (!v ? 0 : fijo || Math.abs(v) <= 120 ? v : redondo(v * escala(P)));
 /** El suceso en curso con sus cifras de hoy: lo que cuesta, lo que da y a qué afecta cada respuesta. */
-const busca = (id) => [CARTA, TRAMPA, PELEA, SISA, PARO, ...DECISIONES].find((q) => q.id === id) ?? SUCESOS.find((q) => q.id === id);
+const busca = (id) => [CARTA, TRAMPA, PELEA, SISA, PARO, RIADA, CAPITULO, ...SUCESOS_O, ...DECISIONES].find((q) => q.id === id) ?? SUCESOS.find((q) => q.id === id);
 export function suceso(P, s = P.decision && busca(P.decision.id)) {
   if (!s) return null; return { ...s, de: vale(s.de, P), titulo: vale(s.titulo, P), texto: vale(s.texto, P), porque: vale(s.porque, P) ?? '', op: vale(s.op, P).map((o) => {
     const e = vale(o.ef, P) ?? {}, cuesta = cuanto(P, vale(o.cuesta, P), o.fijo), din = cuanto(P, e.din, o.fijo), dura = e.dura ?? [], ch = [], mete = (k, v, m = 0) => v && ch.push({ k, v, ...(m ? { m } : {}) }); mete('din', din - cuesta); for (const k of ['animo', 'salud', 'sospecha', 'tension', 'clima', 'infl']) mete(k, k === 'infl' ? (e.infl ?? 0) - (o.infl ?? 0) : e[k]); mete('inv', e.inv ? redondo(P.pib.t * e.inv) : 0); for (const [k, v, m] of dura) mete(k, v, m); for (const [k, v] of Object.entries(e.rel ?? {})) mete(`rel:${k}`, v); if (e.arbitrio) mete('arbitrio', e.arbitrio); if (e.jornal) mete('jornal', e.jornal);
