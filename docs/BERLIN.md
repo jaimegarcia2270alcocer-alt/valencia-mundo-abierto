@@ -179,6 +179,46 @@ Donde solo se da el sitio y un número, es el número de la ficha en ese sitio.
 | Final de 1987 | Se acaba el tope de alquiler de los pisos viejos del Oeste | [Mieterverein](https://www.berliner-mieterverein.de/magazin/online/mm0308/das-ende-der-mietpreisbindung-eine-bilanz-20-jahre-danach-030814.htm) |
 | 10/11-9 y 4-11-1989 | Hungría abre; gran manifestación en Alexanderplatz | bpb.de 132210 |
 
+### De 1950 a 1960 y de 1970 a 1988 (`decadas.js`)
+
+Comprobado en resúmenes de búsqueda de estas páginas. Lo que publican «El Mirador» y «La Nueva Aurora» es siempre del juego; el hecho y la nota de debajo, reales.
+
+| Fecha | Hecho | Fuente |
+|---|---|---|
+| 27 a 30-5-1950 | Encuentro de la Juventud Alemana | [Deutsche Digitale Bibliothek](https://www.deutsche-digitale-bibliothek.de/item/CYYG4BWUPSCDMXGOPQRI6VUKZDZUFKHB) |
+| 27-5-1952 y 31-1-1971 | Se corta el teléfono y vuelve | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131372/26-27-mai-1952/) |
+| 9 a 12-7-1952 | II Conferencia del partido; discurso de casi ocho horas | [bpb](https://www.bpb.de/themen/deutsche-teilung/ddr-kompakt/521485/die-2-parteikonferenz-der-sed-und-die-verkuendung-des-beschleunigten-aufbaus-des-sozialismus/) |
+| 29-9-1953 | Muere Ernst Reuter; velas en las ventanas (consta el llamamiento) | [berlin.de](https://www.berlin.de/rbmskzl/politik/senat/buergermeistergalerie/ernst-reuter-1382895.php) |
+| 25-1 a 18-2-1954 | Los cuatro ministros en Berlín, sin acuerdo | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131374/25-januar-18-februar-1954/) |
+| Sept. 1954 | Biblioteca Conmemorativa Americana; las fuentes dan el 10, el 17 y el 20 | [Oficina de monumentos](https://www.berlin.de/landesdenkmalamt/denkmale/denkmale-der-alliierten/usa/friedrichshain-kreuzberg/amerika-gedenkbibliothek-647543.php) |
+| 22-4-1956 | Túnel de escuchas Rudow-Altglienicke; las fuentes le dan de 430 a 500 m | [CIA](https://www.cia.gov/stories/story/berlin-tunnel-americas-ear-behind-the-iron-curtain) |
+| 1957 y 21-5-1980 | Sala de Congresos: se termina, y se hunde parte del techo con un muerto. El día de la apertura no está comprobado | [Oficina de monumentos](https://www.berlin.de/landesdenkmalamt/denkmale/denkmale-der-alliierten/usa/mitte/kongresshalle-647648.php) |
+| 13-10-1957 | Cambio de billetes en un domingo, 300 marcos por persona | [bpb](https://www.bpb.de/themen/deutschlandarchiv/235558/der-waehrungsumtausch-als-marionettenspiel-greta-kuckhoff-der-geldumtausch-in-der-ddr-und-parteiliche-disziplinierung/) |
+| 10 a 16-7-1958 | V Congreso: superar al Oeste en consumo | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131440/10-16-juli-1958/) |
+| 22-11-1959 | El hombre de la arena del Este; el del Oeste, ocho o nueve días después | [evangelisch.de](https://www.evangelisch.de/inhalte/97034/20-11-2009) |
+| 12-9-1960 | Consejo de Estado, tras la muerte de Pieck el día 7 | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131439/12-september-1960/) |
+| 3-5-1971 | Honecker sustituye a Ulbricht | [GHDI](https://germanhistorydocs.org/two-germanies-1961-1989/the-honecker-era-1971-1989) |
+| 3-6-1972 | Acuerdo de tránsito en vigor | [Wikipedia](https://en.wikipedia.org/wiki/Transit_Agreement_(1972)) |
+| 28-7 a 5-8-1973 | Festival Mundial de la Juventud: unos 25.600 invitados de 140 países | [bpb](https://www.bpb.de/themen/deutsche-teilung/weltfestspiele-73/65343/chronik) |
+| 2-5-1974 | Representaciones Permanentes (otra fuente dice que la del Este abrió el 1 de junio) | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131839/2-mai-1974/) |
+| 23-10-1974 | Aeropuerto de Tegel; en uso desde el 1 de noviembre | [Tagesspiegel](https://www.tagesspiegel.de/berlin/chronik-4349812.html) |
+| 27-2-1975 | Secuestro de Peter Lorenz; libre la noche del 4 al 5 de marzo | [KAS](https://www.kas.de/de/web/geschichte-der-cdu/personen/biogramm-detail/-/content/peter-lorenz-v1) |
+| 11-5-1975 | Un niño se ahoga en el Gröbenufer, el cuarto desde 1972; acuerdo de rescate en octubre. El juego no da su nombre | [berlin.de](https://www.berlin.de/ba-friedrichshain-kreuzberg/aktuelles/pressemitteilungen/2024/pressemitteilung.1442024.php) |
+| 7-10-1977 | Choques en Alexanderplatz; los muertos no están confirmados | [Chronik der Mauer](https://www.chronik-der-mauer.de/en/chronicle/177475/31-october?openNavi=1) |
+| 15-12-1978 | Biblioteca del Estado de la Potsdamer Straße | [berlin.de](https://www.berlin.de/sehenswuerdigkeiten/3560876-3558930-staatsbibliothek-potsdamer-strasse.html) |
+| 5-1-1979 | Distrito de Marzahn | [Distrito](https://www.berlin.de/ba-marzahn-hellersdorf/ueber-den-bezirk/historisches/artikel.234978.php) |
+| 13-10-1980 | Cambio obligatorio de 25 marcos | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131833/13-oktober-1980/) |
+| 22-9-1981 | Desalojo de ocho casas y muerte de Klaus-Jürgen Rattay | [taz](https://taz.de/Der-Tod-in-der-Bewegung/!374590/) |
+| 25-1-1982 | Llamamiento de Berlín | [GHDI](https://germanhistorydocs.org/two-germanies-1961-1989/berlin-appeal-make-peace-without-weapons-january-25-1982) |
+| 25-8-1983 | Bomba en la Casa de Francia: un muerto y 23 heridos | [Wikipedia](https://en.wikipedia.org/wiki/Bombing_of_French_consulate_in_West_Berlin) |
+| 27-4-1984 | Nuevo Friedrichstadt-Palast. La piscina y la pista de hielo, de memoria | [Senado](https://www.berlin.de/sen/kultgz/aktuelles/pressemitteilungen/2020/pressemitteilung.978413.php) |
+| 22 y 28-1-1985 | Voladura de la Iglesia de la Reconciliación | [entwicklungsstadt](https://www.entwicklungsstadt.de/versoehnungskirche-warum-die-ddr-das-gotteshaus-1985-sprengen-liess/) |
+| 11-6-1985 y 11-2-1986 | Cambios en el puente de Glienicke | [bpb](https://www.bpb.de/kurz-knapp/hintergrund-aktuell/220518/1986-letzter-agentenaustausch-auf-der-glienicker-bruecke/) |
+| 5-4-1986 | Bomba en La Belle: tres muertos; de 104 a 229 heridos según la fuente | [Distrito](https://www.berlin.de/ba-tempelhof-schoeneberg/aktuelles/pressemitteilungen/2026/pressemitteilung.1658891.php) |
+| 1981 a 1987 | Barrio de San Nicolás; el día de la apertura no está comprobado | [Mieterverein](https://www.berliner-mieterverein.de/magazin/online/mm0907/090724a/) |
+| 1-7-1988 | Triángulo de Lenné: de 180 a 200 saltan el Muro hacia el Este | [taz](https://taz.de/Massenflucht-ueber-die-Mauer---in-den-Osten/!1845702/) |
+| 19-7-1988 | Bruce Springsteen en Weißensee | [Tagesspiegel](https://www.tagesspiegel.de/berlin/born-in-the-ddr-bruce-springsteens-legendares-konzert-vor-hunderttausenden-1988-in-ost-berlin-8099275.html) |
+
 ## Fotos de archivo
 
 Todas de Wikimedia Commons, con la licencia mirada una a una. Se recortan y se pasan a sepia con `python3 -I pruebas/berlin-fotos.py CARPETA`; no se retoca nada más. Los recortes están en `pruebas/berlin-recortes.txt`. En el juego se ven en «Fotos de archivo y licencias», dentro del menú, y al pie de cada suceso. Lo que sale de una foto CC BY-SA se comparte con esa misma licencia. No se usa ninguna foto con símbolos nazis.

@@ -19,6 +19,7 @@ import { DESPUES } from './despues.js';
 import { RAMAS, TRAMAS } from './ramas.js';
 import { cargo as cargoDe, formar, intrigar, nombra, rival as rivalDe } from './gabinete.js';
 import { factor, impide, precio, siguiente } from './mejoras.js';
+import { SUCESOS2 } from './decadas.js';
 import { costeMon, faltaMon, MONUMENTOS, rentaMon } from './monumentos.js';
 import { vivirRecados } from './recados.js';
 import { nacerPrensa, imprimir, apuntar } from './prensa.js';
@@ -27,7 +28,7 @@ import { TRAS } from './linde.js';
 import { tratar, vivirEmpresarios } from './empresarios.js';
 import { llegan } from './figuras.js';
 
-const TODOS = [...SUCESOS, ...RAMAS, ...DESPUES, ...TRAS.filter((s) => s.mes !== undefined)], SUELTOS = [...AZAR, ...TRAMAS, ...TRAS.filter((s) => s.mes === undefined)];
+const TODOS = [...SUCESOS, ...SUCESOS2, ...RAMAS, ...DESPUES, ...TRAS.filter((s) => s.mes !== undefined)], SUELTOS = [...AZAR, ...TRAMAS, ...TRAS.filter((s) => s.mes === undefined)];
 
 export const VERSION = 4;
 /** Las que se pueden abrir: la 3 no tenía empresarios ni hemeroteca, y se les hace sitio al vuelo. */

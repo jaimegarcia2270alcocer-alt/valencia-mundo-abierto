@@ -1,6 +1,6 @@
 // Las hojas del despacho: cuentas, plan, barrios, el otro lado, colaboradores, familias, el mundo y, tras 1989, la costura.
 import { abierto } from './guia.js';
-import { costeMon, faltaMon, MONUMENTOS, recuperado } from '../simulacion/monumentos.js';
+import { costeMon, faltaMon, MONUMENTOS, RECORTES, recuperado } from '../simulacion/monumentos.js';
 import { recadoDe } from '../simulacion/recados.js';
 import * as J from '../simulacion/partida.js';
 import { EDIFICIOS as E, NOMBRE, PATRON, PERMISOS } from '../simulacion/catalogo.js';
@@ -24,6 +24,9 @@ import { retratoDe } from './fotos.js';
 import { agujas, costeCorte, FABRICA, MUNDOS } from '../simulacion/union.js';
 import { barra, esc, icono, lim, mesDe, num, tono } from './util.js';
 import { cara } from './caras.js';
+import { lineas } from './plano.js';
+import { recorteDe } from './periodico.js';
+import { CABECERA } from '../simulacion/prensa.js';
 import { miniatura } from './miniaturas.js';
 
 const M = (P) => J.mio(P), dato = (t, v, c = '') => `<div><dt>${t}</dt><dd class="${c}">${v}</dd></div>`;
@@ -65,7 +68,7 @@ function catalogo(P) {
   const falta = (x) => (x.gente && l.tope < x.gente ? `Con ${num(x.gente)} vecinos.` : x.desde && J.fecha(P.mes).a < x.desde ? `Desde ${x.desde}.` : x.hasta && J.fecha(P.mes).a > x.hasta ? 'Ya no se hacen.' : x.solo === 'inversor' ? 'Lo levanta un inversor: conceda permisos.' : x.lado === 2 && !P.unida ? 'Con la ciudad unida.' : '');
   return `<p>Se han levantado ${hay} de ${L.length} clases de edificio.</p>${linea('Catálogo', (hay / L.length) * 100)}<div class="catalogo">${L.map(([k, x], i) => { const no = N[k] ? '' : falta(x); return `<article class="${ya(k) ? '' : 'nada'}"><span><i>${String(i + 1).padStart(2, '0')}</i>${miniatura(k) ? `<img src="${miniatura(k)}" alt="">` : ''}</span><div><h5>${esc(x.nombre)}</h5><small>${N[k] ? `${num(N[k])} en pie` : ya(k) ? 'Hubo, y ya no queda ninguno' : 'Ninguno todavía'}</small><p>${esc(x.texto)}</p><small>${esc(gana(x))}</small>${no ? `<small class="falta">${no}</small>` : ''}</div></article>`; }).join('')}</div>`;
 }
-const barrios = (P) => `<div class="hojas"><button data-a="cata" data-v="0" aria-pressed="${!VACANTE.cata}">Barrios</button><button data-a="cata" data-v="1" aria-pressed="${!!VACANTE.cata}">Catálogo</button></div>${VACANTE.cata ? catalogo(P) : losBarrios(P)}`;
+const barrios = (P) => `<div class="hojas"><button data-a="cata" data-v="0" aria-pressed="${!VACANTE.cata}">Barrios</button><button data-a="cata" data-v="1" aria-pressed="${VACANTE.cata === 1}">Catálogo</button><button data-a="cata" data-v="2" aria-pressed="${VACANTE.cata === 2}">Líneas</button></div>${VACANTE.cata === 2 ? lineas(P, VACANTE.lineas) : VACANTE.cata ? catalogo(P) : losBarrios(P)}`;
 function losBarrios(P) {
   const H = caracteresDe(P, M(P)), l = M(P), B = J.cuentas(P, l.k).barrios, L = Object.entries(B).sort((a, b) => b[1][1] - a[1][1]);
   return `<p>Lo que les sobre a las cuadrillas irá a casas en el barrio marcado, mientras haya ladrillo. Los barrios salen aquí cuando se abre su primera calle.</p><div class="barrios">${L.map(([i, [t, libres, ok]]) => `<div class="${+i === l.foco ? 'marcado' : ''}"><b>${esc(P.mapa.barrios[i][0])}</b><span class="tira"><i class="bien" style="width:${(ok / t) * 100}%"></i></span><small>${num(ok)} en pie · ${libres ? `${num(libres)} libres` : 'lleno'}</small><button data-a="ir-barrio" data-v="${i}">Ver</button><button data-a="foco" data-v="${+i === l.foco ? -1 : i}" ${+i === l.foco ? 'aria-pressed="true"' : ''} ${libres || +i === l.foco ? '' : 'disabled'}>${+i === l.foco ? 'Trabajando' : 'Mandar gente'}</button>${H.length ? `<button class="car" data-a="carb" data-v="${i}" aria-expanded="${VACANTE.barrio === +i}">${l.bar?.[i] ? `<b>${caracter(l.bar[i].id).n}</b>` : 'Darle carácter'}</button>` : ''}</div>${VACANTE.barrio === +i && H.length ? manias(P, l, i, H) : ''}`).join('')}</div>${turnos(l)}${vida(P, l)}`;
@@ -162,10 +165,12 @@ export function ficha(P, p) {
   const da = !x || p.d === 3 || p.obra ? [] : [x.casa && ['Viven', num(x.casa * v)], x.empleo && ['Trabajan', num(x.empleo * (p.d ? v : 1))], x.comida && ['Comida', '+'], x.carbon && ['Guarda carbón', num(x.carbon, 1)], x.agua && ['Agua para', num(x.agua)], x.ladrillo && ['Ladrillo al mes', num(x.ladrillo, 1)]].filter(Boolean);
   return `<header><div><small>${esc(barrio)}${calle ? ` · ${esc(calle)}` : ''}</small><h3>${esc(n)}</h3></div><button data-a="soltar" aria-label="Cerrar">${icono('cruz')}</button></header><p>${p.obra ? `En obras: ${num((1 - p.obra.h / p.obra.t) * 100)} %.${p.obra.q ? ' La paga un inversor.' : ''}` : p.m ? 'Las cuadrillas están recogiendo el cascote.' : p.z ? `Con permiso para ${PERMISOS[p.z].nombre.toLowerCase()}. Falta un inversor.` : `${DANO[p.d]}.${p.pr ? ' La reclaman dos dueños.' : ''}`} ${x && p.d < 2 && !p.obra ? esc(x.texto) : ''}</p>${da.length ? `<dl class="datos">${da.map(([a, c]) => dato(a, c)).join('')}</dl>` : ''}${mia ? obraM : `<p class="nota">Esto lo lleva el otro lado.</p>`}<div class="acciones">${b.map(([a, t, s]) => `<button data-a="${a.split(':')[0]}" data-v="${a.split(':')[1] ?? ''}">${t}${s ? ` <small>${s}</small>` : ''}</button>`).join('')}</div>`;
 }
+/** Lo que publicó cada periódico el día de la inauguración. */
+const recortesMon = (P, k) => `<details class="publicado"><summary>Lo que se publicó aquel día</summary>${[0, 1].map((c) => recorteDe(P, { cab: CABECERA[c][0], t: RECORTES[k][c][0], x: RECORTES[k][c][1] }, c, P.mes)).join('')}<small>Recortes inventados.</small></details>`;
 /** Un monumento: solar vallado con su cartel, obra o, por fin, en pie. */
 export function fichaMon(P, k) {
   const l = M(P), Q = MONUMENTOS[k], mia = P.unida || Q.l === P.lado, o = P.mon[k], pie = recuperado(P, k), c = costeMon(P, k, l), no = mia ? faltaMon(P, k, l) : ''; const da = [Q.ani && 'ánimo', Q.conf && 'confianza de los inversores', Q.tie && `tiendas para ${num(Q.tie)}`, Q.ladrillo && 'ladrillo por tren', Q.e.pat && `buena cara de ${PATRON[Q.l]}`].filter(Boolean).join(', ');
-  return `<header><div><small>${pie ? 'Monumento' : o ? 'Monumento en obras' : 'Solar reservado'}</small><h3>${esc(Q.nombre)}</h3></div><button data-a="soltar" aria-label="Cerrar">${icono('cruz')}</button></header>${pie ? '' : `<p class="cartel">«${esc(Q.cartel)}»</p>`}${o && !pie ? barra((1 - o.h / o.t) * 100, 'bien') : ''}<p><b>En la realidad.</b> ${esc(Q.real)} <i class="sello ${Q.sello}">${SELLO[Q.sello]}</i></p>${pie || !mia ? (mia ? '' : '<p class="nota">Esto lo lleva el otro lado.</p>') : `${da ? `<p>Da ${da}.</p>` : ''}${o ? '' : `<div class="mejora"><small>${icono('ladrillo')}${c.m}${c.d ? ` · ${num(c.d, c.d % 1 ? 1 : 0)} ${moneda(P)}` : ''} · ${num(c.h)} jornadas largas</small>${no ? `<em class="mal">${esc(no)}</em>` : '<button class="fuerte" data-a="recuperar">Recuperarlo</button>'}</div>`}`}`;
+  return `<header><div><small>${pie ? 'Monumento' : o ? 'Monumento en obras' : 'Solar reservado'}</small><h3>${esc(Q.nombre)}</h3></div><button data-a="soltar" aria-label="Cerrar">${icono('cruz')}</button></header>${pie ? '' : `<p class="cartel">«${esc(Q.cartel)}»</p>`}${o && !pie ? barra((1 - o.h / o.t) * 100, 'bien') : ''}<p><b>En la realidad.</b> ${esc(Q.real)} <i class="sello ${Q.sello}">${SELLO[Q.sello]}</i></p>${pie && !P.unida ? recortesMon(P, k) : ''}${pie || !mia ? (mia ? '' : '<p class="nota">Esto lo lleva el otro lado.</p>') : `${da ? `<p>Da ${da}.</p>` : ''}${o ? '' : `<div class="mejora"><small>${icono('ladrillo')}${c.m}${c.d ? ` · ${num(c.d, c.d % 1 ? 1 : 0)} ${moneda(P)}` : ''} · ${num(c.h)} jornadas largas</small>${no ? `<em class="mal">${esc(no)}</em>` : '<button class="fuerte" data-a="recuperar">Recuperarlo</button>'}</div>`}`}`;
 }
 /** Lo que se puede construir ahora mismo. */
 /** Lo que da un edificio, en una línea. */
