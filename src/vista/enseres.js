@@ -112,13 +112,13 @@ export function entrada(o, u, v, w = 4, h = 3, { marco = '#33424a', marquesina =
 }
 /** Portón de nave con sus nervios. */
 export function porton(o, u, v, w, h, color = '#5f7480', fondo = '#4a4f52') { o.caja(u - w / 2, v - 0.12, u + w / 2, v + 0.02, 0, h, fondo, 'liso', fondo); for (let z = 0.3; z < h - 0.1; z += 0.5) caj(o, u - w / 2 + 0.12, v - 0.2, u + w / 2 - 0.12, v - 0.1, z, z + 0.36, color); for (const x of [-w / 2 - 0.12, w / 2 - 0.05]) caj(o, u + x, v - 0.26, u + x + 0.17, v, 0, h + 0.2, '#e0b02c'); caj(o, u - w / 2 - 0.12, v - 0.3, u + w / 2 + 0.12, v, h, h + 0.28, '#d9d4c4'); }
-export const cruz = (o, u, v, h, c = '#c8342b', e = 1) => { o.caja(u - 2.2 * e, v - 0.4, u + 2.2 * e, v, h + 1.5 * e, h + 2.9 * e, c); o.caja(u - 0.7 * e, v - 0.45, u + 0.7 * e, v, h, h + 4.4 * e, c); };
+export const cruz = (o, u, v, h, c = '#c8342b', e = 1) => { o.caja(u - 2.2 * e, v - 0.75, u + 2.2 * e, v + 0.1, h + 1.5 * e, h + 2.9 * e, c); o.caja(u - 0.7 * e, v - 0.8, u + 0.7 * e, v + 0.1, h, h + 4.4 * e, c); };
 export const bandera = (o, u, v, h, h0 = 0) => { const s = o.por('liso'); s.tinte('#e6e3da').barra([...o.en(u, v), h0], [...o.en(u, v), h], 0.2); for (const [a, b, c] of [[1.5, 1.13, '#d8342b'], [1.13, 0.57, '#ffc42e'], [0.57, 0.2, '#d8342b']]) caj(o, u, v - 0.05, u + 2.3, v + 0.05, h - a, h - b, c); caj(o, u - 0.4, v - 0.4, u + 0.4, v + 0.4, h0, h0 + 0.35, '#cfc6b2'); };
 
 /** Rótulo en la fachada de delante, con letras de verdad (Barlow Condensed hecha triángulos: tools/letras.py). Se ve limpio desde cualquier distancia. */
 export function rotulo(o, texto, u, v, h, tam = 1, color = '#ffffff', fondo) {
   const l = [...texto.toUpperCase()].map((c) => LETRAS[c] ?? LETRAS[c.normalize('NFD')[0]] ?? LETRAS[' ']), e = tam / 200, aire = tam * 0.1, w = l.reduce((n, g) => n + g[0] * e + aire, -aire), a = tam / 5;
-  if (fondo) o.caja(u - w / 2 - a * 2, v - 0.16, u + w / 2 + a * 2, v, h - a * 1.6, h + tam + a * 1.6, fondo, 'liso', fondo);
+  if (fondo) o.caja(u - w / 2 - a * 2, v - 0.16, u + w / 2 + a * 2, v + 0.4, h - a * 1.6, h + tam + a * 1.6, fondo, 'liso', fondo);
   const s = o.por('fino').tinte(color), y = v - 0.2, n = o.n(0, -1); let x = u - w / 2;
   for (const [an, p] of l) { for (let i = 0; i < p.length; i += 2) { const [X, Y] = o.en(x + p[i] * e, y); s.vertice(X, Y, h + p[i + 1] * e, n); } x += an * e + aire; }
 }

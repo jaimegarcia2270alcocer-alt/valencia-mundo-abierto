@@ -263,3 +263,11 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - **Tirones:** el tráfico semanal se cuenta en varios fotogramas (`traficoPorPartes`). Con los mismos resultados, letra por letra, en 120 semanas de tres ciudades. Los balcones y las copas finas empiezan más cerca: un tercio menos de triángulos.
 - Sin comprobar: fluidez de Ultra en un portátil con tarjeta de verdad. Aquí no hay ninguna.
 - Pendiente: en calles muy curvas de partidas antiguas, cuatro edificios pisan un metro de acera (ya pasaba antes; lo señala `npm run inspector`).
+
+## Repaso de todos los modelos, uno a uno (hecho)
+
+- Mirados por delante y por detrás, recién hechos y con todas las mejoras: 56 servicios, casas, tiendas, talleres, oficinas, seis grandes obras, aeropuerto en sus cuatro fases, puerto y estación.
+- Carteles: unos veinte no se leían, quedaban detrás de algo o estaban mal escritos. Las cruces ya no las cortan las ventanas. Espejos de la termosolar y dorsos de los marcadores del estadio, que salían negros.
+- Puerto: faltaba suelo al este (se veía el cielo), había huertos entre los muelles y surcos encima. Ahora es hormigón por losas. Los barcos cruzaban tierra al entrar: ruta nueva, medida en `pruebas/puerto.test.js`.
+- Playa sin naranjos ni surcos en la arena. Estación y tiendas bajas con fachada por detrás.
+- Sin arreglar: el acceso del aeropuerto acaba en un campo más allá del aparcamiento, y las rocas del Bioparc son muy redondas.

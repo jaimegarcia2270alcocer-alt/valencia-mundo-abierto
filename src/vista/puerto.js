@@ -3,10 +3,9 @@ import * as THREE from 'three';
 import { conDetalle } from './detalle.js';
 import { Piezas } from './geometria.js';
 import { Camino, curva, orto } from './trazos.js';
-import { ATRAQUES, PATIO, TINGLADOS, barcos, conContenedores, orillas } from '../simulacion/vias.js';
+import { ATRAQUES, PATIO, TINGLADOS, barcos, conContenedores, orillas, rutaBarco } from '../simulacion/vias.js';
 
 const CICLO = 260, azar = (n) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s); };
-const DENTRO = [[6400, -480], [5000, -600], [4400, -622], [4060, -598], [3890, -632], [3745, -712], [3610, -775]], SUR = [[6400, -2100], [5000, -1850], [4350, -1660], [4040, -1430], [3890, -1230]];
 const CAJAS = ['#8c2f22', '#24507a', '#b9762a', '#3f6b49', '#8a8b86', '#6a2a3a', '#d0c9b6'];
 
 export class Puerto {
@@ -15,7 +14,7 @@ export class Puerto {
     this.obra = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'calle'); const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     const crea = (g, n) => { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = true; this.grupo.add(m); return m; };
     this.m = { mercante: crea(modelos.mercante, 8), portacontenedores: crea(modelos.portacontenedores, 8) };
-    this.rutas = ATRAQUES.map((a, i) => new Camino(curva([...(i > 5 ? SUR : DENTRO), [a.x + (i > 5 ? 45 : 0), a.y + (i > 5 ? -20 : 0)], [a.x, a.y]].filter((p, k, l) => !k || Math.hypot(p[0] - l[k - 1][0], p[1] - l[k - 1][1]) > 1), 70)));
+    this.rutas = ATRAQUES.map((a, i) => new Camino(rutaBarco(i)));
   }
 
   estado(P) {

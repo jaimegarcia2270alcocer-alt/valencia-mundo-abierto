@@ -246,7 +246,7 @@ function fincaCara(o, p, nivel) {
 function comercio(o, p, k) {
   const v = -FONDO / 2, c = p.n === 1 && k ? k : REVOCOS[(p.s + 3) % REVOCOS.length], F = FRENTE / 2;
   if (k) { o.caja(-F + 0.6, v - 0.9, F - 0.6, v - 0.25, 3.5, 5.1, k, 'liso', k); o.caja(-F * 0.62, v - 1, F * 0.62, v - 0.9, 4, 4.65, '#fbf6e8', 'liso', '#fbf6e8'); o.caja(F - 1.5, v - 2.6, F - 1.15, v - 0.9, 5.4, 8.6, k, 'liso', k); } // rótulo de cadena
-  if (p.n === 1) { o.caja(-F, v, F, v + 14, 0, 4.6, '#efe2c4', 'bajos', '#b98a68', 'fir'); o.caja(-F, v - 0.3, F, v, 4.2, 5.8, c, 'liso', c); toldos(o, p, v, 5, k); }
+  if (p.n === 1) { o.caja(-F, v, F, v + 14, 0, 4.6, '#efe2c4', 'bajos', '#b98a68', 'fir'); o.caja(-F, v - 0.3, F, v, 4.2, 5.8, c, 'liso', c); toldos(o, p, v, 5, k); azotea(o, -F, v, F, v + 14, 4.6, p.s); for (const u of [-6, 6]) { o.caja(u - 1, v + 14, u + 1, v + 14.12, 0, 2.5, '#7a5236'); o.caja(u + 2, v + 14, u + 3.6, v + 14.1, 1.3, 2.7, '#3f5661'); } }
   else if (p.n === 2) { o.caja(-F, v, F, v + 17, 0, 4.4, '#e8dcc2', 'bajos', null, 'fir'); o.caja(-F, v, F, v + 17, 4.4, 17.6, c, 'balcon', '#c08c6c', 'ir'); o.caja(-3, v + 4, 3, v + 9, 17.6, 22, '#ecdcb8', 'liso', '#4d7d8c'); toldos(o, p, v, 4, k); balcones(o, -F, v, FRENTE, 17.6, 4.4, '#d9cdb4'); azotea(o, -F, v, F, v + 17, 17.6, p.s); }
   else { o.caja(-F, v, F, v + 20, 0, 4.4, '#d9d4c8', 'bajos', '#a99f8f', 'fir'); o.caja(-F + 2, v + 1, F - 2, v + 17, 4.4, 34, '#dfe3e0', 'oficina', '#a99f8f'); azotea(o, -F + 2, v + 1, F - 2, v + 17, 34, p.s); }
 }

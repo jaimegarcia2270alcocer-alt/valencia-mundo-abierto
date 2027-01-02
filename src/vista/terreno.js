@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { conDetalle, conHoyos } from './detalle.js';
 import { Piezas } from './geometria.js';
 import { ondas } from './texturas.js';
+import { EXPLANADA } from '../simulacion/vias.js';
 
 export const HONDO = 6;
 const pares = (a) => { const r = []; for (let i = 0; i < a.length; i += 2) r.push([a[i], a[i + 1]]); return r; };
@@ -10,7 +11,7 @@ const azar = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Mat
 
 /** Vista aérea pintada de lo que no es huerta: tierra de ciudad, playa y muelles. */
 function pintar(mapa) {
-  const [x0, y0, x1, y1] = mapa.nucleo, W = 4096, k = W / (x1 - x0), H = Math.round((y1 - y0) * k);
+  const [x0, y0, xn, y1] = mapa.nucleo, x1 = Math.max(xn, mapa.limite[2]), W = Math.round((4096 * (x1 - x0)) / (xn - x0)), k = W / (x1 - x0), H = Math.round((y1 - y0) * k);
   const c = document.createElement('canvas'), g = c.getContext('2d');
   c.width = W; c.height = H;
   const X = (x) => (x - x0) * k, Y = (y) => (y1 - y) * k;
@@ -31,8 +32,10 @@ function pintar(mapa) {
   // playa y muelles
   const p = new Path2D();
   for (const pol of mapa.mar) for (const a of pol) { pares(a).forEach(([x, y], i) => (i ? p.lineTo(X(x), Y(y)) : p.moveTo(X(x), Y(y)))); p.closePath(); }
-  g.save(); g.beginPath(); g.rect(X(3300), Y(y1), W, (y1 - 550) * k); g.clip(); g.lineWidth = 190 * k; g.strokeStyle = '#e3cf9f'; g.stroke(p); g.restore();
-  g.save(); g.beginPath(); g.rect(X(2900), Y(-440), W, H); g.clip(); g.lineWidth = 330 * k; g.strokeStyle = '#b5ada0'; g.lineJoin = 'round'; g.stroke(p); g.restore();
+  g.save(); g.beginPath(); g.rect(X(3300), Y(y1), W, (y1 + 440) * k); g.clip(); g.lineWidth = 190 * k; g.strokeStyle = '#e3cf9f'; g.lineJoin = 'round'; g.stroke(p); g.restore();
+  g.save(); g.beginPath(); g.rect(X(2900), Y(-440), W, H); g.clip(); g.lineWidth = 330 * k; g.strokeStyle = '#8f8b83'; g.lineJoin = 'round'; g.stroke(p); { const [a, b, d, e] = EXPLANADA; g.fillStyle = '#8f8b83'; g.fillRect(X(a), Y(e), (d - a) * k, (e - b) * k); } // losas de hormigón, cada una de su año
+  g.globalCompositeOperation = 'source-atop'; for (let x = 2900, n = 0; x < x1; x += 22) for (let y = y0; y < -440; y += 22, n++) { g.globalAlpha = 0.1 + azar(n * 1.7) * 0.3; g.fillStyle = ['#7c7973', '#a39e94', '#86837d', '#9a9489', '#6f6e6b'][Math.floor(azar(n) * 5)]; g.fillRect(X(x), Y(y + 21), 21 * k, 21 * k); }
+  g.restore(); g.globalAlpha = 1;
   // el recorte dice dónde manda este dibujo; el resto lo pone la huerta calculada
   const m = document.createElement('canvas'), f = m.getContext('2d'); m.width = W / 2; m.height = H / 2;
   f.fillStyle = '#000'; f.fillRect(0, 0, m.width, m.height); f.filter = 'brightness(0) invert(1)'; f.drawImage(c, 0, 0, m.width, m.height);
@@ -75,7 +78,7 @@ function cinta(puntos, ancho, h, color, piezas = new Piezas(), desvio = 0) {
 export class Terreno {
   constructor(mapa) {
     this.mapa = mapa; this.grupo = new THREE.Group();
-    const [x0, y0, x1, y1] = mapa.nucleo, [, a0, b1, c1] = mapa.limite, F = 6000;
+    const [x0, y0, , y1] = mapa.nucleo, [, a0, b1, c1] = mapa.limite, x1 = b1, F = 6000; // el suelo llega hasta el borde del mapa: antes faltaba bajo los muelles del este
     const forma = (a) => pares(a).map(([x, y]) => new THREE.Vector2(x, y));
     const hoyos = [...mapa.cauce, ...mapa.nuevo].map((p) => new THREE.Path(forma(p[0])));
     const suelo = new THREE.Shape([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map((p) => new THREE.Vector2(...p)));

@@ -75,6 +75,9 @@ export class Transportes {
     o.caja(-L, 9.6, L, 23, 0, 9, '#ead9b4', '#b9643f'); o.caja(-L - 0.1, 9.5, L + 0.1, 23.1, 7.2, 8.2, '#d9822b'); o.caja(-7, 9.4, 7, 24, 0, 14, '#f1e4c6', '#b9643f'); o.caja(-4, 9.2, 4, 9.4, 9, 12, '#3f7d94');
     for (const q of [-7, 7]) { o.caja(q - 2, 9.6, q + 2, 11, 14, 17.5, '#f1e4c6', '#d9822b'); }
     for (let u = -L + 5; u < L; u += 7) if (Math.abs(u) > 8) o.caja(u - 1.4, 9.4, u + 1.4, 9.6, 1.5, 5.6, '#4b5a5c');
+    for (let u = -L + 5; u < L; u += 7) { o.caja(u - 1.4, 23, u + 1.4, 23.2, 1.4, 5.4, '#4b5a5c'); o.caja(u - 1.7, 23, u + 1.7, 23.3, 5.4, 5.8, '#f7f0dc'); o.caja(u - 1.7, 23, u + 1.7, 23.3, 1.1, 1.4, '#f7f0dc'); } // la cara de la calle: ventanas, puerta grande, marquesina y reloj
+    for (const q of [-1, 1]) for (const v of [13, 19.5]) o.caja(q > 0 ? L : -L - 0.2, v - 1.3, q > 0 ? L + 0.2 : -L, v + 1.3, 1.4, 5.4, '#4b5a5c');
+    o.caja(-4.6, 24, 4.6, 24.2, 0, 6, '#3b4a4c'); for (const u of [-4.6, -1.6, 1.4, 4.4]) o.caja(u, 24, u + 0.25, 24.3, 0, 6, '#8a5a34'); o.caja(-6.4, 24, 6.4, 27, 6.2, 6.6, '#d9822b'); for (const u of [-6, 5.6]) o.caja(u, 26.4, u + 0.4, 26.8, 0, 6.2, '#3b4644'); o.caja(-1.5, 24, 1.5, 24.2, 8.6, 11.6, '#f7f0dc'); o.caja(-1.2, 24.2, 1.2, 24.3, 8.9, 11.3, '#3f7d94');
     for (const v of [7.6, -7.6]) { o.caja(-L - 14, v - 1.8, L + 14, v + 1.8, 0, 1, '#cfc4ab'); o.caja(-L, v - 2, L, v + 2, 5.2, 5.6, '#6e4b38'); for (let u = -L + 2; u <= L; u += 10) o.caja(u - 0.2, v - 0.2, u + 0.2, v + 0.2, 1, 5.2, '#3b4644'); }
   }
 

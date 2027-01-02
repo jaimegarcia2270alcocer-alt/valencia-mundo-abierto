@@ -49,6 +49,10 @@ export const faseAeropuerto = (P) => (!P.hechos.includes('aeropuerto') ? 0 : P.h
 
 // ---- el puerto: muelles reales del mapa. Cada atraque: centro del barco y rumbo; cada tinglado: centro, rumbo, largo y ancho ----
 export const ATRAQUES = [[3216, -647, 49], [3302, -913, -56], [3498, -569, -5], [3425, -1046, -36], [3577, -966, 51.2], [3688, -827, 51.2], [3755, -1016, 51.1], [3648, -1148, 51.1]].map(([x, y, g]) => ({ x, y, r: (g * Math.PI) / 180 }));
+// por dónde entran los barcos: siempre por agua y con sitio a los lados (lo mide pruebas/puerto.test.js)
+const DENTRO = [[6965, -330], [5045, -375], [4940, -705], [4550, -615], [3950, -600], [3745, -712], [3610, -775]], SUR = [[6965, -3720], [5510, -3690], [4145, -2085], [4115, -1785], [3890, -1230]];
+/** Camino de entrada hasta un atraque. */
+export const rutaBarco = (i) => { const a = ATRAQUES[i], s = i > 5; return curva([...(s ? SUR : DENTRO), [a.x + (s ? 45 : 0), a.y + (s ? -20 : 0)], [a.x, a.y]].filter((p, k, l) => !k || Math.hypot(p[0] - l[k - 1][0], p[1] - l[k - 1][1]) > 1), 70); };
 export const TINGLADOS = [[3176, -611, 49, 104, 24], [3254, -945, -56, 150, 24], [3500, -503, -5, 170, 24], [3392, -1092, -36, 120, 24]].map(([x, y, g, l, a]) => ({ x, y, r: (g * Math.PI) / 180, l, a }));
 export const PATIO = { x: 3672, y: -985, r: 0.93, l: 330, a: 56 }; // donde se apilan los contenedores
 /** Barcos que hay en el puerto: uno de paso y uno por línea. */
@@ -61,10 +65,16 @@ export function orillas(mapa) {
   let l = bordes.get(mapa); if (!l) { l = []; for (const pol of mapa.mar) for (const a of pol) for (let i = 0; i + 3 < a.length; i += 2) if (a[i] > 2700 && a[i + 1] < -300) l.push([a[i], a[i + 1], a[i + 2], a[i + 3]]); bordes.set(mapa, l); }
   return l;
 }
-/** Si ese punto cae en los muelles, donde no se siembra nada. */
+const costas = new WeakMap();
+/** Orilla del mar al norte del puerto, donde hay playa. */
+function costa(mapa) { let l = costas.get(mapa); if (!l) { l = []; for (const pol of mapa.mar) for (const a of pol) for (let i = 0; i + 3 < a.length; i += 2) if (a[i] > 2700 && Math.max(a[i + 1], a[i + 3]) > -500) l.push([a[i], a[i + 1], a[i + 2], a[i + 3]]); costas.set(mapa, l); } return l; }
+/** Explanada entre las dársenas: todo es puerto. */
+export const EXPLANADA = [3950, -2300, 7000, -560];
+/** Si ese punto cae en los muelles o en la playa, donde no se siembra nada. */
 export function enMuelle(mapa, x, y) {
-  if (x < 2930 || y > -440) return false;
-  return orillas(mapa).some(([a, b, c, d]) => { const X = c - a, Y = d - b, u = Math.max(0, Math.min(1, ((x - a) * X + (y - b) * Y) / (X * X + Y * Y || 1))); return (a + X * u - x) ** 2 + (b + Y * u - y) ** 2 < 172 ** 2; });
+  if (x < 2800 || (x < 2930 && y < -440)) return false; const [a0, b0, c0, d0] = EXPLANADA; if (x > a0 && x < c0 && y > b0 && y < d0) return true;
+  const playa = y > -440, R = (playa ? 98 : 172) ** 2;
+  return (playa ? costa(mapa) : orillas(mapa)).some(([a, b, c, d]) => { const X = c - a, Y = d - b, u = Math.max(0, Math.min(1, ((x - a) * X + (y - b) * Y) / (X * X + Y * Y || 1))); return (a + X * u - x) ** 2 + (b + Y * u - y) ** 2 < R; });
 }
 
 /** Calles que la vía recorrería a lo largo en vez de cruzarlas: no hay barrera que lo arregle, así que se cortan. */
