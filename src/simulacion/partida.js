@@ -13,7 +13,7 @@ import { EMPRESAS } from './empresas.js';
 import { repartirNormas } from './distritos.js';
 import { atadas, gobiernaOtro, parado, topeDeuda, tropezar } from './tropiezos.js';
 import { aFamilia, CARTAS, cerrarGente, ECOS, nuevaGente } from './familias.js';
-import { motivosGrupo, motivosVecinos, suma } from './motivos.js';
+import { motivosGrupo, motivosMadrid, motivosVecinos, suma } from './motivos.js';
 import { cerrarPulso, nuevoPulso } from './pulso.js';
 import { mirarRecados, nuevosRecados } from './recados.js';
 import { CARTA_MAGNATE, cartaMagnate, cerrarMagnates, responderMagnate } from './magnates.js';
@@ -169,27 +169,27 @@ export class Partida {
   sueldos() { return Object.entries(this.gabinete).reduce((s, [k, g]) => s + MINISTERIOS[k].gente[g].sueldo, 0); }
   cocheUso() { return (0.32 + 0.032 * Math.min(16, this.anyo() - 1964)) * this.mod('coches', 1); }
 
-  /** Suma (base 0) o multiplica (base 1) lo que aportan proyectos, leyes, ministros, ordenanzas, sucesos y quien mande en Madrid. */
-  mod(clave, base) {
+  /** Con «lista» deja dicho quién pone cada parte. Suma (base 0) o multiplica (base 1) lo que aportan proyectos, leyes, ministros, ordenanzas, sucesos y quien mande en Madrid. */
+  mod(clave, base, lista) {
     let v = base;
-    const junta = (m) => { if (m[clave] !== undefined) v = base ? v * m[clave] : v + m[clave]; };
-    for (const h of this.hechos) junta(PROYECTOS[h].m);
-    for (const f of this.fiestas) junta(FIESTAS[f].m);
-    for (const o of this.ordenanzas) junta(ORDENANZAS[o].m);
-    for (const m of this.mods) junta(m.m);
-    for (const [k, l] of Object.entries(this.leyes)) if (LEYES[k].m) junta(LEYES[k].m[l]);
-    for (const [k, g] of Object.entries(this.gabinete)) junta(MINISTERIOS[k].gente[g].m);
-    for (const k of this.empresas) junta(EMPRESAS[k].m);
-    for (const m of this.efectos) junta(m); if (clave === 'turismo' && this.vuelos.turismo) v += this.vuelos.turismo;
-    if (this.albufera.mia !== null) junta(this.albufera.m);
-    junta(this.grandes.m); junta(this.cuatro.m);
-    for (const k of this.ciencia.hechas) if (TECNICAS[k].m) junta(TECNICAS[k].m);
-    if (!independiente(this)) junta(enMadrid(this.mes()).m);
-    junta(ESTADOS[this.futuro.estado].m); if (this.complejidad === 0) junta(LLEVADERA);
-    if (this.capitulos.includes('orden')) { const w = efectosOrden(this, clave); if (w !== undefined) v = base ? v * w : v + w; }
-    if (this.autonomia) junta(AUTONOMIA[this.autonomia].m);
-    for (const k of this.rumbo.rasgos) junta(RASGOS[k].m);
-    for (const [k, x] of Object.entries(EXTERIOR)) if (x.m[clave] !== undefined) { const f = x.m[clave] * (this.exterior[k] / 50 - 1); v = base ? v * (1 + f) : v + f; }
+    const pon = (w, n) => { v = base ? v * w : v + w; lista?.push([n, w]); }, junta = (m, n) => { if (m[clave] !== undefined) pon(m[clave], n); };
+    for (const h of this.hechos) junta(PROYECTOS[h].m, PROYECTOS[h].nombre);
+    for (const f of this.fiestas) junta(FIESTAS[f].m, FIESTAS[f].nombre);
+    for (const o of this.ordenanzas) junta(ORDENANZAS[o].m, ORDENANZAS[o].nombre);
+    for (const m of this.mods) junta(m.m, m.nombre);
+    for (const [k, l] of Object.entries(this.leyes)) if (LEYES[k].m) junta(LEYES[k].m[l], LEYES[k].nombre);
+    for (const [k, g] of Object.entries(this.gabinete)) junta(MINISTERIOS[k].gente[g].m, MINISTERIOS[k].gente[g].nombre);
+    for (const k of this.empresas) junta(EMPRESAS[k].m, EMPRESAS[k].nombre);
+    for (const m of this.efectos) junta(m, 'Edificios públicos'); if (clave === 'turismo' && this.vuelos.turismo) pon(this.vuelos.turismo, 'Los vuelos');
+    if (this.albufera.mia !== null) junta(this.albufera.m, 'La Albufera');
+    junta(this.grandes.m, 'Grandes obras'); junta(this.cuatro.m, 'El Plan');
+    for (const k of this.ciencia.hechas) if (TECNICAS[k].m) junta(TECNICAS[k].m, TECNICAS[k].nombre);
+    if (!independiente(this)) junta(enMadrid(this.mes()).m, 'Quien manda en Madrid');
+    junta(ESTADOS[this.futuro.estado].m, ESTADOS[this.futuro.estado].nombre); if (this.complejidad === 0) junta(LLEVADERA, 'Economía sencilla');
+    if (this.capitulos.includes('orden')) { const w = efectosOrden(this, clave); if (w !== undefined) pon(w, 'Cómo se guarda el orden'); }
+    if (this.autonomia) junta(AUTONOMIA[this.autonomia].m, AUTONOMIA[this.autonomia].nombre);
+    for (const k of this.rumbo.rasgos) junta(RASGOS[k].m, RASGOS[k].nombre);
+    for (const [k, x] of Object.entries(EXTERIOR)) if (x.m[clave] !== undefined) { const f = x.m[clave] * (this.exterior[k] / 50 - 1); pon(base ? 1 + f : f, `Trato con ${x.nombre}`); }
     return v;
   }
 
@@ -696,8 +696,8 @@ export class Partida {
     mercado(this); calcularVida(this); cerrarCarbon(this); cuentas(this); cerrarCiencia(this); for (const v of Object.values(this.sumas.malestar)) this.lucha.malestar = limitar(this.lucha.malestar + v, 0, 100); if (this.capitulos.includes('orden')) cerrarOrden(this); cerrarFuturo(this); this.politica(); cerrarCortes(this); bautizar(this.red); cerrarGente(this); cerrarBarrios(this); cerrarMagnates(this); cerrarPulso(this); cerrarVuelos(this); cerrarAlbufera(this); cerrarGrandes(this); cerrarPlan(this); cerrarExpats(this); cerrarOpinion(this); this.cerrarRasgos(); cerrarPeriodico(this); if (this.capitulos.includes('sindicatos')) cerrarLucha(this); this.historiaAvanza(); this.mirarLogros();
     for (const m of this.mods) m.meses--;
     this.mods = this.mods.filter((m) => m.meses > 0);
-    this.historia.push([this.luna(), this.pob, Math.round(this.dinero), Math.round(this.saldo), Math.round(this.confianza()), Math.round(this.paro * 10) / 10, Math.round(this.exporta), Math.round(this.importa), Math.round(this.pib * 10) / 10, Math.round(this.pibCap / 100) / 10, Math.round(this.vida.real * 1000), Math.round(this.vida.gini * 1000) / 1000, Math.round(this.vida.coste * 10) / 10]);
-    if (this.historia.length > 400) this.historia.shift();
+    this.historia.push([this.luna(), this.pob, Math.round(this.dinero), Math.round(this.saldo), Math.round(this.confianza()), Math.round(this.paro * 10) / 10, Math.round(this.exporta), Math.round(this.importa), Math.round(this.pib * 10) / 10, Math.round(this.pibCap / 100) / 10, Math.round(this.vida.real * 1000), Math.round(this.vida.gini * 1000) / 1000, Math.round(this.vida.coste * 10) / 10, this.mes()]);
+    if (this.historia.length > 400) this.historia = this.historia.filter((h, i, l) => i > l.length - 200 || h[0] % 6 === 0 || i === 0); // lo antiguo, de seis en seis meses: la gráfica llega hasta el primer día
     if (this.novedad === 'golpe') return;
     if (this.mes() >= VOTACION && (this.ultimaVotacion === null || this.mes() - this.ultimaVotacion >= 48)) this.votar();
     else if (!this.capitulo()) this.buscarSuceso();
@@ -756,10 +756,10 @@ export class Partida {
 
   politica() {
     const G = this.grupos, T = this.trafico, I = this.impuestos;
-    const etapa = this.regimen(), madrileno = () => Object.entries(this.leyes).reduce((s, [k, l]) => s + (LEYES[k].madrid?.[l] ?? 0), 0);
+    const etapa = this.regimen();
     const metas = { vecinos: suma(motivosVecinos(this)), ...Object.fromEntries(['comercio', 'huerta', 'empresa'].map((g) => [g, suma(motivosGrupo(this, g))])) };
     for (const k in G) G[k] = limitar(G[k] + (metas[k] - G[k]) * 0.055, 0, 100);
-    const metaMadrid = 46 + (etapa === 'tecnocracia' ? madrileno() : 0) + this.mod('madridMeta', 0) + Math.min(12, this.pob / 1200) - (this.dinero < 0 ? 22 : 0) - (G.vecinos < 30 ? 10 : 0);
+    const metaMadrid = suma(motivosMadrid(this));
     this.madrid = limitar(this.madrid + (metaMadrid - this.madrid) * 0.035, 0, 100);
     const L = this.leyes, libertad = L.prensa + L.calle + L.sindicatos, X = this.exterior;
     const metasX = { europa: 22 + libertad * 8 + (etapa === 'democracia' ? 8 : 0), eeuu: 56 - L.sindicatos * 5 - (L.industria - 1) * 6, catalunya: 44 + L.lengua * 6 + (this.hechos.includes('feria') ? 3 : 0), euskadi: 46 + L.sindicatos * 4 };

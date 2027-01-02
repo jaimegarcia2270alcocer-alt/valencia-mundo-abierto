@@ -1,6 +1,7 @@
 // Paneles de comercio, rutas, comarcas, nivel de vida y empresas. Devuelven HTML a partir de la partida.
 import { magnates } from './periodico.js';
-import { barra, enEuros, grafica, kilo, motivos, num, pts } from './formato.js';
+import { evolucion } from './graficas.js';
+import { barra, enEuros, kilo, motivos, num, pts } from './formato.js';
 import { pintado } from './arte.js';
 import { EUROPA } from './europa.js';
 import { BIENES } from '../simulacion/economia.js';
@@ -12,7 +13,6 @@ import { PETICIONES } from '../simulacion/lucha.js';
 import { EMPRESAS, pegaEmpresa } from '../simulacion/empresas.js';
 
 const COLOR = { camion: '#e0a02c', tren: '#c65a3c', barco: '#58a6c9', avion: '#c9c2a4' };
-const linea = (P, i, t, f = (v) => v) => grafica(P.historia.map((h) => h[i]).filter((v) => v !== undefined).map(f), t);
 const dosis = (v) => (v < 0.5 ? '–' : num(v, v < 10 ? 1 : 0));
 /** Un dato grande con su explicación, para leer de un vistazo. */
 const dato = (t, v, nota, clase = '') => `<div class="dato ${clase}"><small>${t}</small><b>${v}</b><span>${nota}</span></div>`;
@@ -26,7 +26,7 @@ export function comercio(P) {
   <div class="tabla"><table class="bienes"><thead><tr><th>Producto</th><th>Hecho aquí</th><th>Gastado</th><th>Llega</th><th>Sale</th><th>El kilo</th>${puede ? '<th>Vender fuera</th>' : ''}</tr></thead><tbody>${B.map(({ k, b, c }) => { const q = P.precios[k] / b.base, casa = P.comercio.casa.includes(k); return `<tr class="${c.sale > c.llega ? 'va' : c.llega > 1 && !b.fuera ? 'falta' : ''}"><td>${b.nombre}</td><td>${dosis(c.hace)}</td><td>${dosis(c.pide)}</td><td>${dosis(c.llega)}</td><td>${dosis(c.sale)}</td><td class="${q > 1.08 ? 'sube' : q < 0.85 ? 'baja' : ''}">${kilo(P.precios[k])}</td>${puede ? `<td>${b.fuera ? '' : `<button id="ca-${k}" data-a="reservar" data-v="${k}" aria-pressed="${casa}">${casa ? 'No' : 'Sí'}</button>`}</td>` : ''}</tr>`; }).join('')}</tbody></table></div>
   <p class="nota">En amarillo, lo que se vende bien fuera. En rojo, lo que falta aquí.${puede ? ' Si dices que no a vender fuera algo, baja su precio en casa y se enfada quien lo produce.' : ''}</p>
   ${P.abierto('aranceles') ? `<h3>Aranceles <em>${pts(P.entradas.Aduana ?? 0)} al mes</em></h3><p class="nota">Un impuesto a lo que entra. Lo paga quien compra, y los demás países responden cobrándote más a ti.</p>${Object.entries(CLASES_ARANCEL).map(([k, [n, t]]) => `<label class="impuesto"><span>${n}</span><input type="range" id="ar-${k}" data-arancel="${k}" min="0" max="${ARANCEL_MAX}" step="5" value="${P.comercio.aranceles[k]}"><output>${P.comercio.aranceles[k]} %</output></label><p class="nota">${t}</p>`).join('')}` : ''}
-  ${linea(P, 6, `Ventas fuera, en miles de ${enEuros() ? 'euros' : 'pesetas'}`, (v) => (enEuros() ? v * 0.235 : v))}${linea(P, 7, `Compras fuera, en miles de ${enEuros() ? 'euros' : 'pesetas'}`, (v) => (enEuros() ? v * 0.235 : v))}
+  ${evolucion(P, 6, 'Ventas fuera, al mes', 'pts')}${evolucion(P, 7, 'Compras fuera, al mes', 'pts')}
   <h3>Tiendas de la Zona</h3><p>${num(P.cuenta.comercio)} puestos en comercios. ${d > 25 ? 'Faltan tiendas: la gente compra lejos.' : d < -25 ? 'Hay demasiadas tiendas y venden poco.' : 'Hay las tiendas que hacen falta.'}</p>`;
 }
 
@@ -76,7 +76,7 @@ export function vida(P) {
   <h3>Cómo vive cada familia</h3><div class="familias">${NIVELES.map((n, l) => { const g = P.gastoDe(l), t = V.gasto[l], e = V.entra[l], m = Math.max(t, e); return `<section><h4>${n.nombre}<em>${num(P.cuenta.gente[l])} vecinos</em></h4><p class="dice">${comoVive(P, l)}</p>${V.apuro && V.apuro[l] >= 1 ? `<p class="nota">Eso es la familia media. ${num(V.apuro[l])} de cada 100 no llegan: les falta un sueldo o cobran poco.</p>` : ''}<div class="reparto" role="img" aria-label="En qué se va el dinero">${Object.entries(g).map(([k, v], i) => `<i class="g${i}" style="width:${(v / m) * 100}%" title="${k}: ${pts(v)}"></i>`).join('')}${e > t ? `<i class="queda" style="width:${((e - t) / m) * 100}%"></i>` : ''}</div><dl><dt>Entra en casa</dt><dd>${pts(e)}</dd>${Object.entries(g).map(([k, v], i) => `<dt><i class="g${i}"></i>${k}</dt><dd>${pts(v)}</dd>`).join('')}<dt>${e >= t ? 'Queda' : 'Falta'}</dt><dd class="${e >= t ? 'bien' : 'mal'}">${pts(Math.abs(e - t))}</dd></dl><small>El alquiler se lleva el ${num(V.alquiler[l])} %.</small></section>`; }).join('')}</div>
   ${P.abierto('sindicatos') ? `<h3>La calle</h3><div class="grupos uno"><div><b>Malestar</b><span>${num(L.malestar)}</span>${barra(L.malestar, L.malestar > 50 ? 'mal' : '')}<small>${causaCalle(P).pasa ? `${causaCalle(P).dice} Se irá pasando solo.` : `Lo que más pesa: ${causaCalle(P).dice}`}</small></div><div><b>Organizados</b><span>${num(L.organizados)} %</span>${barra(L.organizados)}<small>${['Solo el sindicato vertical es legal; los otros se reúnen a escondidas.', 'Se tolera que se reúnan.', 'Hay sindicatos libres: piden antes de estallar.'][P.leyes.sindicatos]}</small></div></div>
   <h4 class="sub">Qué sube y qué baja el malestar</h4>${motivos(motivosCalle(P), true)}${L.promesas.length ? `<h4 class="sub">Lo que has prometido</h4><ul class="promesas">${L.promesas.map((p) => `<li><b>${PETICIONES[p.que].nombre}</b><span>Toca ${PETICIONES[p.que].pide}.</span><em class="${p.quedan < 4 ? 'mal' : ''}">${p.quedan} ${p.quedan === 1 ? 'mes' : 'meses'}</em></li>`).join('')}</ul>` : ''}<p class="nota">Promesas cumplidas: ${L.cumplidas}. Rotas: ${L.rotas}.</p>` : ''}
-  ${linea(P, 10, `Sueldo real al mes, en ${enEuros() ? 'euros de 2026' : 'pesetas de 1964'}`, (v) => (enEuros() ? v * 0.235 : v))}${linea(P, 12, 'Coste de la vida, 100 al empezar')}
+  ${evolucion(P, 10, 'Sueldo real al mes', 'uni')}${evolucion(P, 12, 'Coste de la vida, 100 al empezar')}${evolucion(P, 11, 'Índice de Gini', 'dec')}
   <h3>¿Euros o pesetas?</h3><div class="fila"><button data-a="moneda" data-v="eur" aria-pressed="${enEuros()}">Euros de 2026</button><button data-a="moneda" data-v="pts" aria-pressed="${!enEuros()}">Pesetas de 1964</button></div>
   <p class="nota">Mil pesetas de 1964 compraban lo que hoy unos 235 euros, según el índice de precios. Todas las cantidades del juego están a precios de 1964 para que se puedan comparar.</p>`;
 }

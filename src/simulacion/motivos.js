@@ -42,6 +42,13 @@ export function motivosGrupo(P, g) {
     { id: 'materia', nombre: 'El arancel a la materia prima', v: -ar.materia * 0.55, ir: 'comercio' }, { id: 'arancel', nombre: 'El arancel a lo fabricado fuera', v: ar.fabrica * 0.12, ir: 'comercio' }, { id: 'manos', nombre: 'No encuentran a quién contratar', v: P.paro < 3 ? -5 : 0, ir: 'zona' }];
 }
 
+/** La paciencia de Madrid. */
+export function motivosMadrid(P) {
+  const leyes = P.regimen() === 'tecnocracia' ? Object.entries(P.leyes).reduce((s, [k, l]) => s + (LEYES[k].madrid?.[l] ?? 0), 0) : 0;
+  return [{ id: 'base', v: 46 }, { id: 'leyes', nombre: 'Tus leyes', v: leyes, ir: 'normas' }, { id: 'hechos', nombre: 'Ministros, proyectos y sucesos', v: P.mod('madridMeta', 0), ir: 'gobierno' }, { id: 'pob', nombre: 'La ciudad crece', v: Math.min(12, P.pob / 1200) },
+    { id: 'deuda', nombre: 'Debes dinero', v: P.dinero < 0 ? -22 : 0, ir: 'cuentas' }, { id: 'calle', nombre: 'Vecinos muy enfadados', v: P.grupos.vecinos < 30 ? -10 : 0, ir: 'gobierno' }];
+}
+
 /** Hacia dónde tira el malestar de la calle, de 0 a 100. Aquí sumar es malo. */
 export function motivosCalle(P) {
   const V = P.vida;

@@ -218,3 +218,13 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - `sirenas.js`: se ven salir, circular con luz y sirena, atender (fuego, humo y agua) y volver. Los coches se apartan. La chapa de la policía cambia con los años.
 - Tráfico enseña minutos, casas a las que se llega a tiempo, mapa de colores y el sitio donde más falta hace otra base. Dos avisos nuevos.
 
+
+## Acabado Paradox de la interfaz (hecho en Valencia)
+- **Globos que explican** (`src/interfaz/globos.js` y `conceptos.js`): cada cifra de arriba dice de dónde sale, sumando a sumando, con su gráfica. Dentro hay palabras subrayadas que abren otro globo. Con ratón, al pararse; con el dedo, al dejarlo puesto o al tocar la palabra. En el móvil, el escudo enseña el resumen entero.
+- Los textos de todos los paneles subrayan solos las palabras con ficha (`PALABRAS`). Para explicar algo nuevo basta con añadir su ficha.
+- `P.mod(clave, base, lista)` deja dicho quién pone cada parte; `motivosMadrid` junta lo de Madrid. Lo que se cuenta y lo que se calcula es lo mismo (`pruebas/conceptos.test.js`).
+- **Gráficas** (`graficas.js`) con años, máximo, mínimo y la cifra de cada mes. El historial ya no pierde los primeros años: lo antiguo se guarda de seis en seis meses.
+- **En marcha**: lista a la derecha con el proyecto, la norma en el pleno, la gran obra, la investigación, las elecciones y lo prometido.
+- **Gobierno** reordenado: periódico a un lado, Parlamento y cifras al otro, lo que se nota ahora y los ministros antes que los motivos.
+- `npm run globos` los prueba con ratón y dedo en un navegador.
+- Sigue: llevar globos, gráficas y «En marcha» a Bilbao y Berlín.

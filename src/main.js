@@ -52,9 +52,12 @@ import { dejarRecado, recado, RECADOS } from './simulacion/recados.js';
 import { fichaObras } from './interfaz/obras.js';
 import { motivosDemanda } from './simulacion/motivos.js';
 import { Tablon } from './simulacion/avisos.js';
-import { pendientes } from './simulacion/pendientes.js';
+import { enMarcha, pendientes } from './simulacion/pendientes.js';
 import { mejorable, mejorar, modernizar, modernizarTodo, ser } from './simulacion/mejoras.js';
 import { barra, enEuros, enMoneda, esc, icono, kilo, num, ponMoneda, pts } from './interfaz/formato.js';
+import { ficha, PALABRAS } from './interfaz/conceptos.js';
+import { Globos } from './interfaz/globos.js';
+import { animarGraficas } from './interfaz/graficas.js';
 import { rescatarClics } from './interfaz/clic.js';
 import { alJugar, cambia as cambiaPantalla, prefiere } from './interfaz/completa.js';
 import { frase, Guardado } from './guardado/guardado.js';
@@ -81,16 +84,16 @@ const juego = {
 
   // ---- pintar la interfaz ----
   barra() {
-    const { P } = this, f = P.confianza(), et = P.regimen(), esc99 = et !== 'tecnocracia' && (et === 'democracia' ? P.parlamento : P.encuesta()).escanos.tuyo, D = DECADAS[P.decada];
-    const dato = (id, a, v, ic, b, ayuda, clase = '') => `<button class="${clase}" id="${id}" data-a="${a}" data-v="${v}" data-g="${ayuda}">${pintado(ic)}${b}</button>`, C = 'M5 4h5l7 8-7 8H5l6-8z';
-    $('barra').innerHTML = `<button class="puntos" id="b-puntos" data-a="panel" data-v="avance" data-g="Puntos|${Object.values(PUNTOS).map((x) => x.nombre).join(', ')}. Se ganan con lo que haces en la ciudad y mueven la historia.">${Object.keys(PUNTOS).map((k) => `<span>${pintado(DIBUJO_PUNTOS[k])}${num(Math.floor(P.puntos[k]))}</span>`).join('')}</button>
-    ${dato('b-pob', 'eco', 'trabajo', 'gente', num(P.pob), 'Vecinos|Quien vive en tu ciudad. Llegan si hay casas, trabajo y servicios.')}
-    ${dato('b-dinero', 'panel', 'economia', 'dinero', `<span class="${P.dinero < 0 ? 'mal' : ''}">${pts(P.dinero)}</span><small class="${P.saldo < 0 ? 'mal' : 'bien'}">${pts(P.saldo, true).replace(/ (pts|€)$/, '')}</small>`, 'Dinero|Lo que hay en la caja de la Zona y lo que entra o sale cada mes.')}
-    ${dato('b-pib', 'eco', 'pib', 'pib', pts(P.pib * 1000), 'PIB|Todo lo que produce tu ciudad en un año.', 'ancha')}
-    ${dato('b-paro', 'eco', 'trabajo', 'maletin', `<span class="${P.paro > 9 ? 'mal' : ''}">${num(P.paro, 1)} %</span>`, 'Paro|Gente que busca trabajo y no lo encuentra.', 'ancha')}
-    ${dato('b-confianza', 'panel', P.abierto('politica') ? 'politica' : 'avance', 'corazon', `<span class="${f < 32 ? 'mal' : ''}">${num(f)} %</span>`, 'Apoyo|Cuánto te quieren tus vecinos.')}
-    ${dato('b-madrid', 'panel', P.abierto('mundo') ? 'mundo' : 'avance', et === 'tecnocracia' ? 'madrid' : 'urna', et === 'tecnocracia' ? `<span class="${P.madrid < 28 ? 'mal' : ''}">${num(P.madrid)} %</span>` : `${esc99} de 99`, et === 'tecnocracia' ? 'Madrid|La paciencia de Madrid. Si se agota, mandan un interventor.' : `Parlamento|Escaños de tu partido ${et === 'democracia' ? 'en la Zona' : 'si se votara hoy'}.`)}`;
-    $('reloj').innerHTML = `<button id="b-fecha" data-a="panel" data-v="avance" data-g="${D.nombre}|El año avanza cuando gastas puntos en Avance. Vas por el ${num(P.progreso() * 100)} % de esta época."><b>${P.fecha()}</b><i id="hora"></i>${barra(P.progreso() * 100)}</button>
+    const { P } = this, f = P.confianza(), et = P.regimen(), esc99 = et !== 'tecnocracia' && (et === 'democracia' ? P.parlamento : P.encuesta()).escanos.tuyo;
+    const dato = (id, a, v, ic, b, ficha, clase = '') => `<button class="${clase}" id="${id}" data-a="${a}" data-v="${v}" data-d="${ficha}">${pintado(ic)}${b}</button>`, C = 'M5 4h5l7 8-7 8H5l6-8z';
+    $('barra').innerHTML = `<button class="puntos" id="b-puntos" data-a="panel" data-v="avance" data-d="puntos">${Object.keys(PUNTOS).map((k) => `<span>${pintado(DIBUJO_PUNTOS[k])}${num(Math.floor(P.puntos[k]))}</span>`).join('')}</button>
+    ${dato('b-pob', 'eco', 'trabajo', 'gente', num(P.pob), 'pob')}
+    ${dato('b-dinero', 'panel', 'economia', 'dinero', `<span class="${P.dinero < 0 ? 'mal' : ''}">${pts(P.dinero)}</span><small class="${P.saldo < 0 ? 'mal' : 'bien'}">${pts(P.saldo, true).replace(/ (pts|€)$/, '')}</small>`, 'dinero')}
+    ${dato('b-pib', 'eco', 'pib', 'pib', pts(P.pib * 1000), 'pib', 'ancha')}
+    ${dato('b-paro', 'eco', 'trabajo', 'maletin', `<span class="${P.paro > 9 ? 'mal' : ''}">${num(P.paro, 1)} %</span>`, 'paro', 'ancha')}
+    ${dato('b-confianza', 'panel', P.abierto('politica') ? 'politica' : 'avance', 'corazon', `<span class="${f < 32 ? 'mal' : ''}">${num(f)} %</span>`, 'apoyo')}
+    ${dato('b-madrid', 'panel', P.abierto('mundo') ? 'mundo' : 'avance', et === 'tecnocracia' ? 'madrid' : 'urna', et === 'tecnocracia' ? `<span class="${P.madrid < 28 ? 'mal' : ''}">${num(P.madrid)} %</span>` : `${esc99} de 99`, et === 'tecnocracia' ? 'madrid' : 'escanos')}`;
+    $('reloj').innerHTML = `<button id="b-fecha" data-a="panel" data-v="avance" data-d="epoca"><b>${P.fecha()}</b><i id="hora"></i>${barra(P.progreso() * 100)}</button>
     <span class="otros"><button id="b-pantalla" data-a="pantalla" aria-label="Pantalla completa" data-g="Pantalla completa|Tecla F. Con la tecla H se esconden los mandos.">${icono(document.fullscreenElement ? 'encoger' : 'ampliar')}</button><button id="b-sonido" data-a="sonido" aria-label="${suenaAlgo() ? 'Quitar el sonido' : 'Poner el sonido'}">${icono(suenaAlgo() ? 'sonido' : 'silencio')}</button><button id="b-menu" data-a="ventana" data-v="pausa" aria-label="Menú">${icono('menu')}</button></span>
     <span class="marchas">${['M6 4h4v16H6zM14 4h4v16h-4z', C, `${C}M12 4h5l7 8-7 8h-5l6-8z`, `M1 4h5l6 8-6 8H1l5-8zM8 4h5l6 8-6 8H8l5-8zM15 4h4l5 8-5 8h-4l5-8z`].map((d, i) => { const n = ['Parar el tiempo', 'Velocidad normal', 'Deprisa', 'Muy deprisa'][i]; return `<button id="v-${i}" data-a="vel" data-v="${i}" aria-pressed="${this.vel === i}" aria-label="${n}" data-g="${n}|Tecla ${i || 'Espacio'}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`; }).join('')}</span>`;
   },
@@ -188,8 +191,8 @@ const juego = {
 
   /** Lo que has prometido: qué es, cuánto lleva y cuánto queda. Se puede encoger. */
   deberes() {
-    const { P } = this, l = P.tutorial >= PASOS.length ? pendientes(P) : [], e = $('deberes'); if (!l.length) { e.hidden = true; e.dataset.h = ''; return; }
-    const cerrada = this.sinDeberes ?? innerWidth < 900, urge = l[0].queda <= 3, h = `<button class="titulo ${urge ? 'urge' : ''}" data-a="deberes" aria-expanded="${!cerrada}" data-g="Promesas pendientes|Lo que has prometido y aún no has cumplido. Tú decides si lo haces.">${pintado('telegrama')}<span>Promesas</span><b>${l.length}</b></button>${cerrada ? '' : `<ul>${l.map((d) => `<li class="${d.queda <= 3 ? 'urge' : ''}"><b>${d.titulo}</b><em>${d.queda < 1 ? 'este mes' : d.queda === 1 ? '1 mes' : `${d.queda} meses`}</em><p>${d.pide}</p>${d.van === null ? '' : barra(d.van * 100, 'bien')}<small>${d.si}</small><button data-a="ir" data-v="${d.ir}">Ir a hacerlo</button></li>`).join('')}</ul>`}`;
+    const { P } = this, ya = P.tutorial >= PASOS.length, l = ya ? pendientes(P) : [], va = ya ? enMarcha(P) : [], e = $('deberes'); if (!l.length && !va.length) { e.hidden = true; e.dataset.h = ''; return; }
+    const cerrada = this.sinDeberes ?? innerWidth < 900, urge = l.length && l[0].queda <= 3, h = `<button class="titulo ${urge ? 'urge' : ''}" data-a="deberes" aria-expanded="${!cerrada}" data-g="En marcha|Lo que está en obras, en el pleno o prometido. Toca cada cosa para ir a ella.">${pintado('telegrama')}<span>En marcha</span><b>${l.length + va.length}</b></button>${cerrada ? '' : `<ul>${va.map((d) => `<li class="va" data-a="ir" data-v="${d.ir}" role="button" tabindex="0"><small>${d.que}</small><em>${d.queda === null ? `${num(d.van * 100)} %` : d.queda <= 1 ? '1 mes' : `${num(d.queda)} meses`}</em><b>${d.titulo}</b>${barra(d.van * 100)}</li>`).join('')}${l.length && va.length ? '<li class="raya">Prometido</li>' : ''}${l.map((d) => `<li class="${d.queda <= 3 ? 'urge' : ''}"><b>${d.titulo}</b><em>${d.queda < 1 ? 'este mes' : d.queda === 1 ? '1 mes' : `${d.queda} meses`}</em><p>${d.pide}</p>${d.van === null ? '' : barra(d.van * 100, 'bien')}<small>${d.si}</small><button data-a="ir" data-v="${d.ir}">Ir a hacerlo</button></li>`).join('')}</ul>`}`;
     if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = enMoneda(h); } e.hidden = false;
   },
 
@@ -235,6 +238,7 @@ const juego = {
     const foco = document.activeElement?.id, c = e.querySelector('.cuerpo')?.scrollTop ?? 0, s = e.querySelector('.scroll')?.scrollLeft ?? 0, s2 = e.querySelector('.scroll')?.scrollTop ?? 0, s3 = e.querySelector('.pestanas')?.scrollLeft ?? 0, s4 = e.querySelector('.pestanas')?.scrollTop ?? 0;
     e.innerHTML = enMoneda(panel === 'politica' ? paneles.politica(P, this) : panel === 'economia' ? paneles.economia(P, this.pestanaEco, this.selRuta) : panel === 'avance' ? paneles.avance(P) : panel === 'ciencia' ? paneles.ciencia(P, this.selC) : panel === 'trafico' ? paneles.trafico(P, this.calor) : panel === 'partida' ? paneles.partida(P, { frase: frase(G), copias: G.yo ? G.copias(G.yo.id) : [], ciudades: G.todas().length, ahora: G.ahora() }, this.codigoAviso) : paneles[panel](P));
     e.querySelector('.cuerpo').scrollTop = c; const t = e.querySelector('.scroll'); if (t) { t.scrollLeft = s; t.scrollTop = s2; } const pe = e.querySelector('.pestanas'); if (pe) { pe.scrollLeft = s3; pe.scrollTop = s4; }
+    globos.marca(e.querySelector('.cuerpo'));
     if (foco && e.querySelector(`#${CSS.escape(foco)}`)) $(foco).focus({ preventScroll: true });
   },
 
@@ -258,7 +262,7 @@ const juego = {
     if (!html && this.portada !== undefined && P.portadas[this.portada]) html = portadaDecada(P.portadas[this.portada], { cierra: 'cerrarPortada', texto: 'Cerrar' });
     if (!html && this.portada === 'hoy') html = periodico(P);
     html = enMoneda(html);
-    if (html !== this.ultimoCartel) { c.innerHTML = this.ultimoCartel = html; const F = c.querySelector('.foto'); if (F) F.style.backgroundImage = `url(${this.vista.foto()})`; if (html) c.querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); }
+    if (html !== this.ultimoCartel) { c.innerHTML = this.ultimoCartel = html; globos.marca(c); const F = c.querySelector('.foto'); if (F) F.style.backgroundImage = `url(${this.vista.foto()})`; if (html) c.querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); }
   },
 
   /** Pausa, opciones, ayuda y créditos: una sola ventana encima de todo. */
@@ -349,7 +353,7 @@ const juego = {
     if (this.P.suceso || !this.P.avanzarPoco()) return; // cada fotograma, un trozo de la semana
     const { P } = this;
     if (P.semana % 4 === 0) { this.presentar(); this.vista.avisar(P); if (['agua', 'luz'].includes(this.h.activa)) { this.vista.calles.verRed(P, this.h.activa); this.herramientas(); } }
-    G.toca(); this.volver(); this.barra(); this.avisos(); this.recado(); this.deberes(); if (P.semana % 4 === 0) this.radio();
+    G.toca(); this.volver(); this.barra(); globos.refresca(); this.avisos(); this.recado(); this.deberes(); if (P.semana % 4 === 0) this.radio();
     if (P.semana % 4 === 0) {
       this.secciones();
       if (this.panel && !['partida', 'historia'].includes(this.panel) && !document.activeElement?.matches?.('input[type=range]')) this.paneles();
@@ -607,13 +611,7 @@ ponTalla(); addEventListener('resize', () => ponTalla());
 function ponIconoMapita() { $('mapita').lastElementChild.innerHTML = $('mapita').classList.contains('plegado') ? pintado('terreno') : icono('menos'); }
 
 // ---- globos de ayuda al pasar el ratón ----
-let globoDe = null, relojGlobo = 0;
-document.addEventListener('pointerover', (e) => {
-  const b = e.pointerType === 'mouse' && e.clientX + e.clientY > 0 ? e.target.closest?.('[data-g]') : null, g = $('globo'); if (b?.id && b.id === globoDe) return;
-  clearTimeout(relojGlobo); g.hidden = true; globoDe = b?.id || null; if (!b) return;
-  relojGlobo = setTimeout(() => { const q = b.id ? $(b.id) : b; if (!q?.isConnected) return; const [t, x] = q.dataset.g.split('|'), r = q.getBoundingClientRect(); g.innerHTML = `<b>${esc(t)}</b>${esc(x ?? '')}`; g.hidden = false; const w = g.offsetWidth, h = g.offsetHeight; g.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`; g.style.top = `${r.top > innerHeight / 2 ? r.top - h - 10 : r.bottom + 10}px`; }, 350);
-});
-document.addEventListener('pointerdown', () => { clearTimeout(relojGlobo); $('globo').hidden = true; });
+const globos = new Globos({ explica: (k) => juego.P && ficha(juego.P, k), palabras: PALABRAS }); animarGraficas();
 
 const marcha = { x: 0, z: 0, g: 0 };
 /** Teclas: arranca y frena en una décima, sin tirón y sin seguir sola. */
