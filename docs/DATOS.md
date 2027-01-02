@@ -75,3 +75,16 @@ python3 tools/mapa.py
 | Huelga de la minería asturiana de 1962 | Solo se cita. La huelga que corta el suministro es del juego | Hecho conocido, sin fuente propia apuntada |
 
 Son decisiones del juego: la reserva inicial de 120 toneladas, lo que quema cada central, la subida de precio de 1973 a 1985 y que en 1964 la Zona dependa de una fábrica de luz propia por estar aislada.
+
+## Leyes y votaciones reales (`leyes.js`, `cortes.js`)
+
+Consultadas en resúmenes de búsqueda (las páginas completas no se han podido abrir). Las respuestas y sus efectos son del juego; los dirigentes de los grupos y las actas del pleno son inventados.
+
+- Referéndum de la Ley Orgánica del Estado, 14-12-1966: alrededor del 98 % de los votos válidos; las fuentes difieren en decimales y participación. https://en.wikipedia.org/wiki/1966_Spanish_organic_law_referendum
+- Ley General de Educación, agosto de 1970 (Villar Palasí, EGB, obligatoria hasta los 14). https://libreria.educacion.gob.es/ebook/182621/free_download
+- Ley 30/1981, divorcio. https://www.boe.es/eli/es/l/1981/07/07/30/con
+- Llei 4/1983, d'ús i ensenyament del valencià, 23-11-1983. https://www.boe.es/eli/es-vc/l/1983/11/23/4
+- LRAU, Ley 6/1994, 15-11-1994, agente urbanizador. https://recyt.fecyt.es/index.php/CyTET/article/download/75507/46015/241823
+- Ley 13/2005, matrimonio. https://www.boe.es/eli/es/l/2005/07/01/13
+- Ley 12/2023, vivienda. https://boe.es/boe/dias/2023/05/25/pdfs/BOE-A-2023-12203.pdf
+

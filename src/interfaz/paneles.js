@@ -6,6 +6,7 @@ import { miniatura as foto2 } from './miniaturas.js';
 import { ayudas } from './periodico.js';
 import { vecinos as fichasVecinos } from './vecinos.js';
 import { barra, conPrecio, esc, grafica, icono, motivos, num, pts } from './formato.js';
+import { activa, basesDe, CLASES, cubierto, llegadas, peorSitio } from '../simulacion/urgencias.js';
 import { motivosVecinos } from '../simulacion/motivos.js';
 import { DIBUJO_PUNTOS, foto, pintado, portada, recorte, retrato, vacante } from './arte.js';
 import { BIENES, SERVICIOS } from '../simulacion/economia.js';
@@ -21,6 +22,8 @@ import { lago } from './lago.js';
 import { grandes } from './grandes.js';
 import { plan } from './plan.js';
 import { bandos, rumbo } from './rumbo.js';
+import { escanosPleno, estudiar, grupos, pleno } from './grupos.js';
+import { votos } from '../simulacion/cortes.js';
 import { distritos, futuro, orden } from './ciudad.js';
 import { ESTADOS, independiente } from '../simulacion/futuro.js';
 import { TRANSPORTE } from '../simulacion/trafico.js';
@@ -105,12 +108,12 @@ function arbol(lista, { hechos, pega, sel, accion, pie, avance, ramas = [], alto
   ${Object.entries(lista).map(([id, p]) => { const g = pega(id), e = hechos.includes(id) ? 'hecho' : g === 'En marcha' ? 'marcha' : g === 'Elegiste el otro camino' ? 'perdido' : g ? 'cerrado' : 'listo'; return `<button id="no-${id}" data-a="${accion}" data-v="${id}" class="nodo ${e}" aria-pressed="${sel === id}" style="left:${X(p)}px;top:${Y(p)}px">${dibujo(id)}<span>${p.nombre}</span>${e === 'marcha' ? avance(p) : `<small>${e === 'hecho' ? 'Hecho' : e === 'perdido' ? 'Descartado' : pie(p, g)}</small>`}</button>`; }).join('')}</div></div>`;
 }
 
-const escanos = (e) => `<div class="escanos" role="img" aria-label="Reparto de los ${ESCANOS} escaños">${Object.entries(PARTIDOS).map(([k, p]) => `<i style="flex:${e[k]};background:${p.color}"></i>`).join('')}</div><ul class="partidos">${Object.entries(PARTIDOS).map(([k, p]) => `<li><i style="background:${p.color}"></i>${p.nombre} <small>(${p.texto})</small> <b>${e[k]}</b></li>`).join('')}</ul>`;
+const escanos = (e) => `<div class="escanera">${escanosPleno(e, 'escaños tuyos')}<ul class="partidos">${Object.entries(PARTIDOS).map(([k, p]) => `<li><i style="background:${p.color}"></i>${p.nombre} <small>(${p.texto})</small> <b>${e[k]}</b></li>`).join('')}</ul></div>`;
 const FOTO_MADRID = { 'Laureano López Rodó': 'lopez', 'Luis Carrero Blanco': 'carrero', 'Carlos Arias Navarro': 'arias', 'Adolfo Suárez': 'suarez' };
-const PESTANAS = { gobierno: 'Gobierno', rumbo: 'Rumbo', normas: 'Normas', ayudas: 'Ayudas', orden: 'Orden', distritos: 'Distritos', proyectos: 'Proyectos', fiestas: 'Fiestas', futuro: 'Futuro' };
+const PESTANAS = { gobierno: 'Gobierno', grupos: 'Grupos', rumbo: 'Rumbo', normas: 'Normas', ayudas: 'Ayudas', orden: 'Orden', distritos: 'Distritos', proyectos: 'Proyectos', fiestas: 'Fiestas', futuro: 'Futuro' };
 
-export function politica(P, { pestana, sel, selFiesta, selDistrito }) {
-  const at = P.atadas(); return `${cabeza('Política')}${pestanas(Object.fromEntries(Object.entries(PESTANAS).filter(([k]) => P.abierto(k === 'ayudas' ? 'normas' : k))), pestana, 'pestana')}<div class="cuerpo ancho">${at && ['gobierno', 'normas', 'ayudas'].includes(pestana) ? `<p class="atada">${at}. Puedes seguir construyendo.</p>` : ''}${{ gobierno, rumbo, normas, ayudas, orden, futuro, distritos: (p) => distritos(p, selDistrito), proyectos: (p) => proyectos(p, sel), fiestas: (p) => fiestas(p, selFiesta) }[pestana](P)}</div>`;
+export function politica(P, { pestana, sel, selFiesta, selDistrito, selLey }) {
+  const at = P.atadas(); return `${cabeza('Política')}${pestanas(Object.fromEntries(Object.entries(PESTANAS).filter(([k]) => P.abierto(k === 'ayudas' ? 'normas' : k))), pestana, 'pestana')}<div class="cuerpo ancho">${at && ['gobierno', 'normas', 'ayudas'].includes(pestana) ? `<p class="atada">${at}. Puedes seguir construyendo.</p>` : ''}${{ gobierno, grupos, rumbo, normas: (p) => normas(p, selLey), ayudas, orden, futuro, distritos: (p) => distritos(p, selDistrito), proyectos: (p) => proyectos(p, sel), fiestas: (p) => fiestas(p, selFiesta) }[pestana](P)}</div>`;
 }
 
 function gobierno(P) {
@@ -126,10 +129,10 @@ function gobierno(P) {
   <h3>Quién manda en Madrid <em>relación: ${num(P.madrid)}</em></h3>${barra(P.madrid, P.madrid < 25 ? 'mal' : '')}${independiente(P) ? '<p class="nota">Ya no manda aquí, pero sigue siendo el vecino más grande.</p>' : ''}<div class="sillon madrid">${FOTO_MADRID[m.nombre] ? retrato(FOTO_MADRID[m.nombre]) : vacante()}<div><b>${m.nombre}</b><p>${m.cargo[0].toUpperCase()}${m.cargo.slice(1)}. ${m.hecho}</p></div></div><p class="nota">Efecto en el juego (inventado): ${m.ventaja}</p>`;
 }
 
-function normas(P) {
-  const dem = P.regimen() === 'democracia';
-  return `<h3>Qué se puede hacer y decir</h3><p class="nota">${dem ? 'Ahora las leyes pasan por el Parlamento.' : 'Mandas tú. A más libertad, más contentos los vecinos y menos Madrid.'} Si los que más pesan están en contra, sale más caro. Tienes ${num(P.influencia)} puntos de política.</p>
-  <div class="leyes">${Object.entries(LEYES).filter(([, L]) => !L.ayuda).map(([k, L]) => `<section><h4>${L.nombre}</h4><div class="niveles">${L.niveles.map((n, i) => { const c = P.costeLey(k, i), on = P.leyes[k] === i; return `<button id="le-${k}${i}" data-a="ley" data-k="${k}" data-v="${i}" aria-pressed="${on}" ${!on && P.influencia < c ? 'disabled' : ''}><b>${n}</b><span>${L.textos[i]}</span>${on ? '' : `<span class="bandos">${bandos(P.gustos(k, i))}</span>`}<small>${on ? 'En vigor' : `${c} de política`}</small></button>`; }).join('')}</div></section>`).join('')}</div>
+function normas(P, sel) {
+  const dem = P.regimen() === 'democracia', hay = P.capitulos.includes('grupos');
+  return `${hay ? pleno(P) : ''}<h3>Qué se puede hacer y decir</h3><p class="nota">${dem ? 'Ahora las leyes pasan por el Parlamento.' : 'Mandas tú. A más libertad, más contentos los vecinos y menos Madrid.'} Si los que más pesan están en contra, sale más caro. Tienes ${num(P.influencia)} puntos de política.${hay ? ' Toca una norma para ver cómo quedaría la votación.' : ''}</p>
+  <div class="leyes">${Object.entries(LEYES).filter(([, L]) => !L.ayuda).map(([k, L]) => `<section><h4>${L.nombre}</h4><div class="niveles">${L.niveles.map((n, i) => { const c = P.costeLey(k, i), on = P.leyes[k] === i, mira = sel?.k === k && sel.n === i && !on; return `<button id="le-${k}${i}" data-a="${hay ? 'verLey' : 'ley'}" data-k="${k}" data-v="${i}" ${mira ? 'class="mira" ' : ''}aria-pressed="${on}" ${!hay && !on && P.influencia < c ? 'disabled' : ''}><b>${n}</b><span>${L.textos[i]}</span>${on ? '' : `<span class="bandos">${bandos(P.gustos(k, i))}</span>`}<small>${on ? 'En vigor' : P.cortes.curso?.k === k && P.cortes.curso.nivel === i ? 'En el pleno' : hay ? `${votos(P, k, i)} de ${dem ? 99 : 100} a favor` : `${c} de política`}</small></button>`; }).join('')}</div>${hay && sel?.k === k ? estudiar(P, sel) : ''}</section>`).join('')}</div>
   <h3>Ordenanzas <em>${P.ordenanzas.length} de 3</em></h3><div class="ordenanzas">${Object.entries(ORDENANZAS).map(([k, o]) => { const on = P.ordenanzas.includes(k), c = o.inf + P.pactar(o.g), no = !on && (P.influencia < c || P.ordenanzas.length >= 3); return `<button id="or-${k}" data-a="ordenanza" data-v="${k}" aria-pressed="${on}" ${no ? 'disabled' : ''}><b>${o.nombre}</b><span>${o.texto}</span><small>${on ? 'En vigor. Toca para retirarla' : `${c} de política`}</small></button>`; }).join('')}</div>
   <p class="nota">Qué se construye en cada parcela (altura y vivienda barata, normal o cara) se elige con la herramienta Zonas. Los impuestos están en Economía.</p>`;
 }
@@ -190,6 +193,15 @@ export function mundo(P) {
   <h3>Después de 2026</h3><p>${P.abierto('futuro') ? `<b>${ESTADOS[P.futuro.estado].nombre}.</b> ${ESTADOS[P.futuro.estado].texto}` : 'Cuando se acabe la historia que está en los libros, tocará decidir qué quiere ser la Zona: quedarse, una España federal o un país propio.'}</p></div>`;
 }
 
+/** Lo que tardan bomberos, ambulancias y policía, y dónde no llegan a tiempo. */
+function urgencias(P, ver) {
+  const l = Object.entries(CLASES).filter(([k]) => activa(P, k)); if (!l.length) return '';
+  return `<h3 id="urgencias">Cuánto tardan las urgencias</h3><p class="nota">Salen del edificio más cercano por calle. El atasco las frena: los coches se apartan, pero no desaparecen.</p><div class="urgencias">${l.map(([k, C]) => {
+    const U = P.urgencias.c[k], llega = cubierto(P, k), malo = llega < 0.9 ? peorSitio(P, k) : null, bases = llegadas(P, k).bases.length, abre = basesDe(k, P)[0];
+    return `<section><b>${C.nombre}</b><strong class="${!bases || llega < 0.5 ? 'mal' : llega < 0.8 ? 'ojo' : 'bien'}">${U.media === null ? '<small>Sin avisos</small>' : `${num(U.media)}<small> min</small>`}</strong><p>${bases ? `Llegan a tiempo al ${num(llega * 100)} % de las casas. Lo justo son ${C.bien} minutos.` : `No hay ninguna base. ${{ fuego: 'Los incendios los apagan los vecinos a cubos.', salud: 'Al médico se va andando o en el coche de un primo.', robo: 'Los robos se denuncian en el bar.' }[k]}`}</p>${malo ? `<p class="nota">Donde más falta hace: ${esc(malo.calle)}, ${num(malo.gente)} vecinos.</p>` : ''}<div class="fila"><button data-a="calor" data-v="${k}" aria-pressed="${ver === k}">Ver en las calles</button>${malo ? `<button data-a="falta" data-v="${k}">Ir allí</button><button data-a="levanta" data-v="${abre}">Construir</button>` : ''}</div></section>`;
+  }).join('')}</div>`;
+}
+
 export function trafico(P, ver) {
   const T = P.trafico, andada = P.masAndada(), peor = P.peorTramo(), fl = ['Al trabajo', 'De compras', 'Camiones'], tot = [0, 0, 0];
   for (const t of P.red.tramos.values()) t.flujo.forEach((v, i) => { tot[i] += v * t.largo; });
@@ -199,6 +211,7 @@ export function trafico(P, ver) {
   <p class="titular">${T.atasco < 0.04 ? 'La ciudad se mueve bien' : T.atasco < 0.14 ? 'Hay calles cargadas' : 'La ciudad está atascada'}</p>
   <div class="fila"><button data-a="calor" data-v="coches" aria-pressed="${ver === 'coches'}" class="fuerte">Ver los coches</button><button data-a="calor" data-v="pie" aria-pressed="${ver === 'pie'}" class="fuerte">Ver la gente a pie</button></div>
   <p class="escala"><i></i>${ver === 'pie' ? '<span>Vacía</span><span>Animada</span><span>No se cabe</span>' : '<span>Libre</span><span>Llena</span><span>Atascada</span>'}</p>
+  ${urgencias(P, ver)}
   <h3>Cómo se mueve la gente</h3><ul class="cuentas">${modos.filter(([, v]) => v > 0.5).map(([n, v]) => `<li><span>${n}</span>${barra((v / todos) * 100)}<b>${num((v / todos) * 100)} %</b></li>`).join('')}</ul>
   <p class="nota">Nadie coge el coche por obligación: cada persona anda si está cerca, sube al transporte si para al lado de casa y del destino, pedalea si hay carril, y solo después mira si tiene coche. En coche se tarda de media ${num(T.media / 60, 1)} minutos.</p>
   <h3>Quién llena las calles</h3><ul class="cuentas">${fl.map((n, i) => `<li><span>${n}</span>${barra((tot[i] / s) * 100)}<b>${num((tot[i] / s) * 100)} %</b></li>`).join('')}</ul>

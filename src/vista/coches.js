@@ -1,6 +1,7 @@
 // Coches, camiones y autobuses que se ven circular. Donde miras hay tantos como dice la simulación para esa calle y esa hora.
 import * as THREE from 'three';
 import { chapa, COCHES, LARGO, modelo, pesado, vehiculo } from './vehiculos.js';
+import { Sirenas } from './sirenas.js';
 import { marea } from './horas.js';
 import { TIPOS } from '../simulacion/red.js';
 import { alto, cortado, pisar } from './pasos.js';
@@ -14,7 +15,8 @@ export class Coches {
     this.grupo = new THREE.Group();
     const mat = chapa();
     const crea = (s, n) => { const m = new THREE.InstancedMesh(s.malla(mat).geometry, mat, n); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); return m; };
-    this.mallas = { camion: crea(vehiculo('camion'), 140), reparto: crea(vehiculo('reparto'), 140), bus: crea(vehiculo('autobus'), 40) }; for (const k of COCHES) this.mallas[k] = crea(vehiculo(k), M);
+    this.mallas = { camion: crea(vehiculo('camion'), 140), reparto: crea(vehiculo('reparto'), 140), bus: crea(vehiculo('autobus'), 40) }; for (const k of COCHES) this.mallas[k] = crea(vehiculo(k), M); for (const k of ['ambulancia', 'bomberos', 'patrulla']) this.mallas[k] = crea(vehiculo(k), 12);
+    this.sirenas = new Sirenas(); this.grupo.add(this.sirenas.grupo);
     this.vivos = []; this.n = 0; this.tope = 300; // cuántos se ven a la vez: lo decide la calidad gráfica
   }
 
@@ -62,14 +64,14 @@ export class Coches {
 
   mover(P, dt, distancia, hora = null, x = 0, y = 0, reloj = 0, pasos = null) {
     this.grupo.visible = distancia < 2600;
-    if (!this.grupo.visible) return;
+    if (!this.grupo.visible) { this.sirenas.mirar(P, true); return; }
     const { red } = P, m = marea(hora), M4 = this.M4 ??= new THREE.Matrix4(), q = this.q ??= new THREE.Quaternion(), Y = this.Y ??= new THREE.Vector3(0, 1, 0), v = this.v ??= new THREE.Vector3(), e = this.e ??= new THREE.Vector3(), color = this.color ??= new THREE.Color(), cuenta = Object.fromEntries(Object.keys(this.mallas).map((k) => [k, 0])), anyo = P.anyo();
     this.llenar(P, x, y, Math.max(300, Math.min(1500, distancia * 1.25)), m, dt);
     const tam = Math.min(2.1, 1 + distancia / 1300); // desde lejos se agrandan un poco para que se vean
     const carril = (c, t) => (t.tapada || t.tipo < 2 || t.tipo === 4 ? 0 : c.n % 2);
     const pinta = (c, t, s, tipo) => { // s: 1 si va de a hacia b
-      const M = this.mallas[tipo], k = cuenta[tipo]; if (k >= M.instanceMatrix.count) return;
-      const a = red.nodos.get(s > 0 ? t.a : t.b), b = red.nodos.get(s > 0 ? t.b : t.a), ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, l = -(TIPOS[t.tipo].medio * (t.tapada ? 0.8 : t.tipo > 1 && t.tipo < 4 ? (c.n % 2 ? 0.31 : 0.63) : 0.42));
+      const M = this.mallas[tipo], k = cuenta[tipo]; if (k >= M.instanceMatrix.count) return null;
+      const a = red.nodos.get(s > 0 ? t.a : t.b), b = red.nodos.get(s > 0 ? t.b : t.a), ux = (b.x - a.x) / t.largo, uy = (b.y - a.y) / t.largo, l = -(TIPOS[t.tipo].medio * (c.lado ?? (t.tapada ? 0.8 : t.tipo > 1 && t.tipo < 4 ? (c.n % 2 ? 0.31 : 0.63) : 0.42)) + (c.ap ?? 0) * 1);
       let X = a.x + ux * c.d - uy * l, Z = a.y + uy * c.d + ux * l, giro = Math.atan2(uy, ux);
       for (const n of [a, b]) if (n.c === 2 && n.tramos.length > 2) { // en la rotonda se rodea el centro
         const R = (red.radioRotonda(n) * 0.48 + red.isla(n) * 0.52), dx = X - n.x, dy = Z - n.y, d = Math.hypot(dx, dy) || 1;
@@ -77,7 +79,7 @@ export class Coches {
       }
       let z = 0, cae = 0; if (t.alto) { const p = s > 0 ? c.d : t.largo - c.d; z = alturaEn(t.perfil, p); cae = Math.atan((alturaEn(t.perfil, p + 2) - alturaEn(t.perfil, p - 2)) / 4) * s; }
       v.set(X, z + 0.28, -Z); q.setFromAxisAngle(Y, giro); if (cae) q.multiply(Q2.setFromAxisAngle(EJE, cae));
-      M.setMatrixAt(k, M4.compose(v, q, e.setScalar(tam))); M.setColorAt(k, color.set(tipo === 'bus' ? '#c0392b' : COLORES[c.n % COLORES.length])); cuenta[tipo]++;
+      M.setMatrixAt(k, M4.compose(v, q, e.setScalar(tam))); M.setColorAt(k, color.set(c.color ?? (tipo === 'bus' ? '#c0392b' : COLORES[c.n % COLORES.length]))); cuenta[tipo]++; return { x: X, y: -Z, z, g: giro };
     };
     // en fila: cada coche mira al de delante y al semáforo
     const filas = this.filas ??= new Map(); filas.clear();
@@ -91,7 +93,7 @@ export class Coches {
         if (c.nace) { c.nace = false; if (c.d > tope) c.d = tope; if (c.d < 0) { fuera.add(c); continue; } } // nadie aparece encima de otro
         if (!pasa && c.d <= para + 1) tope = Math.min(tope, para);
         if (pasos && t.pasos) tope = Math.min(tope, alto(pasos, t, s, c.d, hueco - sitio));
-        ir = Math.min(ir, Math.max(0, (tope - c.d) * 1.4)); c.v += Math.max(-9 * dt, Math.min(3.5 * dt, ir - c.v)); if (ir < 0.05) c.v = 0; c.d += c.v * dt; hueco = Math.min(c.d, t.largo); if (pasos && t.pasos) pisar(pasos, t, s, c.d);
+        const sale = this.sirenas.l.length && this.sirenas.aparta(t.id, s, c.d) ? 1 : 0; if (sale || c.ap) { c.ap = Math.max(0, Math.min(1, (c.ap ?? 0) + (sale ? 1.6 : -0.7) * dt)); ir *= 1 - 0.75 * c.ap; } ir = Math.min(ir, Math.max(0, (tope - c.d) * 1.4)); c.v += Math.max(-9 * dt, Math.min(3.5 * dt, ir - c.v)); if (ir < 0.05) c.v = 0; c.d += c.v * dt; hueco = Math.min(c.d, t.largo); if (pasos && t.pasos) pisar(pasos, t, s, c.d);
         if (c.d < t.largo) continue;
         const o = this.sigue(red, c, t, fin, m); if (!o) { fuera.add(c); continue; } c.d = Math.min(c.d - t.largo, o[0].largo * 0.9); c.t = o[0].id; c.s = o[1];
       }
@@ -99,6 +101,7 @@ export class Coches {
     if (fuera.size) this.vivos = this.vivos.filter((c) => !fuera.has(c));
     for (const c of this.vivos) pinta(c, red.tramos.get(c.t), c.s, c.m ?? 'berlina');
     for (const b of this.autobuses ?? []) this.bus(red, b, dt, pinta, pasos);
+    this.sirenas.mover(P, dt, pinta, tam, reloj, this.alto, distancia);
     for (const [k, M] of Object.entries(this.mallas)) { M.count = cuenta[k]; for (const a of [M.instanceMatrix, M.instanceColor]) if (a && M.count) { a.clearUpdateRanges(); a.addUpdateRange(0, M.count * a.itemSize); a.needsUpdate = true; } }
   }
 

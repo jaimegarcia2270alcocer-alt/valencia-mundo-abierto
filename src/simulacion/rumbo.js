@@ -96,6 +96,7 @@ export const RECUERDOS = {
   m15: R('burbuja', { 0: ['En las pancartas están tus recortes, con fecha y todo.', { malestar: 5, vecinos: -2 }], 2: ['Hay familias en la plaza que siguen en su casa gracias a ti.', { malestar: -5, vecinos: 3 }] }),
   banco: R('ladrillo', { 1: ['Como frenaste el ladrillo, aquí hay menos pisos vacíos en los libros del banco.', { empresa: 3 }], 0: ['En los libros del banco aparecen, uno a uno, los solares que recalificaste.', { corrupcion: 5, vecinos: -3 }] }),
   vives: R('m15', { 0: ['Bajaste a escuchar a la plaza. Los padres esperan que hagas lo mismo.', { vecinos: 3 }], 2: ['Ya desalojaste una plaza. Nadie se sorprende, y eso es lo peor.', { malestar: 5 }] }),
+  cabanyal: R('lrau', { 0: ['El agente urbanizador ya conoce el camino. Trae otra maqueta.', { empresa: 3, vecinos: -2 }], 2: ['Una vez dijiste que aquí decide el dueño. Hoy lo llevan en una camiseta.', { vecinos: 3 }] }),
   octubre: R('estatutos', { 0: ['En Barcelona recuerdan que apoyaste su estatuto.', { catalunya: 5 }], 2: ['En Barcelona recuerdan que dijiste que lo tuyo era distinto.', { catalunya: -5 }] }),
 };
 

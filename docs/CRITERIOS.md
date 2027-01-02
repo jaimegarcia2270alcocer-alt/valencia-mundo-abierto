@@ -105,3 +105,9 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 - «Pule la historia y política y cómo se interrelacionan»: mirando los juegos de Paradox, sobre todo HOI4, sin la parte bélica, y cómo simulan la historia. Se toman las ideas, nunca textos, dibujos ni código.
 - La fecha la pone la historia; la fuerza del golpe, la ciudad. Lo que se acerca se enseña antes, con sus motivos y un botón a donde se arregla.
 - Toda decisión importante tiene que notarse después: un rasgo, un recuerdo o un pacto.
+
+## Nivel Paradox (dicho por el usuario, 1-1-2027)
+
+- Orden: 1) historia, política, grupos y leyes; 2) ambulancias, bomberos y demás; 3) que parezca un juego profesional de Paradox («es lo mínimo»); 4) entonces, acabar Berlín y Bilbao con el mismo estándar.
+- Berlín: se tiene que poder construir en cualquier dirección, no solo reconstruir el Berlín de verdad.
+- Trabajar sin descanso.

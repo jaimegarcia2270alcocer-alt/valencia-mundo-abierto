@@ -10,6 +10,8 @@ import * as L from '../src/simulacion/albufera.js';
 import { tratoExpats } from '../src/simulacion/expats.js';
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { proponer, recibir } from '../src/simulacion/cortes.js';
+import { LEYES as NORMAS } from '../src/simulacion/politica.js';
 import { Partida } from '../src/simulacion/partida.js';
 import { FIESTAS, PROYECTOS } from '../src/simulacion/politica.js';
 import * as C from '../src/simulacion/comercio.js';
@@ -20,6 +22,8 @@ import { darPaso, PASOS, pegaPaso } from '../src/simulacion/futuro.js';
 import { SERVICIOS } from '../src/simulacion/economia.js';
 import { TECNICAS } from '../src/simulacion/ciencia.js';
 import { EMPRESAS, pegaEmpresa, traerEmpresa } from '../src/simulacion/empresas.js';
+/** Como una persona: si hay pleno, la norma se propone; si no, se firma. */
+const norma = (P, k, n) => (P.capitulos.includes('grupos') && !NORMAS[k].ayuda ? proponer(P, k, n) : P.ley(k, n));
 
 const [modo, semilla = 57, meses = 96, carpeta] = process.argv.slice(2), R = Math.round;
 // Cada jugador puntúa las respuestas a su manera (gusta), pinta el suelo a su manera (casas, taller) y manda a su manera.
@@ -100,7 +104,7 @@ function jugar() {
     if (P.abierto('expats') && P.expats.alquiler > 0.09 && P.expats.trato !== 2) tratoExpats(P, 2);
     if (!novato && P.capitulos.includes('compra') && D.huerta > 10 && P.despensa() < 0.5 && libres(4) < 4) zonas(4, 4);
     if (B.impuestos && P.luna() === 14) for (const i in P.impuestos) P.impuesto(i, B.impuestos);
-    if (B.azar && P.luna() > 14 && P.luna() % 7 === 0) { const l = Object.keys(P.impuestos); P.impuesto(l[Math.floor(P.azar() * l.length)], Math.floor(P.azar() * 20)); const k = Object.keys(P.leyes)[Math.floor(P.azar() * Object.keys(P.leyes).length)]; if (P.abierto('politica')) P.ley(k, Math.floor(P.azar() * 3)); }
+    if (B.azar && P.luna() > 14 && P.luna() % 7 === 0) { const l = Object.keys(P.impuestos); P.impuesto(l[Math.floor(P.azar() * l.length)], Math.floor(P.azar() * 20)); const k = Object.keys(P.leyes)[Math.floor(P.azar() * Object.keys(P.leyes).length)]; if (P.abierto('politica')) norma(P, k, Math.floor(P.azar() * 3)); }
     if (!B.azar && !novato && (P.saldo < -20 || (P.dinero < 0 && P.saldo < 60)) && P.luna() % 3 === 0) { const l = Object.keys(P.impuestos).sort((a, b) => P.impuestos[a] - P.impuestos[b])[0]; P.impuesto(l, P.impuestos[l] + 1); }
     if (P.dinero < (B.colchon ?? 0) && P.luna() > 30) return;
     if (B.pie && P.abierto('peatonal') && P.luna() % 6 === 0 && P.dinero > 2500) { const t = [...P.red.tramos.values()].filter((q) => q.tipo === 1 && !q.peatonal && !q.alto).sort((a, b) => b.pie - a.pie)[0]; if (t) P.peatonal(t); }
@@ -116,23 +120,24 @@ function jugar() {
     if (P.abierto('fiestas')) { const f = Object.keys(FIESTAS).find((x) => !P.pegaFiesta(x)); if (f) P.fiesta(f); else if (P.puntos.sociedad > 25) P.verbena(); }
     if (novato) return;
     if (P.abierto('proyectos') && P.puntos.desarrollo > 60) for (const k of ['barrios', 'industria', 'aire', 'tiendas', 'huerta']) if (P.dinero > P.precioPlan(k) * 1.5 + guarda && P.plan(k)) break;
+    { const E = P.cortes.empuja; if (E && E.fuerza > 50 && P.influencia > 15 && !B.azar) { if (E.g !== 'empresa' || modo === 'industrial') norma(P, E.k, E.nivel); else recibir(P); } }
     for (const { que } of P.lucha.promesas) { // cumple lo que promete
-      if (que === 'salario' || que === 'alquiler') P.ley(que, Math.min(2, P.leyes[que] + 1)); if (que === 'libertad') P.ley('sindicatos', Math.min(2, P.leyes.sindicatos + 1)); if (que === 'campo') P.impuesto('huerta', P.impuestos.huerta - 1);
+      if (que === 'salario' || que === 'alquiler') norma(P, que, Math.min(2, P.leyes[que] + 1)); if (que === 'libertad') norma(P, 'sindicatos', Math.min(2, P.leyes.sindicatos + 1)); if (que === 'campo') P.impuesto('huerta', P.impuestos.huerta - 1);
       if (que === 'barrio' && P.dinero > 500) for (const x of ['escuela', 'parque', 'ambulatorio']) if (P.abierto(x)) pon(x); if (que === 'bus' && P.dinero > 400 && P.abierto('bus') && P.lineas.length < 8) linea('bus'); if (que === 'compra') { zonas(4, 8); P.comercio.aranceles.campo = 0; for (const c of ['horta', 'ribera']) if (!C.invertir(P, c)) break; }
     }
     if (P.capitulos.includes('orden') && P.influencia > 20) { // manda como alguien sensato: algo de policía, hablar primero y plan de barrios
       const O = P.orden, quiere = { policia: O.crimen > 25 ? 2 : 1, mando: 0, barrio: O.crimen > 18 ? 2 : 1 };
       for (const k in quiere) if (O[k] !== quiere[k] && P.saldo > 80) { cambiarOrden(P, k, quiere[k]); break; }
-      if (P.saldo > P.pob * 0.1 && P.dinero > P.pob * 2 && P.leyes.cuidado < 2 && P.influencia > 30) P.ley('cuidado', P.leyes.cuidado + 1); else if (P.saldo < 0 && P.leyes.cuidado) P.ley('cuidado', P.leyes.cuidado - 1);
+      if (P.saldo > P.pob * 0.1 && P.dinero > P.pob * 2 && P.leyes.cuidado < 2 && P.influencia > 30) norma(P, 'cuidado', P.leyes.cuidado + 1); else if (P.saldo < 0 && P.leyes.cuidado) norma(P, 'cuidado', P.leyes.cuidado - 1);
       const ay = { vecinal: ['pensiones', 'joven', 'tienda'], industrial: ['empresas'], prudente: [], avaricioso: [] }[modo] ?? ['pensiones', 'campo', 'tienda'];
-      if (P.abierto('politica')) { if (P.saldo > P.pob * 0.07 && P.dinero > P.pob && P.influencia > 45) { const k = ay.find((q) => P.leyes[q] < 2); if (k) P.ley(k, P.leyes[k] + 1); } else if (P.saldo < -P.pob * 0.01) { const k = ay.find((q) => P.leyes[q]); if (k) P.ley(k, 0); } }
-      if (P.vida.gini > 0.37 && (P.leyes.reparto ?? 0) < 1 && P.influencia > 30) P.ley('reparto', 1);
+      if (P.abierto('politica')) { if (P.saldo > P.pob * 0.07 && P.dinero > P.pob && P.influencia > 45) { const k = ay.find((q) => P.leyes[q] < 2); if (k) norma(P, k, P.leyes[k] + 1); } else if (P.saldo < -P.pob * 0.01) { const k = ay.find((q) => P.leyes[q]); if (k) norma(P, k, 0); } }
+      if (P.vida.gini > 0.37 && (P.leyes.reparto ?? 0) < 1 && P.influencia > 30) norma(P, 'reparto', 1);
     }
     for (const tipo of Object.keys(TRANSPORTE)) if (P.abierto(TRANSPORTE[tipo].cap ?? 'bus') && P.luna() % 9 === 0 && P.saldo > 150 && P.dinero > 3000 + guarda && P.lineas.filter((l) => (l.tipo ?? 'bus') === tipo).length < Math.min(4, 1 + P.pob / 9000)) linea(tipo);
     if (P.abierto('bici') && P.luna() % 4 === 0 && P.dinero > 2500) { let n = 0; for (const t of P.red.tramos.values()) if (!t.bici && t.tipo && !P.pegaBici(t) && n++ < 6) P.carril(t); }
     if (P.abierto('futuro') && process.env.RUMBO) for (const id of process.env.RUMBO.split(',')) if (!pegaPaso(P, id)) { darPaso(P, id); sucesos.push(`${P.luna()}:paso-${id}`); break; }
-    if (P.madrid < 26 && P.regimen() === 'tecnocracia') { for (const l of ['prensa', 'calle', 'sindicatos']) if (P.leyes[l] > 0 && P.influencia > 20) { P.ley(l, P.leyes[l] - 1); break; } } // si Madrid se enfada, afloja
-    else if (P.influencia > 45 && P.madrid > 35 && P.abierto('politica')) for (const l of B.leyes ?? ['industria', 'salario', 'prensa', 'sindicatos', 'calle', 'lengua']) if (P.leyes[l] < (P.anyo() < 1970 ? 1 : 2) && P.ley(l, P.leyes[l] + 1)) break;
+    if (P.madrid < 26 && P.regimen() === 'tecnocracia') { for (const l of ['prensa', 'calle', 'sindicatos']) if (P.leyes[l] > 0 && P.influencia > 20) { norma(P, l, P.leyes[l] - 1); break; } } // si Madrid se enfada, afloja
+    else if (P.influencia > 45 && P.madrid > 35 && P.abierto('politica')) for (const l of B.leyes ?? ['industria', 'salario', 'prensa', 'sindicatos', 'calle', 'lengua']) if (P.leyes[l] < (P.anyo() < 1970 ? 1 : 2) && norma(P, l, P.leyes[l] + 1)) break;
     if (P.influencia > 60 && P.madrid > 40 && P.abierto('mundo')) P.viajar(['europa', 'eeuu'][P.luna() % 2]);
     if (P.hechos.includes('politecnico') && !L().some((p) => p.sv === 'politecnica') && P.dinero > 7600) pon('politecnica'); if (P.sedes.politecnica && P.dinero > 7000 && P.ciencia.gente > 30 + 30 * (P.sedes.laboratorio ?? 0) && (P.sedes.laboratorio ?? 0) < 5) pon('laboratorio');
     if (P.sedes.politecnica) { P.ciencia.sueldo = P.saldo > P.ciencia.gente * 8 ? 2 : P.saldo < 0 ? 0 : 1; const t = Object.keys(TECNICAS).filter((q) => !P.pegaTecnica(q) && P.dinero > TECNICAS[q].dinero * 1.5)[0]; if (t && P.puntos.desarrollo > TECNICAS[t].puntos) { P.investigar(t); sucesos.push(`${P.luna()}:investiga-${t}`); } }

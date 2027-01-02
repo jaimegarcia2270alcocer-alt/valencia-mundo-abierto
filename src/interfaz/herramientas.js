@@ -99,7 +99,8 @@ export class Herramientas {
 
   /** La calle que saldría si se soltara aquí: sus trozos, las líneas de ayuda y lo que se cuenta al lado del ratón. */
   trazo(m) {
-    const { red } = this.j.P, a = this.inicio, seguido = (l) => l.slice(1).map((p, i) => [l[i], p]);
+    const { red } = this.j.P; let a = this.inicio; if ((a.tramo && !red.tramos.has(a.tramo)) || (a.nodo && !red.nodos.has(a.nodo))) a = this.inicio = red.ajustar(a.x, a.y, 24, this.nivel); // la calle de la que salía ya no está
+    const seguido = (l) => l.slice(1).map((p, i) => [l[i], p]);
     if (this.forma === 'manzanas') { const { pares, cuantas } = red.manzanas(a, m.x, m.y); return { pares, nota: cuantas === 1 ? 'una manzana' : `${cuantas} manzanas` }; }
     if (this.forma === 'curva') { const { puntos, giro } = red.arco(a, m.x, m.y, this.nivel); return { pares: seguido(puntos), puntos, nota: giro ? `gira ${giro}°` : 'recta' }; }
     const b = this.forma === 'mano' ? red.ajustar(m.x, m.y, 24, this.nivel) : red.guiar(a, m.x, m.y, this.nivel);

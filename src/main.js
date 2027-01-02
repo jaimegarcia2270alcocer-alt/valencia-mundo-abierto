@@ -4,7 +4,7 @@ import { Partida, PRECIO_MURO } from './simulacion/partida.js';
 import { ANCHO_VIA, curva, pasosNivel, VIAS } from './simulacion/vias.js';
 import { TIPOS, ZONA } from './simulacion/red.js';
 import { alcance, BIENES, caben, CLASES_CASA, CULTIVOS, EMPLEO, SERVICIOS, ganaUno, URGE } from './simulacion/economia.js';
-import { AUTONOMIA, ETAPAS, PROYECTOS } from './simulacion/politica.js';
+import { AUTONOMIA, ETAPAS, LEYES, PROYECTOS } from './simulacion/politica.js';
 import { carga, cargaPie } from './simulacion/trafico.js';
 import { llega, faltaRed } from './simulacion/redes.js';
 import { quienVive, vecinosDe } from './simulacion/trabajo.js';
@@ -29,7 +29,9 @@ import { periodico } from './interfaz/periodico.js';
 import { cadenaDe, MAGNATES, marca } from './simulacion/magnates.js';
 import { CAPITULOS, DECADAS, LOGROS, PUNTOS } from './simulacion/avance.js';
 import { pactarCon, romperPacto } from './simulacion/rumbo.js';
-import { alternar, ambiente, subir, suena, suenaAlgo, volumen } from './interfaz/sonido.js';
+import { gesto, proponer, recibir, retirar } from './simulacion/cortes.js';
+import { sirena, alternar, ambiente, subir, suena, suenaAlgo, volumen } from './interfaz/sonido.js';
+import { CLASES, peorSitio } from './simulacion/urgencias.js';
 import { cargarModelos } from './vista/modelos.js';
 import { Escena } from './vista/escena.js';
 import { cicloDe, momento } from './vista/horas.js';
@@ -75,7 +77,7 @@ const DIBUJOS = { poste: 'M12 30L20 3L28 30M10 10H30M13 17H27M15 24L26 17M25 24L
 
 const juego = {
   dedo: matchMedia('(pointer: coarse)').matches,
-  P: null, fallos: new Set(), plegado: false, vel: 0, nuevas: new Set(), panel: null, sel: null, selFiesta: 'fallas', pestana: 'gobierno', pestanaEco: 'cuentas', intro: null, calor: false, pendientes: [], capas: [], pestanaOp: 'graficos', aviso: null, pila: [], dichos: new Set(), cual: null, lista: [], codigoAviso: '',
+  P: null, fallos: new Set(), plegado: false, vel: 0, nuevas: new Set(), panel: null, sel: null, selFiesta: 'fallas', selLey: null, pestana: 'gobierno', pestanaEco: 'cuentas', intro: null, calor: false, pendientes: [], capas: [], pestanaOp: 'graficos', aviso: null, pila: [], dichos: new Set(), cual: null, lista: [], codigoAviso: '',
 
   // ---- pintar la interfaz ----
   barra() {
@@ -289,7 +291,7 @@ const juego = {
       if (p.n && de !== ZONA.HUERTA) { if (agua < 0.97) falta.push(agua ? `Agua: solo le llega el ${num(agua * 100)} %` : 'No tiene agua'); if (luz < 0.97) falta.push(luz ? `Luz: solo le llega el ${num(luz * 100)} %` : 'No tiene luz'); }
       const cad = de === ZONA.COMERCIO && cadenaDe(P, p.id); if (cad) h += `<p class="real"><b>De ${MAGNATES[cad].persona}.</b> Tiene ${P.magnates[cad].l.length} ${P.magnates[cad].l.length === 1 ? 'local' : 'locales'} en la ciudad.</p>`;
       if (fam.length) h += fam.map((q) => `<p class="real"><b>Aquí viven ${losDe(q)}.</b> ${esc(q.vida[0]?.[1] ?? '')}</p>`).join('');
-      if (p.dano) falta.push(p.fuego ? 'Cerrado: ardió en los disturbios' : 'Está lleno de barro por la riada');
+      if (p.dano) falta.push(p.fuego ? (p.fuego === 2 ? 'Cerrado: se quemó y lo están arreglando' : 'Cerrado: ardió en los disturbios') : 'Está lleno de barro por la riada');
       const puestos = p.n && !V ? (de === ZONA.SERVICIO ? ser(p).empleo : EMPLEO[de][p.n]) : 0;
       if (puestos && p.o < puestos * 0.6) falta.push('Faltan trabajadores');
       if (p.n && V && !p.da && P.abierto('servicio')) falta.push('No hay escuela, jardín ni ambulatorio cerca');
@@ -320,7 +322,7 @@ const juego = {
   elegir(k, op) { this.nuevas.delete(k); this.h.elegir(k, op); if (k !== 'mirar') $('ficha').hidden = true; this.herramientas(); this.vista.calles.verLineas(this.P, k === 'bus' || (this.panel === 'trafico')); this.elegirCapa(); },
 
   /** El mapa de colores que toca con la herramienta que llevas en la mano: agua, luz, coches o gente a pie. */
-  elegirCapa() { const { P } = this, { activa: k, opcion: o } = this.h, C = this.vista.calles; this.sola = this.calor || (k !== 'calle' ? false : ['mejorar', 'semaforo', 'rotonda', 'paso1', 'paso-1'].includes(o) ? 'coches' : o === 'peatonal' ? 'pie' : false); if (['agua', 'luz'].includes(k)) C.verRed(P, k); else C.verCalor(P.red, this.sola); },
+  elegirCapa() { const { P } = this, { activa: k, opcion: o } = this.h, C = this.vista.calles; this.sola = this.calor || (k !== 'calle' ? false : ['mejorar', 'semaforo', 'rotonda', 'paso1', 'paso-1'].includes(o) ? 'coches' : o === 'peatonal' ? 'pie' : false); if (['agua', 'luz'].includes(k)) C.verRed(P, k); else if (CLASES[this.sola]) C.verLlegada(P, this.sola); else C.verCalor(P.red, this.sola); },
 
   hecho(que, v) {
     const { P } = this, t = P.tutorial; if (this.h.foto) { this.pila.push(this.h.foto); if (this.pila.length > 12) this.pila.shift(); this.h.foto = null; this.volver(); }
@@ -411,8 +413,10 @@ const ACCIONES = {
   /** Lleva a donde se arregla algo: una pestaña, un menú o una herramienta. */
   ir: (v) => {
     if (juego.cual === 'demanda') { juego.cual = null; juego.avisos(); }
-    if (['rumbo', 'normas', 'proyectos', 'fiestas', 'gobierno', 'ayudas'].includes(v)) { if (!juego.P.abierto(v === 'gobierno' ? 'politica' : v === 'ayudas' ? 'normas' : v)) return juego.avisa('Eso todavía no está abierto'); juego.nuevas.delete('proyectos'); juego.nuevas.delete('fiestas'); if (juego.panel !== 'politica') juego.abrir('politica'); juego.pestana = v; return juego.paneles(); }
+    if (['grupos', 'rumbo', 'normas', 'proyectos', 'fiestas', 'gobierno', 'ayudas'].includes(v)) { if (!juego.P.abierto(v === 'gobierno' ? 'politica' : v === 'ayudas' ? 'normas' : v)) return juego.avisa('Eso todavía no está abierto'); juego.nuevas.delete('proyectos'); juego.nuevas.delete('fiestas'); if (juego.panel !== 'politica') juego.abrir('politica'); juego.pestana = v; return juego.paneles(); }
     if (['cuentas', 'impuestos', 'comercio', 'comarcas', 'vida', 'plan'].includes(v)) { juego.pestanaEco = v; if (juego.panel !== 'economia') juego.abrir('economia'); return juego.paneles(); }
+    if (v === 'urgencias') { if (juego.panel !== 'trafico') juego.abrir('trafico'); $('urgencias')?.scrollIntoView(); return; }
+    if (v.startsWith('falta-')) return ACCIONES.falta(v.slice(6));
     if (v === 'avance' || v === 'trafico') { if (juego.panel !== v) juego.abrir(v); return; }
     if (v === 'vecinos' || (v === 'mundo' && juego.P.abierto(v))) { if (juego.panel !== v) juego.abrir(v); return; }
     if (v === 'mejoras') return ACCIONES.irA('mejoras');
@@ -426,7 +430,7 @@ const ACCIONES = {
   },
   esconder: () => { document.body.classList.toggle('limpio'); if (document.body.classList.contains('limpio')) { juego.panel = null; juego.paneles(); juego.secciones(); } },
   irA: (que, a) => {
-    if (que === 'orden' || que === 'distritos' || que === 'futuro' || que === 'rumbo') { juego.pestana = que; if (juego.panel !== 'politica') juego.abrir('politica'); juego.pestana = que; return juego.paneles(); }
+    if (que === 'orden' || que === 'distritos' || que === 'futuro' || que === 'rumbo' || que === 'grupos') { juego.pestana = que; if (juego.panel !== 'politica') juego.abrir('politica'); juego.pestana = que; return juego.paneles(); }
     juego.panel = null; juego.paneles(); juego.secciones(); juego.plegado = false;
     if (que === 'mejoras') { const p = mejorable(juego.P); if (p) { juego.elegir('mirar'); juego.vista.irA(p.x, p.y, 170, 0.9); juego.mirar(p, null, p); } return; }
     if (que === 'trafico') return juego.abrir('trafico');
@@ -492,7 +496,10 @@ const ACCIONES = {
   verFiesta: (v) => { juego.selFiesta = v; juego.paneles(); if (innerWidth < 700) $('panel').querySelector('.proyecto')?.scrollIntoView({ block: 'nearest' }); },
   fiesta: (v) => { if (juego.P.fiesta(v)) juego.vista.monumentos.estado(juego.P); juego.barra(); juego.avisos(); juego.paneles(); },
   nombrar: (v, d) => { const { P } = juego; if (P.atadas()) juego.avisa(P.atadas()); else if (!P.nombrar(d.k, P.gabinete[d.k] === v ? null : v)) juego.avisa('Te faltan puntos de política'); else juego.hecho('ministro'); juego.barra(); juego.avisos(); juego.paneles(); },
-  ley: (v, d) => { if (juego.P.atadas()) juego.avisa(juego.P.atadas()); juego.P.ley(d.k, +v); juego.barra(); juego.paneles(); },
+  verLey: (v, d) => { const ya = juego.selLey?.k === d.k && juego.selLey.n === +v, ve = juego.pestana !== 'normas'; juego.selLey = ya && !ve ? null : { k: d.k, n: +v }; suena('toque'); if (LEYES[d.k].ayuda) { juego.pestana = 'ayudas'; return juego.paneles(); } juego.pestana = 'normas'; juego.paneles(); if (juego.selLey) $(`le-${d.k}${v}`)?.closest('section').scrollIntoView({ block: ve ? 'start' : 'nearest' }); },
+  proponer: (v, d) => { if (proponer(juego.P, d.k, +v)) { suena('campana'); juego.selLey = null; } juego.barra(); juego.paneles(); $('panel').querySelector('.cuerpo').scrollTop = 0; },
+  gesto: (v, d) => { if (gesto(juego.P, d.k, v)) suena('toque'); juego.barra(); juego.paneles(); }, retirarNorma: () => { retirar(juego.P); juego.barra(); juego.paneles(); }, recibir: () => { if (recibir(juego.P)) suena('toque'); juego.barra(); juego.avisos(); juego.paneles(); },
+  ley: (v, d) => { if (juego.P.atadas()) juego.avisa(juego.P.atadas()); if (juego.P.ley(d.k, +v)) juego.selLey = null; juego.barra(); juego.paneles(); },
   viajar: (v) => { juego.P.viajar(v); juego.barra(); juego.paneles(); },
   intro: (v) => { const n = $('nombre')?.value.trim(); if (n) juego.P.nombre = n; juego.intro = v === 'saltar' || juego.intro >= 2 ? null : juego.intro + 1; juego.cartel(); },
   empezar: (v) => { if (juego.P.empezar(v)) juego.hecho('proyecto'); juego.paneles(); },
@@ -528,7 +535,10 @@ const ACCIONES = {
   volver: (v) => { const f = G.fichas.find((x) => x.k === v); if (f) abrirCopia(f); },
   mapita: () => { const m = $('mapita'); m.classList.toggle('plegado'); juego.mapita.P = null; ponIconoMapita(); },
   andada: () => { const t = juego.P.masAndada(), a = juego.P.red.nodos.get(t.a), b = juego.P.red.nodos.get(t.b); juego.vista.irA((a.x + b.x) / 2, (a.y + b.y) / 2, 160, 0.95); if (innerWidth < 700) ACCIONES.cerrar(); },
-  calor: (v = 'coches') => { juego.calor = juego.calor === v ? false : v; juego.vista.calles.verCalor(juego.P.red, juego.calor); juego.paneles(); },
+  calor: (v = 'coches') => { juego.calor = juego.calor === v ? false : v; juego.elegirCapa(); juego.paneles(); },
+  levanta: (v) => { juego.calor = false; juego.panel = null; juego.paneles(); juego.secciones(); juego.plegado = false; juego.elegir('servicio', v); },
+  /** Enseña a dónde no se llega a tiempo y va allí. */
+  falta: (v) => { juego.calor = v; juego.elegirCapa(); const s = peorSitio(juego.P, v); if (s) juego.vista.irA(s.x, s.y, 700, 0.8); ACCIONES.cerrar(); juego.avisa(`${CLASES[v].nombre}: verde, a tiempo; rojo, tarde.`); },
   peor: () => { const t = juego.P.peorTramo(), a = juego.P.red.nodos.get(t.a), b = juego.P.red.nodos.get(t.b); juego.vista.irA((a.x + b.x) / 2, (a.y + b.y) / 2, 480, 0.75); if (!juego.calor) ACCIONES.calor(); if (innerWidth < 700) ACCIONES.cerrar(); },
   bus: (v, d) => { const l = juego.P.lineas[+d.l]; l.buses = Math.max(1, Math.min(12, l.buses + +v)); juego.vista.coches.buses(juego.P); juego.vista.transportes.estado(juego.P); juego.paneles(); },
   borrarLinea: (v, d) => { juego.P.lineas.splice(+d.l, 1); juego.vista.coches.buses(juego.P); juego.vista.transportes.estado(juego.P); juego.vista.calles.verLineas(juego.P, true); juego.paneles(); },
@@ -646,6 +656,7 @@ function fotograma(ahora) {
   juego.hora();
   if (juego.corre && !juego.panel) juego.mapita.pintar(P);
   if (!$('contador').hidden && (juego.cuadro = (juego.cuadro ?? 0) + 1) % 20 === 0) $('contador').textContent = `${Math.round(1000 / vista.calidad.media)} imágenes/s`;
+  const sir = juego.vel > 0 && !juego.panel && (juego.pita = (juego.pita ?? 0) - dt) <= 0 && vista.coches.sirenas.oye(vista.control.target.x, -vista.control.target.z, vista.distancia()); if (sir) { juego.pita = 1.15; sirena(sir.k, sir.v, P.anyo()); }
   ambiente(dt, P, juego.vel > 0, { x: vista.control.target.x, y: -vista.control.target.z, d: vista.distancia(), hora: vista.ambiente.reloj });
   vista.pintar(P, dt, ahora / 1000, juego.vel > 0 || !juego.corre);
 }

@@ -45,6 +45,11 @@ Ciudad → peso de los grupos → votos y precio de las normas → rasgos → c�
 
 Son reales los sucesos y sus fechas. Son inventados los rasgos, los pactos, los recuerdos y las cifras. Un suceso nuevo se anuncia añadiéndolo a `VIENEN`; un recuerdo, a `RECUERDOS`.
 
+## El pleno, los grupos y las urgencias
+
+- Cuatro grupos (vecinos, comercio, llauradors, industria) pesan según la ciudad que se construye. Las normas se llevan al pleno o se firman por decreto; lo primero es lento y lo segundo, caro en amigos.
+- Las urgencias unen calles y servicios: un parque de bomberos bien puesto en una ciudad atascada no sirve de mucho.
+
 ## Real e inventado
 
 - **Real:** río, costa, trazado simplificado de Patraix, cargos de Madrid y los sucesos marcados como «Pasó de verdad».

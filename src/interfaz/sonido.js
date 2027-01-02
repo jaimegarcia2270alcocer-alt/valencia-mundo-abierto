@@ -44,6 +44,13 @@ const SON = {
 };
 export function suena(k) { if (!activo) return; preparar(); if (ctx) { ctx.resume(); SON[k](); } }
 
+/** Sirena lejana: campana en los sesenta y dos tonos después. v: de 0 a 1 según lo cerca que pasa. */
+export function sirena(k, v, anyo) {
+  if (!activo || !ctx) return; const f = 0.022 * v * v;
+  if (k === 'fuego' && anyo < 1975) { for (let i = 0; i < 4; i++) nota(1180, i * 0.27, 0.22, f * 1.3, 'triangle'); return; }
+  const [a, b] = { fuego: [392, 523], salud: [587, 494], robo: [659, 880] }[k]; nota(a, 0, 0.5, f, 'triangle'); nota(b, 0.55, 0.5, f, 'triangle');
+}
+
 const tope = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** Qué hay donde se mira, de 0 a 1. Desde arriba manda el conjunto; a ras de calle, lo que está al lado. */
 export function entorno(P, x, y, d) {

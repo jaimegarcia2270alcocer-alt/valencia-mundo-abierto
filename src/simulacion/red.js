@@ -211,7 +211,7 @@ export class Red {
   /** Rumbos de las calles que tocan un punto. Si no toca ninguna, el de la calle más cercana. */
   rumbos(a) {
     const de = (t) => { const A = this.nodos.get(t.a), B = this.nodos.get(t.b); return Math.atan2(B.y - A.y, B.x - A.x); };
-    if (a.tramo) return [de(this.tramos.get(a.tramo))];
+    if (this.tramos.has(a.tramo)) return [de(this.tramos.get(a.tramo))];
     if (a.nodo && this.nodos.get(a.nodo)?.tramos.length) return this.nodos.get(a.nodo).tramos.map((t) => de(this.tramos.get(t)));
     let mejor = null, d = 400;
     for (const t of this.tramos.values()) { const e = this.proyectar(t, a.x, a.y).d; if (e < d) { d = e; mejor = t; } }

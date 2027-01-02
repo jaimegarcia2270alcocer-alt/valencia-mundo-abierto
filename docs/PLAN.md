@@ -203,3 +203,18 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - En el móvil, al levantar el dedo se borraba el edificio de muestra (`pointerleave` del dedo) y se confirmaba a ciegas. Arreglado, con una flecha que se ve aunque haya una torre delante. La yema puede resbalar 14 puntos y un doble clic no pone dos.
 - `src/vista/ritmo.js` decide cuándo bajan los gráficos en automático: no cuenta los tirones sueltos, deshace la bajada si no ayuda, vuelve a subir y no pasa de «Media» hacia abajo salvo apuro grande. Solo en Valencia; Berlín y Bilbao siguen con el de antes.
 - Queda: medir la fluidez en un teléfono y un portátil de verdad.
+
+## Grupos, pleno y leyes (hecho)
+
+- `cortes.js`: una norma se propone, tarda unos meses y se vota. Mientras, se habla con cada grupo o se le da algo. También se puede firmar por decreto: es al momento y enfada más cada vez. Lo que pierde no vuelve en doce meses.
+- Cada grupo tiene un dirigente con carácter (cambia cada unos dieciséis años), un peso que sale de lo construido y un apoyo con sus motivos sumados. Si no se le hace caso, empuja y acaba dando un golpe propio (manifestación, persiana bajada, tractorada, maletín a Suiza).
+- Pestaña Grupos, pleno con hemiciclo y previsión de voto en cada norma. Se abre con el capítulo «Cuatro sillas y una mesa» (rumbo y 1.200 vecinos).
+- `leyes.js`: siete leyes y votaciones reales entre 1966 y 2023.
+- Los jugadores automáticos usan el pleno. Equilibrio comparado con la versión anterior: parecido en las siete maneras de jugar. El «prudente» ya perdía la paciencia de Madrid antes de este cambio.
+
+## Urgencias (hecho)
+
+- `urgencias.js`: incendios, enfermos y robos desde el tercer año, cuando ya se puede construir su base. Sale la base que antes llega por calle; el atasco frena a la sirena la mitad que a los demás. Si los bomberos tardan, lo quemado cierra meses y puede pasar al de al lado.
+- `sirenas.js`: se ven salir, circular con luz y sirena, atender (fuego, humo y agua) y volver. Los coches se apartan. La chapa de la policía cambia con los años.
+- Tráfico enseña minutos, casas a las que se llega a tiempo, mapa de colores y el sitio donde más falta hace otra base. Dos avisos nuevos.
+

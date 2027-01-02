@@ -1,4 +1,5 @@
 // Dibuja la red de calles, los puentes, el mapa de tráfico y las líneas de autobús.
+import { CLASES, minutosCruce } from '../simulacion/urgencias.js';
 import { ANCHO_VIA } from '../simulacion/vias.js';
 import * as THREE from 'three';
 import { conDetalle, conHoyos, noche as NOCHE } from './detalle.js';
@@ -185,6 +186,9 @@ export class Calles {
     this.calor = s.malla(new THREE.MeshBasicMaterial({ vertexColors: true }));
     this.grupo.add(this.calor);
   }
+
+  /** Cuánto tarda una sirena en llegar a cada calle. */
+  verLlegada(P, clase) { const B = CLASES[clase].bien; this.verCalor(P.red, true, (t) => { if (!t.tipo || t.alto) return null; const m = Math.min(minutosCruce(P, clase, t.a), minutosCruce(P, clase, t.b)) / B; return m < 0.6 ? '#2f9a58' : m <= 1 ? '#a9c23f' : m <= 1.5 ? '#f08a24' : '#c9302a'; }); }
 
   verLineas(P, ver) {
     this.quitar(this.bus); this.bus = null;

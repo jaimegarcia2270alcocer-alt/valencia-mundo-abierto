@@ -2,6 +2,7 @@
 import { LEYES } from './politica.js';
 import { enfado } from './opinion.js';
 import { tono } from './prensa.js';
+import { animoUrgencias } from './urgencias.js';
 import { parado } from './tropiezos.js';
 
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -13,6 +14,7 @@ export function motivosVecinos(P) {
   return [
     { id: 'base', v: 50 },
     { id: 'barrio', nombre: 'Escuelas, médicos y parques', v: P.calidad + (P.capitulos.includes('orden') ? 9.5 : 8) - 50, ir: 'servicio' },
+    { id: 'urgencias', nombre: 'Lo que tardan ambulancias y bomberos', v: animoUrgencias(P), ir: 'urgencias' },
     { id: 'ahogo', nombre: 'Familias que no llegan a fin de mes', v: -Math.max(0, P.vida.ahogo - 8) * 0.28, ir: 'vida' },
     { id: 'leyes', nombre: 'Tus leyes', v: leyes * (P.regimen() === 'tecnocracia' ? 0.6 : 1.5), ir: 'normas' },
     { id: 'hechos', nombre: 'Proyectos, fiestas y sucesos', v: P.mod('vecinosMeta', 0), ir: 'proyectos' },
@@ -25,6 +27,19 @@ export function motivosVecinos(P) {
     { id: 'retraso', nombre: 'La ciudad crece menos de lo esperado', v: -P.retraso() * 40, ir: 'zona' },
     { id: 'chabolas', nombre: 'Gente en chabolas', v: -Math.min(14, (chabolas / Math.max(200, P.pob)) * 60), ir: 'zona' },
   ];
+}
+
+const ALQ = (P, g) => Object.entries(P.leyes).reduce((s, [k, l]) => s + (LEYES[k][g]?.[l] ?? 0), 0);
+/** Lo mismo para tenderos, llauradors y empresarios. */
+export function motivosGrupo(P, g) {
+  if (g === 'vecinos') return motivosVecinos(P);
+  const ar = P.comercio.aranceles, I = P.impuestos, T = P.trafico, leyes = { id: 'leyes', nombre: 'Tus leyes y ayudas', v: ALQ(P, g), ir: 'normas' };
+  if (g === 'comercio') return [{ id: 'base', v: 56 }, leyes, { id: 'demanda', nombre: P.demanda.comercio > 0 ? 'Clientes de sobra' : 'Pocos clientes por tienda', v: limitar(P.demanda.comercio, -60, 60) * 0.14, ir: 'zona' }, { id: 'atasco', nombre: 'Atascos', v: -T.atasco * 70, ir: 'trafico' }, { id: 'impuesto', nombre: 'El impuesto al comercio', v: -(I.comercio - 9) * 3, ir: 'impuestos' },
+    { id: 'arancel', nombre: 'Los aranceles', v: -ar.fabrica * 0.28 - ar.campo * 0.15, ir: 'comercio' }, { id: 'hechos', nombre: 'Proyectos, fiestas y sucesos', v: P.mod('comercioMeta', 0), ir: 'proyectos' }, { id: 'retraso', nombre: 'La ciudad crece menos de lo esperado', v: -P.retraso() * 14, ir: 'zona' }];
+  if (g === 'huerta') return [{ id: 'base', v: 52 }, leyes, { id: 'verdura', nombre: 'El precio de la verdura', v: (P.precios.hortaliza / 4 - 1) * 26, ir: 'comercio' }, { id: 'naranja', nombre: 'El precio de la naranja', v: (P.precios.naranja / 6 - 1) * 16, ir: 'comercio' }, { id: 'impuesto', nombre: 'El impuesto a la huerta', v: -(I.huerta - 6) * 4, ir: 'impuestos' },
+    { id: 'tomas', nombre: 'Campos expropiados', v: -Math.min(16, (P.cuenta.tomas ?? 0) * 2.5) }, { id: 'arancel', nombre: 'El arancel a la comida de fuera', v: ar.campo * 0.3, ir: 'comercio' }, { id: 'hechos', nombre: 'Proyectos, fiestas y sucesos', v: P.mod('huertaMeta', 0), ir: 'proyectos' }];
+  return [{ id: 'base', v: 54 }, leyes, { id: 'demanda', nombre: P.demanda.taller > 0 ? 'Hay sitio para más talleres' : 'Se vende menos de lo que se fabrica', v: limitar(P.demanda.taller, -60, 60) * 0.12, ir: 'zona' }, { id: 'impuesto', nombre: 'El impuesto a los talleres', v: -(I.taller - 9) * 3, ir: 'impuestos' }, { id: 'atasco', nombre: 'Atascos', v: -T.atasco * 40, ir: 'trafico' },
+    { id: 'materia', nombre: 'El arancel a la materia prima', v: -ar.materia * 0.55, ir: 'comercio' }, { id: 'arancel', nombre: 'El arancel a lo fabricado fuera', v: ar.fabrica * 0.12, ir: 'comercio' }, { id: 'manos', nombre: 'No encuentran a quién contratar', v: P.paro < 3 ? -5 : 0, ir: 'zona' }];
 }
 
 /** Hacia dónde tira el malestar de la calle, de 0 a 100. Aquí sumar es malo. */

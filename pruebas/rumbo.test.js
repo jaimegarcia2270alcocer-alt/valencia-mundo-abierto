@@ -6,13 +6,14 @@ import { Partida } from '../src/simulacion/partida.js';
 import { FECHAS } from '../src/simulacion/sucesos.js';
 import { FECHAS_2 } from '../src/simulacion/historia.js';
 import { FECHAS_4 } from '../src/simulacion/historia2.js';
+import { FECHAS_5 } from '../src/simulacion/leyes.js';
 import { FECHAS_3 } from '../src/simulacion/sucesos2.js';
 import { agrava, condiciones, exposicion, pactarCon, pesos, PLAZO, RASGOS, RECUERDOS, seAcerca, SOCIOS, VIENEN } from '../src/simulacion/rumbo.js';
 import { efectos } from '../src/interfaz/rumbo.js';
 
 const mapa = JSON.parse(readFileSync(new URL('../public/datos/valencia.json', import.meta.url)));
 const abre = (n) => Partida.cargar(mapa, readFileSync(new URL(`./ciudades/${n}.txt`, import.meta.url), 'utf8'));
-const TODAS = [...FECHAS, ...FECHAS_2, ...FECHAS_3, ...FECHAS_4], sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+const TODAS = [...FECHAS, ...FECHAS_2, ...FECHAS_3, ...FECHAS_4, ...FECHAS_5], sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 const ficha = (P, id) => { P.suceso = { id }; const s = P.fichaSuceso(); P.suceso = null; return s; };
 
 test('el peso de cada grupo suma uno y sale de lo que se construye', () => {
