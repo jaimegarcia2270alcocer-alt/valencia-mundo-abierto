@@ -40,6 +40,8 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 - Edificios públicos con mejoras: cuestan, tardan, dan más y cambian el edificio.
 - Los sitios de trabajo envejecen y se modernizan. Las casas no.
 - Varios tipos de cada cosa y por nivel de renta. Quien vive en cada edificio importa.
+- **Nada puede verse pixelado.** Es «el mayor enemigo» (dicho por el usuario): ni bordes de sierra, ni puntitos, ni letras de cuadros, en ningún nivel.
+- **Sin tarjeta gráfica,** lo que tenga muchas curvas o no salga realista se hace en 3D sencillo, limpio y colorido.
 - **El juego es sobre todo para ordenador.** La calidad gráfica manda, aunque en el móvil vaya peor. Hay niveles de calidad y un modo realista para quien tenga gráfica.
 - Los pasos de peatones, semáforos y pasos a nivel salen solos y bien puestos.
 - En móvil se coloca, se mira el precio y se confirma con un ✓ verde; una ✗ sale del menú.

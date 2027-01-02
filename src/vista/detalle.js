@@ -5,14 +5,15 @@ import { CAMPOS } from './huerta.js';
 /** Datos comunes a todos los materiales: el reloj, cuánto es de noche y cuánto tapan las nubes. */
 export const reloj = { value: 0 }, noche = { value: 0 }, nubes = { value: 1 };
 /** Modo realista: relieve, reflejos del cielo y suelo con grano. «vivos» son los materiales que hay que rehacer al cambiar. */
-export const realista = { si: false, pleno: false }, cielo = { alto: { value: null }, bajo: { value: null }, luz: { value: null }, de: { value: null } };
+export const realista = { si: false, pleno: false, fino: false }, cielo = { alto: { value: null }, bajo: { value: null }, luz: { value: null }, de: { value: null } };
 const vivos = new Set();
 /** El arrozal cambia con el año: agua en invierno, barro en primavera, verde en verano y oro en septiembre. a: la mata; b: entre mata y mata. */
 export const arroz = { a: { value: new Color('#86a05e') }, b: { value: new Color('#7f9f96') } };
 const ANYO = [['#7e979d', '#6f8b93'], ['#87939a', '#7b8a88'], ['#8b7a5b', '#7a6a4d'], ['#93805c', '#826f4e'], ['#7c958c', '#6d8d92'], ['#6f9a55', '#6c8f7a'], ['#5f9738', '#5b8c42'], ['#6b9b38', '#5f8d38'], ['#c0a54a', '#a99044'], ['#a6925f', '#8f7c50'], ['#7d8f8b', '#6f8789'], ['#7a959d', '#6b8993']].map((l) => l.map((c) => new Color(c)));
 export function sembrarArroz(u) { const m = ((u % 12) + 12) % 12, i = Math.floor(m), t = m - i; for (const [k, n] of [['a', 0], ['b', 1]]) arroz[k].value.copy(ANYO[i][n]).lerp(ANYO[(i + 1) % 12][n], t); }
-export function ponRealista(si, pleno = false) { if (realista.si === si && realista.pleno === pleno) return; realista.pleno = pleno; realista.si = si; for (const m of vivos) { marca(m); m.needsUpdate = true; } }
-const marca = (m) => { m.defines ??= {}; if (realista.si) m.defines.REALISTA = realista.pleno ? 2 : 1; else delete m.defines.REALISTA; };
+/** pleno: luz y color de película. fino: suelo vivo y ventanas con fondo, también en Ultra. */
+export function ponRealista(si, pleno = false, fino = pleno) { if (realista.si === si && realista.pleno === pleno && realista.fino === fino) return; realista.pleno = pleno; realista.fino = fino; realista.si = si; for (const m of vivos) { marca(m); m.needsUpdate = true; } }
+const marca = (m) => { m.defines ??= {}; if (realista.si) m.defines.REALISTA = realista.fino ? 2 : 1; else delete m.defines.REALISTA; };
 
 const RUIDO = `
 varying vec3 vMundo; varying vec3 vNormalM; uniform float reloj, noche, nubes; uniform vec3 cAlto, cBajo, cLuz, cDe; float cristal = 0., relieve = 0., brillo = 0.;
@@ -143,7 +144,7 @@ const PILA = `
   #ifdef SOLAR
   { float bo = min((1. - abs(vUvc.x)) * 20., (1. - vUvc.y) * 53.), co = ruido(vMundo.xz * .16) * .5 + ruido(vMundo.xz * .55 + 9.) * .3 + ruido(vMundo.xz * 2.4) * .2; if (bo < (co - .12) * 11.) discard; }
   #endif
-  vec4 tx = texture(capas, vUvc);
+  vec4 tx = texture(capas, vUvc, vPared < .1 && vMundo.y < 1.2 ? 1.6 : 0.); // los surcos finos del suelo, ya mezclados: si no, salen a puntos
   #ifdef REALISTA
   { // las ventanas están hundidas en la pared: se ve la jamba al mirar de lado y el sol deja sombra dentro
     vec3 mx = dFdx(vMundo), my = dFdy(vMundo), nP = normalize(vNormalM); vec2 ux = dFdx(vUvc.xy), uy = dFdy(vUvc.xy); float de_ = ux.x * uy.y - uy.x * ux.y, hondo = (vUvc.z > 2.5 && vUvc.z < 3.5 ? .45 : .3) * (1. - smoothstep(180., 420., lejos));
@@ -188,6 +189,6 @@ export function conDetalle(m, forma, ligera = false, mas = null) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { vec2 q = vMundo.xz * .0011 + vec2(reloj * .0052, reloj * .0021); float t = smoothstep(.56, .78, ruido(q) * .62 + ruido(q * 2.3 + 9.) * .3 + ruido(q * 6.) * .1); reflectedLight.directDiffuse *= 1. - .48 * t * nubes; }${REFLEJO}`);
   };
-  m.customProgramCacheKey = () => `detalle-${forma}-${ligera}-${pila}-${!!mas}-${realista.si}-${realista.pleno}`;
+  m.customProgramCacheKey = () => `detalle-${forma}-${ligera}-${pila}-${!!mas}-${realista.si}-${realista.fino}`;
   return m;
 }

@@ -1,5 +1,6 @@
 // Une todo lo que se ve: cámara, luz y las piezas de la ciudad.
 import { pasosNivel } from '../simulacion/vias.js';
+import { cruzaTranvia } from '../simulacion/rotondas.js';
 import { Tendido } from './tendido.js';
 import { MAGNATES } from '../simulacion/magnates.js';
 import * as THREE from 'three';
@@ -68,8 +69,8 @@ export class Escena {
 
   talla() {
     const w = this.lienzo.clientWidth || innerWidth, h = this.lienzo.clientHeight || innerHeight;
-    if (this.calidad) this.r.setPixelRatio(this.calidad.pixel());
-    this.r.setSize(w, h, false); this.humo.malla.material.uniforms.alto.value = h * this.r.getPixelRatio() * 1.3; this.camara.aspect = w / h; this.camara.fov = w < h ? 56 : 42; this.camara.updateProjectionMatrix(); this.calidad?.talla(w, h);
+    this.calidad?.medir();
+    this.r.setSize(w, h, false); this.humo.malla.material.uniforms.alto.value = h * (this.escala ?? this.r.getPixelRatio()) * 1.3; this.camara.aspect = w / h; this.camara.fov = w < h ? 56 : 42; this.camara.updateProjectionMatrix(); this.calidad?.talla(w, h);
   }
 
   irA(x, y, distancia = this.distancia(), polar = 0.9) {
@@ -110,7 +111,7 @@ export class Escena {
     this.transportes.estado(P); const paradas = this.transportes.sitios ?? [], donde = paradas.map((q) => `${Math.round(q[0])},${Math.round(q[1])}`).join();
     if (todo || this.donde !== donde || this.version !== P.red.cambio || this.hechos !== h || Math.abs(ch - this.nch) > 1 || (!ch && this.nch)) {
       this.donde = donde; this.version = P.red.cambio; this.hechos = h; this.nch = ch;
-      this.calles.rehacer(P.red, pasosNivel(P), Object.values(P.estaciones ?? {}).flat()); this.murallas.rehacer(P.red); this.terreno.estado(P.hechos);
+      this.calles.rehacer(P.red, pasosNivel(P), Object.values(P.estaciones ?? {}).flat(), cruzaTranvia(P)); this.murallas.rehacer(P.red); this.terreno.estado(P.hechos);
       this.edificios.repartir(P.red, [...arboleda(P.red), ...sitiosChabolas(P.red, ch), ...this.calles.arboles.filter((a) => !paradas.some(([x, y, r]) => Math.hypot(a.x - x, a.y - y) < r)), ...this.murallas.arboles, ...this.terreno.arboles(P.hechos, P.red)]);
       this.coches.buses(P);
       if (todo) for (const k of [...this.edificios.lista.keys(), ...this.edificios.extra.keys()]) this.edificios.sucios.add(k);
@@ -273,7 +274,7 @@ export class Escena {
     if (movido > c.right * 0.1 || this.ambiente.cambio) { this.sol.target.position.set(X, 0, Z); this.sol.position.set(X + D.x, D.y, Z + D.z); this.sombrear = true; this.ambiente.cambio = false; }
     if (this.huerta.mover(P.red, t.x, -t.z, d)) this.sombrear = true;
     if (this.lago?.mover(P, t.x, -t.z, corre ? Math.min(dt, 0.1) : 0, d, NOCHE.value)) this.sombrear = true;
-    this.hierba.mover(P.red, t.x, -t.z, d, this.calidad.a.cine);
+    this.hierba.mover(P.red, t.x, -t.z, d, this.calidad.hierba);
     if (this.edificios.sucios.size) this.sombrear = true;
     this.edificios.poner({ x: t.x, y: -t.z }, this.edificios.sucios.size > 40 ? 6 : 2);
     if (this.previo) { const k = this.camara.position.distanceTo(this.flecha.position) * 0.045; this.flecha.scale.setScalar(k); this.flecha.position.y = this.previo.userData.alto + k * (0.25 + 0.15 * Math.sin(reloj * 4)); this.flecha.rotation.y = reloj; }
@@ -281,7 +282,7 @@ export class Escena {
     RELOJ.value = reloj % 7200; this.calles.noche(); this.calles.detalle(this.camara.position, this.calidad.a.alcance); this.terreno.mover(reloj); this.calles.semaforos(reloj);
     for (const k of ['agua', 'luz']) if (this[`avisos_${k}`]) this[`avisos_${k}`].visible = d < 1700;
     this.transportes.mover(corre ? Math.min(dt, 0.1) : 0, d, reloj); this.marcha.mover(reloj, d);
-    this.coches.alto = this.r.domElement.height * 1.3; this.coches.mover(P, corre ? Math.min(dt, 0.1) : 0, d, this.ambiente.reloj, t.x, -t.z, reloj, this.transportes.pasos);
+    this.coches.alto = this.calidad.h * this.escala * 1.3; this.coches.mover(P, corre ? Math.min(dt, 0.1) : 0, d, this.ambiente.reloj, t.x, -t.z, reloj, this.transportes.pasos);
     const c2 = P.crecida, antes = this.riada.bajada; this.riada.pintar(P, c2, dt, this.camara, t, d); if (!!antes !== !!c2) { this.riada.estado(P, relieve(P)); this.sombrear = true; this.r.toneMappingExposure = LUZ[this.calidad.a.cine] * (c2 ? 0.7 : 1); }
     if (c2) this.coches.grupo.visible = this.vida.grupo.visible = this.escenas.grupo.visible = false; else if (antes) this.coches.grupo.visible = this.vida.grupo.visible = this.escenas.grupo.visible = true;
     if (this.sombrear) { this.r.shadowMap.needsUpdate = true; this.sombrear = false; }

@@ -14,6 +14,7 @@ import { calcularRedes, faltaRed, llega } from './redes.js';
 import { cubre, faltaVivienda, mercadoLaboral, MEZCLA, mudanzas } from './trabajo.js';
 import { CLASE, comarcas, costeLineas, tierra, traer, vender } from './comercio.js';
 import { costeOrden } from './orden.js';
+import { CENTROS } from './rotondas.js';
 import { TRATO } from './expats.js';
 import { costeDistritos, topeAltura } from './distritos.js';
 import { APOYO, demandaTaller, elegirRamo, RAMOS } from './industria.js';
@@ -95,18 +96,18 @@ export function calcularBarrios(P) {
   for (const p of publicos) { const S = ser(p), k = p.sv, i = (van[k] = (van[k] ?? 0) + 1); if (i <= (SERVICIOS[k].tope ?? 1)) P.efectos.push(...S.ms); T.ciencia += S.ciencia ?? 0; if (S.crimen && i <= 4) (T.crimen[S.crimen > 0 ? 'baja' : 'sube'] = (T.crimen[S.crimen > 0 ? 'baja' : 'sube'] ?? 0) + S.crimen); if (S.malestar && i <= 3) T.malestar[k] = (T.malestar[k] ?? 0) + S.malestar; }
   const nube = P.mod('humo', 1);
   let vivos = 0, sq = 0;
-  const zonas = new Map(), sitio = (p) => `${Math.round(p.x / 150)},${Math.round(p.y / 150)}`; // cómo es la vivienda de alrededor
+  const zonas = new Map(), sitio = (p) => Math.round(p.x / 150) * 8192 + Math.round(p.y / 150); // cómo es la vivienda de alrededor
   for (const p of red.parcelas.values()) {
     if (!p.n) continue;
-    if (p.z === ZONA.VIVIENDA) { const k = zonas.get(sitio(p)) ?? [0, 0, 0]; k[0] += Math.min(1.5, (p.e ?? 1) - 1); k[1]++; k[2] += p.e === 0; zonas.set(sitio(p), k); }
+    if (p.z === ZONA.VIVIENDA) { const z = sitio(p), k = zonas.get(z) ?? [0, 0, 0]; k[0] += Math.min(1.5, (p.e ?? 1) - 1); k[1]++; k[2] += p.e === 0; zonas.set(z, k); }
     if (p.z === ZONA.SERVICIO) { const S = ser(p); if (S.da) servicios.push(p); if (S.humo) humos.push([p, S.humo, 420]); }
     if (p.z === ZONA.TALLER) humos.push([p, (p.n === 3 ? 1.6 : 0.8) * (p.at ? 1 : epoca ? 0.75 : 1) * RAMOS[p.c ?? 0].humo * nube * (p.dn?.humos ? 0.35 : 1), 170]);
   }
   const murallas = red.lienzos.flatMap((l) => (red.muralla[l.i] === 2 ? [] : l.trozos.flatMap((t) => { const n = Math.ceil(t.largo / 120); return Array.from({ length: n }, (_, i) => { const s = ((i + 0.5) / n - 0.5) * t.largo; return { x: t.x + Math.cos(t.r) * s, y: t.y + Math.sin(t.r) * s, R: red.muralla[l.i] ? 210 : 100, da: red.muralla[l.i] ? 7 : -3 }; }); }))).sort((a, b) => b.da - a.da);
+  const glorietas = (red.rotondas ?? []).filter((n) => CENTROS[n.k]?.da && n.tramos.length > 2).map((n) => ({ x: n.x, y: n.y, da: CENTROS[n.k].da })).sort((a, b) => b.da - a.da);
   // cada servicio y cada humo se apunta en los cuadros a los que alcanza: así cada parcela solo mira los suyos
   const cerca = (l, sitio, radio) => { const m = new Map(); for (const e of l) { const [x, y] = sitio(e), R = radio(e); for (let i = Math.floor((x - R) / 200); i <= (x + R) / 200; i++) for (let j = Math.floor((y - R) / 200); j <= (y + R) / 200; j++) { const k = i * 4096 + j, q = m.get(k); if (q) q.push(e); else m.set(k, [e]); } } return m; };
-  const lejos = new Map(servicios.map((s) => [s, alcance(P, s)]));
-  const deServicio = cerca(servicios, (s) => [s.x, s.y], (s) => lejos.get(s)), deHumo = cerca(humos, (h) => [h[0].x, h[0].y], (h) => h[2]);
+  const deServicio = cerca(servicios.map((s) => ({ x: s.x, y: s.y, sv: s.sv, da: ser(s).da, R: alcance(P, s) })), (s) => [s.x, s.y], (s) => s.R), deHumo = cerca(humos, (h) => [h[0].x, h[0].y], (h) => h[2]);
   const M = { ruido: P.mod('ruido', 1), valor: P.mod('valor', 0), calidad: P.mod('calidad', 0) }, conMercado = P.hechos.includes('mercado');
   const { hitos, casco } = P.red.mapa, comida = P.precios.hortaliza / BIENES.hortaliza.base - 1;
   const agobio = 5.5 * Math.log(Math.max(1, P.pob / 6000)); // una ciudad grande agobia, pero cada vecino más pesa menos
@@ -118,10 +119,10 @@ export function calcularBarrios(P) {
     let da = 0, verde = 0;
     const visto = {};
     for (const s of deServicio.get(cuadro) ?? []) {
-      const S = ser(s), d = Math.hypot(p.x - s.x, p.y - s.y);
-      if (d < lejos.get(s) && !visto[s.sv]) { visto[s.sv] = 1; da += S.da; if (s.sv === 'parque') verde = 1; }
+      if (!visto[s.sv] && Math.hypot(p.x - s.x, p.y - s.y) < s.R) { visto[s.sv] = 1; da += s.da; if (s.sv === 'parque') verde = 1; }
     }
     if (enMuro) for (const w of murallas) { const d = (p.x - w.x) ** 2 + (p.y - w.y) ** 2; if (d < w.R * w.R) { da += w.da; break; } } // una muralla cuidada da gusto; en ruinas, no
+    for (const w of glorietas) if ((p.x - w.x) ** 2 + (p.y - w.y) ** 2 < 14400) { da += w.da; break; } // una rotonda bien puesta alegra la esquina
     if (da > 38) da = 38 + (da - 38) * 0.3; // a partir de ahí, otro edificio bueno se nota menos
     p.esc = visto.escuela || visto.oficios || visto.adultos; p.pol = visto.politecnica; p.ins = visto.instituto || visto.universitario;
     let humo = 0;
@@ -130,7 +131,7 @@ export function calcularBarrios(P) {
     const gusto = (t.peatonal ? 4 : 0) + (n ? [0, 1, 3][n.calma] + n.alquiler * 4 + [0, 3, -4][n.impuesto] : 0);
     p.da = da; p.ruido = ruido; p.verde = verde; const vz = zonas.get(sitio(p)); p.fama = vz ? vz[0] / vz[1] : 0; p.pobres = vz ? vz[2] / vz[1] : 0;
     const paso = p.z === ZONA.COMERCIO ? Math.min(0.14, (t.pie ?? 0) / 4500) + (t.peatonal ? 0.05 : 0) : t.peatonal ? 0.03 : 0; // a las tiendas les conviene la gente que pasa por delante
-    p.v = limitar(paso + 0.62 - centro / 4200 + da / 95 + verde * 0.07 + linea / 90 - ruido / 80 + (zonas.has(sitio(p)) ? (zonas.get(sitio(p))[0] / zonas.get(sitio(p))[1]) * 0.13 : 0) + M.valor + (n ? [0, 0.04, -0.05][n.impuesto] + [0, 0.02, 0.03][n.calma] : 0), 0.05, 1);
+    p.v = limitar(paso + 0.62 - centro / 4200 + da / 95 + verde * 0.07 + linea / 90 - ruido / 80 + (vz ? (vz[0] / vz[1]) * 0.13 : 0) + M.valor + (n ? [0, 0.04, -0.05][n.impuesto] + [0, 0.02, 0.03][n.calma] : 0), 0.05, 1);
     const seco = (1 - llega(P, p, 'agua')) * 26 + (1 - llega(P, p, 'luz')) * 18;
     const q = 53 - agobio + gusto + da + linea - ruido - (P.impuestos.vivienda - 9) * 2.2 - Math.max(0, P.paro - 6) * 0.75 - limitar(comida, -0.4, 0.8) * 14 - Math.max(0, P.alquiler - 1.2) * 8 - seco
       - Math.max(0, P.trafico.media - 200) * 0.03 + M.calidad - (p.dano ? 18 : 0) + (p.z === ZONA.VIVIENDA ? CLASES_CASA[p.e ?? 1].calidad : 0);

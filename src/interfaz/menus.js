@@ -8,13 +8,13 @@ import { hace } from '../guardado/guardado.js';
 
 const NIVEL = { auto: 'Automático', baja: 'Bajos', media: 'Medios', alta: 'Altos', ultra: 'Ultra', realista: 'Realista' };
 const AJUSTES = [
-  ['pixel', 'Nitidez', ['Muy baja', 'Baja', 'Normal', 'Alta', 'Máxima'], 'Lo que más pesa. Bájala primero si va a tirones.'],
+  ['pixel', 'Nitidez', ['Mínima', 'Muy baja', 'Baja', 'Normal', 'Alta', 'Muy alta', 'Doble'], 'Lo que más pesa. «Doble» dibuja más fino que la pantalla y quita los bordes dentados: para tarjeta gráfica dedicada.'],
   ['sombras', 'Sombras', ['Sin sombras', 'Bajas', 'Medias', 'Altas', 'Muy altas', 'Máximas'], 'Lo definidas que salen.'],
   ['cine', 'Imagen de cine', ['No', 'Colores vivos', 'De película'], 'Relieve, reflejos, bruma y resplandor. Pide un ordenador con fuerza.'],
   ['rincones', 'Luz de los rincones', ['No', 'Sí'], 'Oscurece patios y balcones. Pesa bastante.'],
   ['plantas', 'Huerta con volumen', ['No', 'Cerca', 'Media', 'Lejos'], 'Naranjos y surcos alrededor de donde miras.'],
-  ['alcance', 'Detalle a lo lejos', ['Bajo', 'Medio', 'Alto', 'Muy alto', 'Máximo'], 'Hasta dónde se ven balcones, antenas y farolas.'],
-  ['gente', 'Gente y coches aparcados', ['No', 'Pocos', 'Bastantes', 'Muchos', 'Multitud'], 'Cuánta gente anda por la calle. De cerca salen con todo el detalle.'],
+  ['alcance', 'Detalle a lo lejos', ['Muy bajo', 'Bajo', 'Medio', 'Alto', 'Muy alto', 'Máximo'], 'Hasta dónde se ven balcones, antenas y farolas.'],
+  ['gente', 'Gente y coches aparcados', ['No', 'Pocos', 'Bastantes', 'Muchos', 'Multitud', 'Hora punta'], 'Cuánta gente anda por la calle. De cerca salen con todo el detalle.'],
 ];
 
 export function principal(guardada, cuantas = 0) {
@@ -37,7 +37,7 @@ export function opciones(c, escalones, pestana, volumen, complejidad, talla = 'a
   const i = (k) => { let m = 0; escalones[k].forEach((v, j) => { if (Math.abs(+v - +c.a[k]) < Math.abs(+escalones[k][m] - +c.a[k])) m = j; }); return m; }, P = { graficos: 'Gráficos', sonido: 'Sonido', controles: 'Controles', ...(complejidad === undefined ? {} : { juego: 'Juego' }) };
   const cuerpo = pestana === 'graficos' ? `
     <div class="niveles5">${Object.entries(NIVEL).map(([k, n]) => `<button data-a="graficos" data-v="${k}" aria-pressed="${c.elegida === k}">${n}</button>`).join('')}</div>
-    <p class="nota">${c.elegida === 'auto' ? `Se adapta a tu equipo: ahora van en ${NIVEL[c.nivel]?.toLowerCase() ?? 'propios'}, a ${Math.round(c.pixel() / Math.min(devicePixelRatio, c.a.pixel) * 100)} % de nitidez.` : c.elegida === 'propia' ? 'Ajustes a tu medida.' : c.elegida === 'realista' ? 'Para ordenadores con tarjeta gráfica dedicada. En un portátil sin ella irá a tirones.' : 'Puedes retocar cualquier ajuste suelto.'} <span id="ritmo"></span></p>
+    <p class="nota">${c.elegida === 'auto' ? `Se adapta a tu equipo: ahora van en ${NIVEL[c.nivel]?.toLowerCase() ?? 'propios'}, a ${Math.round(c.pixel() / Math.min(devicePixelRatio, c.a.pixel) * 100)} % de nitidez.` : c.elegida === 'propia' ? 'Ajustes a tu medida.' : c.elegida === 'ultra' || c.elegida === 'realista' ? `${c.elegida === 'ultra' ? 'Dibuja más fino que la pantalla, con hierba, gente y detalle hasta el fondo.' : 'Como Ultra, con luz y color de película.'} ${c.integrada() ? '<b>Ojo: el navegador está usando la gráfica del procesador e irá a tirones.</b> Si tu portátil tiene tarjeta dedicada, en Windows abre Configuración, Pantalla, Gráficos, elige tu navegador y pon «Alto rendimiento». Luego reinícialo.' : 'Pide tarjeta gráfica dedicada.'}` : 'Puedes retocar cualquier ajuste suelto.'} <span id="ritmo"></span>${c.nombreTarjeta() ? `<br>Tarjeta gráfica en uso: ${esc(c.nombreTarjeta())}.` : ''}</p>
     ${AJUSTES.map(([k, n, l, a]) => paso(k, n, l, i(k), a)).join('')}
     ${elige('talla', 'Tamaño de los mandos', [['auto', 'Automático'], ['chico', 'Pequeño'], ['normal', 'Normal'], ['grande', 'Grande']], talla, 'Más pequeños dejan más sitio al mapa.')}
     ${elige('completa', 'Pantalla completa al jugar', [[true, 'Sí'], [false, 'No']], quiere(), 'Entra sola al pulsar Continuar o Nueva partida.')}

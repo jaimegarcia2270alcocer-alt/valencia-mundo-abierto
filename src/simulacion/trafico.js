@@ -24,9 +24,10 @@ export const cargaPie = (t) => (t.pie ?? 0) / cabenAPie(t);
 /** Metros que «parece» que hay al andar: una peatonal se hace corta y una avenida llena de coches, larga. Por un viaducto no se anda. */
 export const paseo = (t) => (t.alto ? Infinity : t.largo * (t.peatonal ? 0.6 : [1, 0.9, 0.75][t.calma ?? 0] * [1.15, 1, 1.05, 1.15, 0.9][t.tipo] * (1 + 0.25 * Math.min(1, carga(t)))) * (1 + 0.4 * Math.min(2, Math.max(0, cargaPie(t) - 1))));
 
+const PASO_ROTONDA = { 16: 0.34, 9: 0.45, 5: 0.52, 2.5: 0.6 };
 /** Lo que cuesta pasar por los cruces de cada calle: nada si solo es una curva, menos con semáforo y aún menos con rotonda. */
 export function medirCruces(red) {
-  const pasa = (n) => (n.tramos.length < 3 ? 0.1 : n.c === 2 ? (n.e === 2.5 ? 0.6 : n.e === 5 ? 0.52 : 0.45) : n.c === 1 ? 0.7 : 1);
+  const pasa = (n) => (n.tramos.length < 3 ? 0.1 : n.c === 2 ? PASO_ROTONDA[n.e ?? 9] : n.c === 1 ? 0.7 : 1);
   for (const t of red.tramos.values()) t.cruce = (pasa(red.nodos.get(t.a)) + pasa(red.nodos.get(t.b))) / 2;
 }
 
@@ -65,7 +66,9 @@ function alcanzar(M, origen, coste, tope = Infinity) {
 /** Parte de la gente que trabaja sin salir de casa: empieza en 2010, y sobre todo entre quien tiene estudios. */
 export function teletrabajo(P) { const a = P.anyo() - 2010, g = P.cuenta?.gente; if (a < 0 || !g) return 0; return Math.min(0.42, Math.min(0.34, 0.03 + a * 0.017) * P.mod('teletrabajo', 1) * ((g[2] * 1.5 + g[1] * 0.45) / Math.max(1, g[0] + g[1] + g[2]))); }
 
-export function calcularTrafico(P) {
+export function calcularTrafico(P) { for (const _ of traficoPorPartes(P)); }
+/** Lo mismo en varias sentadas: cada parada es un buen sitio para dejar que se dibuje un fotograma. */
+export function* traficoPorPartes(P) {
   const { red } = P, casas = new Map(), trabajo = new Map(), tienda = new Map(), industria = new Map(), huerta = new Map();
   const suma = (m, n, v) => v && m.set(n, (m.get(n) ?? 0) + v);
   for (const p of red.parcelas.values()) {
@@ -126,11 +129,13 @@ export function calcularTrafico(P) {
     }
   };
   const aTrabajo = lista(trabajo), aTienda = lista(tienda), aIndustria = lista(industria);
-  for (const [o, gente] of lista(casas)) {
+  let hechos = 0; for (const [o, gente] of lista(casas)) {
+    if (++hechos % 40 === 0) yield;
     const r = rutas(o), rp = alcanzar(M, o, aPie, 2600);
     repartir(o, r, aTrabajo, gente * 0.38 * 0.62 * (1 - enCasa), 0, 260, rp);
     repartir(o, r, aTienda, gente * 0.13, 1, 150, rp);
   }
+  yield;
   for (const [de, viajes, destinos] of [[aIndustria, 0.16, salidas], [lista(huerta), 0.3, [...aTienda, ...salidas]], [aIndustria, 0.08, aTienda]]) {
     for (const [o, v] of de) repartir(o, rutas(o), destinos, v * viajes * P.mod('camiones', 1) * porCamion, 2, 600);
   }
@@ -174,7 +179,7 @@ export function coberturaBus(P) {
     const T = TRANSPORTE[l.tipo ?? 'bus'], q = Math.min(1, (l.buses * T.ritmo) / Math.max(1, largoLinea(P, l) / 1000)) * (1 - T.atasco * P.trafico.atasco) * (l.tipo ? 1 : P.mod('bus', 1)) * T.cuota * apretura(l);
     for (const k of paradas) {
       const a = P.red.nodos.get(k);
-      for (const n of P.red.nodos.values()) if (Math.hypot(n.x - a.x, n.y - a.y) < T.radio) if (!(c.get(n.id)?.q >= q)) c.set(n.id, { q, l: i });
+      for (const n of P.red.nodos.values()) if (Math.abs(n.x - a.x) < T.radio && Math.abs(n.y - a.y) < T.radio && Math.hypot(n.x - a.x, n.y - a.y) < T.radio) if (!(c.get(n.id)?.q >= q)) c.set(n.id, { q, l: i });
     }
   }
   return c;

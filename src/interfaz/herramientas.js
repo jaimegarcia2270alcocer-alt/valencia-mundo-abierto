@@ -1,7 +1,8 @@
 // Lo que hace cada herramienta al tocar el mapa.
 import { pts } from './formato.js';
 import { TIPOS, ZONA } from '../simulacion/red.js';
-import { PRECIO_CAMPO, PRECIO_CRUCE, PRECIO_MURO, PRECIO_ZONA, ROTONDA } from '../simulacion/partida.js';
+import { PRECIO_CAMPO, PRECIO_CRUCE, PRECIO_MURO, PRECIO_ZONA } from '../simulacion/partida.js';
+import { CENTROS, TAMANOS } from '../simulacion/rotondas.js';
 import { pideLogro, quienAbre } from '../simulacion/avance.js';
 import { vecinosDe } from '../simulacion/trabajo.js';
 import { suena } from './sonido.js';
@@ -32,7 +33,9 @@ export const CATALOGO = {
   calle: { nombre: 'Calles', icono: 'calle', color: '#6b6f78', op: (P, h) => [...TIPOS.slice(0, 4).map((t, i) => ({ v: i, t: t.nombre, s: i ? `${pts(t.coste * 100)} cada 100 m` : 'barato, sin agua ni luz', no: i > 1 && pide(P, `calle${i}`) })), { v: 'mejorar', t: 'Ensanchar', s: 'sube de categoría' }, null,
     ...FORMAS.map(([v, t, n]) => ({ v: `f-${v}`, t, s: n, dibujo: v, si: h.forma === v && typeof h.opcion === 'number' })), null,
     ...NIVELES.map(([v, t, n]) => ({ v: `n${v}`, t, s: n, dibujo: `n${v}`, si: h.nivel === v && typeof h.opcion === 'number', no: v ? pide(P, 'niveles') : '' })), { v: 'paso1', t: 'Paso elevado', s: 'toca un cruce con avenida', dibujo: 'n1', no: pide(P, 'niveles') }, { v: 'paso-1', t: 'Paso subterráneo', s: 'toca un cruce con avenida', dibujo: 'n-1', no: pide(P, 'niveles') }, null,
-    { v: 'semaforo', t: 'Semáforo', s: pts(PRECIO_CRUCE[1]), no: pide(P, 'semaforo') }, { v: 'rotonda', t: 'Rotonda', s: `de ${pts(ROTONDA[2.5][1])} a ${pts(ROTONDA[9][1])}`, no: pide(P, 'rotonda') }, { v: 'peatonal', t: 'Peatonal', s: `${pts(PRECIO_PEATONAL * 100)} cada 100 m`, no: pide(P, 'peatonal') }, P.abierto('bici') && { v: 'bici', t: 'Carril bici', s: `${pts(PRECIO_BICI * 100)} cada 100 m` }, ...pago(P)].filter((o) => o !== false) },
+    { v: 'semaforo', t: 'Semáforo', s: pts(PRECIO_CRUCE[1]), no: pide(P, 'semaforo') }, { v: 'rotonda', t: 'Rotonda', s: `de ${pts(TAMANOS[2.5].coste)} a ${pts(TAMANOS[16].coste)}`, no: pide(P, 'rotonda') }, { v: 'peatonal', t: 'Peatonal', s: `${pts(PRECIO_PEATONAL * 100)} cada 100 m`, no: pide(P, 'peatonal') }, P.abierto('bici') && { v: 'bici', t: 'Carril bici', s: `${pts(PRECIO_BICI * 100)} cada 100 m` }, ...pago(P),
+    ...(h.opcion === 'rotonda' ? [null, { v: 'r-0', t: 'A medida', s: 'la mayor que quepa', dibujo: 'rot', si: !h.rot.e }, ...Object.entries(TAMANOS).sort((a, b) => a[0] - b[0]).map(([e, T]) => ({ v: `r-${e}`, t: T.nombre, s: pts(T.coste), dibujo: `rot${e}`, si: h.rot.e === +e })), null,
+      ...Object.entries(CENTROS).map(([k, C]) => ({ v: `c-${k}`, t: C.nombre, s: C.coste ? `${pts(C.coste)}: ${C.s}` : C.s, dibujo: `c-${k}`, si: (h.rot.k ?? 'jardin') === k, no: C.desde && P.anyo() < C.desde && !P.libre ? `Desde ${C.desde}` : '' }))] : [])].filter((o) => o !== false) },
   zona: { nombre: 'Zonas', icono: 'casas', color: '#3f9a3a', op: (P, h) => {
     const N = h.norma; if (!P.abierto(`zona${N.z}`)) N.z = 1; while (N.d > 1 && !P.abierto(`d${N.d}`)) N.d--; if (!P.abierto('clases') || !P.abierto(`e${N.e}`)) N.e = 1; const { z, d, e } = N, filas = [USOS.filter(([v]) => v !== 6 || P.abierto('zona6')).map(([v, t]) => ({ v: `z${v}`, foto: v && foto(v === 4 ? 'z4' : `z${v}-1${v === 1 ? '-1' : ''}`), t, c: v ? COLOR_ZONA[v][1] : '#fff', s: v ? `${pts(PRECIO_ZONA[v])} la parcela` : 'solo suelo sin obras', si: v === z, no: pide(P, `zona${v}`) }))];
     if (z > 0 && z !== 4) filas.push([...DENSIDAD.map((t, i) => ({ v: `d${i + 1}`, foto: foto(`z${z}-${i + 1}${z === 1 ? `-${e}` : ''}`), t: `Densidad ${t.toLowerCase()}`, c: COLOR_ZONA[z][i], s: ALTURAS[z][i], si: d === i + 1, no: pide(P, `d${i + 1}`) })), ...pago(P)]);
@@ -59,7 +62,7 @@ const PINTA = ['zona', 'distrito', 'rio'], PLANTA = ['agua', 'luz', 'servicio'],
 
 export class Herramientas {
   constructor(escena, juego) {
-    this.e = escena; this.j = juego; this.activa = 'mirar'; this.opcion = 0; this.norma = { z: 1, d: 1, e: 1 }; this.forma = 'recta'; this.nivel = 0; this.inicio = null; this.linea = null; this.pintando = false; this.dedos = new Map();
+    this.e = escena; this.j = juego; this.activa = 'mirar'; this.opcion = 0; this.norma = { z: 1, d: 1, e: 1 }; this.forma = 'recta'; this.nivel = 0; this.rot = {}; this.inicio = null; this.linea = null; this.pintando = false; this.dedos = new Map();
     const c = escena.lienzo;
     c.addEventListener('pointerdown', (v) => this.baja(v));
     c.addEventListener('pointermove', (v) => this.mueve(v));
@@ -157,9 +160,9 @@ export class Herramientas {
     }
     if (PASOS[this.opcion] && this.activa === 'calle') { const n = this.cruce(m, Math.max(45, this.metros(36))), T = n && P.trazaPaso(n, PASOS[this.opcion]), mal = !n ? 'Busca un cruce' : T.motivo || T.e.motivo; this.e.verGuia(T?.e?.partes ? { ...T.e, puntos: T.puntos, tipo: 1 } : n ? { ok: false, a: { ...n, nodo: n.id }, tipo: 0 } : null); return nota(mal || `${PASOS[this.opcion] > 0 ? 'Paso elevado' : 'Paso subterráneo'}: ${pts(T.e.coste)}`, !!mal); }
     if (CRUCES[this.opcion] && this.activa === 'calle') {
-      const n = this.cruce(m, Math.max(45, this.metros(36))), c = CRUCES[this.opcion], quita = n?.c === c, T = n && P.estudiaCruce(n, quita ? 0 : c), ok = n && !T.motivo;
+      const n = this.cruce(m, Math.max(45, this.metros(36))), c = CRUCES[this.opcion], { T, quita } = this.estudiaCruce(n, c), ok = n && !T.motivo;
       this.e.verGuia(n ? { ok, a: { ...n, nodo: n.id }, tipo: 0, radio: ok && T.e ? P.red.radioRotonda(n, T.e) : 0 } : null);
-      return nota(!n ? 'Busca un cruce' : T.motivo || (quita ? 'Quitar' : T.e ? `${ROTONDA[T.e][0]}: ${pts(T.coste)}${T.e < 9 ? '. Es lo que cabe' : ''}` : pts(T.coste)), !ok);
+      return nota(!n ? 'Busca un cruce' : T.motivo || (quita ? 'Quitar' : T.e ? `${T.cambia ? 'Cambiar a ' : ''}${T.cambia ? TAMANOS[T.e].nombre.toLowerCase() : TAMANOS[T.e].nombre}${T.k === 'jardin' ? '' : ` con ${CENTROS[T.k].nombre.toLowerCase()}`}: ${pts(T.coste)}${T.e < 9 && !this.rot.e && !T.cambia ? '. Es lo que cabe' : ''}` : pts(T.coste)), !ok);
     }
     if (this.activa === 'terreno') { const b = red.bloque(m.x, m.y), k = b.join(), mal = red.terrenos.has(k) ? 'Este ya es tuyo' : P.pegaTerreno(k); this.e.verGuia({ bloque: b, bloques: (red.vella.includes(k) ? red.vella : red.albufera.includes(k) ? red.albufera : null)?.map((q) => q.split(',').map(Number)), color: mal ? '#c0341d' : '#5fd06a' }); const c = P.precioTerreno(k); return nota(mal || `${red.vella.includes(k) ? 'Comprar la Ciutat Vella entera' : 'Comprar este terreno'}: ${pts(c.dinero)} y ${c.puntos} de desarrollo`, !!mal); }
     if (this.activa === 'zona') return this.pintando ? this.arrastra(m) : this.marca(red.parcelaEn(m.x, m.y));
@@ -187,6 +190,12 @@ export class Herramientas {
 
   /** Metros que ocupan n píxeles con el acercamiento de ahora. */
   metros(n) { const { e } = this; return (n * 2 * e.distancia() * Math.tan((e.camara.fov * Math.PI) / 360)) / Math.max(1, e.lienzo.clientHeight); }
+
+  /** Lo que haría un toque en ese cruce: poner, cambiar o, si ya está igual, quitar. */
+  estudiaCruce(n, c) {
+    if (!n) return {}; const { P } = this.j, T = P.estudiaCruce(n, c, this.rot), quita = n.c === c && (c !== 2 || T.motivo === 'Ya está puesta');
+    return { quita, T: quita ? P.estudiaCruce(n, 0) : T };
+  }
 
   /** El imán: el solar donde cae el edificio al apuntar cerca, sin acertar justo dentro. */
   solar(m) {
@@ -276,7 +285,7 @@ export class Herramientas {
       const { p, mal } = this.solar(m); if (dedo) { this.e.verGuia(null); this.j.etiqueta(null); } if (mal) return this.j.avisa(mal); this.puesto = { ...m, t: performance.now() }; this.iman = null; P.servicio(p, this.opcion); this.e.verGuia(null); this.zonas(); suena('obra'); return this.j.hecho('servicio', this.opcion); }
     if (this.activa === 'terreno') { const k = red.bloque(m.x, m.y).join(), mal = red.terrenos.has(k) ? 'Este ya es tuyo' : P.pegaTerreno(k); if (mal) return this.j.avisa(mal); P.comprar(k); this.zonas(); suena('campana'); return this.j.hecho('terreno'); }
     if (this.activa === 'calle' && PASOS[this.opcion]) { const n = this.cruce(m, Math.max(45, this.metros(36))), mal = n ? P.paso(n, PASOS[this.opcion]) : 'Busca un cruce'; if (mal) return this.j.avisa(mal); this.e.verGuia(null); suena('calle'); return this.j.hecho('calle', 1); }
-    if (this.activa === 'calle' && CRUCES[this.opcion]) { const n = this.cruce(m, Math.max(45, this.metros(36))), c = CRUCES[this.opcion], mal = n ? P.cruce(n, n.c === c ? 0 : c) : 'Busca un cruce'; if (mal) return this.j.avisa(mal); suena('obra'); return this.j.hecho('mejorar'); }
+    if (this.activa === 'calle' && CRUCES[this.opcion]) { const n = this.cruce(m, Math.max(45, this.metros(36))), c = CRUCES[this.opcion], mal = n ? P.cruce(n, this.estudiaCruce(n, c).quita ? 0 : c, this.rot) : 'Busca un cruce'; if (mal) return this.j.avisa(mal); suena('obra'); return this.j.hecho('mejorar'); }
     if (this.activa === 'derribar' && P.quitarPoste(m.x, m.y)) { suena('derribar'); this.e.tendido.estado(P); return this.j.hecho('poste'); }
     if (this.activa === 'derribar') { const w = red.muroEn(m.x, m.y); if (w) { const mal = P.muro(w.i, 'derribar'); if (mal) return this.j.avisa(mal); this.e.verGuia(null); suena('derribar'); return this.j.hecho('derribar'); } const p = red.parcelaEn(m.x, m.y), t = red.tramoEn(m.x, m.y, 14, true); if (p && p.z !== ZONA.LIBRE) P.demolerParcela(p); else if (t) { P.demolerCalle(t); this.e.verGuia(null); } suena('derribar'); this.j.hecho('derribar'); }
     if (this.activa === 'calle' && this.opcion === 'peatonal') { const mal = P.peatonal(red.tramoEn(m.x, m.y, this.ancho)); if (mal) return this.j.avisa(mal); suena('zona'); return this.j.hecho('mejorar'); }

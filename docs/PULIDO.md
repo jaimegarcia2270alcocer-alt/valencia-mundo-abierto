@@ -14,7 +14,7 @@ La pasó el usuario el 1-1-2027 («Estas cosas vas puliendo»). Estado: **sí** 
 | Servicios que circulan por las calles | a medias | Los atascos acortan el alcance de bomberos, médicos y policía (`alcance` en `economia.js`). Los vehículos no se ven salir |
 | Ajuste a ángulos y curvas, vista previa y precio | sí | También ángulo recto y «a la altura de otro cruce» |
 | Calles paralelas con ayuda | falta | Siguiente paso |
-| Cruces limpios | sí | Rotondas de tres tamaños, ceda el paso, semáforos y pasos de peatones |
+| Cruces limpios | sí | Rotondas de cuatro tamaños con ocho centros, lista de cruces que la piden, ceda el paso, semáforos y pasos de peatones |
 | Coches que usan todos los carriles | a medias | Dos por sentido en avenidas. No cambian de carril |
 | Recalcular la ruta al borrar una calle | sí | Los viajes se reparten otra vez con las calles que hay |
 | Mapas que se abren solos | a medias | Agua, luz y tráfico sí. Ruido no |

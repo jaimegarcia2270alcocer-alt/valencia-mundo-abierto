@@ -30,6 +30,7 @@ import { ESTADOS, independiente } from '../simulacion/futuro.js';
 import { TRANSPORTE } from '../simulacion/trafico.js';
 import { COMPLEJIDAD } from '../simulacion/avance.js';
 import { COLOR_LINEA } from '../vista/calles.js';
+import { pidenRotonda, TAMANOS } from '../simulacion/rotondas.js';
 
 export const TIPO_SUCESO = { real: 'Pasó de verdad', basado: 'Basado en la historia', inventado: 'Inventado', proyecto: 'Proyecto' };
 /** El color de cada sección, para su botón y su panel. */
@@ -207,6 +208,7 @@ function urgencias(P, ver) {
 }
 
 export function trafico(P, ver) {
+  const piden = P.abierto('rotonda') ? pidenRotonda(P) : [];
   const T = P.trafico, andada = P.masAndada(), peor = P.peorTramo(), fl = ['Al trabajo', 'De compras', 'Camiones'], tot = [0, 0, 0];
   for (const t of P.red.tramos.values()) t.flujo.forEach((v, i) => { tot[i] += v * t.largo; });
   const s = tot.reduce((a, b) => a + b, 0) || 1;
@@ -220,6 +222,7 @@ export function trafico(P, ver) {
   <p class="nota">Nadie coge el coche por obligación: cada persona anda si está cerca, sube al transporte si para al lado de casa y del destino, pedalea si hay carril, y solo después mira si tiene coche. En coche se tarda de media ${num(T.media / 60, 1)} minutos.</p>
   <h3>Quién llena las calles</h3><ul class="cuentas">${fl.map((n, i) => `<li><span>${n}</span>${barra((tot[i] / s) * 100)}<b>${num((tot[i] / s) * 100)} %</b></li>`).join('')}</ul>
   ${peor ? `<h3>La calle más cargada</h3><p><b>${esc(peor.nombre || 'Calle nueva')}</b>: va al ${num(carga(peor) * 100)} % de lo que puede llevar.</p><button data-a="peor">Ir a verla</button>` : ''}
+  ${piden.length ? `<h3>Cruces que piden rotonda</h3><p class="nota">Con rotonda se espera entre un 40 y un 65 % menos que en un cruce sin nada. Estos son los más cargados donde cabe.</p>${piden.map((q) => `<div class="linea"><span><b>${esc(q.nombres.join(' con ') || 'Calles nuevas')}</b> al ${num(q.carga * 100)} % · ${TAMANOS[q.e].nombre.toLowerCase()}</span><button data-a="verCruce" data-v="${q.n.id}">Ver</button><button data-a="ponRotonda" data-v="${q.n.id}" class="fuerte"${P.dinero < q.coste ? ' disabled' : ''}>Hacerla: ${pts(q.coste)}</button></div>`).join('')}` : ''}
   ${andada?.pie > 5 ? `<h3>La calle con más gente a pie</h3><p><b>${esc(andada.nombre || 'Calle nueva')}</b>: pasan ${num(andada.pie)} personas al día${cargaPie(andada) > 1 ? ' y no se cabe en la acera. Hazla peatonal' : andada.peatonal ? ' y es toda suya' : ''}.</p><button data-a="andada">Ir a verla</button>` : ''}
   <h3>Transporte público</h3><p class="nota">Con la herramienta Transporte, toca los cruces por donde pasa la línea. El autobús sirve a menos de ${TRANSPORTE.bus.radio} m de cada parada${P.abierto('tranvia') ? `, el tranvía a ${TRANSPORTE.tranvia.radio}` : ''}${P.abierto('metro') ? ` y el metro a ${TRANSPORTE.metro.radio}` : ''}.</p>
   ${P.lineas.map((l, i) => `<div class="linea"><i style="background:${COLOR_LINEA[i % COLOR_LINEA.length]}"></i><span><b>${TRANSPORTE[l.tipo ?? 'bus'].nombre} ${i + 1}</b> ${l.paradas.length} paradas, ${num(largoLinea(P, l) / 1000, 1)} km · ${num(l.gente ?? 0)} viajes${lleno(l) > 0.9 ? ' <em class="mal">va a reventar: pon más vehículos</em>' : lleno(l) < 0.12 && l.gente !== undefined ? ' <em>va casi vacía</em>' : ''}</span><button data-a="bus" data-l="${i}" data-v="-1" aria-label="Quitar un vehículo a la línea ${i + 1}">−</button><b>${l.buses}</b><button data-a="bus" data-l="${i}" data-v="1" aria-label="Poner un vehículo más en la línea ${i + 1}">+</button><button data-a="borrarLinea" data-l="${i}">Borrar</button></div>`).join('') || '<p>Todavía no hay ninguna línea.</p>'}

@@ -88,7 +88,9 @@ function lamina() {
     }
     g.restore();
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  // lo transparente se rellena de color hoja: si queda negro, de lejos ensucia los bordes con puntos oscuros
+  const W = T * 2, d = g.getImageData(0, 0, W, W).data, o = new Uint8Array(d.length); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, j = ((W - 1 - y) * W + x) * 4, a = d[i + 3] / 255; o[j] = d[i] * a + 176 * (1 - a); o[j + 1] = d[i + 1] * a + 176 * (1 - a); o[j + 2] = d[i + 2] * a + 150 * (1 - a); o[j + 3] = d[i + 3]; }
+  const t = new THREE.DataTexture(o, W, W); return Object.assign(t, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true });
 }
 
 const SOLEADO = new THREE.Color('#9c9a58');
@@ -120,8 +122,8 @@ function macizo(g) { const c = g.attributes.color; for (let i = 0; i < c.count; 
 /** Árboles de hojas sueltas. Las versiones lejanas llevan menos racimos y más grandes. */
 export function frondosos() {
   const m = {}, junta = (...l) => mergeGeometries(l.flat().map(conUv)), R = '#6f5a45', P = '#6e5240';
-  for (const f of [0, 1]) {
-    const s = f ? '-lejos' : '', n = f ? 0.19 : 1, t = f ? 1.9 : 1, N = (x) => Math.max(3, Math.round(x * n)), lados = f ? 4 : 6;
+  for (const [f, s, n, t] of [[0, '', 1, 1], [0, '-medio', 0.5, 1.36], [1, '-lejos', 0.19, 1.9]]) { // «medio»: la mitad de racimos, algo mayores; es la de cerca en los niveles normales
+    const N = (x) => Math.max(3, Math.round(x * n)), lados = f ? 4 : 6;
     const A = copa(0.86, 0.25, 0.27, 9, 0.165, 1), B = copa(1.02, 0.3, 0.07, 8, 0.15, 2, 0.5), C = copa(0.62, 0.23, 0.2, 7, 0.23, 4);
     const ramas = (y0, y1, r, k, n) => Array.from({ length: f ? 2 : n }, (_, i) => { const a = i * 2.4 + 0.5; return palo(V(0, y0, 0), V(Math.cos(a) * r, y1 + 0.05 * (i % 2), Math.sin(a) * r), 0.019, 0.008, k, 4); });
     m[`arbol${s}`] = junta(palo(V(0, 0, 0), V(0.012, 0.52, 0), 0.036, 0.024, R, lados), ramas(0.44, 0.72, 0.17, R, 4), f ? bola(0.86, 0.34, 1, '#3c5226') : bulto(A, '#3c5226'), fronda(A, 0.098 * t, N(26), 0, '#697d4a', [0, 0.72, 0]));
@@ -136,9 +138,9 @@ export function frondosos() {
   return m;
 }
 export function matFronda() {
-  const m = matHojas(); const antes = m.onBeforeCompile; m.map = lamina(); m.alphaTest = 0.42;
+  const m = matHojas(); const antes = m.onBeforeCompile; m.map = lamina(); m.alphaTest = 0.34; m.alphaToCoverage = true;
   m.onBeforeCompile = (s) => {
-    antes(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '\n#ifdef USE_MAP\n if (vHoja > .9) { vec4 tx = texture2D(map, vMapUv); diffuseColor.a *= tx.a * (1. + min(1.2, vLejos * .0022)); diffuseColor.rgb *= tx.rgb * 2.05; }\n#endif\n').replace('if (vHoja > .2) {', 'if (vHoja > .2 && vHoja < .9) {')
+    antes(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '\n#ifdef USE_MAP\n if (vHoja > .9) { vec4 tx = texture2D(map, vMapUv); diffuseColor.a *= tx.a * (1. + min(1.2, vLejos * .0022)); diffuseColor.rgb *= tx.rgb * 1.72; }\n#endif\n').replace('if (vHoja > .2) {', 'if (vHoja > .2 && vHoja < .9) {')
       // la luz que atraviesa las hojas
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (vHoja > .8) { reflectedLight.indirectDiffuse *= 1.35; reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.38, .37, .18) * .5; }');
   };
@@ -161,13 +163,13 @@ export function matHojas() {
       .replace('#include <project_vertex>', '#include <project_vertex>\nvLejos = -mvPosition.z;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         varying vec3 vL; varying float vHoja, vLejos;
-        float hoja3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }`)
+        float hz(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+        float hoja3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(hz(i), hz(i + e.yxx), f.x), mix(hz(i + e.xyx), hz(i + e.yyx), f.x), f.y), mix(mix(hz(i + e.xxy), hz(i + e.yxy), f.x), mix(hz(i + e.xyy), hz(i + e.yyy), f.x), f.y), f.z); } // manchas redondas, no a cuadros`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+        if (vHoja < .9) diffuseColor.a = 1.; // tronco y masa de dentro: macizos
         if (vHoja > .2) {
-          float cerca = 1. - smoothstep(160., 520., vLejos), a = hoja3(floor(vL * 3.4)), b = hoja3(floor(vL * 7.5 + 31.));
+          float cerca = 1. - smoothstep(160., 520., vLejos), a = hoja3(vL * 2.1), b = hoja3(vL * 4.6 + 31.);
           diffuseColor.rgb *= mix(1., .62 + .5 * a + .36 * b, cerca);
-          vec3 mira = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
-          float filo = abs(dot(mira, normalize(vViewPosition))); if (vHoja > .8 && cerca > .02 && filo < .55 * b * cerca) discard;
           if (vHoja < .8 && cerca > .02 && fract(length(vL.xz) * 2.6 + vL.y * 1.2) < .22 * cerca) discard;
         }`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');

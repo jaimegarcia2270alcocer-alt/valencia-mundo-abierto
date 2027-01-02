@@ -337,7 +337,7 @@ export class Edificios {
   /** Cambia los árboles entre los sencillos y los de hojas sueltas del modo realista. */
   frondoso(si) { this.fronda = si; if (si) { this.hojas ??= frondosos(); this.matFronda ??= matFronda(); } this.grupo.traverse((o) => { if (o.userData.clase) this.vestir(o); }); }
 
-  vestir(m) { const c = m.userData.clase, F = this.fronda ? this.hojas[c] : null; m.userData.arbol = F ? [F, this.hojas[`${c}-lejos`], this.hojas[`${c}-mota`]] : [this.modelos[c], this.modelos[`${c}-lejos`]]; m.geometry = m.userData.arbol[1]; m.material = F ? this.matFronda : this.matArbol; }
+  vestir(m) { const c = m.userData.clase, F = this.fronda ? this.hojas[c] : null; m.userData.arbol = F ? [this.alcance > 2 ? F : this.hojas[`${c}-medio`] ?? F, this.hojas[`${c}-lejos`], this.hojas[`${c}-mota`]] : [this.modelos[c], this.modelos[`${c}-lejos`]]; m.geometry = m.userData.arbol[1]; m.material = F ? this.matFronda : this.matArbol; }
 
   constructor(modelos) {
     this.modelos = modelos; this.grupo = new THREE.Group(); this.cuadros = new Map(); this.sucios = new Set();
@@ -487,9 +487,9 @@ export class Edificios {
       const [i, j] = k.split(',').map(Number), d = Math.hypot((i + 0.5) * LADO - camara.x, (j + 0.5) * LADO + camara.z, camara.y) - LADO * 0.7, A = this.alcance ?? 1;
       for (const m of c.g.children) {
         if (m.userData.detalle) m.visible = d < m.userData.detalle * A;
-        if (m.userData.arbol) { const g = m.userData.arbol, B = m.boundingSphere, d = Math.max(0, B.center.distanceTo(camara) - B.radius), k = d < (this.fronda ? (70 + 110 * A) : 330 * A) ? 0 : d < 260 + 340 * A || !g[2] ? 1 : 2; m.geometry = g[k]; m.userData.sombra = g[Math.min(k + 1, g[2] ? 2 : 1)]; } // de lejos, árboles de pocas piezas; para la sombra basta un escalón menos
+        if (m.userData.arbol) { const g = m.userData.arbol, B = m.boundingSphere, d = Math.max(0, B.center.distanceTo(camara) - B.radius), k = d < (this.fronda ? (50 + 75 * A) : 330 * A) ? 0 : d < 260 + 340 * A || !g[2] ? 1 : 2; m.geometry = g[k]; m.userData.sombra = g[Math.min(k + 1, g[2] ? 2 : 1)]; } // de lejos, árboles de pocas piezas; para la sombra basta un escalón menos
       }
-      if (d < 420 * A) { if (!c.fino && d < cerca) { cerca = d; mejor = [k, c]; } } else if (c.fino && d > 620 * A) { const m = c.g.getObjectByName('fino'); if (m) { c.g.remove(m); m.geometry.dispose(); } c.fino = false; }
+      if (d < 300 * A) { if (!c.fino && d < cerca) { cerca = d; mejor = [k, c]; } } else if (c.fino && d > 430 * A) { const m = c.g.getObjectByName('fino'); if (m) { c.g.remove(m); m.geometry.dispose(); } c.fino = false; }
     }
     if (mejor && !this.sucios.has(mejor[0])) this.afinar(...mejor); // como mucho uno por fotograma
   }

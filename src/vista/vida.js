@@ -22,7 +22,7 @@ export class Vida {
     const crea = (s, n) => { const m = new THREE.InstancedMesh(s.malla(mat).geometry, mat, n); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); return m; };
     this.coches = Object.fromEntries(MODELOS.map((k) => [k, crea(vehiculo(k), COCHES)])); this.anda = andante({ serie: true }); this.fino = 70;
     const figura = (g, n) => { g.setAttribute('serie', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); const m = new THREE.InstancedMesh(g, this.anda, n); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); return m; };
-    this.lejos = Array.from({ length: TIPOS_GENTE }, (_, k) => figura(persona(k, false).geometria(), GENTE * 2)); this.cerca = Array.from({ length: TIPOS_GENTE }, (_, k) => figura(persona(k).geometria(), GENTE)); this.perros = figura(perro().geometria(), PERROS);
+    this.lejos = Array.from({ length: TIPOS_GENTE }, (_, k) => figura(persona(k, false).geometria(), Math.ceil(GENTE * 2.4))); this.cerca = Array.from({ length: TIPOS_GENTE }, (_, k) => figura(persona(k).geometria(), GENTE)); this.perros = figura(perro().geometria(), PERROS);
     this.gente = [...this.lejos, ...this.cerca, this.perros];
   }
 

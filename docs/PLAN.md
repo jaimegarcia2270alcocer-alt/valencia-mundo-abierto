@@ -253,3 +253,13 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - Las gestiones con Madrid, París y Londres empiezan en julio de 1936. Una prueba lo vigila, porque al principio se colaban en 1876 y vaciaban la caja.
 - Cada obra grande va en su propio grupo de dibujo: así lo menudo se ve según lo cerca que esté cada una.
 - Sin hacer: coches y ropa de cada época en las calles de Bilbao, empezar la partida en 1936 o 1975.
+
+## Valencia: nada pixelado, Ultra, rotondas y menos tirones (hecho)
+
+- **Nada pixelado.** Última pasada propia (`vista/pulido.js`): quita los dientes de sierra y ajusta al tamaño de la pantalla. Sombras con filtro limpio en vez de granulado (`sombras.js`). Hojas de árbol, surcos y barandillas sin píxeles sueltos. Los rótulos usan letras de verdad hechas con triángulos (`letras.json`, sale de `tools/letras.py`).
+- **Ultra** dibuja al doble de fino que la pantalla, con hierba tupida, sol más bajo, más gente y detalle hasta el fondo. Si el navegador usa la gráfica del procesador, Opciones lo avisa y dice cómo cambiarlo.
+- **Color:** Medios, Altos y Ultra, más vivos y con más contraste. De noche se apaga el azul y mandan las luces.
+- **Rotondas:** cuatro tamaños y ocho centros (`simulacion/rotondas.js`), los coches dan la vuelta de verdad, y Tráfico → «Cruces que piden rotonda» las hace con un toque.
+- **Tirones:** el tráfico semanal se cuenta en varios fotogramas (`traficoPorPartes`). Con los mismos resultados, letra por letra, en 120 semanas de tres ciudades. Los balcones y las copas finas empiezan más cerca: un tercio menos de triángulos.
+- Sin comprobar: fluidez de Ultra en un portátil con tarjeta de verdad. Aquí no hay ninguna.
+- Pendiente: en calles muy curvas de partidas antiguas, cuatro edificios pisan un metro de acera (ya pasaba antes; lo señala `npm run inspector`).

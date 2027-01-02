@@ -9,7 +9,7 @@
 | Fotos de archivo y retratos | Wikimedia Commons, una a una en [FOTOS.md](FOTOS.md) | Dominio público, CC BY y CC BY-SA |
 | Mapa de Europa del comercio | [Natural Earth](https://www.naturalearthdata.com) 1:110m (`tools/europa.py`) | Dominio público |
 | Árboles, trenes, tranvías, aviones, resto de edificios, coches, texturas, iconos y miniaturas | Hechos por código en `src/vista/` y `tools/miniaturas.cjs` (alguna nave y árbol de las miniaturas son de Kenney, CC0) | Propia |
-| Letras Barlow Condensed y Alegreya Sans | Google Fonts | SIL Open Font License |
+| Letras Barlow Condensed (también los rótulos de las tiendas, `src/vista/letras.json`) y Alegreya Sans | Google Fonts | SIL Open Font License |
 
 `public/datos/valencia.json` deriva de OpenStreetMap, así que se comparte bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 

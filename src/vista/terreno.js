@@ -37,7 +37,7 @@ function pintar(mapa) {
   const m = document.createElement('canvas'), f = m.getContext('2d'); m.width = W / 2; m.height = H / 2;
   f.fillStyle = '#000'; f.fillRect(0, 0, m.width, m.height); f.filter = 'brightness(0) invert(1)'; f.drawImage(c, 0, 0, m.width, m.height);
   g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#c4b48c'; g.fillRect(0, 0, W, H);
-  const pintura = new THREE.CanvasTexture(c), recorte = new THREE.CanvasTexture(m); pintura.colorSpace = THREE.SRGBColorSpace; pintura.anisotropy = 4;
+  const pintura = new THREE.CanvasTexture(c), recorte = new THREE.CanvasTexture(m); pintura.colorSpace = THREE.SRGBColorSpace; pintura.anisotropy = 16;
   return { pintura, recorte };
 }
 
@@ -57,7 +57,7 @@ function pintarFuera(mapa, [x0, y0, x1, y1], W) {
   for (const [nombre, x, y, , r] of mapa.pueblos ?? []) { const R = r * 1.02 * k, d = g.createRadialGradient(X(x), Y(y), R * 0.7, X(x), Y(y), R), col = nombre === 'El Palmar' ? '176,160,118' : '188,172,138'; d.addColorStop(0, `rgba(${col},.95)`); d.addColorStop(1, `rgba(${col},0)`); g.fillStyle = d; g.beginPath(); g.arc(X(x), Y(y), R, 0, 7); g.fill(); }
   const m = document.createElement('canvas'), f = m.getContext('2d'); m.width = W / 2; m.height = H / 2; f.fillStyle = '#000'; f.fillRect(0, 0, m.width, m.height); f.filter = 'brightness(0) invert(1)'; f.drawImage(c, 0, 0, m.width, m.height);
   g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#b3a673'; g.fillRect(0, 0, W, H);
-  const pintura = new THREE.CanvasTexture(c), recorte = new THREE.CanvasTexture(m); pintura.colorSpace = THREE.SRGBColorSpace; pintura.anisotropy = 4; return { pintura, recorte };
+  const pintura = new THREE.CanvasTexture(c), recorte = new THREE.CanvasTexture(m); pintura.colorSpace = THREE.SRGBColorSpace; pintura.anisotropy = 16; return { pintura, recorte };
 }
 
 /** Cinta que sigue una línea suavizada. */

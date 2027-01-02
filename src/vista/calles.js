@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { conDetalle, conHoyos, noche as NOCHE } from './detalle.js';
 import { ALTO, LIBRE, alturaEn } from '../simulacion/niveles.js';
 import { Piezas } from './geometria.js';
+import { rotonda } from './rotondas.js';
 import { TIPOS } from '../simulacion/red.js';
 import { carga, cargaPie, rutaLinea } from '../simulacion/trafico.js';
 
@@ -28,13 +29,13 @@ export class Calles {
 
   quitar(m) { if (m) { this.grupo.remove(m); m.geometry.dispose(); m.material.dispose(); } }
 
-  rehacer(red, pasos = [], estaciones = []) {
+  rehacer(red, pasos = [], estaciones = [], railes = new Set()) {
     const ocupado = (x, y) => red.que(x, y) === 3 || estaciones.some(([a, b, r, L]) => { const X = x - a, Y = y - b, c = Math.cos(r), s = Math.sin(r); return Math.abs(X * c + Y * s) < L + 6 && Math.abs(Y * c - X * s) < 27; });
     // la ciudad se corta en cuadros: solo se dibujan los que se ven, y las farolas solo cerca
     const cuadros = new Map(), en = (x, y) => { const k = `${Math.floor(x / LADO)},${Math.floor(y / LADO)}`; if (!cuadros.has(k)) cuadros.set(k, [new Piezas(), new Piezas()]); return cuadros.get(k); };
     let s, f;
     this.arboles = []; const faroles = [];
-    const n = [...red.nodos.values()], medio = (o) => (o.c === 2 && o.tramos.length > 2 ? red.radioRotonda(o) : Math.max(...o.tramos.map((i) => TIPOS[red.tramos.get(i).tipo].medio))), focos = [new Piezas(), new Piezas()];
+    const n = [...red.nodos.values()], medio = (o) => (o.c === 2 && o.tramos.length > 2 ? red.radioRotonda(o) : Math.max(...o.tramos.map((i) => TIPOS[red.tramos.get(i).tipo].medio))), focos = [new Piezas(), new Piezas()], centros = new Piezas();
     const altas = [...red.tramos.values()].filter((t) => t.alto);
     for (const t of red.tramos.values()) t.tapada = !t.alto && t.tipo > 1 && altas.some((q) => red.arropa(t, q.tipo) && [0.02, 0.25, 0.5, 0.75, 0.98].some((u) => this.debajo(red, t, u * t.largo, [q])));
     const tapa = (t, d) => t.tapada && this.debajo(red, t, d, altas);
@@ -93,12 +94,9 @@ export class Calles {
     this.niveles(red, altas);
     for (const o of n) { if (o.nivel) continue; [s] = en(o.x, o.y); s.tinte(ASFALTO[o.tramos.map((i) => red.tramos.get(i).tipo).sort((a, b) => TIPOS[b].medio - TIPOS[a].medio)[0]]); disco(s, o.x, o.y, medio(o), o.c === 2 && o.tramos.length > 2 ? 0.33 : 0.25, o.c === 2 ? 40 : 18);
       if (o.c !== 2 || o.tramos.length < 3) continue;
-      const R = red.isla(o); // la rotonda: bordillo, césped, azulejo y una palmera
-      s.tinte('#fdfcf7'); disco(s, o.x, o.y, R + 0.5, 0.5, 32); s.tinte('#7fae4c'); disco(s, o.x, o.y, R, 0.62, 32);
-      s.tinte('#1b3f8b'); disco(s, o.x, o.y, Math.min(3, R * 0.5), 1, 16); s.tinte('#f0c75a'); disco(s, o.x, o.y, Math.min(2.2, R * 0.35), 1.1, 16);
-      this.arboles.push({ x: o.x, y: o.y, h: 1, e: R > 5 ? 8 : 4, k: R > 5 ? 'palmera' : 'naranjo', g: o.id });
-      if (R > 6) for (let i = 0; i < 5; i++) this.arboles.push({ x: o.x + Math.cos(i * 1.257) * R * 0.72, y: o.y + Math.sin(i * 1.257) * R * 0.72, h: 0.5, e: 3.2, k: 'naranjo', g: i });
+      rotonda(red, o, s, en(o.x, o.y)[1], centros, (x, y, h, e, k) => this.arboles.push({ x, y, h, e, k, g: o.id + x }), (p) => faroles.push(p), railes.has(o.id));
     }
+    if (this.centros) { this.grupo.remove(this.centros); this.centros.geometry.dispose(); } this.centros = centros.pos.length ? centros.malla(this.centroMat ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })) : null; if (this.centros) { this.centros.castShadow = this.centros.receiveShadow = true; this.grupo.add(this.centros); }
     for (const m of this.focos ?? []) { this.grupo.remove(m); m.geometry.dispose(); }
     this.focos = focos.map((f, i) => f.pos.length && f.malla(this.luces[i])).filter(Boolean); this.focos.forEach((m) => this.grupo.add(m));
     for (const m of this.mallas) { this.grupo.remove(m); m.geometry.dispose(); } this.mallas = [];

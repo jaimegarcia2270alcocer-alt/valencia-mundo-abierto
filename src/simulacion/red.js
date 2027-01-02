@@ -10,7 +10,8 @@ export const TIPOS = [
   { nombre: 'Carrer viejo', medio: 3.4, capacidad: 120, velocidad: 5.5, coste: 2, cuidado: 0.008 }, // las de la Ciutat Vella: lleva agua y luz, pero es estrecha
 ]; // coste y cuidado mensual, en miles de pesetas por metro
 export const ZONA = { LIBRE: 0, VIVIENDA: 1, COMERCIO: 2, TALLER: 3, HUERTA: 4, SERVICIO: 5, OFICINA: 6 };
-export const ROTONDAS = [9, 5, 2.5]; // lo que sobresale cada tamaño de rotonda
+export const ROTONDAS = [9, 5, 2.5]; // lo que sobresale cada tamaño de rotonda de los que se eligen solos
+const ANILLO = { 16: 11, 9: 7.5, 5: 5.8, 2.5: 5 }; // ancho del carril de cada una
 export const FRENTE = 26, FONDO = 26, FONDO_HUERTA = 44, ACERA = 2;
 const CELDA = 4, AGUA = 1, CALLE = 2, PARCELA = 3, HITO = 4, CAUCE = 5, MURO = 6, VIA = 7;
 export const BLOQUE = 900; // lado de cada terreno que se compra
@@ -117,6 +118,7 @@ export class Red {
     return i < 0 || j < 0 || i >= this.ancho || j >= this.alto ? -1 : j * this.ancho + i;
   }
 
+  deVia(x, y) { const c = this.celda(x, y); return c >= 0 && this.base[c] === VIA; }
   que(x, y) { const c = this.celda(x, y); return c < 0 ? AGUA : this.suelo[c]; }
 
   rellenar(poligono, valor) {
@@ -576,12 +578,13 @@ export class Red {
   radioRotonda(n, e = n.e ?? 9) { return Math.max(...n.tramos.map((i) => TIPOS[this.tramos.get(i).tipo].medio)) + e; }
 
   /** Radio del jardín del centro: lo que queda al quitar el carril. */
-  isla(n) { const e = n.e ?? 9; return this.radioRotonda(n) - (e > 8 ? 7.5 : e > 4 ? 5.8 : 5); }
+  isla(n) { const e = n.e ?? 9; return this.radioRotonda(n) - ANILLO[e]; }
 
-  /** La rotonda más grande que cabe en un cruce sin tocar ningún edificio, o 0. */
-  rotondaQueCabe(n) {
+  /** La rotonda más grande que cabe en un cruce sin tocar ningún edificio ni el cruce de al lado, o 0. */
+  rotondaQueCabe(n, tallas = ROTONDAS) {
+    const vecinos = n.tramos.map((i) => { const t = this.tramos.get(i), o = this.nodos.get(t.a === n.id ? t.b : t.a); return t.largo - (o.c === 2 && o.tramos.length > 2 ? this.radioRotonda(o) : 0); }), tope = Math.min(...vecinos) - 3;
     const cerca = [...this.parcelas.values()].filter((p) => (p.n || p.obra) && p.z !== ZONA.HUERTA && Math.hypot(p.x - n.x, p.y - n.y) < 60);
-    return ROTONDAS.find((e) => { const r = this.radioRotonda(n, e); return !cerca.some((p) => this.pisa(p, (x, y) => Math.hypot(n.x - x, n.y - y) < r)); }) ?? 0;
+    return tallas.find((e) => { const r = this.radioRotonda(n, e); return r < tope && !cerca.some((p) => this.pisa(p, (x, y) => Math.hypot(n.x - x, n.y - y) < r)); }) ?? 0;
   }
 
   /** Si algún punto de la parcela cumple f. */

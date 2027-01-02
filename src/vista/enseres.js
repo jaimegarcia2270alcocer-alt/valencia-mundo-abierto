@@ -1,5 +1,6 @@
 // Piezas sueltas con las que se montan los edificios públicos: cuerpos torneados, puertas, máquinas de azotea, coches, farolas…
 // Lo menudo va en la capa «fino», que solo se dibuja con la cámara cerca. Medidas en metros; v negativo es la calle.
+import LETRAS from './letras.json' with { type: 'json' };
 import { epocaDe } from '../simulacion/mejoras.js';
 
 export const BLANCO = '#f7f1e3', GRIS = '#8f958f', TEJA = '#c5764e';
@@ -114,13 +115,12 @@ export function porton(o, u, v, w, h, color = '#5f7480', fondo = '#4a4f52') { o.
 export const cruz = (o, u, v, h, c = '#c8342b', e = 1) => { o.caja(u - 2.2 * e, v - 0.4, u + 2.2 * e, v, h + 1.5 * e, h + 2.9 * e, c); o.caja(u - 0.7 * e, v - 0.45, u + 0.7 * e, v, h, h + 4.4 * e, c); };
 export const bandera = (o, u, v, h, h0 = 0) => { const s = o.por('liso'); s.tinte('#e6e3da').barra([...o.en(u, v), h0], [...o.en(u, v), h], 0.2); for (const [a, b, c] of [[1.5, 1.13, '#d8342b'], [1.13, 0.57, '#ffc42e'], [0.57, 0.2, '#d8342b']]) caj(o, u, v - 0.05, u + 2.3, v + 0.05, h - a, h - b, c); caj(o, u - 0.4, v - 0.4, u + 0.4, v + 0.4, h0, h0 + 0.35, '#cfc6b2'); };
 
-// letras de 3×5 puntos: bastan para leer un rótulo
-const TIPO = { A: '757' + '55', B: '65656', C: '74447', D: '65556', E: '74647', F: '74644', G: '74557', H: '55755', I: '72227', J: '11157', K: '55655', L: '44447', M: '57755', N: '57775', O: '75557', P: '75744', Q: '75571', R: '75655', S: '74717', T: '72222', U: '55557', V: '55552', W: '55775', X: '55255', Y: '55222', Z: '71247', '1': '26227', '2': '71747', ' ': '00000', '·': '00200', '-': '00700', '%': '51245', '+': '02720' };
-/** Rótulo en la fachada de delante, con letras de verdad. */
+/** Rótulo en la fachada de delante, con letras de verdad (Barlow Condensed hecha triángulos: tools/letras.py). Se ve limpio desde cualquier distancia. */
 export function rotulo(o, texto, u, v, h, tam = 1, color = '#ffffff', fondo) {
-  const l = [...texto.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')], a = tam / 5, w = l.length * 4 * a - a;
+  const l = [...texto.toUpperCase()].map((c) => LETRAS[c] ?? LETRAS[c.normalize('NFD')[0]] ?? LETRAS[' ']), e = tam / 200, aire = tam * 0.1, w = l.reduce((n, g) => n + g[0] * e + aire, -aire), a = tam / 5;
   if (fondo) o.caja(u - w / 2 - a * 2, v - 0.16, u + w / 2 + a * 2, v, h - a * 1.6, h + tam + a * 1.6, fondo, 'liso', fondo);
-  const s = o.por('fino').tinte(color), y = v - 0.2; l.forEach((c, i) => { const f = TIPO[c] ?? '00000'; for (let r = 0; r < 5; r++) { let x0 = -1; for (let b = 0; b < 4; b++) { const on = b < 3 && +f[r] & (4 >> b); if (on && x0 < 0) x0 = b; if (!on && x0 >= 0) { const x = u - w / 2 + (i * 4 + x0) * a, X = u - w / 2 + (i * 4 + b) * a, z = h + tam - (r + 1) * a; s.cuadro([...o.en(x, y), z], [...o.en(X, y), z], [...o.en(X, y), z + a], [...o.en(x, y), z + a], o.n(0, -1)); x0 = -1; } } } });
+  const s = o.por('fino').tinte(color), y = v - 0.2, n = o.n(0, -1); let x = u - w / 2;
+  for (const [an, p] of l) { for (let i = 0; i < p.length; i += 2) { const [X, Y] = o.en(x + p[i] * e, y); s.vertice(X, Y, h + p[i + 1] * e, n); } x += an * e + aire; }
 }
 
 // ---- azotea ----

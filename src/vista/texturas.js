@@ -11,7 +11,7 @@ function repetida(c) {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = 16;
   return t;
 }
 
@@ -157,6 +157,6 @@ export function pila(lado) {
     datos.set(g.getImageData(0, 0, lado, lado).data, (i + 1) * lado * lado * 4); f[k].dispose();
   });
   const t = new THREE.DataArrayTexture(datos, lado, lado, n.length);
-  Object.assign(t, { format: THREE.RGBAFormat, colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
+  Object.assign(t, { format: THREE.RGBAFormat, colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 16, needsUpdate: true });
   return { textura: t, capa: Object.fromEntries(n.map((k, i) => [k, i])) };
 }

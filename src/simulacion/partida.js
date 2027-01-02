@@ -1,7 +1,7 @@
 // Una partida: el estado completo y el paso del tiempo. No sabe nada de dibujar.
 import { Red, TIPOS, ZONA } from './red.js';
 import { PRECIO_NIVEL } from './niveles.js';
-import { calcularTrafico, carga, largoLinea, TRANSPORTE } from './trafico.js';
+import { calcularTrafico, carga, largoLinea, TRANSPORTE, traficoPorPartes } from './trafico.js';
 import { BIENES, calcularBarrios, contar, crecer, cuentas, elegirCultivo, mercado, SERVICIOS } from './economia.js';
 import { NIVELES } from './trabajo.js';
 import { APOYO, RAMOS } from './industria.js';
@@ -21,6 +21,7 @@ import { cerrarPeriodico, noticia, nuevoPeriodico, reaccion, tono, VENTA } from 
 import { cerrarBarrios } from './barrios.js';
 import { imprimir, marcar } from './portada.js';
 import { bautizar } from './callejero.js';
+import { centroDe, CENTROS, claveDe, CLAVES, cruzaTranvia, cruzaTren, TAMANOS } from './rotondas.js';
 import { callesBajoVia, ESTACIONES, VIAS, sitioEstaciones, solarEstacion, SUELO } from './vias.js';
 import { cerrarOrden, costeOrden, DISTURBIOS, efectosOrden, nuevoOrden } from './orden.js';
 import { avanzarMejoras, cargarMejoras, guardarMejoras } from './mejoras.js';
@@ -53,8 +54,7 @@ export const VERSION = 5, SEMANAS = 4, MUERTE = 1975 * 12 + 11, VOTACION = 1977 
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const PRECIO_ZONA = { 1: 3, 2: 4, 3: 5, 4: 1, 6: 7 };
 export const PRECIO_CAMPO = { justo: 45, poco: 14 }; // lo que se paga por expropiar un campo
-export const PRECIO_CRUCE = { 1: 120, 2: 350 }; // semáforo y rotonda grande
-export const ROTONDA = { 9: ['Rotonda grande', 350], 5: ['Rotonda mediana', 240], 2.5: ['Rotonda pequeña', 150] };
+export const PRECIO_CRUCE = { 1: 120 }; // semáforo; las rotondas, en rotondas.js
 export const PRECIO_PEATONAL = 2.4; // quitar el asfalto y poner losa, árboles y bancos
 export const PRECIO_BICI = 0.7; // miles de pesetas por metro
 export const PRECIO_MURO = { derribar: 160, rehabilitar: 1500 }, PRECIO_VELLA = { dinero: 3800, puntos: 18 };
@@ -459,18 +459,25 @@ export class Partida {
   }
   costeParada(l, n) { const T = TRANSPORTE[l.tipo ?? 'bus'], u = this.red.nodos.get(l.paradas.at(-1)); if (!u) return T.parada; const m = largoLinea(this, { ...l, paradas: [u.id, n.id] }); return m ? T.parada + (m / 1000) * T.km : null; }
 
-  /** Qué pasaría en un cruce al poner eso: precio, tamaño de la rotonda que cabe y pegas. */
-  estudiaCruce(n, c) {
-    if (n.tramos.length < 3) return { motivo: 'Hace falta un cruce de tres calles o más' }; if ((n.c ?? 0) === c) return { motivo: 'Ya está puesto' };
+  /** Qué pasaría en un cruce al poner eso: precio, tamaño de la rotonda que cabe y pegas. «pide» es el tamaño y el centro que se quieren; sin él, el mayor que quepa. */
+  estudiaCruce(n, c, pide = {}) {
+    if (n.tramos.length < 3) return { motivo: 'Hace falta un cruce de tres calles o más' }; const ya = (n.c ?? 0) === c; if (ya && c !== 2) return { motivo: 'Ya está puesto' };
     if (!c) return { coste: 0 }; if (n.nivel || n.tramos.some((i) => this.red.tramos.get(i).puente)) return { motivo: 'En un puente no cabe' };
-    if (c !== 2) return { coste: PRECIO_CRUCE[c] }; const e = this.red.rotondaQueCabe(n);
-    return e ? { e, coste: ROTONDA[e][1] } : { motivo: 'No cabe: derriba antes los edificios de las esquinas' };
+    if (c !== 2) return { coste: PRECIO_CRUCE[c] };
+    const e = ya && !pide.e ? n.e ?? 9 : this.red.rotondaQueCabe(n, pide.e ? [pide.e] : undefined), k = pide.k ?? centroDe(n), C = CENTROS[k];
+    if (!e) return { motivo: pide.e > 2.5 ? 'No cabe tan grande: prueba otro tamaño o derriba las esquinas' : 'No cabe: derriba antes los edificios de las esquinas' };
+    if (ya && e === (n.e ?? 9) && k === centroDe(n)) return { motivo: 'Ya está puesta' };
+    if (!ya && cruzaTren(this.red, n.x, n.y, this.red.radioRotonda(n, e))) return { motivo: 'Por ahí pasa el tren: no se puede rodear' };
+    if (k !== 'jardin' && cruzaTranvia(this).has(n.id)) return { motivo: 'Por ahí pasa el tranvía: en el centro solo cabe césped' };
+    if (C.desde && this.anyo() < C.desde && !this.libre) return { motivo: `${C.nombre}: desde ${C.desde}` };
+    if (this.red.isla({ ...n, e }) < C.isla) return { motivo: `${C.nombre}: pide una rotonda más grande` };
+    return { e, k, coste: ya ? Math.max(0, TAMANOS[e].coste - TAMANOS[n.e ?? 9].coste) + (k === centroDe(n) ? 0 : C.coste) : TAMANOS[e].coste + C.coste, cambia: ya };
   }
 
-  /** Pone un semáforo (1), una rotonda (2) o nada (0) en un cruce. */
-  cruce(n, c) {
-    const { motivo, coste, e } = this.estudiaCruce(n, c); if (motivo) return motivo; if (this.dinero < coste) return 'No hay dinero';
-    this.dinero -= coste; n.c = c; if (c === 2) n.e = e; else delete n.e; this.red.repasar(n.tramos.map((i) => this.red.tramos.get(i)));
+  /** Pone un semáforo (1), una rotonda (2) o nada (0) en un cruce. Una rotonda ya hecha se puede agrandar o cambiarle el centro. */
+  cruce(n, c, pide) {
+    const { motivo, coste, e, k } = this.estudiaCruce(n, c, pide); if (motivo) return motivo; if (this.dinero < coste) return 'No hay dinero';
+    this.dinero -= coste; n.c = c; delete n.e; delete n.k; if (c === 2) { n.e = e; if (k !== 'jardin') n.k = k; } this.red.repasar(n.tramos.map((i) => this.red.tramos.get(i)));
     return '';
   }
 
@@ -683,9 +690,9 @@ export class Partida {
 
   /** Una semana en trozos: en pantalla se hace uno por fotograma, para que no dé tirones. Devuelve true al acabarla. */
   avanzarPoco() {
-    const n = this.trozo ?? 0; this.trozo = n + 1;
-    if (n === 0) { this.semana++; repartirNormas(this); if (this.semana % 2 === 0) { calcularTrafico(this); return false; } this.trozo = 2; }
-    if (n <= 1) { calcularBarrios(this); return false; }
+    if (!this.trozo) { this.trozo = 1; this.semana++; repartirNormas(this); if (this.semana % 2 === 0) { this.contando = traficoPorPartes(this); return false; } }
+    if (this.contando) { if (this.contando.next().done) this.contando = null; return false; } // el tráfico de una ciudad grande se cuenta en varios fotogramas
+    if (this.trozo === 1) { calcularBarrios(this); this.trozo = 2; return false; }
     contar(this); crecer(this); avisarUrgencias(this); avanzarMejoras(this); this.trozo = 0;
     if (this.semana % SEMANAS === 0) this.cerrarMes();
     mirarRecados(this);
@@ -822,7 +829,7 @@ export class Partida {
     for (const k of ['rumbo', 'cortes', 'urgencias', 'semilla', 'cuna', 'vuelos', 'albufera', 'grandes', 'cuatro', 'carbon', 'recados', 'expats', 'opinion', 'cabecera', 'semana', 'avance', 'compas', 'inercia', 'empuje', 'planes', 'decada', 'puntos', 'gastado', 'logros', 'quieto', 'pib', 'pibCap', 'sueldo', 'alquiler', 'chabolas', 'sinCasa', 'apoyo', 'justo', 'ultimaVotacion', 'ultimaVerbena', 'dinero', 'saldo', 'corrupcion', 'madrid', 'epoca', 'tutorial', 'libre', 'oposicion', 'intervenida', 'rescates', 'tropiezos', 'golpe', 'gente', 'pulso', 'memoria', 'portadas', 'magnates', 'ultimoMagnate', 'carta', 'prensa', 'regalo', 'marca', 'cola', 'impuestos', 'prestamos', 'lineas', 'hechos', 'enCurso', 'ordenanzas', 'mods', 'suceso', 'vistos', 'malos', 'grupos', 'leyes', 'gabinete', 'parlamento', 'exterior', 'viajes', 'fiestas', 'autonomia', 'tension', 'nombre', 'precios', 'mundo', 'historia', 'diario', 'trafico', 'paro', 'calidad', 'exporta', 'importa', 'comercio', 'empresas', 'distritos', 'cuadros', 'orden', 'futuro', 'complejidad', 'moneda', 'burbuja', 'quemado', 'lucha', 'capitulos', 'ultimoCapitulo', 'uso', 'vida', 'ventas', 'novedad', 'entradas', 'gastos']) s[k] = this[k];
     s.callados = this.callados; s.acera = 1; s.lejos = 1; s.epocas = 1; s.ciencia = this.ciencia; s.estaciones = this.estaciones; s.tendido = this.tendido; s.rio = this.rio; s.tierra = this.tierra; s.terrenos = [...red.terrenos]; s.muralla = [...red.muralla];
     return JSON.stringify({ v: VERSION, s, sig: red.siguiente,
-      n: [...red.nodos.values()].map((n) => [n.id, r1(n.x), r1(n.y), n.c === 2 && n.e < 9 ? (n.e === 5 ? 3 : 4) : n.c ?? 0, ...(n.nivel ? [n.nivel] : [])]),
+      n: [...red.nodos.values()].map((n) => [n.id, r1(n.x), r1(n.y), n.c === 2 ? claveDe(n.e ?? 9) : n.c ?? 0, ...(n.nivel ? [n.nivel] : n.c === 2 && n.k ? [0, n.k] : [])]),
       t: [...red.tramos.values()].map((t) => [t.id, t.a, t.b, t.tipo, t.nombre ?? '', [...t.flujo, t.pie ?? 0].map(Math.round), ...(t.bici || t.peatonal || t.alto ? [(t.bici ? 1 : 0) + (t.peatonal ? 2 : 0)] : []), ...(t.alto ? [t.nivel] : [])]),
       p: [...red.parcelas.values()].map((p) => [p.id, p.x, p.y, Math.round(p.r * 1e5) / 1e5, p.f, p.t, p.z, p.n, r1(p.o), r1(p.p), r1(p.q), p.obra ?? 0, p.c ?? 0, p.sv ?? 0, p.dano ?? 0, p.d ?? 1, p.e ?? 1, ...p.g.map(r1), ...guardarMejoras(p)]) });
   }
@@ -839,7 +846,7 @@ export class Partida {
     if (P.suceso?.id === 'pandemia') P.suceso = null; P.mods = P.mods.filter((m) => m.nombre !== 'Pandemia'); // ese capítulo ya no existe
     if (P.tutorial === 99) P.tutorial = 7; // «Lo quiero todo ya» parecía saltar la guía y abría el juego entero: ahora se va abriendo
     red.terrenos = new Set(d.s.terrenos); delete P.terrenos; red.muralla = [...d.s.muralla]; delete P.muralla;
-    for (const [id, x, y, c, nivel] of d.n) red.nodos.set(id, { id, x, y, c: Math.min(c, 2), tramos: [], ...(c > 1 ? { e: [9, 5, 2.5][c - 2] } : {}), ...(nivel ? { nivel } : {}) });
+    for (const [id, x, y, c, nivel, k] of d.n) red.nodos.set(id, { id, x, y, c: Math.min(c, 2), tramos: [], ...(c > 1 ? { e: CLAVES[c] ?? 9, ...(CENTROS[k] ? { k } : {}) } : {}), ...(nivel ? { nivel } : {}) });
     for (const h of P.hechos) if (SUELO[h]) red.marcarVia(...SUELO[h]);
     marcarTierra(P);
     for (const [id, a, b, tipo, nombre, flujo, bici, nivel] of d.t) {
