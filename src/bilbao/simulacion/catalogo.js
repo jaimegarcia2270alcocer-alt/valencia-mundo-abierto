@@ -24,6 +24,7 @@ export const EDIFICIOS = {
     mejora: { n: 'Escuela de Artes y Oficios', p: 15000, d: 80, sirve: 1700, mes: 150, da: 'Sirve a 1.700 y el comercio rinde más.' } },
   hospital: { nombre: 'Hospital', t: 1, en: ['mina', 'desierto', 'abando', 'portugalete', 'deusto'], p: 12500, d: 90, sirve: 1500, mes: 160, da: 'Mucha salud para 1.500 vecinos.', nota: 'Camas, sábanas limpias y ventanas que abren.',
     mejora: { n: 'Pabellones nuevos', p: 34000, d: 140, sirve: 3800, mes: 330, da: 'Atiende a 3.800 vecinos en salas separadas y con sol, cuando hay.' } },
+  bombas: { nombre: 'Casa de bombas', t: 0, en: ['casco', 'mina', 'desierto', 'abando', 'portugalete', 'deusto', 'arenas'], p: 3800, d: 40, mes: 45, da: 'Bomberos para este barrio. A los de al lado llegan más tarde.', nota: 'Torre para secar las mangueras y para mirar si arde algo. También se mira si ya es la hora.' },
   cuadra: { nombre: 'Cuadra de bueyes', t: 0, en: ['mina'], p: 900, d: 12, lleva: 900, peones: 10, da: 'Baja 900 toneladas al mes hasta la ría.', nota: 'Dos bueyes por carro. Los bueyes conocen el camino; el carretero, casi.' },
   // ---- lo que llega con el dinero ----
   taller: { nombre: 'Taller mecánico', t: 1, en: ['desierto', 'portugalete', 'deusto'], p: 24000, d: 80, peones: 46, renta: 430, da: '46 empleos y 430 pesetas al mes. Hace que el hierro se quede en casa.', nota: 'Arreglan calderas. Las rompen los del taller de al lado.',

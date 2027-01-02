@@ -8,6 +8,8 @@ import { bonoNormas } from './ordenanzas.js';
 import { bonoOrden } from './orden.js';
 import { bonoTecnica } from './tecnica.js';
 import { bonoTransporte } from './transporte.js';
+import { bonoLeyes } from './acuerdos.js';
+import { bonoGrupos } from './grupos.js';
 
 /** Un vecino, una peseta o una tonelada del juego cuentan por tantos de verdad. */
 export const ESCALA = 25;
@@ -29,7 +31,7 @@ export const POR_CABEZA = { espana: curva([[1870, 1207], [1913, 2056], [1914, 20
 const ANYO0 = 1876 + 7 / 12, lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const anyo = (P) => ANYO0 + P.dia / 360;
 const salto = (P, n) => (cifra(P.semilla * 13 + n, Math.floor(P.dia / 30)) - 0.5) * 2 * [0, 0.05, 0.15][P.modo ?? 1];
-export const efecto = (P, k) => P.efectos.reduce((t, e) => t + (e.k === k && e.hasta > P.dia ? e.v : 0), 0) + bonoConcejo(P, k) + bonoNormas(P, k) + bonoOrden(P, k) + bonoTecnica(P, k) + bonoTransporte(P, k);
+export const efecto = (P, k) => P.efectos.reduce((t, e) => t + (e.k === k && e.hasta > P.dia ? e.v : 0), 0) + bonoConcejo(P, k) + bonoNormas(P, k) + bonoOrden(P, k) + bonoTecnica(P, k) + bonoTransporte(P, k) + bonoLeyes(P, k) + bonoGrupos(P, k);
 export const mercado = (P) => { const a = anyo(P); return { mineral: MINERAL(a) * (1 + salto(P, 1)), acero: ACERO(a) * (1 + salto(P, 2)), flete: FLETE(a) * (1 + salto(P, 3) * 1.6), veta: VETA(a) }; };
 export const nivel = (P, k) => P.comarcas?.[k]?.n ?? 0, ley = (P, k) => (P.leyes?.[k] ?? -1) > P.dia;
 /** Lo que cuesta vivir y el jornal con el que se vive sin apuros. */
@@ -75,7 +77,7 @@ export function capital(P, s) {
   const fuera = pib * 0.085 * g * (0.7 + M.mineral / 33), suma = reparto.ing + reparto.bel + reparto.fra; for (const k of ['ing', 'bel', 'fra']) { const v = (fuera * reparto[k]) / suma, d = Math.max(-I[k], v); I[k] += d; entra += d; } const mio = gan * I.quedan * 0.42 * lim(0.35 + g * 0.65, 0, 1.2); I.loc += mio; entra += mio;
   I.mes = entra; I.bolsa = lim(I.bolsa + entra, 0, 60000 + P.pib.t * 0.35);
 }
+/** Por qué está caldeado el trabajo. */
+export function motivosTension(P, s) { const a = anyo(P), L = bonoLeyes(P, 'tension'), G = bonoGrupos(P, 'tension'); return [['Jornal frente a lo que cuesta vivir', (digno(P) - P.tasas.jornal) * 30], ['Barracones', s.barracones * 34], ['Gente sin trabajo', s.paro * 26], ['Humo', s.humo * 0.1], ['Jornada sin límite', P.m.diez || P.gr?.v.jornada ? 0 : 9], ['Ideas nuevas', lim((a - 1886) * 1.1, 0, 14)], ['Escuelas', -s.cub('escuela') * 6], ['Hospitales', -s.cub('hospital') * 7], ['Ayuda a la Margen Izquierda', -nivel(P, 'margen') * 4], ['Mano del alcalde', P.fam?.gen > 1 && P.fam.rasgo === 'gente' ? -7 : 0], ['Leyes de la villa', L], ['Grupos contentos o enfadados', G], ['Lo demás: concejo, barrios y sucesos', efecto(P, 'tension') - L - G]]; }
 /** Lo caldeado que está el trabajo: de 0 a 100. */
-export function tensar(P, s) {
-  const a = anyo(P), meta = lim(16 + (digno(P) - P.tasas.jornal) * 30 + s.barracones * 34 + s.paro * 26 + s.humo * 0.1 + (P.m.diez ? 0 : 9) + lim((a - 1886) * 1.1, 0, 14) - s.cub('escuela') * 6 - s.cub('hospital') * 7 - nivel(P, 'margen') * 4 - (P.fam?.gen > 1 && P.fam.rasgo === 'gente' ? 7 : 0) + efecto(P, 'tension')); P.tension += (meta - P.tension) * 0.12; void E; void O; void lleva;
-}
+export function tensar(P, s) { const meta = lim(motivosTension(P, s).reduce((t, [, v]) => t + v, 16)); P.tension += (meta - P.tension) * 0.12; void E; void O; void lleva; }

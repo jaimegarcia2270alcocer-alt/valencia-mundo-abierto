@@ -7,6 +7,9 @@ import * as Q from '../src/bilbao/simulacion/privado.js';
 import * as N from '../src/bilbao/simulacion/pais.js';
 import * as M from '../src/bilbao/simulacion/mundo.js';
 import * as CON from '../src/bilbao/simulacion/concejo.js';
+import * as GRU from '../src/bilbao/simulacion/grupos.js';
+import { LEYES } from '../src/bilbao/simulacion/acuerdos.js';
+import * as URG from '../src/bilbao/simulacion/urgencias.js';
 import * as ORD from '../src/bilbao/simulacion/ordenanzas.js';
 import * as TRA from '../src/bilbao/simulacion/trabajo.js';
 import * as COR from '../src/bilbao/simulacion/correo.js';
@@ -42,8 +45,13 @@ export function jugar(semilla, modo = 'listo', dias = J.FIN + 60, { P = J.crear(
 function actua(P, modo, C, dado, uno) {
   if (modo !== 'vago' && dado() < 0.12) servicios(P, modo, dado, uno);
   for (const q of COR.buzon(P)) if (dado() < 0.12) COR.contestar(P, q.n, modo === 'mina' ? 1 : dado() < 0.6 ? 0 : 1);
+  if (P.gr && modo !== 'vago' && dado() < 0.1) { // leyes: atiende peticiones, prueba otras y negocia las que van justas
+    const g = P.gr, d = g.pide; const pago = (id, v) => modo === 'loco' || LEYES.find((n) => n.id === id).op[v][3] * J.poblacion(P) * J.caroDe(P) < Math.max(0, P.cuentas?.total ?? 0) * 0.4; if (!g.ley) { if (d && pago(d.id, d.v) && dado() < 0.7) GRU.proponer(P, d.id, d.v); else if (dado() < 0.25) { const n = uno(LEYES), v = Math.floor(dado() * 3); if (pago(n.id, v)) GRU.proponer(P, n.id, v); } }
+    else { const R = GRU.recuento(P, g.ley.id, g.ley.v, g.ley.x); if (R.si < 54) { const k = uno(R.r.filter((z) => z.w))?.k; if (modo === 'loco' && dado() < 0.3) GRU.retirar(P); else if (dado() < 0.2) GRU.prometer(P, k); else GRU.hablar(P, k); } }
+  }
   if (modo !== 'vago' && dado() < 0.05) { const c = uno(CON.cargos(P)); if (!P.concejo?.[c] || modo === 'loco') CON.nombrar(P, uno(CON.opciones(P, c)) ?? `${c}:0:0`); if (modo === 'loco' && dado() < 0.3) CON.cesar(P, c); }
   if (modo !== 'vago' && ORD.abiertoN(P) && dado() < 0.03) { const b = uno(P.barrios), l = ORD.posibles(P, b); if (modo === 'loco' || ORD.puestas(P, b).length < 2) ORD.norma(P, b, uno(l)); }
+  if (P.ur && !C.mina && modo !== 'vago' && P.din > 12000 && dado() < 0.04 && !J.casas(P, 'bombas').some(([, c]) => c.q > 0)) { const q = Object.entries(URG.cobertura(P, 'fuego').barrios).filter(([, x]) => x.si < 0.6).sort((a, b) => b[1].n - a[1].n)[0]; if (q) for (const p of P.L.solares.values()) if (p.b === q[0] && !J.impide(P, 'bombas', p.id)) { J.construir(P, 'bombas', p.id); break; } }
   for (const k of TRA.vivas(P)) if (modo !== 'mina' && modo !== 'vago' && P.soc[k].humor < 38 && P.din > 20000 && dado() < 0.1) TRA.tratar(P, k, uno(['pacto', 'pacto', 'casa', 'caja']));
   const e = J.estado(P), A = J.activos(P), obras = Object.values(P.casas).filter((c) => (c.q > 0 || c.mq > 0) && !c.priv).length;
   if (modo === 'loco') { const l = P.abre.filter((k) => E[k] || O[k]); if (dado() < 0.5) pon(P, uno(l)); if (dado() < 0.05) J.ajustar(P, uno(['arbitrio', 'consumos', 'jornal']), dado() < 0.5 ? -0.25 : 0.25); const c = Object.keys(P.casas); if (dado() < 0.02 && c.length) J.derribar(P, +uno(c)); if (dado() < 0.1 && c.length) J.mejorar(P, +uno(c));

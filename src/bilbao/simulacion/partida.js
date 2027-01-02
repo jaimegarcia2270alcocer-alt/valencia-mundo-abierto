@@ -24,6 +24,9 @@ import { costeOrden, mesOrden, SUCESOS_O } from './orden.js';
 import { costeTec, mesTecnica } from './tecnica.js';
 import { mesRiada, RIADA } from './riada.js';
 import { dineroL, mesTransporte } from './transporte.js';
+import { bonoLeyes, costeLeyes } from './acuerdos.js';
+import { animoUrgencias, mesUrgencias } from './urgencias.js';
+import { bonoGrupos, mesGrupos } from './grupos.js';
 import { CAPITULO, mesHistorias } from './historias.js';
 
 export const MES = 30, ANYO = 360, lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
@@ -54,10 +57,10 @@ export function cargar(t, L) {
     P.v = VERSION; for (const id of VIEJOS.slice(0, q.enc)) { P.hechosE[id] = P.dia; desbloquea(P, ...(ENCARGOS.find((e) => e.id === id).abre ?? [])); } P.enc = Object.keys(P.hechosE).length; P.m.nuevo = 0;
     for (const s of FIJOS) if (!P.m[s.id] && cuando(...s.fijo) < P.dia - MES) P.m[s.id] = cuando(...s.fijo); if (P.decision && !busca(P.decision.id)) P.decision = null;
     P.stock.mina ??= 0; for (let i = 0; i < 24; i++) cerrarPib({ ...P, pib: P.pib, pibs: [], dia: 1, salido: P.baja ?? 0, fundido: Object.values(P.hornos).filter((h) => h.n).length * O.horno.come }, estado(P)); const k = P.pib.s.mina * 0.6; Object.assign(P.inv, { ing: k * 0.5, fra: k * 0.2, bel: k * 0.1, loc: k * 0.2 });
-  } return P;
+  } if (P.abre?.includes('hospital') && !P.abre.includes('bombas')) P.abre.push('bombas'); return P;
 }
 
-export const aviso = (P, t, c = '') => { P.avisos.push({ t, c }); if (P.avisos.length > 30) P.avisos.shift(); };
+export const aviso = (P, t, c = '', ir) => { P.avisos.push(ir ? { t, c, ir } : { t, c }); if (P.avisos.length > 30) P.avisos.shift(); };
 export const hecho = (P, t, peso = 1, sitio = null, tipo = 'inventado', pq = '') => P.hechos.push({ dia: P.dia, t, peso, sitio, tipo, n: P.hechos.length, ...(pq ? { pq } : {}) });
 /** Guarda un recorte ya redactado y lo une al último hecho. */
 const archiva = (P, r) => { if (!r) return; (P.recortes ??= []).push(r); P.hechos.at(-1).r = r.id; };
@@ -70,6 +73,7 @@ export const mejoradas = (P, k = null) => casas(P, k).filter(([, c]) => c.m).len
 export const poblacion = (P) => P.gente.casco + P.gente.obrera + P.gente.rica;
 export const linea = (P, k) => P.lineas[k]?.n ?? 0;
 
+export const caroDe = caro;
 const LINEAS_CON_GENTE = ['aceria', 'astillero'];
 /** Cómo está todo ahora mismo. Se calcula, no se guarda. */
 export function estado(P) {
@@ -83,11 +87,13 @@ export function estado(P) {
 }
 /** Los vecinos que Madrid espera encontrar en una villa tan antigua. */
 export const esperado = (P) => (P.dia < 4950 ? 30 + 2300 * (P.dia / 4950) ** 1.35 : 2330 + (P.dia - 4950) * 0.24);
-export const metas = (P, s = estado(P)) => {
-  const ef = (k) => efecto(P, k), obr = s.pob ? P.gente.obrera / s.pob : 0, exp = esperado(P);
-  return { animo: lim(50 + (s.agua - 0.7) * 34 - (P.tasas.consumos - 1) * 13 + (P.tasas.jornal - digno(P)) * 18 * obr + s.cub('taberna') * 6 + s.cub('mercado') * 7 + s.cub('iglesia') * 5 + s.cub('escuela') * 7 + s.cub('teatro') * 5 + (linea(P, 'estadio') ? 5 : 0) + (linea(P, 'arenal') ? 2 : 0) + ayudaMar(P).animo - s.barracones * 16 - s.paro * 14 - s.humo * 0.15 + ef('animo')),
-    salud: lim(48 + (s.agua - 0.5) * 36 + s.cub('lavadero') * 11 + s.cub('hospital') * 18 + s.sanas * 16 - s.barracones * 18 - s.humo * 0.28 + ef('salud')), sospecha: lim(46 + 62 * Math.max(-0.35, (exp - s.pob) / exp) + Math.min(18, (P.baja ?? 0) / 900) - s.vejez * 0.42 + ef('sospecha')) };
-};
+/** De dónde sale cada cosa, línea a línea. Lo suman las metas y lo enseñan los globos. */
+const EXTRA = (P, k) => [['Leyes de la villa', bonoLeyes(P, k)], ['Grupos contentos o enfadados', bonoGrupos(P, k)], ['Lo demás: concejo, barrios y sucesos', efecto(P, k) - bonoLeyes(P, k) - bonoGrupos(P, k)]];
+export const motivosAnimo = (P, s = estado(P)) => [['Agua', (s.agua - 0.7) * 34], ['Consumos', -(P.tasas.consumos - 1) * 13], ['Jornal', (P.tasas.jornal - digno(P)) * 18 * (s.pob ? P.gente.obrera / s.pob : 0)], ['Tabernas', s.cub('taberna') * 6], ['Mercados', s.cub('mercado') * 7], ['Iglesias', s.cub('iglesia') * 5], ['Escuelas', s.cub('escuela') * 7], ['Teatro', s.cub('teatro') * 5], ['San Mamés', linea(P, 'estadio') ? 5 : 0], ['Puente del Arenal', linea(P, 'arenal') ? 2 : 0], ['Cartas y barcos de fuera', ayudaMar(P).animo], ['Barracones', -s.barracones * 16], ['Gente sin trabajo', -s.paro * 14], ['Humo', -s.humo * 0.15], ['Cómo llegan bomberos y médicos', animoUrgencias(P)], ['Se acostumbran a lo bueno', -lim((s.pob / 1000 - 2) * 1.6, 0, 14)], ...EXTRA(P, 'animo')];
+export const motivosSalud = (P, s = estado(P)) => [['Agua', (s.agua - 0.5) * 36], ['Lavaderos', s.cub('lavadero') * 11], ['Hospitales', s.cub('hospital') * 18], ['Casas sanas', s.sanas * 16], ['Barracones', -s.barracones * 18], ['Humo', -s.humo * 0.28], ...EXTRA(P, 'salud')];
+export const motivosRecelo = (P, s = estado(P)) => { const exp = esperado(P); return [['Vecinos que faltan para ser una villa antigua', 62 * Math.max(-0.35, (exp - s.pob) / exp)], ['Mineral que baja', Math.min(18, (P.baja ?? 0) / 900)], ['Fachadas viejas e iglesias', -s.vejez * 0.42], ...EXTRA(P, 'sospecha')]; };
+const junta = (base, l) => lim(l.reduce((t, [, v]) => t + v, base));
+export const metas = (P, s = estado(P)) => ({ animo: junta(50, motivosAnimo(P, s)), salud: junta(48, motivosSalud(P, s)), sospecha: junta(46, motivosRecelo(P, s)) });
 
 // ---- levantar ----
 export const cuadrillas = (P) => 3 + casas(P, 'ayuntamiento').reduce((t, [, c]) => t + (c.q <= 0 ? (c.m ? 4 : 2) : 0), 0) + Math.floor(P.calles.length / 9);
@@ -143,7 +149,7 @@ function obras(P) {
 }
 /** Dónde está una obra, para mandar allí la cámara y la foto. */
 export function sitioDe(P, id) { for (const l of ['minas', 'muelles', 'hornos']) { const s = P.L[l].find((w) => w.id === id); if (s) return s; } const S = P.L.sitios?.[id]; if (S) return S.a ? { x: (S.a[0] + S.z[0]) / 2, y: (S.a[1] + S.z[1]) / 2 } : S; if (id === 'hierro') return { x: P.L.hierro.a[0], y: P.L.hierro.a[1] }; if (id === 'tranvia') { const R = P.L.rutas.tranvia, m = R[Math.floor(R.length * 0.1)]; return { x: m[0], y: m[1] }; } return { x: P.L.tolva[0], y: P.L.tolva[1] }; }
-const PRIMERA = { iglesia: 'Se inaugura la iglesia, con goteras de origen', fuente: 'Hay agua: se acabó ir a la ría con cubo y con miedo', taberna: 'Abre la primera taberna; cierra la segunda conversación', mercado: 'El mercado abre con bacalao y con prisa', ayuntamiento: 'La villa tiene casas consistoriales, y el balcón aguanta', escuela: 'La escuela abre: los niños protestan por escrito', hospital: 'Abre el hospital', cuadra: 'Los bueyes toman posesión del camino', corta: 'Se abre la primera mina en Triano', cargadero: 'Luchana ya tiene cargadero', tren: 'El tren baja del monte lleno de mineral', aereo: 'El mineral baja volando y nadie sabe mirar a otra parte', hierro: 'El Muelle de Hierro doma la barra', horno: 'Se enciende el primer alto horno', villa: 'Primera villa en Las Arenas, con vistas al trabajo de los demás', lavadero: 'Abre el lavadero: las noticias salen limpias',
+const PRIMERA = { iglesia: 'Se inaugura la iglesia, con goteras de origen', fuente: 'Hay agua: se acabó ir a la ría con cubo y con miedo', taberna: 'Abre la primera taberna; cierra la segunda conversación', mercado: 'El mercado abre con bacalao y con prisa', ayuntamiento: 'La villa tiene casas consistoriales, y el balcón aguanta', bombas: 'La villa tiene bomberos. El primer fuego ha sido el de la cena de inauguración', escuela: 'La escuela abre: los niños protestan por escrito', hospital: 'Abre el hospital', cuadra: 'Los bueyes toman posesión del camino', corta: 'Se abre la primera mina en Triano', cargadero: 'Luchana ya tiene cargadero', tren: 'El tren baja del monte lleno de mineral', aereo: 'El mineral baja volando y nadie sabe mirar a otra parte', hierro: 'El Muelle de Hierro doma la barra', horno: 'Se enciende el primer alto horno', villa: 'Primera villa en Las Arenas, con vistas al trabajo de los demás', lavadero: 'Abre el lavadero: las noticias salen limpias',
   taller: 'Abre el primer taller mecánico: ya se puede romper algo aquí mismo', banco: 'La villa tiene banco y el banco tiene columnas', naviera: 'Primera casa naviera: tres barcos y un mapa', ensanche: 'La primera casa del Ensanche estrena portal, portero y corriente de aire', estacion: 'La estación abre a su hora, por ser el primer día', teatro: 'El teatro levanta el telón y nadie quiere ser el primero en toser', alhondiga: 'La Alhóndiga guarda ya el vino de toda la villa', arenal: 'El puente del Arenal une las dos orillas, que se miran de otra manera', puented: 'El puente de Deusto se abre, se cierra y saluda', puentev: 'El Puente Vizcaya cruza la ría sin tocarla', tranvia: 'El tranvía eléctrico sale sin caballos y vuelve sin ellos', aceria: 'La acería echa a andar y las ventanas de Sestao, a temblar', astillero: 'El astillero bota su primer barco, y flota', estadio: 'San Mamés abre las puertas y se llena de entrenadores' };
 function acabada(P, k, s, n, c) { if (!P.m[`1${k}`] && PRIMERA[k]) { P.m[`1${k}`] = P.dia; hecho(P, PRIMERA[k], O[k] || ['banco', 'teatro', 'estacion'].includes(k) ? 4 : 2, [s.x, s.y], 'inventado', c?.priv ? 'La ha pagado una compañía, no la villa: en los últimos años ha entrado capital y quería sitio.' : ''); archiva(P, recorteDeObra(P, k)); aviso(P, `${PRIMERA[k]}.`, 'bien'); } else if (O[k]) aviso(P, `${pieza(k).nombre}: obra terminada.`, 'bien'); void n; }
 export const CABE_MUELLE = 14000;
@@ -170,7 +176,7 @@ const RENTAS = ['puentev', 'tranvia', 'aceria', 'astillero', 'estadio'];
 export function cuentasDe(P, s) {
   const G = P.gente, M = mercado(P), C = caro(P), t = P.pib, para = efecto(P, 'huelga') > 0 ? 0.3 : 1; let obras = 0; for (const k of RENTAS) { const q = P.lineas[k]; if (q?.n) obras += O[k].renta * q.n * (q.priv ? q.parte ?? 0 : 1) * (k === 'aceria' || k === 'astillero' ? M.acero * Math.max(0.3, s.plantilla) * para : 1); }
   const hac = 1 + efecto(P, 'hacienda'); return { consumos: hac * (G.casco + G.obrera * 0.7 + G.rica * 14) * P.tasas.consumos * 2.4 * (0.6 + 0.4 * C + Math.max(0, C - 1.8) * 0.5), mineral: P.mineral ?? 0, negocios: s.renta * Math.min(1, s.pob / 250), horno: ((P.fundidoMio ?? 0) / O.horno.come) * O.horno.renta * M.acero, obras, industria: hac * ((t.s.hierro ?? 0) + (t.s.puerto ?? 0) + (t.s.comercio ?? 0) * 0.2) / 12 * 0.014, barcos: libres(P) * 420 * M.flete, rutas: P.dineroMar ?? 0, astillero: cuentaAstillero(P), oro: custodia(P), interes: (P.credito * (0.045 + efecto(P, 'interes'))) / 12,
-    gastos: -(s.mes + 60 + P.calles.length * 14 + s.pob * Math.min(1.5, s.pob / 2400) * pide(P)) * C, sueldos: -nominas(P), normas: -costeNormas(P), cajas: -costeCajas(P), lineas: dineroL(P), orden: -costeOrden(P), tecnica: -costeTec(P), cupo: -cupo(P) };
+    gastos: -(s.mes + 60 + P.calles.length * 14 + s.pob * Math.min(1.5, s.pob / 2400) * pide(P)) * C, sueldos: -nominas(P), normas: -costeNormas(P), leyes: -costeLeyes(P), cajas: -costeCajas(P), lineas: dineroL(P), orden: -costeOrden(P), tecnica: -costeTec(P), cupo: -cupo(P) };
 }
 /** Lo que llega de fuera cada mes: respuestas, delegaciones, averías y noticias. */
 function cuentaMundo(P) {
@@ -191,9 +197,9 @@ function mes(P) {
   if (P.m.concierto && !P.m.cajallena && P.din > 60000 + P.pib.t * 0.2) { P.m.cajallena = P.dia; aviso(P, 'Madrid ha visto lo llena que está la caja y sube el cupo. El dinero quieto hace mucho ruido.', 'mal'); }
   const e = activos(P)[0], cu = e?.senal && hay(P, e.senal) ? precio(P, e.senal, e.senal) : 0; // si uno se queda sin blanca a medio encargo, alguien adelanta dinero: una vez y con sonrisa
   if (cu && cu < 60000 && P.dia - (P.m.encDia ?? 0) > 240 && P.din < cu && P.m.adelanto !== e.id) { P.m.adelanto = e.id; const d = Math.round((cu * 0.7) / 100) * 100; P.din += d; P.sospecha = lim(P.sospecha + 3); aviso(P, `Una casa inglesa adelanta ${letra(d)} pesetas para esto: ${e.t}. Sonríe al firmar.`, 'bien'); }
-  P.serie.push([P.dia, Math.round(s.pob), Math.round(P.din), Math.round(P.export)]); P.efectos = P.efectos.filter((q) => q.hasta > P.dia); mesRecado(P, s);
+  P.serie.push([P.dia, Math.round(s.pob), Math.round(P.din), Math.round(P.export), Math.round(P.animo), Math.round(P.salud), Math.round(P.tension), Math.round(P.sospecha), Math.round(P.inv.clima), Math.round(P.infl), Math.round(s.paro * 1000) / 10, Math.round(P.pib.t / 1000), Math.round((P.tasas.jornal / digno(P)) * 100)]); P.efectos = P.efectos.filter((q) => q.hasta > P.dia); mesRecado(P, s);
   if (s.pob > 25 && azar(P) < 0.26) aviso(P, `«${voz(P, s, azar(P))}»`, 'voz');
-  editar(P); mesCorreo(P); mirarOro(P); mesTrabajo(P); mesConcejo(P); mesEmpresarios(P); mesOrden(P, s); mesTecnica(P, s); mesTransporte(P); mesRiada(P); mesHistorias(P); mirarSucesos(P);
+  editar(P); mesCorreo(P); mirarOro(P); mesTrabajo(P); mesConcejo(P); mesGrupos(P); mesUrgencias(P, estado(P)); mesEmpresarios(P); mesOrden(P, s); mesTecnica(P, s); mesTransporte(P); mesRiada(P); mesHistorias(P); mirarSucesos(P);
 }
 
 // ---- encargos ----

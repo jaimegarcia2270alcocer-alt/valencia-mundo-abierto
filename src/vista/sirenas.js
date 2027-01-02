@@ -73,15 +73,15 @@ export class Sirenas {
   mover(P, dt, pinta, tam, r, alta, distancia) {
     reloj.value = r % 3600; if (alta) alto.value = alta; this.mirar(P, distancia > 2400); const anyo = P.anyo(), L = this.luces.geometry.attributes, F = this.fuego.geometry.attributes, A = this.agua.geometry.attributes, bocas = []; let nl = 0, nf = 0, na = 0;
     this.l = this.l.filter((m) => {
-      if (!P.red.parcelas.has(m.p.id)) return false; if (m.e === 'solo') { m.reloj += dt; if (m.reloj > (m.k === 'fuego' ? 26 : 8)) return false; } else if (!this.paso(P, m, dt)) return false;
+      if (!P.red.parcelas.has(m.p.id)) return false; if (m.e === 'solo') { m.reloj += dt; if (m.reloj > (m.k === 'fuego' ? 26 : 8)) return false; } else if (!this.paso(P, m, dt * (m.e === 'para' ? 1 : this.brio?.(m.k) ?? 1))) return false;
       if (m.c && m.en) {
         m.lado = m.e === 'para' ? 0.3 : m.e === 'vuelve' ? undefined : m.en.tipo === 3 ? 0.28 : 0.1; m.color = this.tinta(m.k, anyo); const o = pinta(m, m.en, m.s, COCHE[m.k]);
-        if (o && m.e !== 'vuelve') for (const q of [-1, 1]) { const on = Math.sin(r * 15 + q * 1.57 + m.n) > 0 ? 1 : 0.08; L.position.setXYZ(nl, o.x + Math.sin(o.g) * 0.55 * q * tam, o.z + (m.k === 'robo' ? 1.75 : 2.85) * tam, o.y + Math.cos(o.g) * 0.55 * q * tam); L.tono.setXYZ(nl++, 0.16 * on, 0.42 * on, on); }
+        if (o && m.e !== 'vuelve' && !this.sinLuz?.()) for (const q of [-1, 1]) { const on = Math.sin(r * 15 + q * 1.57 + m.n) > 0 ? 1 : 0.08; L.position.setXYZ(nl, o.x + Math.sin(o.g) * 0.55 * q * tam, o.z + (m.k === 'robo' ? 1.75 : 2.85) * tam, o.y + Math.cos(o.g) * 0.55 * q * tam); L.tono.setXYZ(nl++, 0.16 * on, 0.42 * on, on); }
         m.sitio = o;
       }
       if (m.k === 'fuego' && m.e !== 'vuelve' && nf < FUEGOS) {
-        const p = m.p, fuerza = m.e === 'para' ? Math.max(0, 1 - Math.max(0, m.reloj - 3) / 9) : 1, h = this.altura?.(p) ?? 7; if (fuerza > 0.04) {
-          for (let i = 0; i < LENGUAS; i++) { const j = nf * LENGUAS + i, z = (i * 0.618) % 1, w = (i * 0.7549) % 1, cara = i % 3 === 0, u = (z - 0.5) * 7, v = cara ? -FONDO / 2 - 0.4 : -5 + w * 9, c = Math.cos(p.r), s = Math.sin(p.r); F.position.setXYZ(j, p.x + u * c - v * s, cara ? Math.min(h * 0.45, 9) : h + 0.3 + w * 1.1, -(p.y + u * s + v * c)); F.d.setXY(j, z, fuerza * (0.6 + w * 0.7)); } nf++; bocas.push([p.x, p.y, h + 1], [p.x + 2, p.y + 1, h]);
+        const p = m.p, fuerza = m.e === 'para' ? Math.max(0, 1 - Math.max(0, m.reloj - 3) / 9) : 1, h = this.altura?.(p) ?? 7, h0 = this.suelo?.(p) ?? 0, D = this.fondo?.(p) ?? FONDO, K = D / FONDO; if (fuerza > 0.04) {
+          for (let i = 0; i < LENGUAS; i++) { const j = nf * LENGUAS + i, z = (i * 0.618) % 1, w = (i * 0.7549) % 1, cara = i % 3 === 0, u = (z - 0.5) * 7 * K, v = cara ? -D / 2 - 0.4 : (-5 + w * 9) * K, c = Math.cos(p.r), s = Math.sin(p.r); F.position.setXYZ(j, p.x + u * c - v * s, cara ? h0 + Math.min((h - h0) * 0.45, 9) : h + 0.3 + w * 1.1, -(p.y + u * s + v * c)); F.d.setXY(j, z, fuerza * (0.6 + w * 0.7)); } nf++; bocas.push([p.x, p.y, h + 1], [p.x + 2, p.y + 1, h]);
         }
         if (m.e === 'para' && m.reloj > 1.2 && m.reloj < 13 && na < 3) { const o = m.sitio; for (let i = 0; i < GOTAS; i++) { const j = na * GOTAS + i; A.a.setXYZ(j, o.x, o.z + 3, o.y); A.position.setXYZ(j, p.x, h - 1, -p.y); A.d.setX(j, i / GOTAS); } na++; }
       }

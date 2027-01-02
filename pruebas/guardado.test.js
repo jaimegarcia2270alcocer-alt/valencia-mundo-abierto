@@ -34,7 +34,7 @@ function aparato({ claude = null, reloj = { t: 1e12 }, disco = { base: new BaseF
     juego.P = null; const G = juego.G = new Guardado({ ciudad: 'valencia', clave: 'k', cajon: new Cajon('k', () => disco.cajon), base: disco.base, ahora: () => reloj.t, cuenta: () => abrirCuenta('valencia', claude), saca: () => (juego.P ? { texto: JSON.stringify(juego.P), r: { s: juego.P.s, pob: juego.P.pob } } : null), resume: (t) => { const P = JSON.parse(t); return { s: P.s, pob: P.pob }; }, al: (q, d) => juego.pasa.push([q, d]) });
     await G.abre(entregada); await G.primera(abre); return G; };
   juego.juega = (n) => { juego.P.s += n; juego.P.pob += n * 10; juego.G.toca(); }; juego.nueva = () => juego.G.nueva(() => { juego.P = { s: 0, pob: 0, casa: 'x'.repeat(50) }; });
-  juego.seguir = () => juego.G.continua(abre); juego.espera = async (ms) => { for (let i = 0; i < ms; i += 2500) { reloj.t += 2500; juego.G.pulso(); await pausa(); } await pausa(3); }; return juego;
+  juego.seguir = () => juego.G.continua(abre); juego.espera = async (ms) => { for (let i = 0; i < ms; i += 2500) { reloj.t += 2500; juego.G.pulso(); await pausa(); } await pausa(3); await hasta(() => !juego.G.subiendo); }; return juego;
 }
 
 test('se guarda sola cada pocos segundos, también en pausa, y al volver está todo', async () => {

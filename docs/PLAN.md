@@ -227,7 +227,6 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - **En marcha**: lista a la derecha con el proyecto, la norma en el pleno, la gran obra, la investigación, las elecciones y lo prometido.
 - **Gobierno** reordenado: periódico a un lado, Parlamento y cifras al otro, lo que se nota ahora y los ministros antes que los motivos.
 - `npm run globos` los prueba con ratón y dedo en un navegador.
-- Sigue: llevarlos a Bilbao.
 
 ## Berlín: calles propias en cualquier dirección (hecho)
 
@@ -243,3 +242,11 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - **Globos** en la barra y en los paneles (`conceptos.js`), con la misma suma que usa el juego (`motivosAnimo`), y seis gráficas en Mercado.
 - **Urgencias**: dos edificios nuevos, minutos por calle, sitio donde más falta hace otra base, fuego, luces y sirena. Comparte `sirenas.js` con Valencia.
 - El ánimo de la gente se acostumbra a vivir bien: sin eso, con las leyes nuevas acababa siempre cerca de 90.
+
+## Bilbao con acabado Paradox (en marcha)
+
+- Hecho: **leyes y grupos** (`acuerdos.js`, `grupos.js`): quince leyes de 1882 en adelante, nueve grupos, comida o promesa para sacar votos, y leyes de Madrid que ya no se votan. **Globos**, gráficas y **En marcha** (`conceptos.js`, `marcha.js`).
+- Hecho: **socorro** (`urgencias.js`, `vista/socorro.js`): casa de bombas, bomba de mano, de vapor con caballos y de motor; camilla, coche de caballos y ambulancia; guardias. Comparte `sirenas.js`.
+- La gente se acostumbra a vivir bien: resta ánimo según crece la villa.
+- Decisión: las calles de Bilbao siguen siendo las del plano. El usuario pidió trazarlas libres solo en Berlín.
+- Sigue: la historia de 1936 a hoy (etapas E, F y G de `docs/BILBAO.md`).

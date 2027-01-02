@@ -3,10 +3,11 @@ import * as J from '../simulacion/partida.js';
 import { CASAS, digno, flota, mercado, peso, POR_CABEZA, razones, SECTORES, CITADOS, ESCALA } from '../simulacion/economia.js';
 import * as N from '../simulacion/pais.js';
 import { libres } from '../simulacion/mundo.js';
+import { miles } from './cifras.js';
 import { esc, icono, medidor, num } from './util.js';
 /** Colores fijos por sector, comprobados para daltonismo sobre la chapa oscura. */
 export const COLOR = { mina: '#d95926', puerto: '#3987e5', hierro: '#c98500', comercio: '#9085e9', obra: '#199e70' }, ORDEN = Object.keys(COLOR), COL = { mina: 3, puerto: 4, hierro: 5, comercio: 6, obra: 7 };
-export const miles = (v) => (Math.abs(v) >= 1e6 ? `${num(v / 1e6, 2)} M` : Math.abs(v) >= 1e4 ? `${num(v / 1000)} mil` : num(v));
+export { miles } from './cifras.js';
 const signo = (v, d = 0) => `${v > 0 ? '+' : ''}${num(v, d)}`, anyoDe = (d) => J.fecha(d).a;
 const boton = (a, v, t, n = '', no = '') => `<button data-a="${a}" data-v="${v}" ${no ? 'disabled' : ''}><span>${t}</span>${n || no ? ` <small>${esc(no && n && /dinero/.test(no) ? `Cuesta ${n}. ${no.replace(/\.$/, '')}.` : no || n)}</small>` : ''}</button>`;
 /** Lo producido cada medio año, apilado por sectores. Al pasar por encima dice las cifras de esa fecha. */

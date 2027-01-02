@@ -69,12 +69,15 @@ Lo que hay hoy se juega de 1876 a julio de 1936 sin cortes. Desde ahí, está pe
 | Pueblos de alrededor | Hecho: «Comarcas» |
 | Relaciones con otros países | Hecho: «El mundo» |
 | Edificios que envejecen y mejoran | Hecho |
-| Orden público: delitos, guardias, contrabando | Falta |
+| Orden público: delitos, guardias, contrabando | Hecho: «Orden» |
 | Lo que preocupa a la gente, con su nota | Falta como hoja; sale en el correo y en la calle |
-| Historias en varios capítulos | Falta |
-| Técnica e investigación | Falta (haría falta una Escuela de Ingenieros) |
-| Riadas | Falta. Las reales tienen víctimas: irán sin chistes |
-| Tráfico y transporte con líneas propias | Falta. Hay tren, tranvía y puentes, sin líneas que trazar |
+| Historias en varios capítulos | Hecho |
+| Técnica e investigación | Hecho: «Técnica», con Escuela de Ingenieros |
+| Riadas | Hecho: «Crecidas», sin chistes |
+| Transporte | Hecho: «Transporte» |
+| Leyes que se votan y grupos que empujan | Hecho: «Leyes» y «Grupos», desde 1882 |
+| Bomberos, médicos y guardias que se ven por la calle | Hecho: «Socorro» |
+| Globos con el desglose de cada cifra, gráficas y lista de lo que está en marcha | Hecho |
 | Dibujo del astillero | Lo hace quien lleva la ría y los barcos |
 
 ## Qué tiene de distinto
@@ -248,6 +251,16 @@ El fundador es alcalde desde 1876. Hacia 1908 le sigue su hijo, que hereda la vi
 
 **El mundo:** Laurak Bat de Montevideo (1876) y de Buenos Aires (13-3-1877), beneficencia de La Habana (1878), Jai Alai de La Habana (3-3-1901), hotel Noriega de Bakersfield (1893), hotel Star de Elko (1910), pánicos de 1890, 1893 y 1907, terremoto de San Francisco (18-4-1906, USGS), canal de Panamá (15-8-1914).
 
+### Leyes, grupos y socorro
+
+Solo se han leído los resúmenes del buscador, no las páginas enteras.
+
+- Agrupación Socialista de Bilbao en 1886 y primer concejal socialista en 1891: [Universidad de Salamanca](https://revistas.usal.es/uno/index.php/1989-9289/article/download/27315/28375/116184). El alcalde Rufino Laiseca, en 1920: [Rebelión](https://rebelion.org/la-fragmentada-izquierda-en-bilbao-breve-resumen-en-datos/).
+- Descanso dominical, ley de 3 de marzo de 1904. Casas baratas, ley de 12 de junio de 1911. Ocho horas, 1919. Sufragio de los hombres, 1890.
+- Cargueras y sirgueras de la ría: [Deia](https://www.deia.eus/cultura/2024/03/04/cargueras-pobreza-estigma-puertos-bizkaia-7955500.html) y [Público](https://www.publico.es/sociedad/sirgueras-bilbao-remolcadoras-barcos-mal-pagadas-explotadas-olvidadas.html). Trabajo duro y mal pagado: no se hacen bromas con ellas.
+- Bomberos: una sociedad de bomberos desde 1858 y compañía propia en 1867, según [Deia](https://www.deia.eus/bilbao/2021/12/12/sede-cuerpo-bomberos-bilbao-arde-1734932.html). **Sin confirmar:** el año de la primera bomba de vapor, del primer coche bomba y de la primera ambulancia en Bilbao. Los años del juego son aproximados y los incendios, inventados.
+- El peso de cada grupo en el pleno y lo que opina de cada ley son del juego.
+
 ## Personajes, fotos y licencias
 
 Los personajes reales salen solo con hechos documentados: Alzola, Churruca, Casilda Iturrizar, Chávarri, Martínez de las Rivas, Areilza, Rucoba, Palacio, Perezagua, Sota, Unamuno, Arana, Guiard y Pichichi. Fuentes: Real Academia de la Historia (dbe.rah.es), Bidebarrieta, Auñamendi, athletic-club.eus y Wikipedia. Los empresarios que exigen o amenazan, los concejales, los líderes obreros y los vecinos son inventados.
@@ -415,6 +428,8 @@ node --test pruebas/bilbao-ria.test.js
 node --test pruebas/bilbao-c.test.js
 node --test pruebas/bilbao-d.test.js
 node --test pruebas/bilbao-gobierno.test.js
+node --test pruebas/bilbao-leyes.test.js
+node --test pruebas/bilbao-socorro.test.js
 node pruebas/bilbao-robot.mjs 3
 ```
 

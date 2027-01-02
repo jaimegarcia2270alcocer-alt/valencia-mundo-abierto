@@ -1,7 +1,8 @@
 // Lo pequeño que usan todas las pantallas de Bilbao: números, fechas, iconos de metal y retratos pendientes.
 import { fecha } from '../simulacion/partida.js';
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-export const num = (v, d = 0) => Number(v).toLocaleString('es-ES', { maximumFractionDigits: d, minimumFractionDigits: d, useGrouping: 'always' }).replace('-', '−');
+export { num, sospecha } from './cifras.js';
+import { num } from './cifras.js';
 export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 export const dia = (d) => { const f = fecha(d); return `${f.d} de ${MESES[f.m - 1]} de ${f.a}`; };
 export const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
