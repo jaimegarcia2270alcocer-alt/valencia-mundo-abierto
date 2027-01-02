@@ -6,7 +6,7 @@ import { fundirCapas, Piezas } from '../../vista/geometria.js';
 import { conNieve, LAMINAS, pila } from './texturas.js';
 import { detallar, obraDe } from './detalles.js';
 import { ALTO_NUEVO, campamento, NUEVOS, pila as pilaDe, solar } from './nuevos.js';
-import { patios } from './trazado.js';
+import { alBorde, patios } from './trazado.js';
 import { INICIO } from '../simulacion/partida.js';
 import { esfera, tubo } from '../../vista/enseres.js';
 
@@ -165,7 +165,14 @@ export class Edificios {
   /** Pone al día la lista de solares: los que acaban de aparecer al abrir una calle y, si la partida es otra, todos. */
   repartir(P, otra = true) {
     if (otra || !this.lista) { this.lista = new Map(); this.patios = new Map(); this.puestos = new Set(); for (const k of this.cuadros.keys()) this.sucios.add(k); this.detras ??= patios(P.red.mapa === this.mapa ? this.mapa : (this.mapa = P.mapa), (R, x, y) => this.vedado(R, x, y)); }
+    if (P.m.propias) { this.relista(P); return; }
     for (const p of P.red.parcelas.values()) { if (this.puestos.has(p.id)) continue; this.puestos.add(p.id); const k = this.clave(p), mete = (M, q) => (M.get(k) ?? M.set(k, []).get(k)).push(q); mete(this.lista, p); for (const q of this.detras.get(p.id) ?? []) mete(this.patios, { ...q, de: p }); this.sucios.add(k); }
+  }
+  /** Con calles trazadas a mano pueden desaparecer solares y patios: se vuelve a repartir todo y solo se rehacen los cuadros que cambian. */
+  relista(P) {
+    const firma = (k) => `${(this.lista.get(k) ?? []).map((p) => p.id)}|${(this.patios.get(k) ?? []).length}`, antes = new Map([...this.lista.keys()].map((k) => [k, firma(k)])), R = P.red, libre = (q) => alBorde(R, q.x, q.y) > 9 && !R.vecinas(q).some((p) => p.id >= 1e6 && Math.hypot(p.x - q.x, p.y - q.y) < 23);
+    this.lista = new Map(); this.patios = new Map(); this.puestos = new Set(); for (const p of R.parcelas.values()) { this.puestos.add(p.id); const k = this.clave(p), mete = (M, q) => (M.get(k) ?? M.set(k, []).get(k)).push(q); mete(this.lista, p); for (const q of this.detras.get(p.id) ?? []) if (libre(q)) mete(this.patios, { ...q, de: p }); }
+    for (const k of new Set([...antes.keys(), ...this.lista.keys()])) if (antes.get(k) !== firma(k)) this.sucios.add(k);
   }
   /** Los solares con tiendas de campaña: tres por calle inicial, hasta que hay barracones para todos. */
   tiendas(P) { const n = P.lados.map((l) => (P.mes > 14 || P.unida ? 0 : Math.max(0, 3 - (l.hechas.barracon ?? 0)))), k = n.join(); if (k === this.lonas) return; this.lonas = k; const antes = this.campos ?? []; this.campos = INICIO.flatMap((id, l) => { const L = [...P.red.parcelas.values()].filter((p) => p.t === id && p.l === l); return [3, 6, 1].slice(0, n[l]).map((i) => L[Math.floor((i / 10) * L.length)]?.id); }); for (const i of [...antes, ...this.campos]) { const p = P.red.parcelas.get(i); if (p) this.ensuciar(p); } }

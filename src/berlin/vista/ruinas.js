@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { fundirCapas } from '../../vista/geometria.js';
 import { TIPOS } from '../../simulacion/red.js';
 import { Taller } from './edificios.js';
-import { trazado } from './trazado.js';
+import { alBorde, trazado } from './trazado.js';
+import { abierta } from '../simulacion/propias.js';
 
 const CELDA = 480, azar = (n) => { const s = Math.sin(n * 78.233 + 1.7) * 43758.5453; return s - Math.floor(s); }, elige = (l, n) => l[Math.floor(azar(n) * l.length) % l.length];
 const LAD = ['#c99a88', '#b98876', '#d3a792', '#b07f6e'], REVOCO = ['#efe3c8', '#e2d3b4', '#e8dcc6', '#d8c6a6', '#cfc6b6'], CASCOTE = ['#d2c0ac', '#c4b3a4', '#cfb69e', '#bcaea4'], PIEDRA = ['#c9c5ba', '#d3cec1', '#b9b6ae'];
@@ -47,8 +48,13 @@ export class Ruinas {
   /** Rehace solo los trozos donde algo ha cambiado. Devuelve si hay que repasar las sombras. */
   estado(P, vedado) {
     const anyo = 1945.5 + P.mes / 12, f = queda(anyo), clave = `${Math.floor(P.mes / 2)}|${P.red.cambio}`; if (this.mapa !== P.mapa) { this.repartir(P.mapa, vedado); this.clave = ''; } if (clave === this.clave) return false; this.clave = clave; let cambia = false;
-    for (const [c, l] of this.sitios) { const hay = l.filter((q) => q.t < f && !P.red.tramos.has(q.calle)), k = `${hay.length}:${hay.reduce((s, q) => s + q.calle, 0)}`, v = this.celdas.get(c); if (v?.k === k) continue; for (const m of v?.m ?? []) { this.grupo.remove(m); m.geometry.dispose(); } cambia = true; this.celdas.set(c, { k, m: this.hacer(hay) }); }
+    for (const [c, l] of this.sitios) { const hay = l.filter((q) => q.t < f && !abierta(P.red, q.calle) && !this.pisada(P, q)), k = `${hay.length}:${hay.reduce((s, q) => s + q.calle, 0)}`, v = this.celdas.get(c); if (v?.k === k) continue; for (const m of v?.m ?? []) { this.grupo.remove(m); m.geometry.dispose(); } cambia = true; this.celdas.set(c, { k, m: this.hacer(hay) }); }
     return cambia;
+  }
+  /** Si una calle trazada a mano, o sus solares, ocupan ese resto. */
+  pisada(P, q) {
+    if (!P.m.propias) return false; const R = P.red, en = (x, y) => alBorde(R, x, y) < 9 || (R.porParcela.get(R.lugar(x, y)) ?? []).some((p) => p.id >= 1e6 && Math.hypot(p.x - x, p.y - y) < 20); if (q.p) return en(q.p.x, q.p.y);
+    const n = Math.ceil(q.tr.largo / 14); for (let i = 1; i < n; i++) if (en(q.A.x + ((q.B.x - q.A.x) * i) / n, q.A.y + ((q.B.y - q.A.y) * i) / n)) return true; return false;
   }
   hacer(hay) {
     const C = {}, D = {}; for (const q of hay) if (q.p) PIEZA[q.que](new Taller(C, q.p), new Taller(D, q.p), q.p); else this.bordillos(C, D, q);

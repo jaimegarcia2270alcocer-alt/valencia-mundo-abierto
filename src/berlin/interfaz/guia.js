@@ -15,7 +15,7 @@ const calle = (P, l) => l.rec >= 4 || P.mes >= 4;
 /** Lo demás se abre según crece la ciudad, y cada cosa llega con una frase. si: cuándo. Una vez abierto no se cierra, porque todo lo que se mira aquí solo sube. */
 export const ABRE = [
   { id: 'diario', si: (P) => P.mes >= 1.5, t: 'Hay periódico. Cuenta lo que ha hecho usted como lo contaría su dueño. Los de enfrente cuentan lo mismo y no se parece en nada.' },
-  { id: 'calle', si: calle, t: 'La calle se nos queda corta. Con la herramienta Calle verá en el suelo las que figuran en el plano. Toque una que salga de la que ya tenemos.' },
+  { id: 'calle', si: calle, t: 'La calle se nos queda corta. Con la herramienta Calle verá en el suelo las que figuran en el plano. Toque una que salga de la que ya tenemos. Después podrá trazar las suyas hacia donde quiera: el plano es una sugerencia con sellos.' },
   { id: 'economia', si: (P) => P.mes >= 3, t: (P) => (P.lado ? 'Le abro la hoja del Plan. De cada diez ladrillos, unos cuantos se van a Moscú. Se llaman reparaciones y no reparan nada de aquí. A cambio llega trigo.' : 'Le abro las cuentas. De momento vivimos de lo que mandan los americanos: comida y unos cartones de tabaco. Agradézcalo por triplicado.') },
   { id: 'barrio', si: (P, l) => l.rec >= 7 || P.mes >= 8, t: 'Las cuadrillas ya saben hacer una casa sin que usted mire. Elija Barrio y señale uno: con lo que sobre, irán llenando solares.' },
   { id: 'monumentos', si: (P, l) => l.tope >= 1500, t: 'Los solares con valla y cartel son los monumentos. Estuvieron en pie y volverán a estarlo si usted quiere y los paga. Toque uno y mire lo que pide.' },

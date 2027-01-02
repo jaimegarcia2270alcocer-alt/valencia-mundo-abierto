@@ -29,6 +29,6 @@ export function abrir(red, mapa, id, sinIndice) {
   const Z = plano(mapa), z = Z.tramos.get(id); if (!z || red.tramos.has(id)) return false; const t = { ...z, flujo: [0, 0, 0] };
   for (const k of [z.a, z.b]) { if (!red.nodos.has(k)) { const { x, y, c } = Z.nodos.get(k), n = { id: k, x, y, tramos: [] }; if (c) n.c = c; red.nodos.set(k, n); } red.nodos.get(k).tramos.push(id); }
   red.tramos.set(id, t); for (const p of Z.deTramo.get(id)) red.parcelas.set(p.id, { ...p, k: '', d: 3, e: 0, m: 0, z: 0, obra: null, a: 0 });
-  red.cambio++; red.siguiente = 1e6; if (!sinIndice) red.indexar(); return true;
+  red.cambio++; red.siguiente = Math.max(1e6, red.siguiente); if (!sinIndice) red.indexar(); return true;
 }
 export { limitar };

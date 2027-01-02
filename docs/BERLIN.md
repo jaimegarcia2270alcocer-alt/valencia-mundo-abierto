@@ -197,6 +197,10 @@ Comprobado en resúmenes de búsqueda de estas páginas. Lo que publican «El Mi
 | 10 a 16-7-1958 | V Congreso: superar al Oeste en consumo | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131440/10-16-juli-1958/) |
 | 22-11-1959 | El hombre de la arena del Este; el del Oeste, ocho o nueve días después | [evangelisch.de](https://www.evangelisch.de/inhalte/97034/20-11-2009) |
 | 12-9-1960 | Consejo de Estado, tras la muerte de Pieck el día 7 | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131439/12-september-1960/) |
+| 2-4-1965 | Europa-Center, con pista de hielo hasta 1979 | [Deutsche Digitale Bibliothek](https://www.deutsche-digitale-bibliothek.de/item/SWZB234BRB5E2LZIIXYRNWRD2E47FUP4) y [su página](https://europa-center-berlin.de/en/?p=1098) |
+| 7-3-1966 | Cuarto y último acuerdo de pases, para Pascua y Pentecostés | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131648/7-maerz-1966/) |
+| 11-4-1968 | Atentado contra Rudi Dutschke | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131562/11-17-april-1968/) |
+| 15-9-1968 | Nueva Galería Nacional | [Museos Estatales](https://www.smb.museum/nachrichten/detail/50-jahre-neue-nationalgalerie/) |
 | 3-5-1971 | Honecker sustituye a Ulbricht | [GHDI](https://germanhistorydocs.org/two-germanies-1961-1989/the-honecker-era-1971-1989) |
 | 3-6-1972 | Acuerdo de tránsito en vigor | [Wikipedia](https://en.wikipedia.org/wiki/Transit_Agreement_(1972)) |
 | 28-7 a 5-8-1973 | Festival Mundial de la Juventud: unos 25.600 invitados de 140 países | [bpb](https://www.bpb.de/themen/deutsche-teilung/weltfestspiele-73/65343/chronik) |
@@ -304,6 +308,7 @@ Se consultaron resúmenes de búsqueda de estas páginas, no todos los documento
 | Liga y chismes de la calle | Hecho |
 | Distritos con normas propias | Hecho: cada barrio puede tener su carácter, cuatro por lado, y rinde según lo construido |
 | Crimen y policía conectados con todo | Hecho: robos que suben con hambre, paro y colas; tres clases de patrulla; doce casos de comisaría |
+| Calles en cualquier dirección | Hecho: recta, curva y manzanas, además de las del plano real |
 | Tráfico, hora punta y líneas de tren que se trazan | Falta: hay tranvía y tren, pero no se planean líneas |
 | Comercio con otras ciudades | Hecho con el otro lado («El canje», desde 1951). Y con catorce ciudades («Vender fuera», desde octubre de 1949), con encargos raros. Contratos inventados |
 | Catálogo numerado de edificios | Hecho, en la hoja de Barrios |

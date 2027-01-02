@@ -228,3 +228,10 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - **Gobierno** reordenado: periódico a un lado, Parlamento y cifras al otro, lo que se nota ahora y los ministros antes que los motivos.
 - `npm run globos` los prueba con ratón y dedo en un navegador.
 - Sigue: llevar globos, gráficas y «En marcha» a Bilbao y Berlín.
+
+## Berlín: calles propias en cualquier dirección (hecho)
+
+- Abierta la primera calle del plano, la herramienta Calle deja trazar calles propias: recta, curva o manzanas enteras, hacia donde se quiera y enganchadas a cualquier cruce. Avenida y gran vía llegan con los años. Cuestan un tercio más que las del plano.
+- `src/berlin/simulacion/propias.js` decide dónde caben, qué solares salen y qué calles del plano dejan de poder abrirse. Los nombres de estas calles son inventados.
+- Derribar quita una calle propia si no tiene casas. Las partidas viejas siguen abriendo.
+- Con el dedo: se toca el principio, se toca el final, y ✓ la construye. El robot de Berlín también traza calles a mano.

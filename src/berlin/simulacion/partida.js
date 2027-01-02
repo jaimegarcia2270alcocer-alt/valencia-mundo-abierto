@@ -1,5 +1,6 @@
 // Las reglas de Berlín. Dos mitades con las mismas funciones: la que lleva el jugador y la que lleva la máquina. No sabe nada del dibujo.
 // Tiempo: P.mes cuenta meses desde julio de 1945 (0). Un paso es una semana hasta 1950, media quincena hasta 1962 y un mes después.
+import { abierta, abrirPlan, apunta, camino, estorba, PROPIA, proyecto, punta, quitar, rehace, tenderPropia } from './propias.js';
 import { norma as deNorma } from './normas.js';
 import { latir } from './pulso.js';
 import { gastoRonda, orden as deOrden, vivirOrden } from './orden.js';
@@ -95,12 +96,16 @@ export function derribar(P, id, l) { const p = P.red.parcelas.get(id); if (!p ||
 export const costeCalle = (P, id, l) => { const Z = plano(P.mapa), t = Z.tramos.get(id), m = Math.max(1, Math.round((t.largo * t.tipo * (Z.deTramo.get(id).length ? 1 : 0.6)) / 90)) * (t.puente ? 2 : 1); return { m, d: l.k === ESTE ? 0 : Math.round(m * 1.5 * Math.max(1, l.prd * 0.7)) / 10 }; };
 /** Por qué no se puede abrir una calle del plano, o ''. */
 export function faltaCalle(P, id, l) {
-  const t = plano(P.mapa).tramos.get(id); if (!t) return 'Ahí el plano no tiene calle.'; if (P.red.tramos.has(id)) return 'Esa calle ya existe.'; if (l.k !== 2 && t.l !== l.k) return 'Eso está al otro lado.'; if (!P.red.nodos.has(t.a) && !P.red.nodos.has(t.b)) return 'Tiene que salir de una calle que ya exista.';
+  const t = plano(P.mapa).tramos.get(id); if (!t) return 'Ahí el plano no tiene calle.'; if (abierta(P.red, id)) return 'Esa calle ya existe.'; const e = estorba(P, id); if (e) return e; if (l.k !== 2 && t.l !== l.k) return 'Eso está al otro lado.'; if (!P.red.nodos.has(t.a) && !P.red.nodos.has(t.b)) return 'Tiene que salir de una calle que ya exista.';
   const c = costeCalle(P, id, l); return l.mat < c.m ? `Faltan ladrillos: hacen falta ${c.m} y hay ${Math.floor(l.mat)}.` : l.din < c.d ? 'No hay dinero.' : '';
 }
-export function abrirCalle(P, id, l) { const n = faltaCalle(P, id, l); if (n) return n; const c = costeCalle(P, id, l); l.mat -= c.m; if (c.d) { gasta(l, 'Calles', c.d); l.obrado = (l.obrado ?? 0) + c.d; } abrir(P.red, P.mapa, id); l.calles = (l.calles ?? 0) + 1; contar(P); return ''; }
+export function abrirCalle(P, id, l) { const n = faltaCalle(P, id, l); if (n) return n; const c = costeCalle(P, id, l); l.mat -= c.m; if (c.d) { gasta(l, 'Calles', c.d); l.obrado = (l.obrado ?? 0) + c.d; } abrirPlan(P, id); l.calles = (l.calles ?? 0) + 1; contar(P); return ''; }
 /** Las que se podrían abrir ahora mismo: las del plano que tocan una abierta. */
-export function porAbrir(P, l) { const Z = plano(P.mapa), r = new Set(); for (const n of P.red.nodos.keys()) for (const id of Z.nodos.get(n).tramos) if (!P.red.tramos.has(id) && (l.k === 2 || Z.tramos.get(id).l === l.k)) r.add(id); return [...r]; }
+export function porAbrir(P, l) { const Z = plano(P.mapa), r = new Set(); for (const n of P.red.nodos.keys()) for (const id of Z.nodos.get(n)?.tramos ?? []) if (!abierta(P.red, id) && (l.k === 2 || Z.tramos.get(id).l === l.k)) r.add(id); return [...r]; }
+
+/** Una calle fuera del plano, en la dirección que se quiera. */
+export function trazarPropia(P, pares, tipo, l) { const Q = proyecto(P, pares, tipo, l); if (Q.no) return { no: Q.no }; l.mat -= Q.m; if (Q.d) { gasta(l, 'Calles', Q.d); l.obrado = (l.obrado ?? 0) + Q.d; } const r = tenderPropia(P, Q.trozos, tipo, l); l.calles = (l.calles ?? 0) + 1; l.propias = (l.propias ?? 0) + 1; contar(P); return r; }
+export function quitarCalle(P, id, l) { const n = quitar(P, id, l); if (!n) contar(P); return n; }
 
 /** Recuperar un monumento: un proyecto cada vez, y las cuadrillas le dan una parte de la jornada. */
 export function recuperar(P, k, l) { const n = faltaMon(P, k, l); if (n) return n; const c = costeMon(P, k, l); l.mat -= c.m; if (c.d) { gasta(l, 'Monumentos', c.d); l.obrado = (l.obrado ?? 0) + c.d; } P.mon[k] = { h: c.h, t: c.h }; return ''; }
@@ -336,11 +341,11 @@ export function elegirBot(P, d) { return decidir(P, d, d.k, true); }
 
 // ---- guardar y cargar ----
 const FUERA = ['red', 'mapa', 'az', 'cambios', 'A', 'mods'];
-export function guardar(P) { const o = {}; for (const k in P) if (!FUERA.includes(k)) o[k] = P[k]; o.r = P.az.lee(); const ks = Object.keys(E); o.cs = [...P.red.tramos.keys()]; o.ps = [...P.red.parcelas.values()].map((p) => [p.k ? ks.indexOf(p.k) : -1, p.d, p.e, p.m, p.z, p.a, p.obra ? [ks.indexOf(p.obra.k), p.obra.h, p.obra.t, p.obra.q] : 0, p.pr ?? 0, p.mj ?? 0, p.rf ?? 0]); return JSON.stringify(o); }
+export function guardar(P) { const o = {}; for (const k in P) if (!FUERA.includes(k)) o[k] = P[k]; o.r = P.az.lee(); const ks = Object.keys(E); o.cs = [...P.red.tramos.keys()].filter((i) => i < PROPIA); const pr = apunta(P.red); if (pr) o.pr = pr; o.ps = [...P.red.parcelas.values()].map((p) => [p.k ? ks.indexOf(p.k) : -1, p.d, p.e, p.m, p.z, p.a, p.obra ? [ks.indexOf(p.obra.k), p.obra.h, p.obra.t, p.obra.q] : 0, p.pr ?? 0, p.mj ?? 0, p.rf ?? 0]); return JSON.stringify(o); }
 export function cargar(texto, mapa) {
-  const o = JSON.parse(texto); if (!LEE.includes(o.v)) throw new Error('Esta partida es de otra versión.'); const { ps, cs, r, ...x } = o, red = vacia(mapa), az = dado(1); az.pon(r); const P = { ...x, v: VERSION, red, mapa, az, cambios: new Set() }, ks = Object.keys(E); let i = 0; cs.forEach((id, n) => abrir(red, mapa, id, n < cs.length - 1));
+  const o = JSON.parse(texto); if (!LEE.includes(o.v)) throw new Error('Esta partida es de otra versión.'); const { ps, cs, r, pr: suyas, ...x } = o, red = vacia(mapa), az = dado(1); az.pon(r); const P = { ...x, v: VERSION, red, mapa, az, cambios: new Set() }, ks = Object.keys(E); let i = 0; cs.forEach((id, n) => abrir(red, mapa, id, n < cs.length - 1)); if (suyas) rehace(red, mapa, suyas);
   for (const p of red.parcelas.values()) { const [k, d, e, m, z, a, b, pr, mj, rf] = ps[i++]; Object.assign(p, { k: k < 0 ? '' : ks[k], d, e, m, z, a, obra: b ? { k: ks[b[0]], h: b[1], t: b[2], q: b[3] } : null }); if (pr) p.pr = pr; if (mj) p.mj = mj; if (rf) p.rf = rf; } contar(P); return P;
 }
 /** Comprar género fuera con divisas (Este) o traer mercancía barata (los demás). */
 export function importar(P, l) { const d = Math.round(100 * Math.max(1, l.prd) * talla(l)) / 10; if (l.din < d) return 'No hay dinero.'; if ((l.imp ?? -9) + 4 > P.mes) return 'Los barcos anteriores aún están llegando.'; l.imp = P.mes; gasta(l, 'Naranjas y café', d); l.bonos.push({ bie: 0.2 * l.prd, ani: 3, hasta: P.mes + 7, por: 'Naranjas' }); noticia(P, l.k, 'Llegan naranjas. Se forma una cola de gente contenta, que es un tipo de cola que no figuraba en los modelos.', 'inventado', 2, { titulo: 'Hay naranjas' }); return ''; }
-export { cargoDe, casas, GENTE_BARRIO, GENTE_PERMISOS, plano };
+export { cargoDe, casas, GENTE_BARRIO, GENTE_PERMISOS, plano, camino, proyecto, punta };
