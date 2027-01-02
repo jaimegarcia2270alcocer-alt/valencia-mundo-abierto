@@ -1,5 +1,8 @@
 // Lo prometido y todavía sin cumplir, con su plazo. Solo mira la partida: cumplirlo o no es cosa de quien juega.
 import { promesas } from './lucha.js';
+import { GRUPOS, normaDe } from './grupos.js';
+import { MONUMENTOS } from './monumentos.js';
+import { EDIFICIOS as E } from './catalogo.js';
 import { cuando } from './tiempo.js';
 import { DESTINOS, ELECCIONES, PLANES, planVa, programaVa } from './partida.js';
 
@@ -15,5 +18,16 @@ export function pendientes(P) {
   if (l.plan) r.push({ id: 'plan', titulo: 'El plan del Este', pide: `Prometido: ${PLANES[l.plan.k].de}${l.plan.k === 'pan' ? '' : `, ${l.plan.meta - l.plan.de}`}.`, queda: faltan(l.plan.hasta), van: tope(planVa(P)), si: 'Al acabar habrá que publicar el resultado. O uno parecido.', ir: PIEZA[l.plan.k] });
   const v = !P.lado && P.mes > cuando(1946, 3) && ELECCIONES.find((m) => m > P.mes); if (v && v - P.mes < 12) r.push({ id: 'urnas', titulo: 'Elecciones', pide: 'Se vota al alcalde. Cuenta cómo de contenta está la gente.', queda: faltan(v), van: tope(l.ani / 45), si: 'Se decide con el ánimo que haya ese mes.', ir: 'panel:ciudad' });
   for (const m of promesas(l)) r.push({ id: `lu-${m.id}`, titulo: m.p.q, pide: m.p.pide, queda: faltan(m.hasta), van: tope(m.va), si: 'Prometido a los vecinos. Lo tienen por escrito.', ir: m.p.ir });
+  const d = l.gr?.pide; if (d?.jura) r.push({ id: 'grupo', titulo: GRUPOS[d.g].n, pide: `Se les prometió: ${normaDe(d.id).n.toLowerCase()}, ${normaDe(d.id).op[d.v][0].toLowerCase()}.`, queda: faltan(d.hasta), van: l.gr.ley?.id === d.id ? 0.6 : 0, si: 'Hay que proponer la ley y que salga. Si no, lo cobrarán en la siguiente votación.', ir: 'panel:despacho' });
   return r.sort((a, b) => a.queda - b.queda);
+}
+
+/** Lo que ya está en marcha y se acaba solo: [clase, título, detalle, parte hecha de 0 a 1, meses que faltan, adónde ir]. */
+export function enMarcha(P) {
+  const l = P.unida ?? P.lados[P.lado], r = [], j = Math.max(0.1, l.brig), y = l.gr?.ley;
+  if (y) r.push({ c: 'ley', t: normaDe(y.id).n, d: `Se vota: ${normaDe(y.id).op[y.v][0].toLowerCase()}`, van: (P.mes - y.m) / (y.hasta - y.m), queda: y.hasta - P.mes, ir: 'panel:despacho' });
+  for (const k in P.mon) if (P.mon[k] !== 1 && (P.unida || MONUMENTOS[k].l === l.k)) { const q = P.mon[k]; r.push({ c: 'monumento', t: MONUMENTOS[k].nombre, d: 'Se recupera', van: 1 - q.h / q.t, queda: q.h / Math.min(2.5, j * 0.4) }); }
+  let antes = 0; for (const id of l.cola) { const p = P.red.parcelas.get(id); if (!p) continue; const h = p.obra?.h ?? p.rf ?? p.e ?? 0, t = p.obra?.t || h || 1; antes += h; r.push({ c: 'obra', t: p.obra ? E[p.obra.k].nombre : p.rf ? `${E[p.k]?.nombre ?? 'Edificio'}, mejora` : 'Derribo', d: P.mapa.barrios[p.b]?.[0] ?? '', van: 1 - h / t, queda: Math.max(h / 2.5, antes / j), id }); }
+  for (const c of P.unida?.cortes ?? []) if (c.q) r.push({ c: 'calle', t: c.n, d: 'Se cose la calle', van: 1 - c.q / 3, queda: c.q });
+  return r;
 }

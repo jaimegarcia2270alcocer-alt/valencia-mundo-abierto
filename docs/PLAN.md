@@ -227,7 +227,7 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - **En marcha**: lista a la derecha con el proyecto, la norma en el pleno, la gran obra, la investigación, las elecciones y lo prometido.
 - **Gobierno** reordenado: periódico a un lado, Parlamento y cifras al otro, lo que se nota ahora y los ministros antes que los motivos.
 - `npm run globos` los prueba con ratón y dedo en un navegador.
-- Sigue: llevar globos, gráficas y «En marcha» a Bilbao y Berlín.
+- Sigue: llevarlos a Bilbao.
 
 ## Berlín: calles propias en cualquier dirección (hecho)
 
@@ -235,3 +235,11 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - `src/berlin/simulacion/propias.js` decide dónde caben, qué solares salen y qué calles del plano dejan de poder abrirse. Los nombres de estas calles son inventados.
 - Derribar quita una calle propia si no tiene casas. Las partidas viejas siguen abriendo.
 - Con el dedo: se toca el principio, se toca el final, y ✓ la construye. El robot de Berlín también traza calles a mano.
+
+## Berlín con acabado Paradox (hecho)
+
+- **Leyes y grupos** (`grupos.js`): una ley se propone, se negocia tres o cuatro meses y se vota. Se habla con cada grupo (un hilo) o se le promete otra ley para dentro de dos años. Cada grupo dice por qué está contento, qué pide y qué mueve. El otro lado también legisla.
+- **Despacho** en cuatro hojas: Colaboradores, Leyes, Grupos y En marcha.
+- **Globos** en la barra y en los paneles (`conceptos.js`), con la misma suma que usa el juego (`motivosAnimo`), y seis gráficas en Mercado.
+- **Urgencias**: dos edificios nuevos, minutos por calle, sitio donde más falta hace otra base, fuego, luces y sirena. Comparte `sirenas.js` con Valencia.
+- El ánimo de la gente se acostumbra a vivir bien: sin eso, con las leyes nuevas acababa siempre cerca de 90.

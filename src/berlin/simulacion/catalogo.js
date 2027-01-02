@@ -44,6 +44,9 @@ export const EDIFICIOS = {
   ministerio: { lado: 2, nombre: 'Edificio de gobierno', texto: 'Mucho cristal para que se vea trabajar.', m: 18, h: 8, d: 14, mes: 0.6, empleo: 2400, capital: 1 },
   vacia: { lado: 2, nombre: 'Fábrica cerrada', texto: 'La vendieron por un marco. El marco era falso.', solo: 'nadie' },
   taller: { lado: 2, nombre: 'Naves nuevas', texto: 'Ordenadores, medicinas y gente en vaqueros.', empleo: 1500, m: 12, h: 5, d: 8, solo: 'inversor', desde: 1992 },
+  // las partidas guardadas apuntan el número de orden: lo nuevo, siempre al final
+  bomberos: { nombre: 'Parque de bomberos', texto: 'Tres puertas, una torre para secar mangueras y una campana. Cuanto más cerca, menos se quema.', m: 5, h: 3, d: 2.5, mes: 0.12, empleo: 130, gente: 2700 },
+  guardia: { nombre: 'Comisaría', texto: 'Un farol azul, dos coches y un mostrador. Si llegan pronto, se roba menos.', m: 5, h: 3, d: 2.5, mes: 0.12, empleo: 150, gente: 4600 },
 };
 /** Vecinos para que lleguen las demás herramientas. */
 export const GENTE_BARRIO = 2000, GENTE_PERMISOS = 6500;

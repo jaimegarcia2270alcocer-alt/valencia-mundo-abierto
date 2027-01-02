@@ -36,7 +36,7 @@ export class Escena {
   }
   /** Lo que cambia en la escena con cada nivel de dibujo. */
   nivelado(n) { this.edificios.ver = n.ver; this.hierba.poner(...(n.hierba ?? [0, 0])); this.lienzo.style.filter = n.cine === 2 ? 'contrast(1.06) saturate(1.16)' : ''; if (this.P) this.replantar = 1; this.vida.cuanta = n.gente; if (this.P) this.vida.estado(this.P); this.escena.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); this.sombrear = true; this.talla(); }
-  talla() { const w = this.ancho = this.lienzo.clientWidth || innerWidth, h = this.largo = this.lienzo.clientHeight || innerHeight; this.dibujo.suelta(); this.r.setPixelRatio(this.dibujo.pixel()); this.r.setSize(w, h, false); this.humo.malla.material.uniforms.alto.value = h * this.r.getPixelRatio() * 1.3; this.camara.aspect = w / h; this.camara.fov = w < h ? 56 : 42; this.camara.updateProjectionMatrix(); }
+  talla() { const w = this.ancho = this.lienzo.clientWidth || innerWidth, h = this.largo = this.lienzo.clientHeight || innerHeight; this.vida.pantalla = h; this.dibujo.suelta(); this.r.setPixelRatio(this.dibujo.pixel()); this.r.setSize(w, h, false); this.humo.malla.material.uniforms.alto.value = h * this.r.getPixelRatio() * 1.3; this.camara.aspect = w / h; this.camara.fov = w < h ? 56 : 42; this.camara.updateProjectionMatrix(); }
   irA(x, y, d = this.distancia(), polar = 0.95, az = -0.42) { this.control.target.set(x, 0, -y); this.camara.position.set(x + d * Math.sin(polar) * Math.sin(az), d * Math.cos(polar), -y + d * Math.sin(polar) * Math.cos(az)); this.control.update(); }
   /** Lleva la cámara poco a poco a un sitio. */
   viaja(x, y, d = Math.min(this.distancia(), 420)) { this.viaje = { x, z: -y, d, t: 0 }; }

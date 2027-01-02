@@ -5,6 +5,8 @@ import { Piezas } from '../../vista/geometria.js';
 import { chapa, vehiculo } from '../../vista/vehiculos.js';
 import { TIPOS } from '../../simulacion/red.js';
 import { marea } from '../../vista/horas.js';
+import { Sirenas } from '../../vista/sirenas.js';
+import { camino } from '../simulacion/urgencias.js';
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), U = new THREE.Vector3(1, 1, 1), CERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const caja = (s, l, a, h0, h1, x, c, y = 0) => { const e = [[x - l / 2, y - a / 2], [x + l / 2, y - a / 2], [x + l / 2, y + a / 2], [x - l / 2, y + a / 2]]; s.tinte(c).paredes([e], h0, h1); s.tapa([e], h1); };
@@ -13,7 +15,13 @@ const CUERPO = {
   avion: (s) => { for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283, b = a + 0.7854, C = Math.cos, S = Math.sin, m = (a + b) / 2; const P = (x, r, t) => [x, r * C(t), r * S(t) * 1.1]; s.tinte('#b9bdbf'); s.cuadro(P(7, 1.3, a), P(7, 1.3, b), P(-6, 1.2, b), P(-6, 1.2, a), [0, C(m), S(m)]); s.cuadro(P(9.5, 0.3, a), P(9.5, 0.3, b), P(7, 1.3, b), P(7, 1.3, a), [0.5, C(m), S(m)]); s.cuadro(P(-6, 1.2, a), P(-6, 1.2, b), P(-11, 0.25, b), P(-11, 0.25, a), [-0.2, C(m), S(m)]); } s.tinte('#a9adb0'); for (const [h, n] of [[-0.6, 1], [-0.75, -1]]) s.cuadro([3.4, -15, h + 0.8], [3.8, 0, h], [-0.6, 0, h], [1, -15, h + 0.8], [0, 0, n]), s.cuadro([3.8, 0, h], [3.4, 15, h + 0.8], [1, 15, h + 0.8], [-0.6, 0, h], [0, 0, n]); s.cuadro([-9, -5, 0.6], [-9, 5, 0.6], [-11, 5, 0.6], [-11, -5, 0.6], [0, 0, 1]); caja(s, 2.4, 0.2, 0.6, 4, -10, '#a9adb0'); for (const y of [-5, 5]) caja(s, 3.4, 1.2, -0.9, 0.5, 3.6, '#8e9294', y); },
 };
 const COLORES = [['#2b2e33', '#6b2c28', '#d8d2c2', '#3f5a72', '#7f8d8c', '#c9b46a', '#e6e3da'], ['#c8cbb8', '#9db0b8', '#d8cba8', '#b9a48c', '#8f9f8a', '#e2dfd2', '#a7b7c4']];
-const SITIOS = 260;
+const SITIOS = 260, TINTE = new THREE.Color();
+
+const SIRENAS = ['bomberos', 'ambulancia', 'patrulla'];
+/** Alturas a ojo: bastan para saber de dónde sale el humo. */
+const ALTO = { altbau: 20, casita: 9, barracon: 4, social: 24, privada: 18, pisos: 15, palacio: 30, panel: 31, loft: 24, comercio: 17, tienda: 15, mercado: 6, oficinas: 40, cine: 13, tejar: 6, obrador: 9, industria: 12, veb: 12, taller: 14, vacia: 12, club: 12 };
+/** El verde de la policía de cada lado, más claro con los años. */
+const tinta = (este) => (k, a) => (k === 'fuego' ? '#b8281e' : k === 'salud' ? '#efece2' : este ? (a < 1968 ? '#4d5f4c' : '#dfe5d8') : a < 1972 ? '#2f4438' : '#e8ece4');
 
 export class Vida {
   constructor() {
@@ -21,6 +29,8 @@ export class Vida {
     for (let k = 0; k < 7; k++) { const g = persona(k, false).geometria(), a = new THREE.InstancedMesh(g, this.andan, 40), q = new THREE.InstancedMesh(g, this.quietos, 60); for (const m of [a, q]) { m.frustumCulled = false; m.count = 0; this.grupo.add(m); } a.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.gente.push(a); this.paran.push(q); }
     { const s = new Piezas(); caja(s, 0.62, 0.22, 0, 0.42, 0, '#8a6a48'); caja(s, 0.16, 0.05, 0.42, 0.5, 0, '#3a2d22'); const m = s.malla(new THREE.MeshLambertMaterial({ vertexColors: true })); this.maletas = new THREE.InstancedMesh(m.geometry, m.material, 90); this.maletas.count = 0; this.maletas.frustumCulled = false; this.grupo.add(this.maletas); }
     this.coches = {}; for (const [k, f] of Object.entries(CUERPO)) { const suyo = typeof f === 'string', s = suyo ? vehiculo(f) : new Piezas(); if (!suyo) f(s); const m = s.malla(suyo ? chapa() : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), i = new THREE.InstancedMesh(m.geometry, m.material, { coche: 130, coche2: 130, camion: 26, tranvia: 14, avion: 24 }[k]); i.count = 0; i.frustumCulled = false; this.grupo.add(i); this.coches[k] = i; }
+    for (const k of SIRENAS) { const m = vehiculo(k).malla(chapa()), i = new THREE.InstancedMesh(m.geometry, m.material, 9); i.count = 0; i.frustumCulled = false; this.grupo.add(i); this.coches[k] = i; }
+    this.sirenas = new Sirenas(camino); this.sirenas.altura = (p) => ALTO[p.k] ?? 12; this.grupo.add(this.sirenas.grupo);
     this.pasos = []; this.trafico = []; this.t = 0;
   }
   poner(P, frontera) {
@@ -35,12 +45,20 @@ export class Vida {
     this.t += dt; if (!this.tramos || !this.P) return; const R = this.red, m0 = marea(hora), punta = Math.max(m0.ida, m0.vuelta); this.pasean = 0.18 + 1.05 * m0.calle; const ir = { coche: 0.12 + 1.15 * m0.coches, coche2: 0.12 + 1.15 * m0.coches, camion: 0.1 + 1.1 * m0.carga, tranvia: 0.3 + 0.8 * punta }, tope = {}; for (const k in ir) tope[k] = Math.round(this.cupo[k] * ir[k]); this.hora = hora; // de madrugada, casi nadie; a las ocho y a las siete, todos a la vez
     // tráfico por toda la ciudad
     for (const k of ['coche', 'coche2', 'camion', 'tranvia']) { const l = (this.trafico[k] ??= []); while (l.length < tope[k]) { const c = this.nuevo(k); if (!c) break; l.push(c); } l.length = Math.min(l.length, tope[k]); const m = this.coches[k]; m.visible = dist < 2300; let n = 0;
-      if (m.visible) for (const c of l) { if (corre) { c.s += c.d * c.v * dt; if (c.s < 0 || c.s > c.t.largo) { const nodo = R.nodos.get(c.d > 0 ? c.t.b : c.t.a), op = nodo.tramos.map((i) => R.tramos.get(i)).filter((t) => t !== c.t && !(this.muro && t.cruza) && (k[1] === 'o' || (k === 'camion' && this.tramos.length <= 40) || (t.tipo > 1 && (k !== 'tranvia' || (t.tipo < 4 && this.conTranvia[this.lados.get(t.id) ? 1 : 0]))))), t = op[Math.floor(Math.random() * op.length)]; if (!t) { c.d *= -1; c.s = Math.max(0, Math.min(c.t.largo, c.s)); } else { c.d = t.a === nodo.id ? 1 : -1; c.s = c.d > 0 ? 0 : t.largo; c.t = t; } } }
+      if (m.visible) for (const c of l) { if (corre) { c.s += c.d * c.v * (this.sirenas.l.length && this.sirenas.aparta(c.t.id, c.d, c.d > 0 ? c.s : c.t.largo - c.s) ? 0.25 : 1) * dt; if (c.s < 0 || c.s > c.t.largo) { const nodo = R.nodos.get(c.d > 0 ? c.t.b : c.t.a), op = nodo.tramos.map((i) => R.tramos.get(i)).filter((t) => t !== c.t && !(this.muro && t.cruza) && (k[1] === 'o' || (k === 'camion' && this.tramos.length <= 40) || (t.tipo > 1 && (k !== 'tranvia' || (t.tipo < 4 && this.conTranvia[this.lados.get(t.id) ? 1 : 0]))))), t = op[Math.floor(Math.random() * op.length)]; if (!t) { c.d *= -1; c.s = Math.max(0, Math.min(c.t.largo, c.s)); } else { c.d = t.a === nodo.id ? 1 : -1; c.s = c.d > 0 ? 0 : t.largo; c.t = t; } } }
         const A = R.nodos.get(c.t.a), B = R.nodos.get(c.t.b), ux = (B.x - A.x) / c.t.largo, uy = (B.y - A.y) / c.t.largo, w = TIPOS[c.t.tipo].medio, o = (k === 'tranvia' ? Math.min(3, w * 0.35) + (c.t.tipo === 3 ? 2.6 : 0) : w * 0.55) * c.d; V.set(A.x + ux * c.s + uy * o, 0.28, -(A.y + uy * c.s - ux * o)); Q.setFromAxisAngle(Y, Math.atan2(uy, ux) + (c.d < 0 ? Math.PI : 0)); m.setMatrixAt(n, M.compose(V, Q, U)); m.setColorAt(n, c.c); n++; }
       m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    this.socorro(corre ? dt : 0, dist);
     // el puente aéreo
     const av = this.coches.avion; av.count = this.vuelan && this.pista ? 24 : 0; for (let i = 0; i < av.count; i++) { const f = (this.t * 0.012 + i / 24) % 1, [px, py] = this.pista, x = px - 4200 + 8400 * f, h = f < 0.5 ? 4 + Math.max(0, 0.475 - f) * 1500 : 4 + Math.max(0, f - 0.525) * 1500; V.set(x, h, -(py + (f < 0.5 ? 34 : -34) * 1)); Q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), f < 0.475 ? 0.03 : f > 0.525 ? 0.17 : 0); av.setMatrixAt(i, M.compose(V, Q, new THREE.Vector3(1.9, 1.9, 1.9))); } if (av.count) av.instanceMatrix.needsUpdate = true;
     this.andar(dt, foco, dist, corre);
+  }
+  /** Ambulancias, bomberos y policía: los mismos coches de Valencia con los colores de aquí. */
+  socorro(dt, dist) {
+    const P = this.P, R = this.red, n = { bomberos: 0, ambulancia: 0, patrulla: 0 }, ver = dist < 2300; this.sirenas.tinta = tinta(!P.unida && P.lado === 1);
+    const pinta = (c, t, s, k) => { const m = this.coches[k]; if (n[k] >= 9) return null; const A = R.nodos.get(s > 0 ? t.a : t.b), B = R.nodos.get(s > 0 ? t.b : t.a); if (!A || !B) return null; const ux = (B.x - A.x) / t.largo, uy = (B.y - A.y) / t.largo, o = TIPOS[t.tipo].medio * (c.lado ?? 0.5), g = Math.atan2(uy, ux); V.set(A.x + ux * c.d + uy * o, 0.28, -(A.y + uy * c.d - ux * o)); Q.setFromAxisAngle(Y, g); m.setMatrixAt(n[k], M.compose(V, Q, U)); m.setColorAt(n[k]++, TINTE.set(c.color)); return { x: V.x, y: V.z, z: V.y, g }; };
+    if (this.caso?.P !== P) this.caso = { P, anyo: () => this.anyo, cacheUr: {} }; /* el mismo objeto toda la partida: si cambia, las salidas empiezan de cero */ this.sirenas.mover(Object.assign(this.caso, { red: R, urgencias: P.ur, lado: P.lado, unida: P.unida }), dt, pinta, 1, this.t, this.pantalla, dist);
+    for (const k of SIRENAS) { const m = this.coches[k]; m.count = n[k]; m.visible = ver; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
   /** La gente solo existe alrededor de donde se mira. */
   andar(dt, foco, dist, corre) {

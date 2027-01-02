@@ -1,5 +1,5 @@
 // Hace las miniaturas del menú de Berlín con los modelos del juego. Antes: npx vite build && npx vite preview --port 4173
-// Uso: node tools/miniaturas-berlin.cjs [dirección]
+// Uso: node tools/miniaturas-berlin.cjs [dirección] [solo estas, separadas por comas]
 const { chromium } = require('playwright'), { mkdirSync, writeFileSync } = require('fs'), { join } = require('path');
 (async () => {
   const { EDIFICIOS } = await import('../src/berlin/simulacion/catalogo.js'), dir = join(__dirname, '../src/berlin/interfaz/miniaturas'); mkdirSync(dir, { recursive: true });
@@ -12,6 +12,6 @@ const { chromium } = require('playwright'), { mkdirSync, writeFileSync } = requi
     window.saca = ([k, mj, a, l, , , d = 0]) => { const g = D.maqueta({ k, mj, d, e: d === 2 ? 3 : 0, a: k === 'altbau' || k === 'loft' ? 1900 : a, l: l === 2 ? 0 : l }, a), A = g.userData.arboles; S.add(g); g.updateMatrixWorld(true); let alto = 0; g.traverse((o) => { if (!o.geometry) return; o.castShadow = o.receiveShadow = true; o.geometry.computeBoundingBox(); alto = Math.max(alto, o.geometry.boundingBox.max.y); }); void A;
       const m = new V(0, alto * 0.42, 0), q = Math.max(74, 46 + alto * 2.1); cam.position.copy(m).add(new V(-0.5, 0.55, 0.8).normalize().multiplyScalar(q)); cam.lookAt(m); cam.updateMatrixWorld(); E.r.setRenderTarget(null); E.r.shadowMap.needsUpdate = true; E.r.render(S, cam); const t = E.r.domElement.toDataURL('image/webp', 0.84); S.remove(g); return t; };
   });
-  let n = 0; for (const [k, x] of Object.entries(EDIFICIOS)) { const t = await p.evaluate((c) => saca(c), [k, 0, Math.max(1950, x.desde ?? 1950), x.lado ?? 0]); writeFileSync(join(dir, `${k}.webp`), Buffer.from(t.split(',')[1], 'base64')); n++; }
+  let n = 0; for (const [k, x] of Object.entries(EDIFICIOS)) { if (process.argv[3] && !process.argv[3].split(',').includes(k)) continue; const t = await p.evaluate((c) => saca(c), [k, 0, Math.max(1950, x.desde ?? 1950), x.lado ?? 0]); writeFileSync(join(dir, `${k}.webp`), Buffer.from(t.split(',')[1], 'base64')); n++; }
   console.log(n, 'miniaturas'); await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });

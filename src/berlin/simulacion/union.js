@@ -3,6 +3,8 @@ import { EDIFICIOS as E } from './catalogo.js';
 import { limitar as lim } from './ciudad.js';
 import { fecha } from './tiempo.js';
 import { ensancha } from './rival.js';
+import { deGrupos } from './grupos.js';
+import { humorNormas, norma as deNorma } from './normas.js';
 import { rentaMon } from './monumentos.js';
 import { aplicar, aviso, contar, cuadrillas, cuentas, gana, gasta, impuestos, inversores, jornales, noticia, talla } from './partida.js';
 
@@ -52,7 +54,7 @@ export function fabrica(P, id, modo) {
 export function politica(P, k, v) { if (P.unida) P.unida[k] = v; }
 
 export function vivirUnida(P, dt) {
-  const u = P.unida, M = MUNDOS[u.mundo], A = cuentas(P, 2), [w, e] = u.mitad, an = (P.mes - u.desde) / 12, bono = (k) => u.bonos.reduce((s, b) => s + (b[k] ?? 0), 0); u.pob = w.pob + e.pob; u.bonos = u.bonos.filter((b) => b.hasta > P.mes);
+  const u = P.unida, M = MUNDOS[u.mundo], A = cuentas(P, 2), [w, e] = u.mitad, an = (P.mes - u.desde) / 12, bono = (k) => u.bonos.reduce((s, b) => s + (b[k] ?? 0), 0) + (u.normas ? (k === 'ani' ? humorNormas(u) : deNorma(u, k)) : 0) + (u.gr ? deGrupos(u, k) : 0); u.pob = w.pob + e.pob; u.bonos = u.bonos.filter((b) => b.hasta > P.mes);
   u.tope = Math.max(u.tope, u.pob); const R = rentaMon(P, 2); A.tie += R.tie; u.brig = jornales(u); u.mat = Math.min(900, u.mat + (14 + A.ladrillo) * dt);
   // trabajo por mitades: quien vive en una puede trabajar en la otra según lo cosida que esté
   const pasa = lim(0.15 + u.costura / 110, 0, 0.9), manoW = w.pob * 0.46, manoE = e.pob * 0.5, veb = (P.A[1].n.veb ?? 0) * E.veb.empleo, pW = P.A[0].empleo + w.pob * 0.16, pE = P.A[1].empleo - veb * lim(an * 0.09, 0, 0.75) + e.pob * 0.17, sobraW = Math.max(0, pW - manoW), sobraE = Math.max(0, pE - manoE);
@@ -60,6 +62,7 @@ export function vivirUnida(P, dt) {
   u.prd += u.prd * 0.0011 * (0.6 + u.conf / 100) * (u.prd > 4 ? 0.5 : 1) * dt; w.prd += (u.prd * 1.03 - w.prd) * 0.02 * dt; e.prd += (u.prd * (0.72 + u.costura / 400) - e.prd) * 0.012 * dt;
   const imp = impuestos(u); gana(u, 'Impuestos', imp * dt); gana(u, M.quien, 13 * talla(u) * M.ayuda * (0.5 + u.pat / 100) * (an < 8 ? 1 : 0.75) * Math.sqrt(u.prd) * dt); gana(u, 'Visitantes', (A.tur * 0.35 + Math.min(14, an) * 0.8 + R.ani * 0.3) * dt);
   gasta(u, 'Se pierde por el camino', imp * (u.pufo / 260) * dt); gasta(u, 'Servicios', A.mes * (0.45 + u.prd * 0.4) * dt); gasta(u, 'Ayuntamiento', 0.2 * Math.sqrt(u.pob / 1000) * u.prd * dt); gasta(u, 'Paro y pensiones', u.paro * 0.5 * Math.sqrt(u.mano / 1000) * u.prd * dt); gasta(u, 'Fábricas del Este', (P.A[1].n.veb ?? 0) * 0.1 * Math.sqrt(u.prd) * dt); if (u.deuda) gasta(u, 'Intereses', u.deuda * (u.mundo === 'quiebra' ? 0.007 : 0.0045) * dt);
+  if (u.normas) { u.pat += deNorma(u, 'pat') * dt; const d = deNorma(u, 'din') * talla(u) * u.prd * dt; if (d) (d > 0 ? gana : gasta)(u, 'Normas de la ciudad', Math.abs(d)); }
   if (u.din < 0) { u.deuda -= u.din; u.din = 0; if (u.deuda > 700) { u.deuda = 420; u.mando -= 15; u.ani -= 8; aviso(P, 'mal', 'La ciudad no puede pagar. Los acreedores perdonan una parte y se quedan con dos edificios y la paciencia.'); } } else if (u.din > 60 && u.deuda) { const v = Math.min(u.deuda, (u.din - 60) * 0.08 * dt); u.deuda -= v; u.din -= v; } if (u.din > 160) u.din -= (u.din - 160) * 0.04 * dt;
   const mc = 48 + M.conf * 0.5 - (u.tasa - 20) * 1.2 + (u.costura - 40) * 0.12 + R.conf * 0.5 + bono('conf'); u.conf = lim(u.conf + (lim(mc, 5, 95) - u.conf) * 0.06 * dt, 0, 100); cuadrillas(P, u, dt); inversores(P, u, A, dt);
   for (const c of u.cortes) if (c.q) { c.q -= dt; if (c.q <= 0) { c.q = 0; c.ok = 1; u.costura = lim(u.costura + 2.5, 0, 100); u.ani += 0.8; aviso(P, 'bien', `${c.n} vuelve a ser una sola calle.`); noticia(P, 2, `Se reabre ${c.n}. El primero en cruzar es un señor que solo iba a por el pan.`, 'inventado', 2, { titulo: `${c.n}, de punta a punta` }); } }
@@ -70,7 +73,7 @@ export function vivirUnida(P, dt) {
   u.lo = (u.lo ?? 0) + dt * (u.conf / 50) * 1.6; if (u.lo >= 1) { const c = [...P.red.parcelas.values()].filter((p) => p.k === 'altbau' && !p.obra && !p.m && !p.pr && p.d < 2 && p.a < 1962 && (p.b * 31 + p.id) % 3 === 0); while (u.lo >= 1) { u.lo--; const p = c.splice(Math.floor(P.az() * c.length), 1)[0]; if (!p) break; p.d = 0; p.e = 0; if (P.az() < 0.5) p.k = 'loft'; P.cambios.add(p.id); } }
   const casas = A.buena / u.pob, soc = ((A.n.social ?? 0) + (A.n.panel ?? 0) + (A.n.pisos ?? 0)) / Math.max(1, A.total) * 100, ma = lim(20 + (u.conf - 40) * 0.5 + (1.08 - casas) * 90 + (A.n.loft ?? 0) * 0.05 + (A.n.club ?? 0) * 0.3 - soc * 0.9 + an * 0.7, 4, 98); u.alq += (ma - u.alq) * 0.02 * dt;
   const S = u.s, ps = u.pob; S.com = 1; S.cal = 1; S.tec = lim(casas, 0, 1.1); S.tra = lim(1 - u.paro * 2.2, 0, 1); S.ser = 0.35 * lim(A.cab / ps, 0, 1) + 0.35 * lim(A.sal / ps, 0, 1) + 0.15 * lim(A.gus / ps, 0, 1.2) + 0.15 * lim(A.ale / ps, 0, 1.2); S.bie = lim((A.tie / ps) * 1.05, 0, 1); u.bie = S.bie * u.prd;
-  for (const [i, m] of [w, e].entries()) { const a = P.A[i], v = 100 * (0.32 + 0.2 * lim((a.casa / m.pob - 0.3) / 0.7, 0, 1) + 0.16 * lim(1 - m.paro * 2, 0, 1) + 0.18 * lim(m.prd / 3.6, 0, 1) + 0.14 * S.ser) - u.alq * 0.06; m.nivel += (lim(v, 5, 100) - m.nivel) * 0.12 * dt; const q = 6 + m.nivel * 0.62 - m.paro * 34 + (u.costura - 40) * 0.08 - (u.alq - 30) * 0.1 + R.ani * 0.6 + bono('ani') + (u.lib - 60) * 0.1; m.ani += (lim(q, 3, 97) - m.ani) * 0.1 * dt; }
+  for (const [i, m] of [w, e].entries()) { const a = P.A[i], v = 100 * (0.32 + 0.2 * lim((a.casa / m.pob - 0.3) / 0.7, 0, 1) + 0.16 * lim(1 - m.paro * 2, 0, 1) + 0.18 * lim(m.prd / 3.6, 0, 1) + 0.14 * S.ser) - u.alq * 0.06; m.nivel += (lim(v, 5, 100) - m.nivel) * 0.12 * dt; const q = 6 + m.nivel * 0.62 - m.paro * 34 + (u.costura - 40) * 0.08 - (u.alq - 30) * 0.1 + R.ani * 0.6 + bono('ani') + (u.lib + bono('lib') - 60) * 0.1; m.ani += (lim(q, 3, 97) - m.ani) * 0.1 * dt; }
   u.nivel = medio(w, e, 'nivel'); u.ani = lim(u.ani + (medio(w, e, 'ani') - u.ani) * 0.12 * dt, 0, 100);
   const brecha = Math.abs(w.nivel - e.nivel) + Math.abs(w.paro - e.paro) * 60, hechas = u.cortes.filter((c) => c.ok).length / Math.max(1, u.cortes.length); u.abiertas = hechas; const mcz = lim(12 + hechas * 36 + Math.min(20, an * 1.1) + 16 - brecha * 1.5 - (u.reclama > 200 ? 5 : 0), 0, 100); u.costura = lim(u.costura + (mcz - u.costura) * 0.02 * dt, 0, 100); u.brecha = brecha;
   const v = e.pob * lim((w.nivel - e.nivel + (e.paro - w.paro) * 50) * 0.00006, -0.0006, 0.0014) * dt; e.pob -= v; w.pob += v * 0.6; for (const m of [w, e]) m.pob += m.pob * lim((casas - 0.98) * 0.004 + (u.ani - 50) * 0.00002, -0.0008, 0.0011) * dt; P.marcha = v / dt;

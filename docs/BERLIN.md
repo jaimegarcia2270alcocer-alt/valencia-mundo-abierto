@@ -292,6 +292,28 @@ Se consultaron resúmenes de búsqueda de estas páginas, no todos los documento
 - Sputnik (4-10-1957), Gagarin, el Nobel de Marshall, las fechas de mando de presidentes y dirigentes soviéticos y las de Pieck y Grotewohl: de memoria, sin buscar fuente.
 - Cartas de vecinos sobre la semana de 40 horas, las aulas de 1968, los okupas y los grupos de paz: llevan el sello «basado».
 
+## Grupos y leyes
+
+`grupos.js` y `normas.js`. Los grupos existieron (partidos, sindicatos, iglesias, asociaciones), pero su peso, su trato y lo que votan son del juego. En el Este el resultado público es siempre «por unanimidad» y el juego enseña cómo iba de verdad la mesa: es sátira, no un dato.
+
+| Hecho que sale en una ficha | Fuente |
+|---|---|
+| Resultados de las elecciones de Berlín Oeste; la Lista Alternativa entra el 10-5-1981 con un 7,2 % | [wahlrecht.de](https://www.wahlrecht.de/ergebnisse/berlin.htm), [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131853/10-mai-1981/) |
+| El 9-3-1972 la Cámara Popular votó por primera vez con noes y abstenciones. No se da la cifra: las fuentes no coinciden | [Fundación Rosa Luxemburg](https://www.rosalux.de/news/id/52742/das-abtreibungsrecht-in-der-ddr) |
+| 169 casas ocupadas en 1981 y contrato de la última, la 78, en 1984 | [Berliner Zeitung](https://www.berliner-zeitung.de/article/berliner-hausbesetzer-in-den-achtzigern-vom-senat-bekaempft-vom-magistrat-geduldet-2158298), [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/jugendkulturen-in-deutschland/36244/hausbesetzer-ii/) |
+| Última línea de tranvía del Oeste, la 55 | [Tagesspiegel](https://www.tagesspiegel.de/berlin/tschus-55-zum-abschied-der-letzten-strassenbahn-3875077.html) |
+| Prima por vivir en Berlín Oeste | [Berliner Zeitung](https://www.berliner-zeitung.de/article/berlin-wurde-ueber-jahrzehnte-aufgepaeppelt-der-westteil-der-stadt-genauso-wie-die-hauptstadt-der-ddr-zitterpraemien-und-notopfer-8572) |
+| Intershop, 1962 | [Deutschlandmuseum](https://www.deutschlandmuseum.de/en/history/calendar/1962-12-14-ddr-intershops/) |
+| Semana de cinco días en el Este, 28-8-1967 | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131655/28-august-1967/), [FDGB-Lexikon](https://library.fes.de/FDGB-Lexikon/texte/sachteil/a/Arbeitszeit.html) |
+| Programa de vivienda, 2-10-1973 | [bpb](https://www.bpb.de/themen/zeit-kulturgeschichte/deutschland-chronik/131866/2-oktober-1973/) |
+| East Side Gallery | [Berlin.de](https://www.berlin.de/landesdenkmalamt/denkmale/berliner-mauer/mauer-denkmale/east-side-gallery-648157.php) |
+
+Las fuentes se leyeron en el resumen del buscador, no en la página. Sin buscar todavía: fecha de la Universidad Libre (fin de 1948), registro de la iglesia de Sion (noviembre de 1987), Stasi (8-2-1950) y FDJ (marzo de 1946).
+
+## Ambulancias, bomberos y policía
+
+`urgencias.js`. Parque de bomberos y comisaría son edificios inventados con rótulo de verdad («Feuerwehr», «Polizei»). Los colores de los coches por año son aproximados. Los edificios nuevos van al final de `catalogo.js`: las partidas guardan el número de orden.
+
 ## Lo que tiene Valencia y a Berlín le falta
 
 | En Valencia | En Berlín |
@@ -303,7 +325,9 @@ Se consultaron resúmenes de búsqueda de estas páginas, no todos los documento
 | Consejeros con don y vicio | Hecho. Seis caras son fotos de archivo; quien no la tiene lleva una ficha con sus iniciales, porque Commons rechazó las descargas |
 | Cartas al alcalde, promesas y lista de pendientes | Hecho |
 | Sindicatos y huelgas | Hecho; en el Este es «una pausa larga» |
-| Normas de la ciudad | Hecho: cuatro por lado |
+| Leyes con trámite y grupos que empujan | Hecho: ocho leyes por lado y cuatro al unirse; seis grupos por lado, se habla, se promete y se vota |
+| Ambulancias, bomberos y policía | Hecho: salen de su edificio, van por calle y no cruzan la raya |
+| Globos que explican, gráficas y «En marcha» | Hecho |
 | Nivel de vida, familias, ayudas de fuera | Hecho |
 | Liga y chismes de la calle | Hecho |
 | Distritos con normas propias | Hecho: cada barrio puede tener su carácter, cuatro por lado, y rinde según lo construido |

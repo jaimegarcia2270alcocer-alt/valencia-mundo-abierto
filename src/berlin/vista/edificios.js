@@ -114,7 +114,7 @@ function nave(t, F, p, x, c, tono) {
 }
 /** Lo que no llega a hacer manzana: detrás solo hay campo. */
 /** Edificios que ya traen su patio puesto: detrás no llevan garajes. */
-const SUELTO = new Set(['tejar', 'mercado', 'carbonera', 'comedor', 'escuela', 'guarderia', 'hospital', 'cocheras', 'social', 'panel']);
+const SUELTO = new Set(['tejar', 'mercado', 'carbonera', 'comedor', 'escuela', 'guarderia', 'hospital', 'cocheras', 'social', 'panel', 'bomberos', 'guardia']);
 const BAJOS = new Set(['barracon', 'bomba', 'huerto', 'parque', 'deposito']);
 /** El suelo pisado de un patio, girado al azar para que no se repita. */
 function terrazo(t, r, h) { const g = Math.floor(azar(t.m * 9.7) * 4), U = [[0, 0], [1, 0], [1, 1], [0, 1]], uv = U.map((_, i) => U[(i + g) % 4]); t.de('patio', '#ffffff').cuadro(t.en(-r, -r, h), t.en(r, -r, h), t.en(r, r, h), t.en(-r, r, h), [0, 0, 1], uv); }

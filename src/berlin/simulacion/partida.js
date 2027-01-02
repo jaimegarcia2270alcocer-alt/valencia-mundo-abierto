@@ -1,9 +1,11 @@
 // Las reglas de Berlín. Dos mitades con las mismas funciones: la que lleva el jugador y la que lleva la máquina. No sabe nada del dibujo.
 // Tiempo: P.mes cuenta meses desde julio de 1945 (0). Un paso es una semana hasta 1950, media quincena hasta 1962 y un mes después.
 import { abierta, abrirPlan, apunta, camino, estorba, PROPIA, proyecto, punta, quitar, rehace, tenderPropia } from './propias.js';
-import { norma as deNorma } from './normas.js';
+import { humorNormas, norma as deNorma } from './normas.js';
+import { deGrupos, vivirGrupos } from './grupos.js';
 import { latir } from './pulso.js';
 import { gastoRonda, orden as deOrden, vivirOrden } from './orden.js';
+import { animoUrgencias, vivirUrgencias } from './urgencias.js';
 import { vivirCanje } from './canje.js';
 import { deBarrio, vivirBarrios } from './barrios.js';
 import { deRutas, vivirRutas } from './rutas.js';
@@ -13,7 +15,7 @@ import { abrir, dado, limitar as lim, plano, vacia } from './ciudad.js';
 import { cuando, fecha } from './tiempo.js';
 import { CARTAS } from './cartas.js';
 import { SUCESOS, AZAR } from './sucesos.js';
-import { mandar, decidir } from './rival.js';
+import { mandar, decidir, valora } from './rival.js';
 import { nacerFamilias, vivirFamilias } from './familias.js';
 import { unir, vivirUnida } from './union.js';
 import { DESPUES } from './despues.js';
@@ -144,7 +146,7 @@ export function cuadrillas(P, l, dt) {
 }
 
 // ---- lo que manda el patrón y lo que se gasta ----
-const bono = (l, k) => l.bonos.reduce((s, b) => s + (b[k] ?? 0), 0) + (l.normas ? deNorma(l, k) : 0) + (l.ord ? deOrden(l, k) : 0) + (l.barE && k !== 'com' ? deBarrio(l, k) : 0) + (l.rut ? deRutas(l, k) : 0);
+const bono = (l, k) => l.bonos.reduce((s, b) => s + (b[k] ?? 0), 0) + (l.normas ? deNorma(l, k) : 0) + (l.gr ? deGrupos(l, k) : 0) + (l.ord ? deOrden(l, k) : 0) + (l.barE && k !== 'com' ? deBarrio(l, k) : 0) + (l.rut ? deRutas(l, k) : 0);
 export function tiempo(P) { const { a, m } = fecha(P.mes); return FRIO[m - 1] * (a === 1947 && m < 4 ? 1.55 : a === 1946 && m === 12 ? 1.35 : a === 1979 && m < 3 ? 1.4 : 1); }
 function abasto(P, l, A, dt) {
   const miles = l.pob / 1000, a = P.mes / 12, frio = tiempo(P), cerco = l.k === OESTE && P.bloqueo ? P.bloqueo : 0;
@@ -194,6 +196,7 @@ function paso(P, l, dt) {
   }
   if (l.ord) gasta(l, 'Patrullas', gastoRonda(l) * talla(l) * (l.k ? 1 : l.prd) * dt);
   if (l.barE && !P.unida) { l.pat = lim(l.pat + deBarrio(l, 'pat') * dt, 0, 100); l.com += (deBarrio(l, 'com') * l.pob * dt) / 1000; const d = deBarrio(l, 'din') * talla(l) * (l.k ? 1 : l.prd) * dt; if (d > 0) gana(l, 'Barrios con carácter', d); }
+  if (l.gr) l.pat += deGrupos(l, 'pat') * dt;
   if (l.normas) { l.pat += deNorma(l, 'pat') * dt; const d = deNorma(l, 'din') * talla(l) * (l.k ? 1 : l.prd) * dt; if (d) (d > 0 ? gana : gasta)(l, 'Normas de la ciudad', Math.abs(d)); }
   if (l.din < 0) { l.deuda += -l.din; l.din = 0; if (l.deuda > (150 + 100 * l.prd) * talla(l)) { l.deuda *= 0.6; l.pat -= 14; l.ani -= 8; P.hitos.quiebra = (P.hitos.quiebra ?? 0) + 1; noticia(P, l.k, 'Los acreedores perdonan una parte y cobran el resto en disgustos.', 'inventado', 3); } } else if (l.deuda && l.din > 40) { const v = Math.min(l.deuda, (l.din - 40) * 0.1 * dt); l.deuda -= v; l.din -= v; }
   const S = l.s; S.tec = lim(A.buena / pob, 0, 1.1); S.tra = lim(1 - l.paro * 2.2, 0, 1); S.ser = 0.35 * cab + 0.35 * lim(A.sal / pob, 0, 1) + 0.15 * lim(A.gus / pob, 0, 1.2) + 0.15 * lim(A.ale / pob, 0, 1.2); S.ser *= 1 - l.vec.falta * 0.4;
@@ -202,11 +205,17 @@ function paso(P, l, dt) {
   // seguridad del Estado: saber más cuesta que la gente hable menos
   l.vig = l.k === ESTE ? A.vig : 0; const metaM = l.k === ESTE ? 14 + l.vig * 8 + bono(l, 'miedo') : 7 + bono(l, 'miedo'), metaL = l.k === ESTE ? 46 - l.vig * 4.5 + P.ref * 0.4 - (P.muro === 1 ? 8 : 0) + bono(l, 'lib') : 72 - Math.max(0, P.ten - 50) * 0.2 + bono(l, 'lib');
   l.miedo += (lim(metaM, 0, 100) - l.miedo) * 0.06 * dt; l.lib += (lim(metaL, 0, 100) - l.lib) * 0.05 * dt;
-  const compara = lim((l.nivel - o.nivel) * 0.22, -10, 8) * (P.muro === 1 && o.k ? 0.5 : 1), metaA = 14 - Math.min(17, P.mes * 0.034) + l.nivel * 0.68 + (S.com < 0.9 ? -(0.9 - S.com) * 45 : 0) - (1 - S.agua) * 14 + R.ani + (A.tranvia ? 1.5 : 0) - lim(l.vec.acoge / pob - 0.004, 0, 0.1) * 160 + 10 * lim(1 - P.mes / 48, 0, 1) + compara + (l.lib - 50) * 0.14 - l.miedo * 0.12 - (l.turno === 2 ? 3 : 0) - (P.ten > 70 ? 4 : 0) + bono(l, 'ani');
+  const metaA = motivosAnimo(P, l, R).reduce((v, m) => v + m[1], 0);
   l.ani += (lim(metaA, 2, 96) - l.ani) * 0.12 * dt; l.metaA = metaA;
   l.hilos = Math.min(12, l.hilos + (0.16 + Math.min(1.2, A.hil) * 0.22 + l.vig * 0.03) * dt); l.pat = lim(l.pat + (50 - l.pat) * 0.012 * dt, 0, 100); l.ani = lim(l.ani, 0, 100); l.conf = lim(l.conf, 0, 100);
   // vuelve gente del campo y del frente mientras haya cama, agua y sopa; las tiendas de campaña duran unos años
   const cama = A.casa * 1.04 - l.vec.vacias + 420 * lim(1 - P.mes / 54, 0, 1), hueco = cama - l.pob, tira = lim(0.25 + l.ani / 60, 0.2, 1.3) * (S.com < 0.6 ? 0.3 : 1) * (0.35 + 0.65 * S.agua) * (1 - lim(l.paro - 0.3, 0, 0.4)); l.camas = Math.round(hueco); l.pob = Math.max(120, l.pob + (hueco > 0 ? Math.min(hueco * 0.55, l.pob * 0.3 + 90) * tira : hueco * 0.08) * dt);
+}
+/** De dónde sale el ánimo de una mitad: [motivo, puntos]. La suma es adonde va; cada mes se acerca un poco. */
+export function motivosAnimo(P, l, R = rentaMon(P, l.k)) {
+  const o = P.lados[1 - l.k], A = P.A[l.k], S = l.s, r = [['Nivel de vida', l.nivel * 0.68], ['Recuerdos de la guerra', 14 - Math.min(17, P.mes * 0.034) + 10 * lim(1 - P.mes / 48, 0, 1)], ['Comparado con el otro lado', lim((l.nivel - o.nivel) * 0.22, -10, 8) * (P.muro === 1 && o.k ? 0.5 : 1)], ['Hambre', S.com < 0.9 ? -(0.9 - S.com) * 45 : 0], ['Falta agua', -(1 - S.agua) * 14], ['Monumentos en pie', R.ani], ['Hay tranvía', A.tranvia ? 1.5 : 0], ['Recién llegados sin sitio', -lim(l.vec.acoge / l.pob - 0.004, 0, 0.1) * 160], ['Libertad', (l.lib - 50) * 0.14], ['Miedo', -l.miedo * 0.12], ['Jornada larga', l.turno === 2 ? -3 : 0], ['Se habla de guerra', P.ten > 70 ? -4 : 0]];
+  for (const b of l.bonos) if (b.ani) r.push([b.por || 'Lo último que se decidió', b.ani]);
+  r.push(['Se acostumbran a lo bueno', -Math.max(0, l.nivel - 60) * 0.18], ['Normas de la ciudad', l.normas ? humorNormas(l) : 0], ['Grupos contentos o enfadados', l.gr ? deGrupos(l, 'ani') : 0], ['Robos y patrullas', l.ord ? deOrden(l, 'ani') : 0], ...(l.k === P.lado && P.ur ? [['Ambulancias y bomberos', animoUrgencias(P)]] : []), ['Barrios con carácter', l.barE ? deBarrio(l, 'ani') : 0], ['Lo que llega de fuera', l.rut ? deRutas(l, 'ani') : 0]); return r;
 }
 /** Inversores: solo donde hay permiso, y con ganas según confianza, impuestos y lo que falte. */
 export function demanda(P, l, A) { const pob = l.pob; return { 1: lim(0.45 + (l.ani - 45) * 0.008 - l.paro, 0, 1), 2: lim(1.05 - A.tie / pob, 0.03, 1), 3: lim(l.paro * 3 + 0.12, 0.05, 1), 4: P.mes > cuando(1956) ? lim(l.paro * 2 + l.prd * 0.14, 0, 1) : 0 }; }
@@ -314,6 +323,9 @@ function urnas(P) {
   aplicar(P, 0, gana_ ? { ani: 3, conf: 5, hilos: 1 } : { conf: -10, pat: -4, bono: { inv: -0.25, dura: 16, por: 'Coalición' } }); const t = gana_ ? `Elecciones: tu lista saca el ${v.toFixed(1).replace('.', ',')} % y sigue al mando.` : `Elecciones: ${v.toFixed(1).replace('.', ',')} %. Hay que gobernar con otros tres partidos y una comisión.`; noticia(P, 0, t, 'inventado', 3); if (P.lado === OESTE) aviso(P, gana_ ? 'bien' : 'mal', t);
 }
 
+const socorrer = (P, l, dt) => vivirUrgencias(P, l, dt, { cuenta: (titulo, t) => noticia(P, l.k, t, 'inventado', 1, { titulo }) });
+const politiquear = (P, l, dt) => vivirGrupos(P, l, dt, { avisa: (c, t) => aviso(P, c, t, { ir: 'panel:despacho' }), cuenta: (titulo, t) => noticia(P, l.k, t, 'inventado', 2, { titulo }), vale: (e) => valora(P, l, e, P.caracter) });
+
 // ---- un paso ----
 export const duracion = (mes) => (mes < cuando(1950) - 0.01 ? 0.25 : mes < cuando(1962) - 0.01 ? 0.5 : 1);
 export function avanzar(P) {
@@ -322,8 +334,8 @@ export function avanzar(P) {
   if (P.m.planK) { ponPlan(P, P.m.planK); delete P.m.planK; delete P.m.planEspera; }
   const dt = duracion(P.mes); P.mes = Math.round((P.mes + dt) * 100) / 100; P.tic++; contar(P);
   for (const l of P.unida ? [P.unida] : P.lados) l.flujo = Math.floor(P.mes) !== Math.floor(P.mes - dt) ? ((l.ayer = l.flujo), { in: {}, out: {} }) : l.flujo;
-  if (P.unida) { vivirUnida(P, dt); intrigar(P, P.unida, dt); } else {
-    for (const l of P.lados) { cuadrillas(P, l, dt); paso(P, l, dt); patron(P, l); intrigar(P, l, dt); vivirEmpresarios(P, l, dt); vivirLucha(P, l); vivirOrden(P, l, dt); vivirBarrios(P, l); vivirRutas(P, l, dt); } vivirCanje(P, dt);
+  if (P.unida) { vivirUnida(P, dt); intrigar(P, P.unida, dt); politiquear(P, P.unida, dt); socorrer(P, P.unida, dt); } else {
+    for (const l of P.lados) { cuadrillas(P, l, dt); paso(P, l, dt); patron(P, l); intrigar(P, l, dt); vivirEmpresarios(P, l, dt); vivirLucha(P, l); vivirOrden(P, l, dt); vivirBarrios(P, l); vivirRutas(P, l, dt); politiquear(P, l, dt); } socorrer(P, P.lados[P.lado], dt); vivirCanje(P, dt);
     for (const f of llegan(P)) aviso(P, 'figura', `${f.puesto}: ${f.n}`, { fig: f.k });
     marchas(P, dt); planes(P); programas(P); urnas(P); for (const l of P.lados) vivirRecados(P, l);
     for (const a of P.activos) if (a.cada) { aplicar(P, a.l, Object.fromEntries(Object.entries(a.cada).map(([q, v]) => [q, typeof v === 'number' ? v * dt : Object.fromEntries(Object.entries(v).map(([w, z]) => [w, z * dt]))]))); } P.activos = P.activos.filter((a) => a.hasta > P.mes);
@@ -333,14 +345,14 @@ export function avanzar(P) {
   }
   historia(P); latir(P); vivirFamilias(P, dt); imprimir(P);
   if (P.m.unirse && !P.cola.length) { delete P.m.unirse; unir(P); }
-  if (Math.floor(P.mes) !== Math.floor(P.mes - dt)) { const g = P.unida; P.serie.push(g ? [Math.floor(P.mes), Math.round(g.mitad[0].nivel), Math.round(g.mitad[1].nivel), Math.round(g.mitad[0].pob / 1000), Math.round(g.mitad[1].pob / 1000), Math.round(g.ani), Math.round(g.costura)] : [Math.floor(P.mes), Math.round(P.lados[0].nivel), Math.round(P.lados[1].nivel), Math.round(P.lados[0].pob / 1000), Math.round(P.lados[1].pob / 1000), Math.round(P.lados[P.lado].ani), Math.round(P.ten)]); }
+  if (Math.floor(P.mes) !== Math.floor(P.mes - dt)) { const g = P.unida; P.serie.push(g ? [Math.floor(P.mes), Math.round(g.mitad[0].nivel), Math.round(g.mitad[1].nivel), Math.round(g.mitad[0].pob / 1000), Math.round(g.mitad[1].pob / 1000), Math.round(g.ani), Math.round(g.costura)] : [Math.floor(P.mes), Math.round(P.lados[0].nivel), Math.round(P.lados[1].nivel), Math.round(P.lados[0].pob / 1000), Math.round(P.lados[1].pob / 1000), Math.round(P.lados[P.lado].ani), Math.round(P.ten)]); const l = g ?? P.lados[P.lado], f = fecha(P.mes); P.serie.at(-1).push(Math.round(l.pob), Math.round(l.din * 10) / 10, Math.round(l.pat), Math.round((l.paro ?? 0) * 1000) / 10, Math.round(l.conf ?? 0), Math.round(l.nivel), f.a * 12 + f.m - 1); }
   if (P.cola.length && !P.decision) P.decision = P.cola.shift(); return true;
 }
 function tropiezo(P, k) { const l = P.lados[k]; l.pat = 34; l.mat *= 0.5; l.din *= 0.5; l.ani -= 5; const t = k ? 'Moscú manda a un inspector. Durante unos meses firma él y tú sujetas la pluma.' : 'Washington congela las ayudas y envía a un señor con maletín. Se queda unos meses.'; noticia(P, k, t, 'inventado', 3); if (k === P.lado) aviso(P, 'mal', t); }
 export function elegirBot(P, d) { return decidir(P, d, d.k, true); }
 
 // ---- guardar y cargar ----
-const FUERA = ['red', 'mapa', 'az', 'cambios', 'A', 'mods'];
+const FUERA = ['red', 'mapa', 'az', 'cambios', 'A', 'mods', 'cacheUr'];
 export function guardar(P) { const o = {}; for (const k in P) if (!FUERA.includes(k)) o[k] = P[k]; o.r = P.az.lee(); const ks = Object.keys(E); o.cs = [...P.red.tramos.keys()].filter((i) => i < PROPIA); const pr = apunta(P.red); if (pr) o.pr = pr; o.ps = [...P.red.parcelas.values()].map((p) => [p.k ? ks.indexOf(p.k) : -1, p.d, p.e, p.m, p.z, p.a, p.obra ? [ks.indexOf(p.obra.k), p.obra.h, p.obra.t, p.obra.q] : 0, p.pr ?? 0, p.mj ?? 0, p.rf ?? 0]); return JSON.stringify(o); }
 export function cargar(texto, mapa) {
   const o = JSON.parse(texto); if (!LEE.includes(o.v)) throw new Error('Esta partida es de otra versión.'); const { ps, cs, r, pr: suyas, ...x } = o, red = vacia(mapa), az = dado(1); az.pon(r); const P = { ...x, v: VERSION, red, mapa, az, cambios: new Set() }, ks = Object.keys(E); let i = 0; cs.forEach((id, n) => abrir(red, mapa, id, n < cs.length - 1)); if (suyas) rehace(red, mapa, suyas);
@@ -348,4 +360,4 @@ export function cargar(texto, mapa) {
 }
 /** Comprar género fuera con divisas (Este) o traer mercancía barata (los demás). */
 export function importar(P, l) { const d = Math.round(100 * Math.max(1, l.prd) * talla(l)) / 10; if (l.din < d) return 'No hay dinero.'; if ((l.imp ?? -9) + 4 > P.mes) return 'Los barcos anteriores aún están llegando.'; l.imp = P.mes; gasta(l, 'Naranjas y café', d); l.bonos.push({ bie: 0.2 * l.prd, ani: 3, hasta: P.mes + 7, por: 'Naranjas' }); noticia(P, l.k, 'Llegan naranjas. Se forma una cola de gente contenta, que es un tipo de cola que no figuraba en los modelos.', 'inventado', 2, { titulo: 'Hay naranjas' }); return ''; }
-export { cargoDe, casas, GENTE_BARRIO, GENTE_PERMISOS, plano, camino, proyecto, punta };
+export { humorNormas, cargoDe, casas, GENTE_BARRIO, GENTE_PERMISOS, plano, camino, proyecto, punta };

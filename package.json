@@ -13,6 +13,7 @@
     "equilibrio": "node pruebas/equilibrio.mjs",
     "guardado": "node pruebas/guardado.mjs",
     "berlin:robot": "node pruebas/berlin-robot.mjs",
+    "berlin:despacho": "node pruebas/berlin-despacho.mjs",
     "berlin:equilibrio": "node pruebas/berlin-equilibrio.mjs",
     "test": "node --test \"pruebas/*.test.js\""
   },

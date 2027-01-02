@@ -14,9 +14,18 @@ const puntos = (n, atributos, vs, fs) => {
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { reloj, alto }, vertexShader: vs, fragmentShader: fs })); m.frustumCulled = false; m.renderOrder = 5; return m;
 };
 
+/** La señal redonda que flota encima de un sitio. */
+export function signo(fondo, camino) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 96;
+  g.beginPath(); g.arc(48, 48, 42, 0, 7); g.fillStyle = '#fdfcf7'; g.fill(); g.lineWidth = 7; g.strokeStyle = fondo; g.stroke(); g.fillStyle = fondo; g.fill(new Path2D(camino));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.PointsMaterial({ map: t, size: 26, sizeAttenuation: false, transparent: true, depthTest: false, alphaTest: 0.1 });
+}
+
 export class Sirenas {
-  constructor() {
-    this.grupo = new THREE.Group(); this.l = []; this.visto = null; this.humo = new Humo(); this.grupo.add(this.humo.malla); this.sellos = '';
+  /** ruta(P, clase, parcela): por dónde va. tinta(clase, año): de qué color es el coche. */
+  constructor(ruta = camino, tinta = pintura) {
+    this.ruta = ruta; this.tinta = tinta; this.grupo = new THREE.Group(); this.l = []; this.visto = null; this.humo = new Humo(); this.grupo.add(this.humo.malla); this.sellos = '';
     this.luces = puntos(TOPE * 2, { tono: 3 }, 'attribute vec3 tono; varying vec3 c; uniform float alto; void main() { c = tono; vec4 q = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * q; gl_PointSize = clamp(2.6 * alto / -q.z, 4., 70.); }',
       'varying vec3 c; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = pow(max(0., 1. - d), 2.2) + step(d, .22); if (a * c.b < .02) discard; gl_FragColor = vec4(mix(c, vec3(1.), step(d, .18) * .7), min(1., a)); }');
     // cada lengua de fuego sube, se estrecha y se apaga
@@ -26,7 +35,7 @@ export class Sirenas {
     this.agua = puntos(GOTAS * 3, { a: 3, d: 1 }, `attribute vec3 a; attribute float d; uniform float reloj, alto; void main() { float t = fract(reloj * .9 + d); vec3 p = mix(a, position, t); p.y += 16. * t * (1. - t) * .45; p.x += sin(d * 90.) * t * .7; p.z += cos(d * 70.) * t * .7;
       vec4 q = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; gl_PointSize = clamp((.35 + t * .6) * alto / -q.z, 1., 26.); }`,
       'void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; gl_FragColor = vec4(.86, .93, .97, .5 * (1. - d)); }');
-    this.grupo.add(this.fuego, this.agua, this.luces); this.signos = {};
+    this.grupo.add(this.fuego, this.agua, this.luces); this.signos = { fuego: signo('#c8342b', 'M50 16c4 12 18 20 18 38a20 20 0 01-40 0c0-9 5-14 9-21 2 5 4 7 7 8 1-10 2-18 6-25z'), salud: signo('#1f7a4d', 'M40 24h16v16h16v16H56v16H40V56H24V40h16z'), robo: signo('#28528c', 'M48 18l26 8c0 24-8 40-26 52C30 66 22 50 22 26z') };
   }
 
   /** Lo nuevo que ha pasado en la partida se convierte en salidas. */
@@ -34,7 +43,7 @@ export class Sirenas {
     const U = P.urgencias; if (!U) return; if (this.P !== P || this.visto === null) { this.P = P; this.l = []; this.visto = U.n; }
     for (const u of U.l) {
       if (u.id <= this.visto) continue; const p = P.red.parcelas.get(u.p), t = p && P.red.tramos.get(p.t); if (!t || lejos || this.l.length >= TOPE || (u.k !== 'fuego' && this.l.length > TOPE - 3)) continue;
-      const c = u.de ? camino(P, u.k, p) : null, a = P.red.nodos.get(t.a), b = P.red.nodos.get(t.b), fin = Math.max(6, Math.min(t.largo - 6, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / t.largo));
+      const c = u.de ? this.ruta(P, u.k, p) : null, a = P.red.nodos.get(t.a), b = P.red.nodos.get(t.b), fin = Math.max(6, Math.min(t.largo - 6, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / t.largo));
       this.l.push({ u, k: u.k, p, c, t: t.id, fin, e: c ? 'va' : 'solo', i: 0, d: 0, reloj: 0, n: u.id, v: 0 });
     }
     this.visto = U.n;
@@ -52,7 +61,7 @@ export class Sirenas {
       if (m.e === 'para') { m.reloj += dt; if (m.reloj > PARA[m.k]) { m.e = 'vuelve'; m.v = 0; m.c = { ...m.c, l: [...N].reverse() }; m.i = -1; m.s = -m.s; m.d = ult.largo - m.d; } return true; }
       if (m.e === 'vuelve' && m.i < 0) { m.en = ult; m.v = Math.min(m.v + 4 * dt, 9); m.d += m.v * dt; if (m.d < ult.largo) return true; m.d -= ult.largo; m.i = 0; dt = 0; continue; }
       const t = a && b && red.tramos.get(a.tramos.find((k) => b.tramos.includes(k))); if (!t) return m.e === 'vuelve' ? false : m.i < N.length - 1 ? false : true;
-      const q = Math.min(1, carga(t)), tope = va ? 21 - 8 * q : TIPOS[t.tipo].velocidad * 1.1; m.en = t; m.s = t.a === a.id ? 1 : -1; m.v += Math.max(-14 * dt, Math.min(8 * dt, tope - m.v)); m.d += m.v * dt; dt = 0;
+      const q = Math.min(1, carga(t) || 0), tope = va ? 21 - 8 * q : TIPOS[t.tipo].velocidad * 1.1; m.en = t; m.s = t.a === a.id ? 1 : -1; m.v += Math.max(-14 * dt, Math.min(8 * dt, tope - m.v)); m.d += m.v * dt; dt = 0;
       if (m.d < t.largo) return true; m.d -= t.largo; m.i++; if (!va && m.i >= N.length - 1) return false;
     }
     return true;
@@ -66,7 +75,7 @@ export class Sirenas {
     this.l = this.l.filter((m) => {
       if (!P.red.parcelas.has(m.p.id)) return false; if (m.e === 'solo') { m.reloj += dt; if (m.reloj > (m.k === 'fuego' ? 26 : 8)) return false; } else if (!this.paso(P, m, dt)) return false;
       if (m.c && m.en) {
-        m.lado = m.e === 'para' ? 0.3 : m.e === 'vuelve' ? undefined : m.en.tipo === 3 ? 0.28 : 0.1; m.color = pintura(m.k, anyo); const o = pinta(m, m.en, m.s, COCHE[m.k]);
+        m.lado = m.e === 'para' ? 0.3 : m.e === 'vuelve' ? undefined : m.en.tipo === 3 ? 0.28 : 0.1; m.color = this.tinta(m.k, anyo); const o = pinta(m, m.en, m.s, COCHE[m.k]);
         if (o && m.e !== 'vuelve') for (const q of [-1, 1]) { const on = Math.sin(r * 15 + q * 1.57 + m.n) > 0 ? 1 : 0.08; L.position.setXYZ(nl, o.x + Math.sin(o.g) * 0.55 * q * tam, o.z + (m.k === 'robo' ? 1.75 : 2.85) * tam, o.y + Math.cos(o.g) * 0.55 * q * tam); L.tono.setXYZ(nl++, 0.16 * on, 0.42 * on, on); }
         m.sitio = o;
       }

@@ -19,6 +19,7 @@ import { noche as NOCHE, reloj as RELOJ, sembrarArroz } from './detalle.js';
 import { Grandes } from './grandes.js';
 import { Lago } from './lago.js';
 import { Hierba, Huerta } from './huerta.js';
+import { signo } from './sirenas.js';
 import { Coches } from './coches.js';
 import { Transportes } from './vias.js';
 import { Dedos } from './dedos.js';
@@ -31,13 +32,6 @@ import { BLOQUE, FONDO, FONDO_HUERTA, FRENTE, TIPOS, ZONA } from '../simulacion/
 import { faltaRed, llega } from '../simulacion/redes.js';
 
 /** Dibujo redondo que flota sobre un edificio al que le falta algo. */
-function signo(fondo, camino) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 96;
-  g.beginPath(); g.arc(48, 48, 42, 0, 7); g.fillStyle = '#fdfcf7'; g.fill(); g.lineWidth = 7; g.strokeStyle = fondo; g.stroke(); g.fillStyle = fondo; g.fill(new Path2D(camino));
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.PointsMaterial({ map: t, size: 26, sizeAttenuation: false, transparent: true, depthTest: false, alphaTest: 0.1 });
-}
-
 export class Escena {
   constructor(lienzo, mapa, modelos) {
     this.lienzo = lienzo; this.mapa = mapa; this.modelosPino = modelos;
@@ -60,7 +54,7 @@ export class Escena {
     this.transportes = new Transportes(modelos); this.marcha = new Marcha(); this.marcha.humo.malla.material.uniforms.alto = this.humo.malla.material.uniforms.alto; this.escena.add(this.transportes.grupo, this.marcha.grupo);
     this.riada = new Riada(this.terreno, this.calles.boca); this.tendido = new Tendido(this.escena); this.escena.add(this.riada.grupo);
     this.ambiente = new Ambiente(this.escena, this.sol, relleno);
-    this.coches.sirenas.altura = altura; this.coches.sirenas.signos = { fuego: signo('#c8342b', 'M50 16c4 12 18 20 18 38a20 20 0 01-40 0c0-9 5-14 9-21 2 5 4 7 7 8 1-10 2-18 6-25z'), salud: signo('#1f7a4d', 'M40 24h16v16h16v16H56v16H40V56H24V40h16z'), robo: signo('#28528c', 'M48 18l26 8c0 24-8 40-26 52C30 66 22 50 22 26z') };
+    this.coches.sirenas.altura = altura;
     this.signos = { agua: signo('#1f7fc4', 'M48 18C40 34 30 44 30 56a18 18 0 0036 0C66 44 56 34 48 18z'), luz: signo('#d98a00', 'M54 14L28 52h16l-6 30 28-40H50z'), recado: signo('#a8572c', 'M42 20h12l-2 34h-8zM42 62h12v12H42z') };
     this.guia = null; this.version = -1; this.hechos = '';
     this.rayo = new THREE.Raycaster(); this.plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);

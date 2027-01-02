@@ -1,6 +1,6 @@
 // Lo primero que se levanta en el suelo limpio: barracones, bombas, talleres, casas sencillas, mercado, torre del agua y cocheras.
 // Cada dibujo recibe t (lo que se ve siempre) y F (lo que solo se ve de cerca). u va a lo largo de la calle y v hacia dentro; la calle queda en −13.
-import { azar, banco, caj, camino, camion, entrada, gente, lin, porton, rotulo, seto, tanque, torno, tubo, viga } from '../../vista/enseres.js';
+import { azar, banco, caj, camino, camion, coche, entrada, gente, lin, porton, rotulo, seto, tanque, torno, tubo, viga } from '../../vista/enseres.js';
 import { bici, obraDe } from './detalles.js';
 
 const elige = (l, n) => l[Math.floor(azar(n) * l.length) % l.length];
@@ -79,5 +79,20 @@ export const NUEVOS = {
       if (i !== p.id % 3) { const v = -11.4 + i * 1.6, k = x.este ? '#d8c89a' : '#d9b23a'; t.bloque(m - 1.15, v, m + 1.15, v + 9, 0.7, 3.4, 'liso', k, { techo: 'liso', cTecho: '#8f8a7c' }); caj(o, m - 1.2, v - 0.03, m + 1.2, v + 9.03, 1.75, 2.75, '#3a4650'); caj(o, m - 0.9, v - 0.08, m + 0.9, v + 9.05, 0.35, 0.72, '#2a2a28'); lin(o, '#3a3a3a', 0.07, [m, v + 4, 3.4], [m, v + 6, 5.2]); } }
     t.cara('fabrica', c, [13, -6], [13, 12.8], 0.1, H, 8, 4.7); t.cara('fabrica', c, [-13, 12.8], [-13, -6], 0.1, H, 8, 4.7); t.cara('fabrica', c, [13, 12.8], [-13, 12.8], 0.1, H, 8, 4.7); rotulo(o, 'TRANVIA', 0, -6.2, 9.3, 0.8, '#efe6d2', '#4a3a2c'); gente(o, p.id % 9, [-8.6, -12.2], [4.6, -11.4], [8.4, -7.4]);
   },
+  bomberos(t, F, p, x) { // tres puertas grandes, los camiones asomando y la torre donde se secan las mangueras
+    const o = obraDe(p, t, F), c = elige(LAD, t.m), C = '#e3d8c0'; t.tapa('liso', '#8b867b', -13, -13, 13, 13, 0.15);
+    t.bloque(-12.6, -5, 6.6, 7, 0.1, 10.6, ['liso', 'fabrica', 'fabrica', 'fabrica'], c, { piso: 5, bah: 4.8, techo: null }); t.tejado(-12.6, -5, 6.6, 7, 10.6, elige(['#7a4236', '#6b4640'], t.m), 3.4);
+    for (let i = 0; i < 3; i++) { const u = -9.4 + i * 6.3, abierta = (p.id + i) % 3 === 0; caj(o, u - 2.5, -5.24, u + 2.5, -5, 0.1, 5.2, C); if (abierta) { caj(o, u - 2.1, -5.3, u + 2.1, -5.2, 0.1, 4.7, '#26282a'); camion(o, u, -7.4, 0, '#b8281e', '#a8241b', 5); } else { porton(o, u, -5.3, 4.2, 4.6, '#9c2b22', '#5a211c'); for (const q of [-1.05, 1.05]) caj(o, u + q - 0.7, -5.56, u + q + 0.7, -5.48, 3.1, 4.1, '#9fb9c4'); } for (const q of [-1.5, 0, 1.5]) { caj(o, u + q - 0.5, -5.12, u + q + 0.5, -5, 6.6, 9, C); caj(o, u + q - 0.38, -5.18, u + q + 0.38, -5.1, 6.75, 8.85, '#4d626d'); } }
+    caj(o, -12.7, -5.2, 6.7, -5, 5.5, 5.9, C); caj(o, -12.9, -5.4, 6.9, -5, 10.3, 10.8, C); rotulo(o, 'FEUERWEHR', -3, -5.3, 6.1, 0.62, '#f3e8cf', '#7d2019');
+    t.bloque(7.6, -3.4, 11.8, 0.8, 0.1, 19, 'liso', c, { techo: null }); for (let h = 4; h < 17; h += 3.4) for (const [a, b, d, e] of [[9.2, -3.52, 10.2, -3.4], [7.5, -1.8, 7.6, -0.8], [11.8, -1.8, 11.9, -0.8]]) caj(o, a, b, d, e, h, h + 1.9, '#39454c'); caj(o, 7.3, -3.7, 12.1, 1.1, 18.8, 19.4, C); t.tejado(7.2, -3.8, 12.2, 1.2, 19.4, '#4f6a5e', 2.8); for (const u of [8.4, 9.7, 11]) lin(o, '#c9b98c', 0.16, [u, -3.7, 18.6], [u, -3.7, 7.6]);
+    camino(o, -12.4, -13, 6.4, -5.3, LOSA, 0.2); tubo(o, 9.7, -10.2, 0.28, 0.15, 1.1, '#b8281e', 0.24, 10); caj(o, 9.3, -10.3, 10.1, -10.1, 0.7, 0.9, '#b8281e'); arbol(t, x, [10, 9], [-10, 10.6, 6]); gente(o, p.id % 9, [-6.2, -9], [-5.4, -8.6], [0.4, -9.8]);
+  },
+  guardia(t, F, p, x) { // la casa del farol azul
+    const o = obraDe(p, t, F), c = x.este ? '#b8ac90' : elige(['#c9bd9f', '#bfb6a4'], t.m), C = '#e8dfca', H = 14.4; t.tapa('liso', '#8b867b', -13, -13, 13, 13, 0.15);
+    t.bloque(-11, -6, 11, 6, 0.1, H, 'liso', c, { techo: null }); t.tejado(-11, -6, 11, 6, H, '#6b4640', 4.2); caj(o, -11.3, -6.3, 11.3, -6, H - 0.5, H + 0.1, C); caj(o, -11.15, -6.15, 11.15, -6, 0.1, 1.1, '#8f8674'); caj(o, -11.15, -6.15, 11.15, -6, 4.9, 5.2, C);
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 7; i++) { const u = -9.3 + i * 3.1, h = 1.7 + k * 4.5; if (!k && i === 3) continue; for (const [v, s] of [[-6, -1], [6, 1]]) { const a = Math.min(v, v + s * 0.12), b = Math.max(v, v + s * 0.12); caj(o, u - 0.85, a, u + 0.85, b, h, h + 2.5, C); caj(o, u - 0.66, s < 0 ? a - 0.05 : b, u + 0.66, s < 0 ? a : b + 0.05, h + 0.18, h + 2.3, '#47606d'); } if (!k) for (let q = -0.5; q < 0.6; q += 0.25) lin(o, '#2e3336', 0.05, [u + q, -6.24, h + 0.1], [u + q, -6.24, h + 2.4]); }
+    entrada(o, 0, -6, 2.8, 3, { marco: '#39453f', marquesina: C, sale: 1.5 }); for (const u of [-2.3, 2.3]) { lin(o, '#2e3336', 0.1, [u, -6.1, 3.3], [u, -6.9, 3.3]); tubo(o, u, -6.9, 0.26, 2.5, 3.2, '#3f7fd0', 0.3, 8); } rotulo(o, 'POLIZEI', 0, -6.16, 5.35, 0.66, '#f5f1e4', x.este ? '#3f5a48' : '#27485e');
+    camino(o, -12.4, -13, 12.4, -6.6, LOSA, 0.2); const k = x.este ? '#4d5f4c' : '#2f4438'; coche(o, -7.4, -10, 0, x.anyo > 1970 ? '#e3e8de' : k, 'menudo'); coche(o, -4.2, -10, 0, x.anyo > 1970 ? '#e3e8de' : k, 'menudo'); lin(o, '#4a4f50', 0.14, [7, 3, H + 2.4], [7, 3, H + 8]); for (const h of [5, 6.4]) lin(o, '#4a4f50', 0.07, [5.8, 3, H + h], [8.2, 3, H + h]); seto(o, 4.4, -7.9, 11.6, -7.3, 0.7); arbol(t, x, [9, 10], [-9, 10.4, 6]); gente(o, p.id % 9, [1.6, -8], [5.6, -9.6], [-9.4, -8.4]);
+  },
 };
-export const ALTO_NUEVO = { barracon: 5, bomba: 5, tejar: 8, casita: 14, mercado: 8, obrador: 10, deposito: 27, cocheras: 12 };
+export const ALTO_NUEVO = { barracon: 5, bomba: 5, tejar: 8, casita: 14, mercado: 8, obrador: 10, deposito: 27, cocheras: 12, bomberos: 22, guardia: 19 };
