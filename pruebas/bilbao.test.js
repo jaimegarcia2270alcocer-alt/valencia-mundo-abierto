@@ -39,7 +39,7 @@ test('Bilbao: la ría lleva del muelle al mar sin tocar tierra', () => {
 test('Bilbao: el año y el prólogo salen de un solo sitio', () => { assert.equal(J.fecha(0).a, INICIO.anyo); assert.equal(EDAD, INICIO.anyo - 1300); assert.ok(PROLOGO.hojas.length >= 3 && PROLOGO.entrada.includes(EDAD)); });
 test('Bilbao: al empezar solo hay casas; lo demás se abre por encargos y todo acaba abierto', () => {
   const P = J.crear(L, { semilla: 1 }); assert.deepEqual([...P.abre], ['casa']); for (const k of [...Object.keys(E), ...Object.keys(O)]) if (k !== 'casa') assert.ok(!J.hay(P, k), k);
-  const abre = new Set(['casa', ...ENCARGOS.flatMap((e) => e.abre ?? [])]); for (const k of [...Object.keys(E), ...Object.keys(O)]) assert.ok(abre.has(k), `${k} no se abre nunca`); for (const e of ENCARGOS) assert.ok(!e.senal || abre.has(e.senal));
+  const abre = new Set(['casa', ...J.MODERNO.map(([, k]) => k), ...ENCARGOS.flatMap((e) => e.abre ?? [])]); for (const k of [...Object.keys(E), ...Object.keys(O)]) assert.ok(abre.has(k), `${k} no se abre nunca`); for (const e of ENCARGOS) assert.ok(!e.senal || abre.has(e.senal));
 });
 test('Bilbao: construir cobra lo que dice, no deja repetir sitio ni gastar lo que no hay', () => {
   const P = J.crear(L, { semilla: 1 }), p = S.find((q) => P.calles.includes(q.calle) && q.t === 0), d = P.din, c = J.precio(P, 'casa', p.id); assert.equal(J.impide(P, 'casa', p.id), ''); assert.ok(!J.construir(P, 'casa', p.id)); assert.equal(P.din, d - c); assert.ok(J.construir(P, 'casa', p.id)); assert.equal(P.din, d - c);

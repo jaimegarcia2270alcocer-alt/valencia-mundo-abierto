@@ -60,11 +60,16 @@ export const BARRIOS = {
   portugalete: { nombre: 'Portugalete', orilla: 'izquierda', x: -800, y: 850, r: -0.8, calles: [['Calle de Santa María', 0, -70, 70, 'pp'], ['Calle del Medio', 40, -70, 70, 'pp'], ['La Canilla', -40, -70, 70, 'pg']] },
   // llega en 1925; se siembra el último para que las partidas de antes conserven sus solares
   deusto: { nombre: 'Deusto', tarde: 1, orilla: 'derecha', x: 880, y: -872, r: 0.08, calles: [['Calle de la Ribera de Deusto', -48, -125, 125, 'pg'], ['Avenida de la Universidad', 0, -125, 125, 'pp'], ['Calle del Tomate', 48, -125, 125, 'gp']] },
+  // desde 1950: barrios de bloques. Los nombres son reales; las calles, inventadas
+  rekalde: { nombre: 'Rekalde', tarde: 1, orilla: 'izquierda', x: 985, y: -1262, r: -0.72, calles: [['Calle de los Andamios', 0, -115, 115, 'gg'], ['Calle del Turno de Noche', 62, -115, 115, 'gg']] },
+  otxarkoaga: { nombre: 'Otxarkoaga', tarde: 1, orilla: 'derecha', x: 2060, y: -1345, r: 0.05, calles: [['Calle de las Maletas', 0, -140, 140, 'gg'], ['Calle del Agua Corriente', 62, -140, 140, 'gg']] },
 };
 /** Calles que llegan con el Ensanche, a partir de 1890. Se numeran al final para que las partidas de antes conserven sus solares. */
 const ENSANCHE = [['Colón de Larreátegui', -116, -120, 120, 'gp'], ['Alameda de Mazarredo', -174, -120, 120, 'gg'], ['Alameda de Urquijo', 116, -120, 120, 'gg']];
 /** Obras con sitio propio. a y z: de orilla a orilla; r: rumbo; w y f: frente y fondo. */
-export const SITIOS = { arenal: { a: [1424, -1196], z: [1642, -1262] }, puented: { a: [1088, -992], z: [1034, -896] }, puentev: { a: [-748, 934], z: [-642, 952] }, aceria: { x: 120, y: -152, r: 0, w: 120, f: 40 }, astillero: { x: 110, y: 440, r: 0, w: 110, f: 60 }, estadio: { x: 1110, y: -1150, r: -0.35, w: 100, f: 66 } };
+export const SITIOS = { arenal: { a: [1424, -1196], z: [1642, -1262] }, puented: { a: [1088, -992], z: [1034, -896] }, puentev: { a: [-748, 934], z: [-642, 952] }, aceria: { x: 120, y: -152, r: 0, w: 120, f: 40 }, astillero: { x: 110, y: 440, r: 0, w: 110, f: 60 }, estadio: { x: 1110, y: -1150, r: -0.35, w: 100, f: 66 },
+  aero: { x: 1590, y: 210, r: 0, w: 340, f: 110 }, refineria: { x: -1400, y: 750, r: 0, w: 200, f: 110 }, depura: { x: -165, y: -330, r: 1.57, w: 100, f: 64 }, guggen: { x: 1180, y: -985, r: 2.84, w: 84, f: 44 }, salve: { a: [1250, -965], z: [1280.3, -852] },
+  metro: { x: 1186, y: -1116, r: 0, w: 15, f: 13, bocas: [[1632, -1316, 1], [740, -867, 1], [-862, 908, 2], [-239, 1116, 2], [1446, -1166, 2]] } };
 /** El muelle de Portugalete, de la orilla hacia el mar, y los dos sitios para hornos, junto al Desierto. */
 export const HIERRO = { a: [-748, 962], z: [-822, 1185] };
 const HORNOS = [[170, -62], [40, -72], [-95, -95]];

@@ -36,6 +36,18 @@ export const EDIFICIOS = {
   estacion: { nombre: 'Estación', t: 1, en: ['abando'], p: 52000, d: 160, uno: 1, renta: 520, mes: 60, da: 'El comercio sube un 5 %. 520 pesetas al mes.', nota: 'El reloj va adelantado para que el tren parezca puntual.' },
   teatro: { nombre: 'Teatro', t: 1, en: ['casco', 'abando'], p: 62000, d: 220, uno: 1, sirve: 6000, renta: 260, da: 'Ánimo para 6.000 vecinos.', nota: 'Desde el gallinero se ve la función y las calvas de quien la paga.' },
   alhondiga: { nombre: 'Alhóndiga', t: 1, en: ['abando', 'desierto'], p: 74000, d: 200, uno: 1, renta: 900, mes: 80, da: 'Vivir cuesta un 3 % menos y deja 900 pesetas al mes.', nota: 'Vino y aceite para toda la villa. Se cata por seguridad.' },
+  // ---- desde 1936 ----
+  parque: { nombre: 'Parque', t: 1, en: null, p: 9000, d: 60, sirve: 3000, mes: 60, da: 'Ánimo y salud para 3.000 vecinos.', nota: 'Patos, bancos y un cartel que prohíbe casi todo.' },
+  bloque: { nombre: 'Bloque de pisos', nueva: 1, t: 1, en: ['desierto', 'portugalete', 'deusto', 'rekalde', 'otxarkoaga'], p: 21000, d: 80, cabe: 150, clase: 'obrera', da: '150 vecinos con cocina propia y paredes finas.', nota: 'Se sabe lo que cena el de al lado, y a qué hora.',
+    mejora: { n: 'Ascensor y fachada nueva', p: 12000, d: 60, cabe: 168, sana: 1, da: 'Caben 168, sube la salud y los del quinto bajan a la calle.' } },
+  pisos: { nombre: 'Casa de pisos', t: 0, nueva: 1, en: ['desierto', 'abando', 'portugalete', 'deusto', 'rekalde'], p: 11000, d: 60, cabe: 66, clase: 'casco', da: '66 vecinos donde antes cabían veinte. Se puede levantar encima de una casa vieja.', nota: 'Ladrillo, toldo verde y un felpudo que dice «hola» al revés.',
+    mejora: { n: 'Ascensor por el patio', p: 6000, d: 45, cabe: 74, da: 'Caben 74, y la del cuarto vuelve a bajar a por el pan.' } },
+  torre: { nombre: 'Torre de viviendas', nueva: 1, t: 1, en: ['abando', 'deusto', 'arenas', 'rekalde'], p: 46000, d: 140, cabe: 210, clase: 'casco', da: '210 vecinos con vistas a otra torre.', nota: 'Catorce pisos. En el ascensor se habla del tiempo, que aquí da para catorce pisos.',
+    mejora: { n: 'Aislarla y cambiar las ventanas', p: 26000, d: 70, cabe: 226, da: 'Caben 226 y nadie calienta la calle.' } },
+  oficinas: { nombre: 'Torre de oficinas', t: 1, en: ['abando', 'deusto'], p: 70000, d: 180, max: 8, peones: 120, renta: 1900, da: '120 empleos sin humo y 1.900 pesetas al mes.', nota: 'Dentro se firman papeles sobre cosas que hacen otros.',
+    mejora: { n: 'Vestirla de cristal', p: 60000, d: 110, peones: 170, renta: 3200, da: '170 empleos y 3.200 pesetas al mes. Los pájaros piden otra cosa.' } },
+  universidad: { nombre: 'Universidad', t: 1, en: ['deusto', 'abando', 'rekalde'], p: 90000, d: 200, max: 2, sirve: 7000, mes: 420, da: 'Vale como diez escuelas: el comercio rinde más y las fábricas limpias llegan antes.', nota: 'Se entra con dudas y se sale con otras, mejor escritas.' },
+  tecno: { nombre: 'Laboratorio y talleres limpios', t: 1, en: ['desierto', 'deusto', 'rekalde', 'otxarkoaga'], p: 84000, d: 170, max: 10, peones: 150, renta: 2600, da: '150 empleos sin humo y 2.600 pesetas al mes.', nota: 'No se oye nada. El vecino, que trabajó en un horno, no se fía.' },
 };
 /** Lo que no va en un solar: tiene su propio sitio en el mapa. */
 export const OBRAS = {
@@ -52,6 +64,13 @@ export const OBRAS = {
   astillero: { nombre: 'Astillero', sitio: 'linea', p: [160000, 240000], d: [260, 260], peones: 190, renta: 3600, da: '190 empleos y 3.600 pesetas al mes por cada escalón, y barcos más baratos.', nota: 'Primero se hace el casco. Lo de flotar se mira al final.' },
   estadio: { nombre: 'Campo de San Mamés', sitio: 'linea', p: [70000], d: [150], sirve: 9000, renta: 700, da: 'Ánimo para toda la villa, un domingo de cada dos.', nota: 'Once contra once, y en la grada cuatro mil que lo harían mejor.' },
   horno: { nombre: 'Alto horno', sitio: 'hornos', p: [110000], d: [240], come: 3000, renta: 3400, peones: 210, da: 'Convierte 3.000 toneladas al mes en 3.400 pesetas, 210 empleos y mucho humo.', nota: 'No se apaga nunca. Los vecinos lo usan de reloj.' },
+  // ---- desde 1936 ----
+  aero: { nombre: 'Aeropuerto de Sondika', sitio: 'linea', p: [80000, 100000], d: [300, 300], peones: 90, renta: 2300, da: 'Visitas y negocios: 2.300 pesetas al mes por escalón. El segundo trae una terminal blanca.', nota: 'Se aterriza con niebla y con fe. Los pilotos, con lo segundo.' },
+  refineria: { nombre: 'Refinería', sitio: 'linea', p: [140000], d: [420], peones: 240, renta: 8200, da: '240 empleos y 8.200 pesetas al mes. Echa mucho humo.', nota: 'Una vela encendida todo el año. Nadie sabe qué santo la pidió.' },
+  salve: { nombre: 'Puente de La Salve', sitio: 'linea', p: [75000], d: [300], da: 'Une Abando con la orilla derecha por lo alto. El comercio sube un 3 %.', nota: 'Los marineros rezaban aquí la salve. Los conductores, también.' },
+  depura: { nombre: 'Depuradora de Galindo', sitio: 'linea', p: [90000, 110000], d: [320, 320], peones: 40, da: 'Limpia la ría: mucha salud y mejor ánimo por cada escalón. Con los dos vuelven los peces.', nota: 'El agua entra de un color y sale de ninguno.' },
+  metro: { nombre: 'Metro', sitio: 'linea', p: [170000, 150000], d: [600, 480], peones: 110, renta: 2100, da: 'El comercio sube un 9 % y quita coches. 2.100 pesetas al mes por línea.', nota: 'Se baja por una boca de cristal y se sale en otro clima.' },
+  guggen: { nombre: 'Museo de titanio', sitio: 'linea', p: [200000], d: [700], peones: 120, renta: 6000, da: 'Trae visitas de todo el mundo: más comercio y 6.000 pesetas al mes.', nota: 'Por fuera no se entiende. Por dentro se paga entrada para seguir sin entenderlo.' },
 };
 export const pieza = (k) => EDIFICIOS[k] ?? OBRAS[k];
 /** Lo que vale un edificio tal como está: de serie o mejorado. */

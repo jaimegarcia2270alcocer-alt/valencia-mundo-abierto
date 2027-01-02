@@ -243,10 +243,13 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - **Urgencias**: dos edificios nuevos, minutos por calle, sitio donde más falta hace otra base, fuego, luces y sirena. Comparte `sirenas.js` con Valencia.
 - El ánimo de la gente se acostumbra a vivir bien: sin eso, con las leyes nuevas acababa siempre cerca de 90.
 
-## Bilbao con acabado Paradox (en marcha)
+## Bilbao con acabado Paradox (hecho)
 
 - Hecho: **leyes y grupos** (`acuerdos.js`, `grupos.js`): quince leyes de 1882 en adelante, nueve grupos, comida o promesa para sacar votos, y leyes de Madrid que ya no se votan. **Globos**, gráficas y **En marcha** (`conceptos.js`, `marcha.js`).
 - Hecho: **socorro** (`urgencias.js`, `vista/socorro.js`): casa de bombas, bomba de mano, de vapor con caballos y de motor; camilla, coche de caballos y ambulancia; guardias. Comparte `sirenas.js`.
 - La gente se acostumbra a vivir bien: resta ánimo según crece la villa.
 - Decisión: las calles de Bilbao siguen siendo las del plano. El usuario pidió trazarlas libres solo en Berlín.
-- Sigue: la historia de 1936 a hoy (etapas E, F y G de `docs/BILBAO.md`).
+- Hecho: **de 1936 a hoy** (`estatus.js`, `etapae.js`, `etapaf.js`): 65 sucesos, tres generaciones más, el sitio de Bilbao en el mundo (gestos, tratados, consultas, moneda), siete edificios y seis obras grandes nuevas (`vista/siglo.js`, `vista/siglo-grandes.js`).
+- Las gestiones con Madrid, París y Londres empiezan en julio de 1936. Una prueba lo vigila, porque al principio se colaban en 1876 y vaciaban la caja.
+- Cada obra grande va en su propio grupo de dibujo: así lo menudo se ve según lo cerca que esté cada una.
+- Sin hacer: coches y ropa de cada época en las calles de Bilbao, empezar la partida en 1936 o 1975.

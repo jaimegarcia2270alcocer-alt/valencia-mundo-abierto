@@ -1,9 +1,10 @@
 // Las obras con sitio propio: puente del Arenal, Puente Vizcaya, vía del tranvía, acería y campo de San Mamés, a medio hacer o acabadas.
 import { azar, elige, Taller } from './taller.js';
 import { barandilla, chimenea, farol } from './piezas.js';
+import { GRANDES_SIGLO, HACE_SIGLO, muestraSiglo } from './siglo-grandes.js';
 
 const NEGRO = '#33393b', ROJO = '#6e2a24', rumbo = (a, z) => Math.atan2(z[1] - a[1], z[0] - a[0]) - Math.PI / 2, largo = (a, z) => Math.hypot(z[0] - a[0], z[1] - a[1]);
-export const GRANDES = ['arenal', 'puented', 'puentev', 'tranvia', 'aceria', 'estadio'];
+export const GRANDES = ['arenal', 'puented', 'puentev', 'tranvia', 'aceria', 'estadio', ...GRANDES_SIGLO];
 /** Altura de una vía o camino que no puede ir a saltos: el terreno, suavizado. */
 export function rasanteDe(T, r, w = 9, min = 2.6) { const h = r.map((p) => Math.max(min, T.altura(...p))), n = h.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - w); j <= Math.min(h.length - 1, i + w); j++) { s += h[j]; c++; } return s / c; }); return n.map((v, i) => Math.max(v, h[i]) + .35); }
 /** Viga de celosía entre dos puntos, de canto alto. */
@@ -60,9 +61,10 @@ const HACE = {
     if (F && q.n) { for (let i = 0; i < 230; i++) { const k = Math.floor(azar(i) * 10), u = -31 + azar(i * 1.7) * 62, alta = azar(i * 2.9) < .72, v = alta ? 21 + k * .95 : -20.8 - (k % 5) * .95, y = .7 + (alta ? k : k % 5) * .55; F.tubo(elige(['#3b3a3c', '#54473a', '#2f3b4a', '#6b5a48', '#7a2f36'], i * 1.3), u, v, .22, .2, y, y + .95, 5); F.tubo('#c79a72', u, v, .13, .12, y + .95, y + 1.2, 5); F.tubo('#23252a', u, v, .2, .1, y + 1.2, y + 1.32, 5); } for (let i = 0; i < 22; i++) { const u = -30 + azar(i * 3.1) * 60, v = -13 + azar(i * 4.3) * 26, c = i % 2 ? '#a8322a' : '#e9e6da'; F.tubo('#26262a', u, v, .13, .16, .06, .7, 5); F.tubo(c, u, v, .22, .19, .7, 1.35, 5); F.tubo('#c79a72', u, v, .13, .12, 1.35, 1.62, 5); } for (const u of [-6, 6]) farol(F, x, u, -Z + 2.2); }
   },
 };
-export function grande(k, C, L, A, B, x, q) { HACE[k]?.(C, L, A, B, x, q); }
+export function grande(k, C, L, A, B, x, q) { (HACE[k] ?? HACE_SIGLO[k])?.(C, L, A, B, x, q); }
 /** Lo que enseña el menú de cada una. */
 export function muestraGrande(k, C, t, x) {
+  if (GRANDES_SIGLO.includes(k)) { muestraSiglo(k, t, x); return; }
   if (k === 'aceria') { t.caja(-16, -8, 16, 8, 0, 8, 'fabrica', '#9c6049', { piso: 4, bah: 4, techo: null }); t.tejado(-16, -8, 16, 8, 8, 4, '#55534f', 'dos', 'ladrillo', '#9c6049', .6, 'tablas'); for (const u of [-9, 9]) t.tubo('#8d5a46', u, 11, 1.7, 1, 0, 26, 12, 'ladrillo'); for (const u of [-8, 0, 8]) t.caja(u - 2, -8.1, u + 2, -8, 0, 5, 'liso', '#ff8a3a', { techo: null }); return; }
   if (k === 'estadio') { for (let i = 0; i < 6; i++) t.tapa('liso', i % 2 ? '#6f8c48' : '#67843f', -15 + i * 5, -9, -10 + i * 5, 9, .1); for (let i = 0; i < 6; i++) t.caja(-14, 11 + i, 14, 12 + i, 0, .8 + i * .7, 'tablas', '#9a7d58', { techo: 'tablas' }); t.plano('tablas', '#8a3a30', [-15, 10, 7.5], [15, 10, 7.5], [15, 18, 9], [-15, 18, 9]); for (const u of [-14, 0, 14]) t.barra('#e9e2d0', [u, 17, 0], [u, 17, 9], .3); for (const u of [-14, 14]) { for (const v of [-2, 2]) t.barra('#f1eee2', [u, v, 0], [u, v, 2.4], .2); t.barra('#f1eee2', [u, -2, 2.4], [u, 2, 2.4], .2); } return; }
   if (k === 'puented') { for (const s of [-1, 1]) { const f = (d, h) => [0, s * d, h]; t.caja(-4, Math.min(s * 11, s * 19), 4, Math.max(s * 11, s * 19), -1, 5, 'piedra', '#b1a68b', { techo: 'adoquin' }); for (const u of [-5, 5]) { t.caja(u - 1.4, s * 12 - 1.4, u + 1.4, s * 12 + 1.4, 0, 10, 'piedra', '#cbbf9f'); t.tejado(u - 1.6, s * 12 - 1.6, u + 1.6, s * 12 + 1.6, 10, 1.6, '#4a5058', 'cuatro', 'liso', '#cbbf9f', .3, 'pizarra'); } for (const u of [-3.4, -1.7, 0, 1.7, 3.4]) t.barra('#6f7d78', [u, s * 11, 5], [u, s * 4.4, 12.6], 1.75, .8); for (const u of [-3.8, 3.8]) for (let i = 0; i <= 4; i++) { const g = f(11 - i * 1.65, 5 + i * 1.9); t.barra('#8b9891', [u, g[1], g[2]], [u, g[1] + s * .9, g[2] + 1.2], .2); } } return; }

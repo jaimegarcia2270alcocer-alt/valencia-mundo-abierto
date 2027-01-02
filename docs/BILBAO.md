@@ -37,6 +37,22 @@ Lo que hay hoy se juega de 1876 a julio de 1936 sin cortes. Desde ahí, está pe
 - **Decides** a quién salvas cuando cae un banco (también con oro), cómo se reparte la crisis de 1931, si pides que te voten y dónde estudia tu hijo. La crisis pega menos si hay oro, rutas, comarcas amigas y no se vive solo del hierro.
 - **Acaba** el 18 de julio de 1936: hay guerra en España y Bilbao no va. Se elige cómo quedarse fuera.
 
+### 1936 a 1975: la villa que no perdió la guerra (hecho)
+
+Aquí la historia se separa y el juego lo dice cada vez. Lo que pasó de verdad se cuenta al lado, con sobriedad.
+
+- **Construyes** parques, bloques, casas de pisos, torres, oficinas, universidad; los barrios de Rekalde y Otxarkoaga; el aeropuerto de Sondika, la refinería y el puente de La Salve.
+- **Pasa:** Gernika, los niños del Habana, la guerra mundial vista desde un puerto neutral, el oro con preguntas, la llegada de trabajadores, el Plan de Estabilización, la huelga de Bandas, el petróleo.
+- **Decides** en 1946 qué es Bilbao: autónoma, por libre o con Francia. Madrid, París y Londres te miran con su propio aprecio, que se gana con gestos y se convierte en tratados.
+- **Acaba** en noviembre de 1975.
+
+### 1975 a hoy, y después (hecho)
+
+- **Construyes** la depuradora, el metro, el parque tecnológico y el museo de titanio.
+- **Pasa:** las urnas, el Estatuto, la riada del 83, la gabarra, el cierre de las fábricas, Europa, el euro, la crisis de 2008, el fin de ETA (sobrio, sin botones de humor) y San Mamés nuevo. Desde 2027, futuro inventado.
+- **Decides** si se pregunta a la villa por su sitio en el mundo, con sondeo y motivos a la vista; si hay moneda propia, y qué se hace con la gente de las fábricas. Haber levantado universidad, oficinas y comercio ablanda el cierre.
+- **No acaba.** En 2026 hay número extraordinario y se sigue.
+
 ### En todas las épocas (hecho)
 
 - **La Gaceta:** portada, números extraordinarios al cambiar de época, recortes de cada suceso y de cada obra grande, con foto o grabado de la época cuando lo hay.
@@ -45,14 +61,6 @@ Lo que hay hoy se juega de 1876 a julio de 1936 sin cortes. Desde ahí, está pe
 - **El trabajo:** cuánto cuesta vivir, cuatro sociedades obreras, pactos y avisos de paro.
 - **El correo:** vecinos que escriben. Si prometes algo, hay plazo.
 - **El mundo:** cartas, regalos y delegaciones vascas a América y a Europa, con la historia mundial detrás.
-
-### Lo que viene (sin hacer)
-
-| Época | Qué se construye | Qué pasa | Qué decides |
-|---|---|---|---|
-| 1936 a 1945 | Hospitales, almacenes, refugios | La guerra se queda fuera. Llega gente. Luego, la guerra mundial | Cuánta gente acoges, qué comercias y qué oro no quieres |
-| 1945 a 1975 | Barrios nuevos, fábricas, aeropuerto | Tres salidas: autónoma, por libre o con Francia. En los sesenta muere el alcalde y vuelve el hijo | Tu sitio en el mundo, según el peso de Bilbao medido con el PIB real de España |
-| Desde 1975 | Ría limpia, metro | Volver, quedarse fuera o algo en medio | Qué ciudad se deja a los hijos |
 
 ## Qué tiene Valencia y qué le falta a Bilbao
 
@@ -109,9 +117,9 @@ Cinco ideas mandan en todo lo demás.
 | B. Hierro, dinero y mando | 1890 a 1914 | PIB e inversión, altos hornos, Ensanche, Puente Vizcaya, tranvía, bancos, navieras; influencia en Madrid; siete comarcas; primer relevo de la familia | **Jugable** |
 | C. La neutralidad | 1914 a 1923 | Fletes, astilleros, compra y venta de oro, presión de los dos bandos, resaca de 1921 | **Jugable** |
 | D. Años 20 y 30 | 1923 a 1936 | Dictadura de Primo de Rivera, quiebra del Crédito de la Unión Minera, Deusto, crisis, República y Estatuto | **Jugable** |
-| E. Bilbao neutral | 1936 a 1945 | La guerra se queda fuera: refugiados, bloqueo, hospitales, comida; luego la guerra mundial y el oro con preguntas | Diseñada |
-| F. El estatus | 1945 a 1975 | Autónoma, por libre o con Francia; aduanas, moneda, exilio, llegada de trabajadores; en los 60 muere el alcalde y vuelve el hijo | Diseñada |
-| G. Vuelta o no | después de 1975 | Se negocia volver, quedarse o algo intermedio; reconversión | Diseñada |
+| E. Bilbao neutral | 1936 a 1945 | La guerra se queda fuera: refugiados, bloqueo, hospitales, comida; luego la guerra mundial y el oro con preguntas | **Jugable** |
+| F. El estatus | 1945 a 1975 | Autónoma, por libre o con Francia; aduanas, moneda, exilio, llegada de trabajadores; en los 60 cuarta generación | **Jugable** |
+| G. Vuelta o no | después de 1975 | Se negocia volver, quedarse o algo intermedio; reconversión; hasta hoy y más allá | **Jugable** |
 
 Cada etapa se entrega cuando está probada de principio a fin. Lo que no está terminado no aparece en el juego.
 
@@ -164,7 +172,9 @@ Se gana con PIB, crédito al Estado, comarcas ayudadas y diputados amigos. Se ga
 - **Presión:** si se vende mucho más a un bando que a otro, el otro bloquea. No es dinero infinito: el mercado se agota y la guerra se acaba.
 - **1939-1945:** el oro que ofrece Alemania puede ser robado. Aceptarlo es una decisión con peso moral, avisada antes, y en 1945-46 se rinden cuentas, como le tocó a Suiza (acuerdo de Washington de 1946, por comprobar antes de escribirlo).
 
-### Estatus (etapa F)
+### Estatus (etapas E a G)
+
+En el juego son cinco: neutral (hasta 1946), autónoma, por libre, con Francia y asociada (desde 1977). Datos en `estatus.js`. La tabla es el diseño de partida; algunos precios se simplificaron.
 
 | Camino | Hace falta | Precio |
 |---|---|---|
@@ -260,6 +270,30 @@ Solo se han leído los resúmenes del buscador, no las páginas enteras.
 - Cargueras y sirgueras de la ría: [Deia](https://www.deia.eus/cultura/2024/03/04/cargueras-pobreza-estigma-puertos-bizkaia-7955500.html) y [Público](https://www.publico.es/sociedad/sirgueras-bilbao-remolcadoras-barcos-mal-pagadas-explotadas-olvidadas.html). Trabajo duro y mal pagado: no se hacen bromas con ellas.
 - Bomberos: una sociedad de bomberos desde 1858 y compañía propia en 1867, según [Deia](https://www.deia.eus/bilbao/2021/12/12/sede-cuerpo-bomberos-bilbao-arde-1734932.html). **Sin confirmar:** el año de la primera bomba de vapor, del primer coche bomba y de la primera ambulancia en Bilbao. Los años del juego son aproximados y los incendios, inventados.
 - El peso de cada grupo en el pleno y lo que opina de cada ley son del juego.
+
+### De 1936 a hoy
+
+Solo se han leído los resúmenes del buscador, no las páginas enteras.
+
+- Concierto suprimido para Vizcaya y Guipúzcoa por decreto-ley de 23-6-1937; el preámbulo ofensivo se retira en 1968 ([BOE](https://boe.es/buscar/doc.php?id=BOE-A-1968-651)). Ley del Concierto de 13-5-1981 y Estatuto de 1979 ([Dialnet](https://dialnet.unirioja.es/descarga/articulo/5355586.pdf), [UPV/EHU](https://ojs.ehu.eus/index.php/iura_vasconiae/article/download/26665/24383/107780)).
+- Referéndum del Estatuto, 25-10-1979: participa el 58,8 % y el sí ronda el 90 % ([Wikipedia](https://www.Wikipedia.org/wiki/1979_Basque_autonomy_referendum), [Deia](https://www.deia.eus/politica/2019/10/25/40-anos-avances-estatuto-incompleto-4748455.amp.html)).
+- Acuerdo de Washington sobre el oro, 25-5-1946 ([Dodis](https://www.dodis.ch/W5959), [Wikipedia](https://en.wikipedia.org/wiki/Washington_Agreement_(1946))).
+- Gernika, lunes 26-4-1937, Legión Cóndor y Aviación Legionaria. El número de muertos se discute: 1.654 según el Gobierno vasco, 250 a 300 en estudios modernos ([UNR](https://library.unr.edu/locations-and-spaces/basque-library/gernika/the-bombing-of-gernika/strategy-of-the-attack), [Wikipedia](https://wikipedia.com/wiki/Bombing_of_Guernica)).
+- El Habana sale de Santurce el 21-5-1937 con entre 3.861 y 3.889 niños, según la fuente ([Embajada](https://www.exteriores.gob.es/Embajadas/londres/es/Comunicacion/Noticias/Paginas/Articulos/20221024_NOT01.aspx), [Southampton](https://cdn.southampton.ac.uk/archives/exhibitions/online/basques.page)).
+- Huelga del 1-5-1947 ([Ayer](https://www.revistasmarcialpons.es/index.php/revistaayer/article/download/ysas-huelga-laboral-y-huega-politica/3282/7983), [UNAV](https://revistas.unav.edu/index.php/myc/article/download/1730/1592/6702)). Huelga de Bandas, 30-11-1966, 163 días ([Deia](https://www.deia.eus/economia/2018/01/02/hijos-bandas-4896024.html)).
+- Sondika, 19-9-1948 ([Aena](https://www.aena.es/es/bilbao/conocenos/historia.html)). Pactos de Madrid, 26-9-1953 ([Avalon](https://avalon.law.yale.edu/20th_century/sp1953.asp)). Plan de Estabilización, 21-7-1959 ([UCM](https://www.ucm.es/data/cont/docs/297-2013-07-29-4-03.pdf)).
+- Vecinos reales: 236.565 (1950), 306.886 (1960), 410.490 (1970); Otxarkoaga, 1960-61 ([EHU](https://ojs.ehu.eus/index.php/Bidebarrieta/article/view/18571/16420), [UB](https://www.ub.edu/ecosocities/?page_id=30)).
+- Petronor arranca en 1972 ([El Independiente](https://www.elindependiente.com/politica/2018/02/17/petronor-50-anos-de-oro-negro-en-euskadi/amp/)). Puente de La Salve, 1972; arco rojo de Daniel Buren, 2007 ([Structurae](https://structurae.net/en/structures/puente-de-los-principes-de-espana)).
+- Copa de 1958, Athletic 2, Real Madrid 0 ([Wikipedia](https://en.wikipedia.com/wiki/1958_Copa_del_General%C3%ADsimo_final)). Gabarra, 3-5-1983 ([LaLiga](https://www.laliga.com/noticias/por-el-rio-nervion-bajaba-una-gabarra)). San Mamés nuevo, 16-9-2013 ([StadiumDB](https://stadiumdb.com/news/2013/09/new_stadium_san_mames_barria)).
+- Aste Nagusia, 19-8-1978, con Marijaia de Mari Puri Herrero ([eldiario.es](https://www.eldiario.es/euskadi/bilbao-compra-derechos-marijaia-icono-aste-nagusia-artista-mari-puri-herrero-440-000-euros_1_9821629.html)).
+- Riada del 26-8-1983: más de 500 litros por metro cuadrado, 34 muertos y 5 desaparecidos ([eldiario.es](https://www.eldiario.es/euskadi/dramaticas-inundaciones-sumergieron-euskadi-agua-lodo-cuarenta-anos-despues_1_10451958.html), [Consorcio](https://consorsegurosdigital.com/almacen/pdf/40-anos-de-las-inundaciones-de-1983.pdf)).
+- Euskalduna cierra en 1988 ([Hispanopedia](https://es.hispanopedia.com/wiki/Astilleros_Euskalduna)). Horno número 1 de Sestao, conservado ([Turismo Euskadi](https://turismo.euskadi.eus/es/patrimonio-cultural/horno-alto-sestao/webtur00-content/es/)).
+- Metro, 11-11-1995 ([Deia](https://www.deia.eus/bizkaia/2025/11/15/metro-bilbao-tres-decadas-aniversario-10354160.html)). Guggenheim, 18-10-1997, unos 133 millones de euros ([El Independiente](https://www.elindependiente.com/espana/2022/10/17/guggenheim-bilbao-bano-de-plata-a-25-anos-de-titanio/)). Saneamiento desde 1979 ([iAgua](https://www.iagua.es/entidades/consorcio-de-aguas-bilbao-bizkaia)). Zorrotzaurre, 8-10-2018 ([Deia](https://www.deia.eus/bilbao/2024/12/22/obras-zorrotzaurre-avanzan-paso-firme-9080370.html)).
+- ETA anuncia el cese el 20-10-2011; entre 829 y más de 850 asesinados, según la fuente ([La Moncloa](https://www.lamoncloa.gob.es/presidente/intervenciones/Paginas/2011/prdi20111020.aspx), [3cat](https://www.3cat.cat/3catinfo/el-dia-que-eta-va-plegar/noticia-amp/3124902/)).
+- **Sabido, sin buscar:** fechas de las guerras, elecciones de 15-6-1977, petróleo de 1973, CEE 1-1-1986, cambio del euro, Lehman 15-9-2008, autores del metro y del museo.
+- **Sin confirmar, y por eso fuera o marcado como inventado:** la red Comète en Bilbao, el día exacto del acuerdo del museo, cuándo volvieron los peces.
+- PIB de España desde 1937 y productividad: curvas del juego con el ritmo de la serie de Maddison, en pesetas de 1936.
+- Los edificios y obras de estos años son modelos propios, inspirados en los reales.
 
 ## Personajes, fotos y licencias
 
@@ -430,6 +464,7 @@ node --test pruebas/bilbao-d.test.js
 node --test pruebas/bilbao-gobierno.test.js
 node --test pruebas/bilbao-leyes.test.js
 node --test pruebas/bilbao-socorro.test.js
+node --test pruebas/bilbao-e.test.js
 node pruebas/bilbao-robot.mjs 3
 ```
 

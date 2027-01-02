@@ -10,9 +10,9 @@ export const CAMARAS = [{ n: 'La caja del secretario', kg: 15 }, { n: 'Cámara c
 export const nuevoOro = () => ({ kg: 0, caja: 0, q: 0, depo: 0, eq: 0, cobro: 0, cupo: 0, a: 0, pres: 0, fama: 0, turbio: 0 });
 export const oro = (P) => (P.oro ??= nuevoOro());
 export const abierto = (P) => anyo(P) >= 1891 && cuantas(P, 'banco') > 0;
-export const guerra = (P) => { const a = anyo(P); return a >= 1914.6 && a < 1918.87; };
+export const guerra = (P) => { const a = anyo(P); return (a >= 1914.6 && a < 1918.87) || (a >= 1939.67 && a < 1945.35); };
 /** Lo que se paga de más por el oro. No es dato: sigue la necesidad de cada momento. */
-const PRIMA = [[1891, 0], [1893, 0.05], [1895, 0.01], [1898, 0.09], [1900, 0.02], [1907.7, 0.02], [1908, 0.07], [1909, 0.01], [1914.5, 0.02], [1914.8, 0.1], [1916, 0.16], [1918, 0.27], [1919.5, 0.22], [1920.5, 0.3], [1921.5, 0.2], [1923, 0.1], [1924, 0.08], [1928, 0.1], [1930.5, 0.45], [1932, 0.9], [1936, 1]];
+const PRIMA = [[1891, 0], [1893, 0.05], [1895, 0.01], [1898, 0.09], [1900, 0.02], [1907.7, 0.02], [1908, 0.07], [1909, 0.01], [1914.5, 0.02], [1914.8, 0.1], [1916, 0.16], [1918, 0.27], [1919.5, 0.22], [1920.5, 0.3], [1921.5, 0.2], [1923, 0.1], [1924, 0.08], [1928, 0.1], [1930.5, 0.45], [1932, 0.9], [1936, 1], [1939.7, 1.15], [1943, 1.6], [1945.5, 1.3], [1950, 1], [1968, 0.55], [1974, 2.2], [1976, 1.5], [1980, 4.2], [1985, 1.9], [2001, 0.9], [2006, 1.9], [2012, 4], [2016, 3], [2024, 5], [2045, 5]];
 const curva = (L, a) => { if (a <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (a <= L[i][0]) { const [x, y] = L[i - 1], [X, Y] = L[i]; return y + ((Y - y) * (a - x)) / (X - x); } return L.at(-1)[1]; };
 export const precioOro = (P) => Math.round(PAR * (1 + curva(PRIMA, anyo(P)) + oro(P).pres));
 export const cabeOro = (P) => CAMARAS[oro(P).caja].kg;
@@ -46,8 +46,8 @@ export function mesOro(P) {
   if (G && O.cobro) { const vende = (P.brutoMar ?? 0) + (P.mineral ?? 0), kg = Math.min((vende * O.cobro) / PAR, Math.max(0, cabeOro(P) - O.kg - O.depo * 0.5)); if (kg > 0 && P.din > kg * PAR) { O.kg += kg; P.din -= kg * PAR; } } else if (!G && O.cobro) O.cobro = 0;
   if (G) { let e = 0; for (const r of P.mundo.rutas) { const p = CIUDADES[r.k].pais; e += ['Gales', 'Inglaterra', 'Escocia', 'Francia', 'Bélgica'].includes(p) ? r.n : p === 'Alemania' ? -r.n * 2.5 : CIUDADES[r.k].zona === 'europa' ? -r.n * 0.3 : 0; } O.eq = lim(O.eq + lim(e * 0.22, -2.5, 2.5) - O.eq * 0.03, -100, 100); } else O.eq *= 0.94;
   const quieto = Math.abs(O.eq) < 45, meta = lim(O.caja * 16 + Math.min(24, respaldo(P) * 130) + (P.m.neutral ? 10 : 0) + (quieto && G ? 14 : 0) + Math.min(12, P.inv.clima * 0.12) - O.turbio * 4 + efecto(P, 'fama')); O.fama += (meta - O.fama) * 0.05;
-  if (O.caja >= 2 && quieto && anyo(P) > 1914.6 && anyo(P) < 1922 && azar(P) < 0.1 + O.fama / 260) { const libre = (cabeOro(P) - O.kg) * 2 - O.depo, v = Math.min(libre, lote(P) * (0.6 + azar(P) * 1.6)); if (v > 0.5) { if (O.depo < 1) { hecho(P, 'Llega oro de fuera a dormir en Bilbao', 4, null, 'inventado', 'Aquí la historia se separa: una villa neutral, con cámara y sin preguntas, empieza a parecerse a Suiza, pero con lluvia.'); aviso(P, 'Llega el primer oro ajeno. Pide habitación interior.', 'bien'); } O.depo += v; } }
-  if (!quieto) O.depo *= 0.93; if (anyo(P) > 1922) O.depo *= 0.985; 
+  if (O.caja >= 2 && quieto && ((anyo(P) > 1914.6 && anyo(P) < 1922) || (anyo(P) > 1939.7 && anyo(P) < 1947)) && azar(P) < 0.1 + O.fama / 260) { const libre = (cabeOro(P) - O.kg) * 2 - O.depo, v = Math.min(libre, lote(P) * (0.6 + azar(P) * 1.6)); if (v > 0.5) { if (O.depo < 1) { hecho(P, 'Llega oro de fuera a dormir en Bilbao', 4, null, 'inventado', 'Aquí la historia se separa: una villa neutral, con cámara y sin preguntas, empieza a parecerse a Suiza, pero con lluvia.'); aviso(P, 'Llega el primer oro ajeno. Pide habitación interior.', 'bien'); } O.depo += v; } }
+  if (!quieto) O.depo *= 0.93; if (anyo(P) > 1922 && !(anyo(P) > 1939.7 && anyo(P) < 1947)) O.depo *= 0.985; 
 }
 
 // ---- decisiones del oro ----

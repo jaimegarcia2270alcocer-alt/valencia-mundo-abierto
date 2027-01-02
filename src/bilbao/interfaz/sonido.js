@@ -15,7 +15,7 @@ const SON = {
 export function suena(k) { if (si && ctx()) (SON[k] ?? SON.tecla)(); }
 export const activo = () => si;
 export function alternar() { si = !si; try { localStorage.setItem('bilbao-sonido', si ? 'si' : 'no'); } catch { /* nada */ } if (c) sale.gain.setTargetAtTime(si ? .8 : 0, c.currentTime, .1); return si; }
-const tope = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), VECINOS = ['casa', 'obrera', 'barracon', 'villa', 'ensanche'], TIENDAS = ['taberna', 'mercado', 'teatro', 'estadio', 'estacion', 'alhondiga'];
+const tope = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), VECINOS = ['casa', 'obrera', 'barracon', 'villa', 'ensanche', 'pisos', 'bloque', 'torre'], TIENDAS = ['taberna', 'mercado', 'teatro', 'estadio', 'estacion', 'alhondiga'];
 /** Qué hay donde se mira, de 0 a 1. */
 export function entorno(P, x, y, d) {
   const R = tope(d * .45, 80, 380), n = { casas: 0, tiendas: 0, humo: 0, obras: 0, ria: 0, mina: 0 }, w = (a, b) => tope(1 - Math.hypot(a - x, b - y) / R);
