@@ -14,7 +14,17 @@ import { proponer, recibir } from '../src/simulacion/cortes.js';
 import { LEYES as NORMAS } from '../src/simulacion/politica.js';
 import { Partida } from '../src/simulacion/partida.js';
 import { FIESTAS, PROYECTOS } from '../src/simulacion/politica.js';
+import { buscarSitio, marchaDe, ponerSitio, puertaDe, SITIOS } from '../src/simulacion/sitios.js';
+
+/** El aeropuerto y la estación, donde los pondría una persona: un sitio que valga, con su calle y su aparcamiento. */
+function coloca(P, o) {
+  const s = SITIOS[o] && buscarSitio(P, o, ...(o === 'aeropuerto' ? [-4700, 1750, 0.95] : [-820, 40, 1.57])); if (!s) return P.empezar(o); if (!P.empezar(o, s.s)) return;
+  const [x, y] = puertaDe(o, P.sitios[o]), q = buscarSitio(P, 'parking', x, y); if (q && P.dinero > q.dinero) ponerSitio(P, q);
+  if (!marchaDe(P, o).llega) { const l = [...P.red.nodos.values()].filter((n) => n.tramos.length && !n.nivel).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)), punta = l.find((n) => Math.hypot(n.x - x, n.y - y) > 25); for (const n of l.slice(2, 40)) { if (P.calles([punta, n], 1).ok && marchaDe(P, o).llega) break; } }
+  console.log(`  ${o} en ${Math.round(s.s.x)},${Math.round(s.s.y)}: va al ${Math.round(marchaDe(P, o).v * 100)} %`);
+}
 import * as C from '../src/simulacion/comercio.js';
+import { abierto as abiertoPuerto, aforo, ensancharCamino, hacerEtapa, mercancia, obraCamino, pegaCamino, pegaEtapa, propia, puertoDe, siguienteEtapa } from '../src/simulacion/puerto.js';
 import { DECADAS } from '../src/simulacion/avance.js';
 import { TRANSPORTE } from '../src/simulacion/trafico.js';
 import { cambiarOrden, PALANCAS } from '../src/simulacion/orden.js';
@@ -83,7 +93,8 @@ function jugar() {
   }
   const cab = ['mes', 'año', 'pob', 'caja', 'saldo', 'paro', 'pib', 'vende', 'compra', 'comida%', 'alq', 'mediana', 'real', 'coste', 'gini', 'ahogo%', 'malest', 'apoyo', 'madrid', 'atasco', 'crimen', 'soberan'];
   console.log(`== ${modo}, semilla ${semilla} · históricos ${tarde.length}, retraso medio ${R(tarde.reduce((a, b) => a + b[0], 0) / Math.max(1, tarde.length))} meses, peor ${tarde.sort((a, b) => b[0] - a[0])[0]} · semanas en rojo ${rojo}, caja mínima ${R(min)}`); console.log([cab, ...filas].map((f) => f.map((v) => String(v).padStart(8)).join('')).join('\n'));
-  const u = (o) => Object.entries(o).filter(([, v]) => v > 0.5).map(([a, v]) => `${a} ${R(v)}`).join(', '); console.log(`recados: ${recs.join(' ')}`); console.log(`entra: ${u(P.entradas)}\nsale: ${u(P.gastos)}\ncapítulos: ${capitulos.join(' ')}\nsucesos: ${sucesos.join(' ')}\nhechos: ${P.hechos.join(' ')} · empresas: ${P.empresas.join(' ')} · promesas ${P.lucha.cumplidas} cumplidas, ${P.lucha.rotas} rotas · uso ${u(P.uso)}\n`);
+  const u = (o) => Object.entries(o).filter(([, v]) => v > 0.5).map(([a, v]) => `${a} ${R(v)}`).join(', '); { const Z = puertoDe(P), A = aforo(P); console.log(`# puerto: ${Z.hechas.join(' ')} +${Z.mas}${Z.obra ? ` (obra ${Z.obra.id})` : ''}; pasa ${R(propia(P))}+${R(Z.paso)} de ${R(A.total)} t, frena ${A.frena}; guarda ${R(Z.hay)}; camino ${P.accesos.puerto.aguanta}; líneas ${Object.values(P.comercio.lineas).join('+') || 0}; camión ${R(P.uso.camion)} de ${R(C.capacidad(P, 'camion'))}`); }
+  console.log(`recados: ${recs.join(' ')}`); console.log(`entra: ${u(P.entradas)}\nsale: ${u(P.gastos)}\ncapítulos: ${capitulos.join(' ')}\nsucesos: ${sucesos.join(' ')}\nhechos: ${P.hechos.join(' ')} · empresas: ${P.empresas.join(' ')} · promesas ${P.lucha.cumplidas} cumplidas, ${P.lucha.rotas} rotas · uso ${u(P.uso)}\n`);
 
   if (process.env.DIVERSION) return console.log(med.informe(modo));
   const V = P.vida, e = Object.entries(marcas).map(([k, v]) => `${k}→${v}`).join(' ');
@@ -116,7 +127,7 @@ function jugar() {
     }
     if (P.abierto('terreno') && P.dinero > 900 + guarda && L().filter((p) => !p.z && !p.f && mio(p)).length < 30) { const q = [...P.red.enVenta()].find((x) => !P.pegaTerreno(x)); if (q) P.comprar(q); }
     if (P.abierto('politica')) for (const [a, b] of [['hacienda', 'economista'], ['obras', 'ingeniero'], ['orden', 'periodista'], ['campo', 'perita']]) if (!P.gabinete[a] && P.saldo > 25) { P.nombrar(a, b); break; }
-    if (P.abierto('proyectos')) for (const o of P.hechos.includes('plansur') && !P.hechos.includes('cesion') && P.madrid >= 40 ? ['cesion'] : ['jardin', ...Object.keys(PROYECTOS)]) if (o !== 'recalificar' && o !== 'via' && o !== 'salerurba' && !P.pega(o) && P.dinero > PROYECTOS[o].dinero * 1.2) { P.empezar(o); break; }
+    if (P.abierto('proyectos')) for (const o of P.hechos.includes('plansur') && !P.hechos.includes('cesion') && P.madrid >= 40 ? ['cesion'] : ['jardin', ...Object.keys(PROYECTOS)]) if (o !== 'recalificar' && o !== 'via' && o !== 'salerurba' && !P.pega(o) && P.dinero > PROYECTOS[o].dinero * 1.2) { coloca(P, o); break; }
     if (P.abierto('fiestas')) { const f = Object.keys(FIESTAS).find((x) => !P.pegaFiesta(x)); if (f) P.fiesta(f); else if (P.puntos.sociedad > 25) P.verbena(); }
     if (novato) return;
     if (P.abierto('proyectos') && P.puntos.desarrollo > 60) for (const k of ['barrios', 'industria', 'aire', 'tiendas', 'huerta']) if (P.dinero > P.precioPlan(k) * 1.5 + guarda && P.plan(k)) break;
@@ -145,7 +156,9 @@ function jugar() {
     const cap = (c) => P.capitulos.includes(c), sobra = P.dinero > 1600 + guarda;
     if (cap('comarcas') && sobra) for (const c of ['horta', 'ribera', 'turia', 'serrans']) if (P.comercio.comarcas[c] < 1 + P.pob / 5000 && !C.invertir(P, c)) break;
     if (cap('rutas') && sobra && P.uso.camion > C.capacidad(P, 'camion') * 0.9) C.playa(P);
-    if (cap('puerto') && sobra) for (const m of ['alemania', 'eeuu', 'reino']) if (!P.comercio.lineas[m] && P.exporta > 3000) { C.linea(P, m, 1); break; }
+    if (cap('puerto') && !pegaEtapa(P) && (!abiertoPuerto(P) || P.dinero > siguienteEtapa(P).dinero * ({ prudente: 1.9, avaricioso: 2.5 }[modo] ?? 1.3))) hacerEtapa(P);
+    if (abiertoPuerto(P) && aforo(P).frena === 'via' && !pegaCamino(P) && P.dinero > obraCamino(P).dinero * 1.5 && propia(P) > aforo(P).total * 0.5) ensancharCamino(P);
+    if (cap('puerto') && sobra) for (const m of ['alemania', 'eeuu', 'reino']) if ((P.comercio.lineas[m] ?? 0) <= (P.uso.barcos?.[m] ?? 0) / (C.LINEA.carga * 1.2) && P.exporta > 900 && P.saldo > 80) { C.linea(P, m, 1); break; }
     if (cap('tratados') && sobra) for (const m in C.MERCADOS) if (!C.pegaTratado(P, m)) { C.tratado(P, m); break; }
     if (cap('empresas') && sobra) for (const e in EMPRESAS) if (e !== 'belloch' && !pegaEmpresa(P, e)) { traerEmpresa(P, e); break; }
   }

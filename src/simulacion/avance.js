@@ -56,12 +56,14 @@ export const pideLogro = (l) => (l.pob ? `${l.pob.toLocaleString('es', { useGrou
 /** Capítulos: las piezas grandes de la economía se presentan de una en una, con unos meses entre ellas. cuando(P): si ya viene a cuento. */
 export const ESPERA_CAPITULO = 5;
 export const COMPLEJIDAD = [['Sencilla', 'El comercio se lleva solo: sin aranceles, líneas, comarcas ni empresas. Precios tranquilos.'], ['Media', 'Todo, presentado poco a poco.'], ['Completa', 'Precios que saltan, préstamos más caros si debes mucho y todas las cifras a la vista.']];
-export const SOLO = new Set(['comarcas', 'rutas', 'empresas', 'aranceles', 'puerto', 'tratados']); // en «Sencilla» esto se lleva solo
+export const SOLO = new Set(['comarcas', 'rutas', 'empresas', 'aranceles', 'tratados']); // en «Sencilla» esto se lleva solo
 export const CAPITULOS = [
   { id: 'compra', titulo: 'Compramos la comida fuera', cuando: (P) => P.pob >= 220, ir: ['eco', 'comercio'], boton: 'Ver qué compramos',
     texto: (P) => `La sedera trabaja, la gente come y tu huerta no da para todos: de cada 100 pesetas de comida, solo ${Math.round(P.despensa() * 100)} salen de aquí.`, idea: 'Pinta huerta. La tierra del norte es la mejor para verdura, la del sur para arroz y la del oeste para naranja: al elegir Huerta verás el mapa de la tierra.' },
   { id: 'vida', titulo: '¿Y cómo vive la gente?', cuando: (P) => P.pob >= 420, ir: ['eco', 'vida'], boton: 'Ver cómo viven',
     texto: (P) => `Una cosa es el PIB y otra llegar a fin de mes. Hoy, al ${Math.round(P.vida.ahogo)} % de las familias no le salen las cuentas.`, idea: 'En Economía, Vida, tienes el sueldo mediano, el sueldo real, el reparto (Gini), el alquiler y lo que cuesta la compra.' },
+  { id: 'puerto', titulo: 'El puerto está cerrado con llave', cuando: (P) => P.pob >= 700 && P.exporta > 250, ir: ['puerto'], boton: 'Ver el puerto',
+    texto: () => 'Los muelles están hechos, las grúas engrasadas y los barcos pasan de largo. En la garita hay un guarda con una llave enorme y un recibo: la puerta de camiones se abre pagando.', idea: 'Paga la puerta y el puerto funciona ese mismo día. Por el Camí del Grau caben pocos camiones: ensánchalo, y abre una línea de barco. Las obras grandes llegan cuando llega el PIB.' },
   { id: 'comarcas', titulo: 'Las comarcas de alrededor', cuando: (P) => P.pob >= 850 && P.pib >= 15, ir: ['eco', 'comarcas'], boton: 'Ver las comarcas',
     texto: () => "L'Horta Nord, la Ribera, el Camp de Túria y Els Serrans quieren vender a la Zona, pero no tienen ni caminos.", idea: 'Pon dinero y puntos de desarrollo en una comarca: su cosecha llega a tu ciudad, y lo que sobre se exporta.' },
   { id: 'mejoras', titulo: 'Esto se queda pequeño', cuando: (P) => P.luna() >= 16 && P.dinero > 900 && !!mejorable(P), ir: ['mejoras'], boton: 'Ver qué se puede mejorar',
@@ -80,8 +82,6 @@ export const CAPITULOS = [
     texto: () => 'La Zona puede poner aranceles a lo que entra. Protegen lo de aquí y llenan la caja, pero lo paga quien compra.', idea: 'Prueba poco a poco: un arancel a la comida lo nota todo el mundo en el mercado.' },
   { id: 'tren', titulo: 'El tren', cuando: (P) => P.pob >= 2500 && (P.complejidad === 0 || P.capitulos.includes('rutas')), ir: ['proyecto', 'trengrau'], boton: 'Ver los proyectos del tren',
     texto: () => 'En la historia real, el primer tren de estas tierras unió Valencia con el puerto del Grau en 1852, y llegó a enlazar con Madrid en 1859. Aquí no hay nada.', idea: 'Primero la vía al puerto y las mercancías; después Madrid, la costa hacia Francia y los viajeros. Hay que dejar sitio: la vía expropia lo que pise.' },
-  { id: 'puerto', titulo: 'Líneas de barco', cuando: (P) => P.pob >= 3000 && P.exporta > 2200, ir: ['eco', 'rutas'], boton: 'Abrir una línea',
-    texto: () => 'Hasta ahora cargabas en los barcos que pasaban. Ya puedes contratar líneas fijas con cada país.', idea: 'El barco es lo más barato para ir lejos: naranja a Alemania, muebles a Estados Unidos. Cada línea se paga cada mes, vaya llena o vacía.' },
   { id: 'redluz', titulo: 'La línea pasa lejos', cuando: (P) => P.anyo() >= 1970 && P.pob >= 2400, ir: ['luz'], boton: 'Ver dónde pasa',
     texto: () => 'Hasta hoy la Zona se ha hecho su propia luz. Pero España ya tiene una red, y una línea grande cruza los campos al oeste, a unos tres kilómetros de Patraix. Nadie va a traerla: hay que ir a buscarla.', idea: 'Compra terreno hacia el oeste, pon una subestación de enlace junto a una calle y tiende postes hasta la línea. La luz que te falte se compra; la que te sobre se vende todos los meses.' },
   { id: 'ingenieros', titulo: 'Faltan ingenieros', cuando: (P) => P.anyo() >= 1967 && P.pob >= 3000 && !P.hechos.includes('politecnico') && P.abierto('proyectos'), ir: ['proyecto', 'politecnico'], boton: 'Ver la politécnica',

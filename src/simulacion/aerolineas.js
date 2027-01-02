@@ -1,4 +1,5 @@
 // Las aerolíneas: qué rutas salen del aeropuerto, con quién y a qué precio. Las compañías son inventadas; las ciudades, no.
+import { rinde } from './sitios.js';
 import { faseAeropuerto } from './vias.js';
 import { noticia } from './prensa.js';
 
@@ -49,7 +50,7 @@ export function cerrarRuta(P, k) { delete P.vuelos.rutas[k]; cerrarVuelos(P, fal
 export function cerrarVuelos(P, mes = true) {
   const V = P.vuelos; let gente = 0, turismo = 0, negocio = 0, coste = 0;
   for (const [k, r] of Object.entries(V.rutas)) {
-    const n = viajeros(P, k), R = RUTAS[k], C = COMPANIAS[r.con], c = cuesta(P, k, r.con); r.gente = Math.round(n); gente += n; coste += c; turismo += n * 0.11 * R.turista * C.turista; negocio += n * R.negocio * C.negocio;
+    const n = viajeros(P, k) * rinde(P, 'aeropuerto'), R = RUTAS[k], C = COMPANIAS[r.con], c = cuesta(P, k, r.con); r.gente = Math.round(n); gente += n; coste += c; turismo += n * 0.11 * R.turista * C.turista; negocio += n * R.negocio * C.negocio;
     if (!mes) continue; const meta = 50 + (n / R.gente - 0.8) * 45 - (P.saldo < 0 ? 12 : 0) - (P.orden.crimen > 35 ? 15 : 0) - Math.max(0, P.impuestos.comercio - 11) * 4 + C.fia * 14; r.humor = lim(r.humor + (meta - r.humor) * 0.08, 0, 100);
     if (r.humor < 24 && P.luna() - r.luna > 14 && P.azar() < 0.1) { delete V.rutas[k]; noticia(P, `Se acaban los vuelos a ${R.nombre}`, `${C.nombre} dice que no le salen las cuentas. Han avisado por carta, y la carta venía en barco.`, 'empresa', 6); }
   }

@@ -1,6 +1,7 @@
 // Viajes con origen y destino. Cada uno busca la ruta más rápida con los atascos que hay en ese momento.
 import { pasosNivel } from './vias.js';
 import { TIPOS, ZONA } from './red.js';
+import { medirAccesos } from './puerto.js';
 
 // plazas: viajes al día que caben en cada vehículo. radio: hasta dónde anda la gente. cuota: viajes en coche que quita como mucho. km y parada: lo que cuesta hacerlo. mes: por kilómetro. unidad: cada vehículo al mes.
 export const TRANSPORTE = {
@@ -87,7 +88,7 @@ export function* traficoPorPartes(P) {
   const enCoche = Float64Array.from(M.T, tiempo), aPie = Float64Array.from(M.T, paseo), hechas = new Map(), rutas = (o) => { let x = hechas.get(o); if (!x) hechas.set(o, x = alcanzar(M, o, enCoche)); return x; };
   const llega = new Float64Array(M.n), llegaPie = new Float64Array(M.n);
   const cub = coberturaBus(P), car = redBici(P), cubierto = M.ids.map((n) => cub.get(n)?.q ?? 0), deLinea = M.ids.map((n) => cub.get(n)?.l ?? -1), suben = P.lineas.map(() => 0), carriles = M.ids.map((n) => car.get(n)), cuotaBici = 0.4 * P.mod('bici', 1); let enBici = 0;
-  const U = P.uso, fuera = U.camion + U.tren + U.barco + U.avion, porCamion = fuera ? 0.35 + 0.65 * (U.camion / fuera) : 1; // lo que va en tren o en barco no llena las calles
+  const U = P.uso, mar = U.barco + (U.entraMar ?? 0), fuera = U.camion + U.tren + mar + U.avion, porCamion = fuera ? 0.35 + 0.65 * ((U.camion + mar * (P.hechos.includes('trengrau') ? 0.35 : 0.9)) / fuera) : 1; // lo que va en tren o en barco no llena las calles
   const motor = P.cocheUso();
   const enCasa = teletrabajo(P); P.enCasa = enCasa;
   let total = 0, segundos = 0, bus = 0, andando = 0, apano = 0;
@@ -140,7 +141,7 @@ export function* traficoPorPartes(P) {
     for (const [o, v] of de) repartir(o, rutas(o), destinos, v * viajes * P.mod('camiones', 1) * porCamion, 2, 600);
   }
   if (P.mod('paso', 0)) for (const [o] of salidas) repartir(o, rutas(o), salidas.filter((s) => s[0] !== o), P.mod('paso', 0), 2, 900);
-  let peor = 0, km = 0, atasco = 0;
+  let peor = 0, km = 0, atasco = 0; const casco = M.ids.findIndex((n) => { const q = red.nodos.get(n); return Math.hypot(q.x - red.mapa.casco[0], q.y - red.mapa.casco[1]) < 30; }), desde = casco >= 0 ? rutas(casco).dist : null;
   for (const [k, t] of M.T.entries()) {
     t.pie = (t.pie ?? 0) + (pie[k] - (t.pie ?? 0)) * 0.4;
     for (let i = 0; i < 3; i++) t.flujo[i] += (nuevo[i][k] - t.flujo[i]) * 0.4;
@@ -148,6 +149,7 @@ export function* traficoPorPartes(P) {
     const c = carga(t);
     peor = Math.max(peor, c); km += t.largo; atasco += t.largo * Math.max(0, Math.min(1, (c - 0.6) / 0.6));
   }
+  medirAccesos(P, P.salidas(), (n) => !desde || desde[M.i.get(n)] < Infinity);
   P.lineas.forEach((l, i) => { l.gente = Math.round((l.gente ?? suben[i]) * 0.5 + suben[i] * 0.5); });
   P.trafico = { apano: Math.round(apano), coches: Math.round(total), media: total ? segundos / total : 0, peor, atasco: km ? atasco / km : 0, bus: Math.round(bus), bici: Math.round(enBici), andando: Math.round(andando) };
 }

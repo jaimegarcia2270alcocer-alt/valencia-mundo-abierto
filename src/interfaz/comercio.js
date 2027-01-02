@@ -1,11 +1,12 @@
 // Paneles de comercio, rutas, comarcas, nivel de vida y empresas. Devuelven HTML a partir de la partida.
 import { magnates } from './periodico.js';
+import { salidas } from './puerto.js';
 import { evolucion } from './graficas.js';
 import { barra, enEuros, kilo, motivos, num, pts } from './formato.js';
 import { pintado } from './arte.js';
 import { EUROPA } from './europa.js';
 import { BIENES } from '../simulacion/economia.js';
-import { ARANCEL_MAX, arancelDe, capacidad, CLASE, CLASES_ARANCEL, COMARCAS, costeLineas, hayTren, LINEA, MEDIOS, MERCADOS, NIVEL_COMARCA, pegaComarca, pegaLinea, pegaPlaya, pegaTratado, PLAYA, TRATADO } from '../simulacion/comercio.js';
+import { ARANCEL_MAX, arancelDe, capacidad, CLASE, CLASES_ARANCEL, COMARCAS, costeLineas, hayTren, MEDIOS, MERCADOS, NIVEL_COMARCA, pegaComarca, pegaPlaya, pegaTratado, PLAYA, TRATADO } from '../simulacion/comercio.js';
 import { comoVive } from '../simulacion/vida.js';
 import { NIVELES } from '../simulacion/trabajo.js';
 import { causaCalle, motivosCalle } from '../simulacion/motivos.js';
@@ -55,10 +56,10 @@ export function rutas(P) {
   <h3>Medios</h3>
   <section class="medio"><h4>${pintado('camion')}Camiones<b class="${lleno > 95 ? 'mal' : ''}">${num(lleno)} %</b></h4>${barra(lleno, lleno > 95 ? 'mal' : 'bien')}<p>${num(U.camion)} de ${num(cam)} toneladas al mes, contando lo que entra. ${lleno > 100 ? 'No dan más: todo cuesta más caro.' : MEDIOS.camion.texto}</p><button data-a="playa" ${pegaPlaya(P) ? 'disabled' : ''}>${P.comercio.playa >= 3 ? 'No caben más playas' : pegaPlaya(P) || `Hacer una ${PLAYA.nombre.toLowerCase()}: ${pts(PLAYA.dinero[P.comercio.playa])}`}</button></section>
   <section class="medio"><h4>${pintado('tren')}Tren<b>${hayTren(P, 'espana') || hayTren(P, 'francia') ? `${num(U.tren)} t` : 'sin vía'}</b></h4><p>${hayTren(P, 'espana') ? `Llega a España${hayTren(P, 'francia') ? ', Francia y Alemania' : ''}. ${MEDIOS.tren.texto}` : P.abierto('tren') ? 'Falta la vía. Está en Política, Proyectos.' : 'Todavía no toca.'}</p></section>
-  <section class="medio"><h4>${pintado('barco')}Líneas de barco<b>${num(U.barco)} t</b></h4><p>${MEDIOS.barco.texto} ${puerto ? `Abrir una línea cuesta ${pts(LINEA.dinero)} y ${pts(LINEA.mes * P.mod('flete', 1))} al mes; lleva ${LINEA.carga} toneladas.` : 'Ahora solo cargas en los barcos que pasan.'}</p>
-  ${puerto ? Object.entries(MERCADOS).filter(([, M]) => M.medios.barco).map(([m, M]) => { const n = P.comercio.lineas[m] ?? 0, c = capacidad(P, 'barco', m), u = U.barcos[m] ?? 0; return `<div class="barcos"><span><b>${M.nombre}</b><small>${n ? `${num(u)} de ${num(c)} t` : u > 0.5 ? `${num(u)} t en barcos de paso` : 'sin línea'}</small></span>${barra((u / c) * 100, n && u / c < 0.3 ? 'mal' : 'bien')}<button id="li-${m}-" data-a="linea" data-v="${m}" data-k="-1" ${n ? '' : 'disabled'} aria-label="Quitar un barco a ${M.nombre}">−</button><b>${n}</b><button id="li-${m}" data-a="linea" data-v="${m}" data-k="1" ${pegaLinea(P, m) ? 'disabled' : ''} aria-label="Poner un barco a ${M.nombre}">+</button></div>`; }).join('') : ''}</section>
+  <section class="medio"><h4>${pintado('barco')}Barcos<b>${num(U.barco)} t</b></h4><p>${MEDIOS.barco.texto} ${puerto ? '' : 'Ahora solo cargas en los barcos que pasan.'}</p>${puerto ? '<button data-a="eco" data-v="puerto">Ir al puerto: muelles y líneas</button>' : ''}</section>
   ${P.hechos.includes('aeropuerto') ? `<section class="medio"><h4>${pintado('avion')}Avión<b>${num(U.avion, 1)} t</b></h4><p>${MEDIOS.avion.texto}</p></section>` : ''}
-  ${costeLineas(P) ? `<p class="nota">Barcos y playas cuestan ${pts(costeLineas(P))} al mes.</p>` : ''}`;
+  ${salidas(P)}
+  ${costeLineas(P) ? `<p class="nota">Puerto, barcos y playas cuestan ${pts(costeLineas(P))} al mes.</p>` : ''}`;
 }
 
 export function comarcas(P) {

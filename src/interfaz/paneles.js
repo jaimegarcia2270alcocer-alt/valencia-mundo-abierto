@@ -1,4 +1,5 @@
 // Los paneles de Economía, Política, Tráfico, Historia y Partida. Cada función devuelve HTML a partir de la partida.
+import { SITIOS } from '../simulacion/sitios.js';
 import { COPIA } from '../guardado/cartas.js';
 import { hace } from '../guardado/guardado.js';
 import { nomina, plazas, quieren, RAMAS, ritmo, SUELDOS, TECNICAS, titulados, meses as mesesTecnica } from '../simulacion/ciencia.js';
@@ -17,6 +18,7 @@ import { DECADAS, LOGROS, pideLogro, PUNTOS } from '../simulacion/avance.js';
 import { APOYO, nota as notaRamo, RAMOS, razones } from '../simulacion/industria.js';
 import { NIVELES } from '../simulacion/trabajo.js';
 import { carga, cargaPie, largoLinea, lleno } from '../simulacion/trafico.js';
+import { puerto } from './puerto.js';
 import { acuerdos, comarcas, comercio, empresas, rutas, vida } from './comercio.js';
 import { deFuera, vuelos } from './vuelos.js';
 import { lago } from './lago.js';
@@ -40,11 +42,11 @@ const cabeza = (t, extra = '', k = { Avance: 'avance', Economía: 'economia', Po
 const pestanas = (lista, activa, accion) => `<div class="pestanas" role="tablist">${Object.entries(lista).map(([k, n]) => `<button id="pe-${k}" role="tab" data-a="${accion}" data-v="${k}" aria-selected="${k === activa}">${n}</button>`).join('')}</div>`;
 const lineas = (l, clase, valor = pts) => { const m = Math.max(1, ...l.map(([, v]) => v)); return `<ul class="cuentas">${l.map(([k, v]) => `<li><span>${k}</span>${barra((v / m) * 100, clase)}<b>${valor(v)}</b></li>`).join('')}</ul>`; };
 const suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
-const ECONOMIA = { cuentas: 'Cuentas', impuestos: 'Impuestos', pib: 'PIB', trabajo: 'Trabajo', vida: 'Vida', industria: 'Industria', empresas: 'Empresas', comercio: 'Comercio', rutas: 'Rutas', comarcas: 'Comarcas', vuelos: 'Vuelos', lago: 'Albufera', grandes: 'Grandes obras', plan: 'El Plan', expats: 'De fuera' };
-const CERRADAS = ['vida', 'empresas', 'rutas', 'comarcas', 'vuelos', 'lago', 'grandes', 'plan', 'expats'], LLAVE = { vuelos: 'aerolineas', lago: 'albufera' };
+const ECONOMIA = { cuentas: 'Cuentas', impuestos: 'Impuestos', pib: 'PIB', trabajo: 'Trabajo', vida: 'Vida', industria: 'Industria', empresas: 'Empresas', comercio: 'Comercio', rutas: 'Rutas', puerto: 'Puerto', comarcas: 'Comarcas', vuelos: 'Vuelos', lago: 'Albufera', grandes: 'Grandes obras', plan: 'El Plan', expats: 'De fuera' };
+const CERRADAS = ['vida', 'empresas', 'rutas', 'puerto', 'comarcas', 'vuelos', 'lago', 'grandes', 'plan', 'expats'], LLAVE = { vuelos: 'aerolineas', lago: 'albufera' };
 
 export function economia(P, pestana, ver) {
-  const at = P.atadas(); return `${cabeza('Economía')}${pestanas(Object.fromEntries(Object.entries(ECONOMIA).filter(([k]) => !CERRADAS.includes(k) || P.abierto(LLAVE[k] ?? k))), pestana, 'pestanaEco')}<div class="cuerpo">${at && pestana === 'impuestos' ? `<p class="atada">${at}.</p>` : ''}${{ cuentas, impuestos, pib, trabajo, vida, industria, empresas, comercio, rutas, comarcas, vuelos, lago, grandes, plan, expats: deFuera }[pestana](P, ver)}</div>`;
+  const at = P.atadas(); return `${cabeza('Economía')}${pestanas(Object.fromEntries(Object.entries(ECONOMIA).filter(([k]) => !CERRADAS.includes(k) || P.abierto(LLAVE[k] ?? k))), pestana, 'pestanaEco')}<div class="cuerpo">${at && pestana === 'impuestos' ? `<p class="atada">${at}.</p>` : ''}${{ cuentas, impuestos, pib, trabajo, vida, industria, empresas, comercio, rutas, puerto, comarcas, vuelos, lago, grandes, plan, expats: deFuera }[pestana](P, ver)}</div>`;
 }
 
 function cuentas(P) {
@@ -158,7 +160,7 @@ function proyectos(P, sel) {
   const ramas = [['El río', 0, 2], ['Trabajo', 2, 3], ['La ciudad', 5, 2], ['Democracia', 3, 1, 3], ['Trenes y vuelos', 7, 2]];
   return `<p class="nota">Toca uno y dale a <b>Empezar</b>. Va uno cada vez. Los unidos con línea naranja se excluyen: eliges un futuro y pierdes el otro. El árbol se mueve arrastrando.</p>${saltos(ramas)}
   <div class="dos">${arbol(PROYECTOS, { hechos: P.hechos, pega: (id) => P.pega(id), sel, accion: 'ver', alto: 5, pie: (p) => (p.desde && P.anyo() < p.desde ? `Desde ${p.desde}` : p.cap && !P.abierto(p.cap) ? 'Más adelante' : `${p.meses} meses`), avance: (p) => barra((P.enCurso.lleva / p.meses) * 100, 'bien'), ramas })}
-  ${s ? detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de desarrollo${P.pactar(s.g) ? `, más ${P.pactar(s.g)} de política para pactar` : ''}. Tarda ${s.meses} meses.`, 'Empezar este proyecto', 'empezar', sel, P.pega(sel), P.anyo(), PROYECTOS, 'ver') : ''}</div>
+  ${s ? detalle(s, `Cuesta ${pts(s.dinero)} y ${s.inf} de desarrollo${P.pactar(s.g) ? `, más ${P.pactar(s.g)} de política para pactar` : ''}. Tarda ${s.meses} meses.`, SITIOS[sel] ? 'Elegir dónde va' : 'Empezar este proyecto', 'empezar', sel, P.pega(sel), P.anyo(), PROYECTOS, 'ver') : ''}</div>
   <h3>Planes de ciudad</h3><p class="nota">Se pueden repetir. Uno cada ${PLAN.espera} meses, ${PLAN.puntos} puntos de desarrollo. El efecto dura tres años.</p>
   <div class="planes">${Object.entries(PLANES).map(([k, x]) => { const no = P.pegaPlan(k); return `<section class="tipo" style="--c:#e8730c"><b>${x.nombre}</b><p>${x.texto}</p><button data-a="plan" data-v="${k}" ${no ? 'disabled' : ''}>${no || pts(P.precioPlan(k))}</button></section>`; }).join('')}</div>`;
 }

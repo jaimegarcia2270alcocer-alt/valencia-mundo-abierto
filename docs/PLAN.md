@@ -271,3 +271,15 @@ Ciudad de 74.000 vecinos (2003), 1920×1080, Chromium sin tarjeta gráfica. Se r
 - Puerto: faltaba suelo al este (se veía el cielo), había huertos entre los muelles y surcos encima. Ahora es hormigón por losas. Los barcos cruzaban tierra al entrar: ruta nueva, medida en `pruebas/puerto.test.js`.
 - Playa sin naranjos ni surcos en la arena. Estación y tiendas bajas con fachada por detrás.
 - Sin arreglar: el acceso del aeropuerto acaba en un campo más allá del aparcamiento, y las rocas del Bioparc son muy redondas.
+
+## Puerto, camiones, aeropuerto y tren (hecho)
+
+- **Puerto ya construido** (`simulacion/muelles.js`, `simulacion/puerto.js`, `vista/puerto.js`): muelles, grúas, contenedores (los que se ven son la mercancía que hay), Marina, ZAL, silos y faros. Fuera la mancha gris.
+- Se abre pronto: la puerta de camiones ya está, y se paga. Doce obras con fecha de verdad, cada una pide dinero y PIB, y siguen después de 2027. Panel en Economía → Puerto: cuánto pasa, cuánto cabe y qué lo frena.
+- **Camiones con destino** (`vista/salidas.js`): salen y entran por Barcelona, Madrid, Alicante o el puerto, con carteles. Economía → Rutas dice cuántos pasan y cuál está atascada.
+- **Aeropuerto, estación y aparcamientos los coloca el jugador** (`simulacion/sitios.js`): maqueta en el mapa, girar (tecla R o botón), ✓ en el móvil. Rechaza agua, pueblos, carreteras, muralla y línea eléctrica, y dice cuántas casas tira y cuántos vecinos oirán los aviones.
+- Sin carretera no funcionan. Por camino de tierra van al 70 %. Sin aparcamiento para la plantilla, al 65 %. Hay aviso con botón.
+- La vía sale de la estación elegida y busca sola la línea del puerto. Madrid y la costa enlazan con ella.
+- Desde que se abre el capítulo del puerto se pueden hacer calles fuera de tu terreno, un 40 % más caras.
+- Las partidas de antes conservan su aeropuerto y su estación donde estaban, sin exigir nada nuevo.
+- Decisión: las cifras de PIB de cada obra están estiradas, porque la ciudad del juego crece más deprisa que la de verdad. El panel lo dice.

@@ -88,3 +88,11 @@ Consultadas en resúmenes de búsqueda (las páginas completas no se han podido 
 - Ley 13/2005, matrimonio. https://www.boe.es/eli/es/l/2005/07/01/13
 - Ley 12/2023, vivienda. https://boe.es/boe/dias/2023/05/25/pdfs/BOE-A-2023-12203.pdf
 
+
+## El puerto (`puerto.js`)
+
+- Muelles y fechas: [historia del puerto, Valenciaport](https://www.valenciaport.com/wp-content/uploads/HistoriaPuertoValenciaCompleta.pdf), [historia económica del puerto](https://www.researchgate.net/publication/328852775_HISTORIA_ECONOMICA_DEL_PUERTO_DE_VALENCIA) y [veintepies.com](https://www.veintepies.com/secciones/puerto_more.php?id=M147857_0_13_0_M).
+- Ampliación norte: [El Mercantil](https://elmercantil.com/2026/10/05/msc-incrementa-su-inversion-a-1-656-millones-en-la-nueva-terminal-del-puerto-de-valencia/) y [Economía 3](https://economia3.com/msc-eleva-1656-millones-inversion-terminal-puerto-valencia/).
+- Primera grúa de contenedores, septiembre de 1972: [ACE](https://www.ace-cargadores.com/2019/05/09/concesiones-para-la-historia-del-contenedor/). Tráfico de 1980: [Valenciaport](https://www.valenciaport.com/wp-content/uploads/Puerto-de-Valencia-la-nueva-terminal-en-la-amplacion-norte-INTERACTIVO.pdf).
+- ZAL: [Valencia Plaza](https://valenciaplaza.com/valencia-activa-la-zal-del-puerto-30-anos-despues-de-su-impulso) y [elDiario.es](https://www.eldiario.es/comunitat-valenciana/valencia/zal-puerto-valencia-reactiva-19-anos-despues-arrasar-huerta-expulsar-centenar-vecinos_1_11600738.html).
+- PIB de España: [serie en dólares de 2015](https://nationstat.com/fr/country/spain/gdp-constant-2015-us) y [por persona, FRED](https://fred.stlouisfed.org/series/NYGDPPCAPKDESP). **El PIB que pide cada obra es una estimación nuestra** a partir de esas series, estirada para el ritmo del juego. Las obras con hidrógeno y sin conductor son futuro inventado.

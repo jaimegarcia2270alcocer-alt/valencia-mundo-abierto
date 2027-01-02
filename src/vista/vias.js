@@ -1,4 +1,5 @@
 // Trenes, tranvías, bocas de metro, estaciones y aeropuerto: todo lo que se mueve por un camino fijo.
+import { Carteles } from './salidas.js';
 import { TIPOS } from '../simulacion/red.js';
 import * as THREE from 'three';
 import { conDetalle } from './detalle.js';
@@ -9,6 +10,7 @@ import { Aeropuerto } from './aeropuerto.js';
 import { Puerto } from './puerto.js';
 import { frena, Pasos } from './pasos.js';
 import { ANCHO_VIA, VIAS } from '../simulacion/vias.js';
+import { PARKING, viasDe } from '../simulacion/sitios.js';
 import { rutaLinea } from '../simulacion/trafico.js';
 
 const CARRIL = 2.6; // del eje de la vía doble al centro de cada vía
@@ -25,7 +27,7 @@ const mercancias = () => { const s = new Piezas(), o = orto(s, 0, 0, 0); o.caja(
 const locomotora = () => { const s = new Piezas(), o = orto(s, 0, 0, 0); o.caja(-7, -1.4, 7, 1.4, 0.4, 1.1, '#1f2226'); o.caja(-6.8, -1.3, 4.6, 1.3, 1.1, 3.3, '#2f6b4a', '#23513a'); o.caja(4.6, -1.35, 6.8, 1.35, 1.1, 2.3, '#e0b83a'); o.caja(4.6, -1.3, 6.2, 1.3, 2.3, 3.5, '#93a8b0', '#2f6b4a'); return s; };
 export class Transportes {
   constructor(modelos) {
-    this.grupo = new THREE.Group(); this.aeropuerto = new Aeropuerto(modelos); this.puerto = new Puerto(modelos); this.grupo.add(this.aeropuerto.grupo, this.puerto.grupo); this.fijo = null; this.sello = ''; this.t = 0;
+    this.grupo = new THREE.Group(); this.aeropuerto = new Aeropuerto(modelos); this.puerto = new Puerto(modelos); this.carteles = new Carteles(); this.grupo.add(this.aeropuerto.grupo, this.puerto.grupo, this.carteles.grupo); this.fijo = null; this.sello = ''; this.t = 0;
     this.suelo = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'calle');
     this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     const crea = (s, n) => { const m = new THREE.InstancedMesh(s.malla(this.mat).geometry, this.mat, n); m.count = 0; m.frustumCulled = false; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); return m; };
@@ -35,13 +37,13 @@ export class Transportes {
 
   /** Vías, estaciones, raíles, bocas y pista. Solo se rehace cuando cambia algo. */
   estado(P) {
-    this.aeropuerto.estado(P); this.puerto.estado(P);
-    const h = P.hechos, lineas = P.lineas.map((l) => `${l.tipo ?? ''}${l.paradas.join('.')}x${l.buses}`).join('|'), sello = `${h.filter((k) => VIAS[k] || k === 'viajeros').join()}/${lineas}/${lineas.match(/metro|tranvia/) || h.some((k) => VIAS[k]) ? P.red.cambio : 0}/${P.enCurso && (VIAS[P.enCurso.id]) ? P.enCurso.id : ''}`;
+    this.aeropuerto.estado(P); this.puerto.estado(P); this.carteles.estado(P);
+    const h = P.hechos, lineas = P.lineas.map((l) => `${l.tipo ?? ''}${l.paradas.join('.')}x${l.buses}`).join('|'), sello = `${h.filter((k) => VIAS[k] || k === 'viajeros').join()}/${lineas}/${lineas.match(/metro|tranvia/) || h.some((k) => VIAS[k]) ? P.red.cambio : 0}/${P.enCurso && (VIAS[P.enCurso.id]) ? P.enCurso.id : ''}/${JSON.stringify(P.sitios ?? {})}`;
     if (sello === this.sello) return false; this.sello = sello;
     if (this.fijo) { this.grupo.remove(this.fijo); this.fijo.geometry.dispose(); }
     const s = new Piezas(), { red } = P; const antes = new Map(this.trenes.map((t) => [t.id, t])); this.trenes = []; this.tranvias = [];
     this.caminos = {}; this.sitios = []; // bocas y paradas: ahí no va un árbol
-    for (const [k, pts] of Object.entries(VIAS)) {
+    for (const [k, pts] of Object.entries(viasDe(P))) {
       const obra = P.enCurso?.id === k; if (!h.includes(k) && !obra) continue;
       const l = curva(pts), c = new Camino(l), M = ANCHO_VIA / 2; this.caminos[k] = c;
       raya(s, l, 0, M, 0.18, obra ? '#b59a6c' : '#8d8577'); if (obra) continue;
@@ -55,6 +57,7 @@ export class Transportes {
       const n = k === 'trengrau' ? 1 : 2; for (let i = 0; i < n; i++) this.trenes.push({ id: `${k}${i}`, k, cola: 0, c, d: (c.largo * i) / n, sentido: i % 2 ? -1 : 1, carga: !h.includes('viajeros') || i % 2 === 0, espera: 0, n: k.length + i });
       if (h.includes('viajeros') && n === 1) this.trenes.push({ id: `${k}v`, k, cola: 0, c, d: c.largo * 0.6, sentido: -1, carga: false, espera: 0, n: 9 });
     }
+    for (const q of P.sitios?.parking ?? []) this.parking(s, q);
     for (const t of this.trenes) { const o = antes.get(t.id); if (o) Object.assign(t, { d: o.d, sentido: o.sentido, espera: o.espera }); } // al tocar una calle los trenes no vuelven al principio
     this.pasos.dibujar(P, s);
     P.lineas.forEach((l, i) => {
@@ -69,6 +72,20 @@ export class Transportes {
     this.fijo = s.pos.length ? s.malla(this.suelo) : null; if (this.fijo) { this.fijo.receiveShadow = this.fijo.castShadow = true; this.grupo.add(this.fijo); }
     return true;
   }
+
+  /** Aparcamiento de trabajadores: coches en filas, farolas, seto y la parada del autobús de empresa. */
+  parking(s, q) {
+    const o = orto(s, q.x, q.y, q.r), A = PARKING.ancho / 2, B = PARKING.fondo / 2, plano = (u0, v0, u1, v1, z, c) => s.tinte(c).tapa([[o.en(u0, v0), o.en(u1, v0), o.en(u1, v1), o.en(u0, v1)]], z);
+    plano(-A, -B, A, B, 0.2, '#cfc8b8'); this.aeropuerto.coches(s, o, -A + 2, A - 2, -B + 5, B - 2); plano(-5, -B - 7, 5, -B + 6, 0.24, '#5e6062'); // la entrada desde la calle
+    for (const [a, b, c, d] of [[-A, B - 1.1, A, B], [-A, -B, -A + 1, B], [A - 1, -B, A, B], [-A, -B, -7, -B + 1], [7, -B, A, -B + 1]]) o.caja(a, b, c, d, 0.2, 1.1, '#4f7a3a', '#5f8f45');
+    for (const u of [-A / 2, A / 2]) { o.caja(u - 0.14, -0.14, u + 0.14, 0.14, 0, 8, '#6b7074'); o.caja(u - 1.6, -0.3, u + 1.6, 0.3, 7.9, 8.2, '#dfe3e4'); }
+    o.caja(-9.2, -B + 1.6, -8.9, -B + 1.9, 0, 4.4, '#6b7074'); o.caja(-10.2, -B + 1.5, -7.9, -B + 1.8, 3, 5.3, '#1c5aa6'); // la señal azul con su P
+    for (const [a, b, c, d] of [[-9.6, 3.4, -9.2, 5], [-9.6, 4.7, -8.5, 5], [-9.6, 4, -8.5, 4.3], [-8.8, 4, -8.5, 5]]) o.caja(a, -B + 1.42, c, -B + 1.5, b, d, '#ffffff');
+    o.caja(10, -B + 1.5, 17, -B + 3.4, 2.7, 2.9, '#d9822b'); o.caja(10, -B + 3.2, 17, -B + 3.4, 0.2, 2.7, '#9fc3cc'); for (const u of [10, 16.8]) o.caja(u, -B + 1.5, u + 0.2, -B + 1.7, 0, 2.7, '#3b4644'); // la marquesina
+  }
+
+  /** La maqueta de lo que se está colocando, en el origen. */
+  molde(k) { if (k === 'aeropuerto') return this.aeropuerto.molde(); const s = new Piezas(); if (k === 'parking') this.parking(s, { x: 0, y: 0, r: 0 }); else this.estacion(s, 0, 0, 0, 34); return s; }
 
   estacion(s, x, y, r, L) {
     const o = orto(s, x, y, r); // fachada clara con banda de azulejo naranja, y andenes con marquesina

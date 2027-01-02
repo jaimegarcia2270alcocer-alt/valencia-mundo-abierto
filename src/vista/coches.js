@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { chapa, COCHES, LARGO, modelo, pesado, vehiculo } from './vehiculos.js';
 import { Sirenas } from './sirenas.js';
 import { marea } from './horas.js';
+import { Destinos } from './salidas.js';
 import { TIPOS } from '../simulacion/red.js';
 import { alto, cortado, pisar } from './pasos.js';
 import { dentro, entra, hueco as huecoAnillo, libre, linea } from './anillo.js';
@@ -16,9 +17,9 @@ export class Coches {
     this.grupo = new THREE.Group();
     const mat = chapa();
     const crea = (s, n) => { const m = new THREE.InstancedMesh(s.malla(mat).geometry, mat, n); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, new THREE.Color('#fff')); this.grupo.add(m); return m; };
-    this.mallas = { camion: crea(vehiculo('camion'), 140), reparto: crea(vehiculo('reparto'), 140), bus: crea(vehiculo('autobus'), 40) }; for (const k of COCHES) this.mallas[k] = crea(vehiculo(k), M); for (const k of ['ambulancia', 'bomberos', 'patrulla']) this.mallas[k] = crea(vehiculo(k), 12);
+    this.mallas = { camion: crea(vehiculo('camion'), 140), trailer: crea(vehiculo('trailer'), 90), reparto: crea(vehiculo('reparto'), 140), bus: crea(vehiculo('autobus'), 40) }; for (const k of COCHES) this.mallas[k] = crea(vehiculo(k), M); for (const k of ['ambulancia', 'bomberos', 'patrulla']) this.mallas[k] = crea(vehiculo(k), 12);
     this.sirenas = new Sirenas(); this.grupo.add(this.sirenas.grupo);
-    this.vivos = []; this.n = 0; this.tope = 300; // cuántos se ven a la vez: lo decide la calidad gráfica
+    this.destinos = new Destinos(); this.vivos = []; this.n = 0; this.tope = 300; // cuántos se ven a la vez: lo decide la calidad gráfica
   }
 
   /** Llena las calles que hay alrededor según lo cargadas que van y la hora: cada coche elige por dónde seguir como lo hace la gente de esa calle. */
@@ -26,9 +27,9 @@ export class Coches {
     const { red } = P, G = red.cambio; this.falta = (this.falta ?? 0) - dt;
     const salto = !this.foco || this.foco.P !== P || Math.hypot(this.foco.x - x, this.foco.y - y) > R * 0.7 || this.foco.R / R > 1.8 || this.foco.R / R < 0.55;
     if (this.falta > 0 && !salto && this.foco.G === G) return;
-    this.falta = 0.4; this.foco = { P, x, y, R, G }; const cerca = [], hay = new Map(); let suma = 0;
+    this.falta = 0.4; this.foco = { P, x, y, R, G }; const cerca = [], hay = new Map(), D = this.destinos.mirar(P); let suma = 0; this.anyo = P.anyo(); this.red = red;
     for (const t of red.tramos.values()) {
-      if (!t.tipo || t.peatonal) continue; const a = red.nodos.get(t.a), b = red.nodos.get(t.b), d = Math.max(0, Math.hypot((a.x + b.x) / 2 - x, (a.y + b.y) / 2 - y) - t.largo / 2); if (d > R) continue;
+      if ((!t.tipo && !(t.flujo[2] > 2)) || t.peatonal) continue; const a = red.nodos.get(t.a), b = red.nodos.get(t.b), d = Math.max(0, Math.hypot((a.x + b.x) / 2 - x, (a.y + b.y) / 2 - y) - t.largo / 2); if (d > R) continue;
       const mueve = t.flujo[0] * Math.max(m.ida, m.vuelta) + t.flujo[1] * m.compra + t.flujo[2] * m.carga, q = Math.min(1.25, mueve / capacidadDe(t)), n = (t.largo / 9.5) * [1, 2, 3.4, 5, 2][t.tipo] * q * (0.35 + 0.4 * q); // un coche cada pocos metros si está a tope
       cerca.push([t, n, d]); suma += n;
     }
@@ -40,11 +41,20 @@ export class Coches {
       if (!llena && d < R * 0.45) continue; // lo que tienes delante no aparece de la nada: llega por la calle
       for (let i = 0; i < Math.min(cuantos, llena ? 99 : 2) && this.vivos.length < this.tope; i++) { const c = { t: t.id, n: this.n++, nace: true }; this.nace(c, t, m); c.d = azar(c.n + 0.5) * t.largo; this.vivos.push(c); }
     }
+    this.llegan(P, x, y, R, m);
   }
+
+  /** Por la salida del mapa y por la puerta del puerto entran camiones de fuera, uno detrás de otro. */
+  llegan(P, x, y, R, m) {
+    for (const q of this.destinos.l) { const n = P.red.nodos.get(q.n); if (!n || this.vivos.length >= this.tope || Math.hypot(n.x - x, n.y - y) > R + 150 || azar(this.n++) > Math.min(0.45, 0.06 + q.peso / 500) * (0.5 + m.carga * 0.5)) continue; const t = P.red.tramos.get(n.tramos[0]); if (!t || t.peatonal) continue; if (!this.quiere.has(t.id)) this.quiere.set(t.id, 1); const c = { t: t.id, n: this.n++, nace: true, clase: 2, s: t.a === q.n ? 1 : -1, v: 7, d: 1, meta: q, entra: true }; c.grande = this.largo(c); if (!this.vivos.some((o) => o.t === c.t && o.s === c.s && o.d < 30)) this.vivos.push(c); } // espera a que se aparte el de delante
+  }
+  largo(c) { return azar(c.n + 0.83) < Math.max(0, Math.min(0.65, (this.anyo - 1966) / 24)); }
 
   nace(c, t, m) {
     const F = t.flujo, e = F[0] * (m.ida + m.vuelta), z = azar(c.n + 0.2) * (e + F[1] * m.compra + F[2] * m.carga); c.clase = z < e ? 0 : z < e + F[1] * m.compra ? 1 : 2;
-    c.s = azar(c.n + 0.7) < 0.5 + 0.42 * this.lado(t, m) ? 1 : -1; c.v = 0;
+    c.s = azar(c.n + 0.7) < 0.5 + 0.42 * this.lado(t, m) ? 1 : -1; c.v = 0; if (c.clase !== 2) return;
+    c.meta = this.destinos.elige(azar(c.n + 0.41)); if (!c.meta) return; const A = c.meta.campo.get(t.a), B = c.meta.campo.get(t.b); if (A === undefined || B === undefined) { c.meta = null; return; } // la mitad va hacia su salida y la otra mitad viene de ella
+    c.entra = azar(c.n + 0.61) < 0.5; c.s = A > B !== c.entra ? 1 : -1; c.grande = t.tipo > 0 && this.largo(c);
   }
   /** Metros desde el centro de la calle hasta el carril de ese coche. */
   al(c, t) { return TIPOS[t.tipo].medio * (c.lado ?? (t.tapada ? 0.8 : t.tipo > 1 && t.tipo < 4 ? (c.n % 2 ? 0.31 : 0.63) : 0.42)); }
@@ -53,9 +63,10 @@ export class Coches {
 
   /** La calle por la que sigue al llegar a un cruce. */
   sigue(red, c, t, n, m) {
-    if ((this.quiere.get(t.id) ?? 0) < 0.3 && azar(this.n++) < 0.4) return null; // ya no toca: aparca
+    if (c.meta && !c.entra) { let k = Infinity, r = null; for (const id of n.tramos) { const o = red.tramos.get(id); if (o.peatonal) continue; const b = c.meta.campo.get(o.a === n.id ? o.b : o.a) ?? Infinity; if (b < k) { k = b; r = [o, o.a === n.id ? 1 : -1]; } } return n.id === c.meta.n || !r || k >= (c.meta.campo.get(n.id) ?? 0) ? null : r; } // directo a su salida, y allí se pierde de vista
+    if (!c.meta && (this.quiere.get(t.id) ?? 0) < 0.3 && azar(this.n++) < 0.4) return null; // ya no toca: aparca
     let s = 0; const l = [];
-    for (const id of n.tramos) { const o = red.tramos.get(id); if (id === t.id || !o.tipo || o.peatonal) continue; const al = o.a === n.id ? 1 : -1, w = (flujo(o) + 1) * (1 + 0.8 * al * this.lado(o, m)) * (o.alto && !t.alto ? 0.7 : 1); l.push([o, al, w]); s += w; }
+    for (const id of n.tramos) { const o = red.tramos.get(id); if (id === t.id || (!o.tipo && !c.meta) || o.peatonal) continue; if (c.entra && c.meta && (c.meta.campo.get(o.a === n.id ? o.b : o.a) ?? 0) < (c.meta.campo.get(n.id) ?? 0)) continue; const al = o.a === n.id ? 1 : -1, w = (flujo(o) + 1) * (1 + 0.8 * al * this.lado(o, m)) * (o.alto && !t.alto ? 0.7 : 1); l.push([o, al, w]); s += w; }
     if (!l.length) return null;
     let z = azar(this.n++) * s; for (const [o, al, w] of l) if ((z -= w) <= 0) return [o, al]; return l.at(-1);
   }
@@ -100,7 +111,7 @@ export class Coches {
       const pasa = !(pasos && cortado(pasos, t, fin.id)) && (fin.c !== 1 || fin.tramos.length < 3 || (fin.tramos.indexOf(t.id) % 2 === 0) === verde), para = t.largo - TIPOS[t.tipo].medio - 7, lento = 1 + 2.2 * Math.max(0, carga(t) * (0.35 + 0.9 * m.coches) - 0.55) ** 2; let hueco = Infinity, antes = 0;
       const ini = linea(red, t, s, this.al(f[0], t), false), raya = linea(red, t, s, this.al(f[0], t), true), cede = raya < t.largo && !libre(red, anillos, fin, t, s, this.al(f[0], t)), largoUtil = Math.min(t.largo, raya);
       for (const c of f) {
-        c.m = c.clase === 2 ? pesado(azar(c.n + 0.31), anyo) : modelo(azar(c.n + 0.31), anyo); const largo = LARGO[c.m], sitio = ((largo + antes) / 2 + 1.1) * tam; antes = largo; let ir = Math.max(1.6, (TIPOS[t.tipo].velocidad * (t.peatonal ? 0.35 : 1.35)) / lento), tope = hueco - sitio;
+        c.m = c.grande ? 'trailer' : c.clase === 2 ? pesado(azar(c.n + 0.31), anyo) : modelo(azar(c.n + 0.31), anyo); const largo = LARGO[c.m], sitio = ((largo + antes) / 2 + 1.1) * tam; antes = largo; let ir = Math.max(1.6, (TIPOS[t.tipo].velocidad * (t.peatonal ? 0.35 : 1.35)) / lento), tope = hueco - sitio;
         if (c.nace) { c.nace = false; if (c.d > tope) c.d = tope; if (c.d < 0) { fuera.add(c); continue; } } // nadie aparece encima de otro
         if (!pasa && c.d <= para + 1) tope = Math.min(tope, para); if (cede && c.d <= raya) tope = Math.min(tope, raya - 2.6); if (c.g) { if (c.d >= c.g.d1) c.g = null; else { ir = Math.min(ir, 6.5); tope = Math.min(tope, c.d + huecoAnillo(anillos, c) - sitio); } } else if (c.d < ini) c.d = ini;
         if (pasos && t.pasos) tope = Math.min(tope, alto(pasos, t, s, c.d, hueco - sitio));

@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import { conDetalle, noche } from './detalle.js';
 import { Piezas } from './geometria.js';
 import { orto } from './trazos.js';
-import { AEROPUERTO as A, faseAeropuerto } from '../simulacion/vias.js';
+import { AEROPUERTO, faseAeropuerto } from '../simulacion/vias.js';
+import { aeropuertoDe } from '../simulacion/sitios.js';
 
-const ca = Math.cos(A.r), sa = Math.sin(A.r), G90 = Math.PI / 2, CICLO = 160;
+let A = AEROPUERTO, ca = Math.cos(A.r), sa = Math.sin(A.r); // dónde está y hacia dónde mira: lo elige quien juega
+const colocar = (a) => { A = a; ca = Math.cos(a.r); sa = Math.sin(a.r); }, G90 = Math.PI / 2, CICLO = 160;
 const PUERTAS = [[-25, 2], [35, 2], [135, 3], [185, 3], [235, 3], [285, 3], [335, 4], [385, 4], [435, 4]]; // sitio de cada avión y desde qué fase existe
 const MOSTRADOR = 128;
 /** Camino de un avión: segundo, a lo largo de la pista, a lo ancho y altura. */
@@ -22,13 +24,16 @@ export class Aeropuerto {
   }
 
   estado(P) {
-    const fase = faseAeropuerto(P), obra = !fase && P.enCurso?.id === 'aeropuerto', sello = `${fase}${obra}`; if (sello === this.sello) return; this.sello = sello; this.fase = fase;
+    const fase = faseAeropuerto(P), obra = !fase && P.enCurso?.id === 'aeropuerto', sitio = aeropuertoDe(P), sello = `${fase}${obra}${sitio.x},${sitio.y},${sitio.r}`; colocar(sitio); if (sello === this.sello) return; this.sello = sello; this.fase = fase;
     for (const k of ['fijo', 'luces']) if (this[k]) { this.grupo.remove(this[k]); this[k].geometry.dispose(); this[k] = null; }
     if (!fase && !obra) return;
     const s = new Piezas(), b = new Piezas(); this.pistas(s, b, fase); if (fase) this.edificios(s, fase);
     this.fijo = s.malla(this.suelo); this.fijo.castShadow = this.fijo.receiveShadow = true; this.grupo.add(this.fijo);
     if (b.pos.length) { this.luces = b.malla(this.balizas); this.grupo.add(this.luces); }
   }
+
+  /** La maqueta para elegir sitio: en el origen y sin girar. */
+  molde() { const a = A, s = new Piezas(); colocar({ x: 0, y: 0, r: 0 }); this.pistas(s, new Piezas(), 1); this.edificios(s, 1); colocar(a); return s; }
 
   pistas(s, b, fase) {
     const o = orto(s, A.x, A.y, A.r), gris = fase ? '#5c5e62' : '#b59a6c', plano = (u0, v0, u1, v1, z, c) => s.tinte(c).tapa([[o.en(u0, v0), o.en(u1, v0), o.en(u1, v1), o.en(u0, v1)]], z), B = '#f2f0e8', Y = '#e8b92e';
@@ -65,6 +70,7 @@ export class Aeropuerto {
     // la terminal pequeña, blanca, con torre y azulejo
     C(-150, 170, -84, 188, 0, 8, '#f0e9d8', '#c9a27c'); C(-150.2, 169.8, -83.8, 188.2, 6.6, 7.4, '#1f5fa8'); C(-124, 168, -110, 184, 8, 17, '#f0e9d8', '#d9cdb4'); C(-126, 166, -108, 186, 17, 21, '#4d7488', '#e4dcc8'); C(-126.3, 165.7, -107.7, 186.3, 20.6, 21.3, '#e08a1e'); s.tinte('#77797a').barra(P3(-117, 176, 21), P3(-117, 176, 30), 0.4);
     for (let u = -147; u < -86; u += 7) if (Math.abs(u + 115) > 8) C(u, 169.7, u + 4.4, 170, 1.2, 5.2, '#3f6170');
+    if (A !== AEROPUERTO) { const q = (a, b, c, d, z, t) => s.tinte(t).tapa([[o.en(a, b), o.en(c, b), o.en(c, d), o.en(a, d)]], z); q(-184, 203, -176, 254, 0.27, '#4f5154'); if (fase === 1) q(-184, 203, -150, 211, 0.265, '#4f5154'); q(-180.2, 214, -179.8, 250, 0.3, '#efe9da'); } // la entrada
     if (fase === 1) this.coches(s, o, -150, -80, 200, 214);
     if (fase < 2) return;
     // torre de control de fuste redondo y cabina de cristal

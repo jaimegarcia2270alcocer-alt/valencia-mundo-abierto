@@ -194,7 +194,7 @@ test('el arancel da dinero y encarece la vida; una línea de barco baja el coste
   const A = economia(), B = economia(); B.comercio.aranceles.campo = 30; pasar(A, 16); pasar(B, 16);
   assert.ok(B.aduana > 0 && !A.aduana); assert.ok(B.vida.coste > A.vida.coste);
   const D = economia(), uso = () => ({ camion: 0, tren: 0, barco: 0, avion: 0 }), fuera = Object.fromEntries(Object.entries(D.base).map(([k, v]) => [k, v])), gana = () => C.vender(D, { naranja: 600 }, fuera, uso()).naranja.dinero;
-  const antes = gana(); C.linea(D, 'alemania', 1); assert.ok(gana() > antes); assert.ok(C.costeLineas(D) > 0);
+  D.comercio.puerto.hechas = ['puerta', 'dique']; D.calcularBarrios(); const antes = gana(); C.linea(D, 'alemania', 1); assert.ok(gana() > antes); assert.ok(C.costeLineas(D) > 0);
 });
 
 test('el reparto se mide entre 0 y 1 y los sueldos altos quedan por encima de los bajos', () => {

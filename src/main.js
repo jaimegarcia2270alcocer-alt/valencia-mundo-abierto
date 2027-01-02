@@ -1,7 +1,8 @@
 // Arranque y bucle del juego: une la simulación, la vista y la interfaz.
 import { TECNICAS } from './simulacion/ciencia.js';
 import { Partida, PRECIO_MURO } from './simulacion/partida.js';
-import { ANCHO_VIA, curva, pasosNivel, VIAS } from './simulacion/vias.js';
+import { AEROPUERTO, ANCHO_VIA, curva, pasosNivel, VIAS } from './simulacion/vias.js';
+import { buscarSitio, puertaDe, SITIOS } from './simulacion/sitios.js';
 import { TIPOS, ZONA } from './simulacion/red.js';
 import { alcance, BIENES, caben, CLASES_CASA, CULTIVOS, EMPLEO, SERVICIOS, ganaUno, URGE } from './simulacion/economia.js';
 import { AUTONOMIA, ETAPAS, LEYES, PROYECTOS } from './simulacion/politica.js';
@@ -10,6 +11,7 @@ import { llega, faltaRed } from './simulacion/redes.js';
 import { quienVive, vecinosDe } from './simulacion/trabajo.js';
 import { RAMOS } from './simulacion/industria.js';
 import * as C from './simulacion/comercio.js';
+import * as PU from './simulacion/puerto.js';
 import { firmar, romper } from './simulacion/plan.js';
 import { cortarCinta, empezarGrande, pararGrande, sitioDe } from './simulacion/grandes.js';
 import { cambiarLago, comprarLago, empezarObra, ponerBarca } from './simulacion/albufera.js';
@@ -77,7 +79,7 @@ const PASOS = [
 const DONDE = { enlace: 'luz', poste: 'luz', nuclear: 'luz', marina: 'luz', termosolar: 'luz', fusion: 'luz', tanque: 'servicio', inundable: 'servicio', salto: 'luz', bomberos: 'servicio', biblioteca: 'servicio', deporte: 'servicio', hospital: 'servicio', potabilizadora: 'agua', depuradora: 'agua', desaladora: 'agua', incineradora: 'luz', molino: 'luz', gas: 'luz', solar: 'luz', zona2: 'zona', zona3: 'zona', d2: 'zona', d3: 'zona', e2: 'zona', escuela: 'servicio', parque: 'servicio', ambulatorio: 'servicio', mercado: 'servicio', semaforo: 'calle', rotonda: 'calle', calle2: 'calle', calle3: 'calle', deposito: 'agua', bombeo: 'agua', subestacion: 'luz', termica: 'luz', ramos: 'economia' };
 
 const ANILLO = (r, R) => `M${20 - R} 16A${R} ${R} 0 1 1 ${20 + R} 16A${R} ${R} 0 1 1 ${20 - R} 16M${20 - r} 16A${r} ${r} 0 1 1 ${20 + r} 16A${r} ${r} 0 1 1 ${20 - r} 16`;
-const DIBUJOS = { rot: `${ANILLO(5, 11)}M1 16H9M31 16H39`, 'rot2.5': ANILLO(2.5, 7), rot5: ANILLO(4.5, 9.5), rot9: ANILLO(7, 12), rot16: `${ANILLO(5.5, 14)}M10.5 16A9.5 9.5 0 0 1 29.5 16`, 'c-jardin': 'M4 27H36M20 27V15M20 15C14 15 13 7 20 5C27 7 26 15 20 15M10 27V22M30 27V22', 'c-naranjos': 'M4 28H36M12 28V18M28 28V18M12 18A6 6 0 1 1 12.1 18M28 18A6 6 0 1 1 28.1 18', 'c-palmeras': 'M10 29H32M20 29C21 20 20 16 20 11M20 11C14 6 9 9 8 14M20 11C26 6 31 9 32 14M20 11C17 4 12 3 9 5M20 11C23 4 28 3 31 5', 'c-azulejo': 'M8 5H32V24H8ZM8 14.500H32M20 5V24M14 29H26', 'c-fuente': 'M5 23H35L31 29H9ZM20 23V13M20 13C14 7 9 12 9 19M20 13C26 7 31 12 31 19M20 13V5', 'c-noria': 'M7 16A13 13 0 1 1 33 16A13 13 0 1 1 7 16M20 3V29M7 16H33M11 7L29 25M29 7L11 25', 'c-barca': 'M3 19C10 23 30 23 37 17L31 28H10ZM19 20V4L30 16H19', 'c-escultura': 'M12 29H28M16 29C8 16 30 18 22 4C34 10 32 22 24 29', poste: 'M12 30L20 3L28 30M10 10H30M13 17H27M15 24L26 17M25 24L14 17M2 13Q6 17 10 10M38 13Q34 17 30 10', estudio: 'M4 26C10 18 14 18 20 24S32 28 37 20M8 8H30M8 13H22', dique2: 'M4 28L14 20H26L36 28Z', dique4: 'M4 28L15 13H25L36 28Z', dique6: 'M4 28L17 5H23L36 28Z', canal: 'M3 10H11L15 24H25L29 10H37', balsa: 'M3 8H8L12 27H28L32 8H37M12 18H28', allanar: 'M3 22H37', n0: 'M3 22H37M3 28H37', n1: 'M2 27C10 27 10 12 18 12H22C30 12 30 27 38 27M20 13V28', n2: 'M2 28C10 28 9 6 17 6H23C31 6 30 28 38 28M20 7V28M8 17H32', 'n-1': 'M2 8C10 8 10 23 18 23H22C30 23 30 8 38 8M12 8H28','recta': 'M4 26L36 6', 'curva': 'M4 28C4 14 14 6 36 6', 'manzanas': 'M5 5h30v22H5zM20 5v22M5 16h30', 'mano': 'M4 26l9-13 8 7 15-14'}; // iconos de las formas de calle
+const DIBUJOS = { gira: 'M30 16A10 10 0 1 1 26.5 8.5M27.5 2.5V9.5H20.5', rot: `${ANILLO(5, 11)}M1 16H9M31 16H39`, 'rot2.5': ANILLO(2.5, 7), rot5: ANILLO(4.5, 9.5), rot9: ANILLO(7, 12), rot16: `${ANILLO(5.5, 14)}M10.5 16A9.5 9.5 0 0 1 29.5 16`, 'c-jardin': 'M4 27H36M20 27V15M20 15C14 15 13 7 20 5C27 7 26 15 20 15M10 27V22M30 27V22', 'c-naranjos': 'M4 28H36M12 28V18M28 28V18M12 18A6 6 0 1 1 12.1 18M28 18A6 6 0 1 1 28.1 18', 'c-palmeras': 'M10 29H32M20 29C21 20 20 16 20 11M20 11C14 6 9 9 8 14M20 11C26 6 31 9 32 14M20 11C17 4 12 3 9 5M20 11C23 4 28 3 31 5', 'c-azulejo': 'M8 5H32V24H8ZM8 14.500H32M20 5V24M14 29H26', 'c-fuente': 'M5 23H35L31 29H9ZM20 23V13M20 13C14 7 9 12 9 19M20 13C26 7 31 12 31 19M20 13V5', 'c-noria': 'M7 16A13 13 0 1 1 33 16A13 13 0 1 1 7 16M20 3V29M7 16H33M11 7L29 25M29 7L11 25', 'c-barca': 'M3 19C10 23 30 23 37 17L31 28H10ZM19 20V4L30 16H19', 'c-escultura': 'M12 29H28M16 29C8 16 30 18 22 4C34 10 32 22 24 29', poste: 'M12 30L20 3L28 30M10 10H30M13 17H27M15 24L26 17M25 24L14 17M2 13Q6 17 10 10M38 13Q34 17 30 10', estudio: 'M4 26C10 18 14 18 20 24S32 28 37 20M8 8H30M8 13H22', dique2: 'M4 28L14 20H26L36 28Z', dique4: 'M4 28L15 13H25L36 28Z', dique6: 'M4 28L17 5H23L36 28Z', canal: 'M3 10H11L15 24H25L29 10H37', balsa: 'M3 8H8L12 27H28L32 8H37M12 18H28', allanar: 'M3 22H37', n0: 'M3 22H37M3 28H37', n1: 'M2 27C10 27 10 12 18 12H22C30 12 30 27 38 27M20 13V28', n2: 'M2 28C10 28 9 6 17 6H23C31 6 30 28 38 28M20 7V28M8 17H32', 'n-1': 'M2 8C10 8 10 23 18 23H22C30 23 30 8 38 8M12 8H28','recta': 'M4 26L36 6', 'curva': 'M4 28C4 14 14 6 36 6', 'manzanas': 'M5 5h30v22H5zM20 5v22M5 16h30', 'mano': 'M4 26l9-13 8 7 15-14'}; // iconos de las formas de calle
 
 const juego = {
   dedo: matchMedia('(pointer: coarse)').matches,
@@ -115,7 +117,7 @@ const juego = {
     const pon = op?.filter((o) => o && !o.no && o.v !== 'justo' && (o.si ?? String(h.opcion) === String(o.v))) ?? [];
     this.elegido = pon; const atras = $('deshacer'); atras.remove();
     $('herramientas').innerHTML = `<div class="tapas">${op && this.plegado && !this.dedo ? `<button class="elegido" data-a="desplegar">${pon.at(-1)?.foto ? `<img src="${pon.at(-1).foto}" alt="" draggable="false">` : ''}${pon[0]?.c ? `<i class="muestra" style="background:${pon[0].c}"></i>` : ''}<span>${pon.map((o) => o.t).join(' · ')}</span><b>Cambiar</b></button>` : falta || ''}${op && !this.plegado && luego ? `<p class="luego">Próximo: <b>${luego.t}</b>, ${luego.no.replace(/^Con/, 'con').replace(/^Desde/, 'desde')}</p>` : ''}${op && !this.plegado ? visibles.map((f) => `<div class="opciones">${f.map((o) => `<button ${o.tema ? 'class="tema" ' : ''}data-a="opcion" data-v="${o.v}" aria-pressed="${o.si ?? String(h.opcion) === String(o.v)}" ${o.no ? 'disabled' : ''}>${o.dibujo ? `<svg class="forma" viewBox="0 0 40 32"><path d="${DIBUJOS[o.dibujo]}"/></svg>` : ''}${o.foto ? `<img src="${o.foto}" alt="" draggable="false">` : ''}${o.c ? `<i class="muestra" style="background:${o.c}"></i>` : ''}<span>${o.t}<small>${o.no || o.s}</small></span></button>`).join('')}</div>`).join('') : ''}${this.dedo && h.activa !== 'mirar' ? '<div id="confirma"></div>' : ''}</div>
-    <div class="principal">${Object.entries(CATALOGO).filter(([k]) => this.P.abierto(k === 'distrito' ? 'distritos' : k)).map(([k, v]) => `<button id="h-${k}" class="${this.nuevas.has(k) ? 'nueva' : ''}" data-a="herramienta" data-v="${k}" aria-pressed="${h.activa === k}">${pintado(k)}<span>${v.nombre}</span></button>`).join('')}</div>`; $('herramientas').firstElementChild.prepend(atras); this.confirma();
+    <div class="principal">${Object.entries(CATALOGO).filter(([k]) => (k === 'sitio' ? h.activa === k || this.P.sitios.aeropuerto || this.P.sitios.trengrau : this.P.abierto(k === 'distrito' ? 'distritos' : k))).map(([k, v]) => `<button id="h-${k}" class="${this.nuevas.has(k) ? 'nueva' : ''}" data-a="herramienta" data-v="${k}" aria-pressed="${h.activa === k}">${pintado(k)}<span>${v.nombre}</span></button>`).join('')}</div>`; $('herramientas').firstElementChild.prepend(atras); this.confirma();
   },
 
   /** Encima de las zonas: qué suelo pide la ciudad ahora. Al tocarlo se explica. */
@@ -128,7 +130,7 @@ const juego = {
   confirma() {
     const e = $('confirma'); if (!e) return; const { h } = this, listo = h.pend && h.dicho, no = listo && h.dicho.mal && h.activa !== 'derribar', pinta = h.activa === 'zona' || h.activa === 'distrito', o = this.elegido ?? [], foto = o.at(-1)?.foto, op = CATALOGO[h.activa].op;
     const t = listo ? h.dicho.t : pinta ? 'Arrastra el dedo para pintar' : h.traza ? (h.inicio ? 'Ahora toca dónde acaba' : 'Toca dónde empieza') : { rio: 'Arrastra por donde va la obra', terreno: 'Toca el terreno que quieras', derribar: 'Toca lo que sobra', bus: 'Toca un cruce para la parada', calle: 'Toca la calle o el cruce' }[h.activa] ?? 'Toca dónde va';
-    e.innerHTML = `<button class="no" data-a="fuera" aria-label="Salir"><svg viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></svg></button><button class="que ${listo && no ? 'mal' : ''}" data-a="desplegar" ${op && this.plegado ? '' : 'disabled'}>${foto ? `<img src="${foto}" alt="" draggable="false">` : ''}<span>${t}${op && this.plegado ? `<small>${o.map((x) => x.t).join(' · ')} · <b>Cambiar</b></small>` : ''}</span></button>${pinta ? '' : `<button class="si" data-a="confirma" aria-label="Construir aquí" ${listo && !no ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M4 13L10 19L20 6"/></svg></button>`}`;
+    e.innerHTML = `<button class="no" data-a="fuera" aria-label="Salir"><svg viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></svg></button><button class="que ${listo && no ? 'mal' : ''}" data-a="desplegar" ${op && this.plegado ? '' : 'disabled'}>${foto ? `<img src="${foto}" alt="" draggable="false">` : ''}<span>${t}${op && this.plegado ? `<small>${o.map((x) => x.t).join(' · ')} · <b>Cambiar</b></small>` : ''}</span></button>${h.activa === 'sitio' && h.opcion !== 'parking' ? '<button class="gira" data-a="girar" aria-label="Girar"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M17.5 2.5v5h-5"/></svg></button>' : ''}${pinta ? '' : `<button class="si" data-a="confirma" aria-label="Construir aquí" ${listo && !no ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M4 13L10 19L20 6"/></svg></button>`}`;
   },
 
   /** Cuánto carbón queda y cuánto se guarda. */
@@ -419,7 +421,7 @@ const ACCIONES = {
   ir: (v) => {
     if (juego.cual === 'demanda') { juego.cual = null; juego.avisos(); }
     if (['grupos', 'rumbo', 'normas', 'proyectos', 'fiestas', 'gobierno', 'ayudas'].includes(v)) { if (!juego.P.abierto(v === 'gobierno' ? 'politica' : v === 'ayudas' ? 'normas' : v)) return juego.avisa('Eso todavía no está abierto'); juego.nuevas.delete('proyectos'); juego.nuevas.delete('fiestas'); if (juego.panel !== 'politica') juego.abrir('politica'); juego.pestana = v; return juego.paneles(); }
-    if (['cuentas', 'impuestos', 'comercio', 'comarcas', 'vida', 'plan'].includes(v)) { juego.pestanaEco = v; if (juego.panel !== 'economia') juego.abrir('economia'); return juego.paneles(); }
+    if (['cuentas', 'impuestos', 'comercio', 'comarcas', 'vida', 'plan', 'puerto', 'rutas'].includes(v)) { juego.pestanaEco = v; if (juego.panel !== 'economia') juego.abrir('economia'); return juego.paneles(); }
     if (v === 'urgencias') { if (juego.panel !== 'trafico') juego.abrir('trafico'); $('urgencias')?.scrollIntoView(); return; }
     if (v.startsWith('falta-')) return ACCIONES.falta(v.slice(6));
     if (v === 'avance' || v === 'trafico') { if (juego.panel !== v) juego.abrir(v); return; }
@@ -454,6 +456,10 @@ const ACCIONES = {
   comarca: (v) => orden(C.invertir(juego.P, v), 'obra'),
   linea: (v, d) => orden(C.linea(juego.P, v, +d.k), +d.k > 0 ? 'campana' : 'toque'),
   playa: () => orden(C.playa(juego.P), 'obra'),
+  etapaPuerto: () => { const e = PU.siguienteEtapa(juego.P), mal = PU.hacerEtapa(juego.P); orden(mal, 'obra'); if (!mal) { juego.vista.transportes.estado(juego.P); if (e.id === 'puerta') ACCIONES.verSitio(PU.PUERTA.join()); } },
+  caminoPuerto: (v) => { const mal = PU.ensancharCamino(juego.P, v || 'puerto'); if (!mal) juego.vista.actualizar(juego.P, true); orden(mal, 'obra'); },
+  verSitio: (v) => { const [x, y] = v.split(',').map(Number); if (innerWidth < 900) { juego.panel = null; juego.paneles(); } juego.vista.irA(x, y, 260, 0.9); },
+  verPuerto: () => { if (innerWidth < 900) { juego.panel = null; juego.paneles(); } const h = PU.puertoDe(juego.P).hechas; juego.vista.irA(...(h.includes('levante') ? [4200, -2100, 2900] : h.includes('sur') ? [3750, -1500, 1900] : [3420, -830, 900]), 0.75); },
   tratado: (v) => orden(C.tratado(juego.P, v), 'campana'),
   reservar: (v) => orden(C.reservar(juego.P, v), 'toque'),
   verRuta: (v) => { juego.selRuta = juego.selRuta === v ? null : v; juego.paneles(); },
@@ -477,7 +483,7 @@ const ACCIONES = {
   apoyar: (v) => { juego.P.apoyar(juego.P.apoyo === v ? null : v); juego.barra(); juego.paneles(); },
   deprisa: () => { juego.deprisa = !juego.deprisa; },
   opcion: (v) => {
-    if (v === 'estudio') return juego.estudiar();
+    if (v === 'estudio') return juego.estudiar(); if (v === 'gira') return juego.h.gira();
     const { h } = juego;
     suena('toque');
     if (/^n-?\d$/.test(v) && h.activa === 'calle') { h.nivel = +v.slice(1); if (h.nivel && h.forma === 'manzanas') h.forma = 'recta'; if (h.inicio) h.cancelar(); if (typeof h.opcion !== 'number' || (h.nivel && !h.opcion)) h.opcion = 1; return juego.plegar(); }
@@ -508,7 +514,14 @@ const ACCIONES = {
   ley: (v, d) => { if (juego.P.atadas()) juego.avisa(juego.P.atadas()); if (juego.P.ley(d.k, +v)) juego.selLey = null; juego.barra(); juego.paneles(); },
   viajar: (v) => { juego.P.viajar(v); juego.barra(); juego.paneles(); },
   intro: (v) => { const n = $('nombre')?.value.trim(); if (n) juego.P.nombre = n; juego.intro = v === 'saltar' || juego.intro >= 2 ? null : juego.intro + 1; juego.cartel(); },
-  empezar: (v) => { if (juego.P.empezar(v)) juego.hecho('proyecto'); juego.paneles(); },
+  girar: () => juego.h.gira(),
+  /** Elegir dónde va el aeropuerto, la estación o un aparcamiento: se empieza por un sitio que vale. */
+  colocar: (v, d) => {
+    const { P, h } = juego, [cx, cy] = v === 'parking' ? puertaDe(d?.k ?? 'trengrau', P.sitios[d?.k ?? 'trengrau']) : v === 'aeropuerto' ? [AEROPUERTO.x, AEROPUERTO.y] : [-820, 40]; juego.panel = null; juego.paneles(); $('ficha').hidden = true;
+    juego.plegado = true; juego.elegir('sitio', v); juego.plegado = true; juego.herramientas(); const e = buscarSitio(P, v, cx, cy, v === 'aeropuerto' ? AEROPUERTO.r : 1.57); if (e && v !== 'parking') h.giros[v] = e.s.r; const m = e ? e.s : { x: cx, y: cy }; juego.vista.irA(m.x, m.y, v === 'aeropuerto' ? 2300 : v === 'parking' ? 420 : 620, 0.75);
+    if (juego.dedo || innerWidth < 900) h.aguarda({ x: m.x, y: m.y }); else h.mira({ x: m.x, y: m.y }, innerWidth / 2, innerHeight / 2);
+  },
+  empezar: (v) => { if (SITIOS[v] && !juego.P.pega(v)) return ACCIONES.colocar(v); if (juego.P.empezar(v)) juego.hecho('proyecto'); juego.paneles(); },
   pactarCon: (v) => { if (pactarCon(juego.P, v)) suena('toque'); juego.barra(); juego.paneles(); },
   romperPacto: () => { romperPacto(juego.P); juego.barra(); juego.paneles(); },
   ordenanza: (v) => { if (juego.P.atadas()) juego.avisa(juego.P.atadas()); juego.P.ordenanza(v); juego.barra(); juego.paneles(); },
@@ -597,6 +610,7 @@ addEventListener('keydown', (e) => {
   if (juego.panel && k.startsWith('arrow')) { // con un menú abierto, las flechas cambian de pestaña
     const l = [...$('panel').querySelectorAll('.pestanas button')], i = l.findIndex((b) => b.getAttribute('aria-selected') === 'true'); if (l.length) { e.preventDefault(); const q = l[(i + (k === 'arrowdown' || k === 'arrowright' ? 1 : -1) + l.length) % l.length], id = q.id; q.click(); $(id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return; }
   }
+  if (k === 'r' && juego.h.activa === 'sitio') return juego.h.gira();
   if (k === 'f') { ACCIONES.pantalla(); return; } if (k === 'h' || (k === 'escape' && document.body.classList.contains('limpio'))) { ACCIONES.esconder(); return; }
   if (k === ' ' && !e.target.matches?.('button')) { e.preventDefault(); ACCIONES.vel(juego.vel ? 0 : juego.antes || 1); } else if ('0123'.includes(k)) ACCIONES.vel(+k);
   else if (k === 'escape') { if (juego.panel) ACCIONES.cerrar(); else if (juego.h.activa !== 'mirar' || juego.h.inicio) { if (juego.h.inicio) juego.h.cancelar(); else juego.elegir('mirar'); } else if (!$('ficha').hidden) $('ficha').hidden = true; else if (!$('cartel').innerHTML) ACCIONES.ventana('pausa'); } else teclas.add(k);

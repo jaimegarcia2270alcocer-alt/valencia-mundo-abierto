@@ -23,6 +23,7 @@ import { Hierba, Huerta } from './huerta.js';
 import { signo } from './sirenas.js';
 import { Coches } from './coches.js';
 import { Transportes } from './vias.js';
+import { curva } from '../simulacion/vias.js';
 import { Dedos } from './dedos.js';
 import { relieve } from '../simulacion/agua.js';
 import { Riada } from './riada.js';
@@ -198,12 +199,17 @@ export class Escena {
 
   /** Dibuja la calle que se está trazando o la parcela señalada. */
   verGuia(e) {
-    this.verFantasma(e?.edificio, e?.sitio, e?.mal);
+    this.verFantasma(e?.edificio, e?.sitio, e?.mal); this.verMaqueta(e?.obra);
     if (this.guia) { this.escena.remove(this.guia); this.guia.geometry.dispose(); this.guia.material.dispose(); this.guia = null; }
     if (!e || (e.edificio && !e.parcela)) return;
     const s = new Piezas();
     s.tinte(e.color ?? (e.ok ? '#ffffff' : '#e0452f'));
-    if (e.parcela) {
+    if (e.obra) { // el suelo que ocupa, la vía y por dónde entra la calle
+      const { k, s: q, via, puerta } = e.obra, c = Math.cos(q.r), n = Math.sin(q.r), [a, b, d, f] = k === 'aeropuerto' ? [-826, 826, -96, 246] : k === 'parking' ? [-32, 32, -19, 19] : [-50, 50, -11, 26], z = (u, v) => [q.x + u * c - v * n, q.y + u * n + v * c, 0.9];
+      s.tinte(e.ok ? '#5fd06a' : '#e0452f'); s.cuadro(z(a, d), z(b, d), z(b, f), z(a, f), [0, 0, 1]);
+      if (via) { const l = curva(via); for (let i = 1; i < l.length; i++) this.tira(s, { x: l[i - 1][0], y: l[i - 1][1] }, { x: l[i][0], y: l[i][1] }, 5); }
+      if (puerta) { s.tinte('#ffd873'); const g = k === 'aeropuerto' ? 26 : 9; s.tapa([Array.from({ length: 24 }, (_, i) => [puerta[0] + g * Math.cos(i / 3.82), puerta[1] + g * Math.sin(i / 3.82)])], 1.5); }
+    } else if (e.parcela) {
       const p = e.parcela, c = Math.cos(p.r), n = Math.sin(p.r), H = (p.f ? FONDO_HUERTA : FONDO) / 2, F = FRENTE / 2, q = (u, v) => [p.x + u * c - v * n, p.y + u * n + v * c, 1.2];
       s.cuadro(q(-F, -H), q(F, -H), q(F, H), q(-F, H), [0, 0, 1]);
     } else if (e.casillas) { for (const [l, color] of e.casillas) { s.tinte(color); for (const [x, y] of l) s.cuadro([x - 19, y - 19, 1.7], [x + 19, y - 19, 1.7], [x + 19, y + 19, 1.7], [x - 19, y + 19, 1.7], [0, 0, 1]); }
@@ -230,6 +236,13 @@ export class Escena {
     this.guia = s.malla(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthTest: false }));
     this.guia.renderOrder = 5;
     this.escena.add(this.guia);
+  }
+
+  /** El aeropuerto, la estación o el aparcamiento en el sitio donde quedaría. */
+  verMaqueta(o) {
+    if (this.maqueta) { this.escena.remove(this.maqueta); this.maqueta = null; } if (!o) return;
+    const T = this.transportes, M = (this.maquetas ??= {}); const g = (this.maqueta = M[o.k] ??= T.molde(o.k).malla(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })));
+    g.material.color.set(o.ok ? '#ffffff' : '#ff8d7c'); g.position.set(o.s.x, 1, -o.s.y); g.rotation.y = o.s.r; g.renderOrder = 6; this.escena.add(g);
   }
 
   /** Enseña el edificio que se va a poner, en la parcela o suelto bajo el ratón. Sin nada, lo quita. */

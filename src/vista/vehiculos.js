@@ -73,6 +73,10 @@ const HACE = {
     mancha(s, 6.8, 2.3); bloque(s, -3.3, 3.2, 0.55, 0.45, 0.85, BAJO); casco(s, [[1.7, 1.02, 0.5, 1.6], [3.1, 1.02, 0.45, 1.55], [3.35, 0.94, 0.5, 1.4]]); cabina(s, 1.7, 3.28, 1.75, 2.8, 1, 0.92, 1.55, 2.6, 1);
     taco(s, -3.4, 1.5, -1.15, 1.15, 0.85, 3.05, '#e4e2da'); taco(s, -3.38, 1.48, -1.17, 1.17, 1.5, 1.95, CHAPA); luces(s, 3.32, -3.4, 0.74, 0.7, 0.24); ruedas(s, [2.35], 1.06, 0.45, 0.26); ruedas(s, [-1.9], 1.12, 0.45, 0.45);
   },
+  trailer(s) { // cabeza tractora y un contenedor de doce metros; el centro queda a medio largo
+    mancha(s, 15, 2.5); bloque(s, -7.4, 4.6, 0.5, 0.7, 1.02, BAJO); casco(s, [[4.9, 1.16, 0.55, 2], [7.1, 1.16, 0.5, 1.95], [7.35, 1.08, 0.55, 1.8]], '#e9e6dc'); cabina(s, 4.95, 7.3, 5, 7.05, 1.14, 1.06, 1.95, 3.05, 1, '#e9e6dc'); taco(s, 4.7, 5.1, -1, 1, 0.9, 3.2, '#c9c6bc');
+    taco(s, -7.6, 4.6, -1.22, 1.22, 1.05, 3.65, CHAPA); for (let x = -7.2; x < 4.4; x += 1.1) for (const q of [-1.23, 1.23]) taco(s, x, x + 0.12, q - 0.015, q + 0.015, 1.15, 3.55, '#3a3f43'); luces(s, 7.32, -7.6, 0.85, 0.75, 0.24); ruedas(s, [6.3], 1.18, 0.5, 0.3); ruedas(s, [3.5, 2.4, -4.2, -5.4, -6.6], 1.2, 0.5, 0.5);
+  },
   ambulancia(s) { // furgoneta alta con franja naranja y luces en el techo
     mancha(s, 4.9, 1.9); casco(s, [[-2.4, 0.9, 0.34, 1.15], [1.5, 0.92, 0.3, 1.15], [2.2, 0.86, 0.32, 1.08], [2.38, 0.78, 0.38, 0.95]]); casco(s, [[-2.38, 0.86, 1.12, 2.3], [0.6, 0.88, 1.12, 2.34]]); cabina(s, 0.6, 2.12, 0.6, 1.5, 0.84, 0.78, 1.1, 2.12, 1);
     for (const q of [-1, 1]) { taco(s, -2.3, 2.1, q * 0.93 - 0.02, q * 0.93 + 0.02, 0.78, 1.04, '#e2691f'); taco(s, -1.5, -0.4, q * 0.89 - 0.02, q * 0.89 + 0.02, 1.5, 2.05, LUNA); } taco(s, 0.2, 0.55, -0.72, 0.72, 2.34, 2.54, '#2f6fd0');
@@ -99,7 +103,7 @@ const HACE = {
   },
 };
 export const COCHES = ['menudo', 'berlina', 'compacto', 'furgoneta'];
-export const LARGO = { menudo: 3.4, berlina: 4.2, compacto: 4.1, furgoneta: 4.6, camion: 6.4, reparto: 7 };
+export const LARGO = { menudo: 3.4, berlina: 4.2, compacto: 4.1, furgoneta: 4.6, camion: 6.4, reparto: 7, trailer: 15.2 };
 export function vehiculo(k) { const s = new Piezas(); HACE[k](s); return s; }
 
 /** Qué coche toca según el año: el parque cambia poco a poco, como en la calle. */

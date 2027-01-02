@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { conDetalle, conHoyos } from './detalle.js';
 import { Piezas } from './geometria.js';
 import { ondas } from './texturas.js';
-import { EXPLANADA } from '../simulacion/vias.js';
+import { enPuerto } from '../simulacion/puerto.js';
 
 export const HONDO = 6;
 const pares = (a) => { const r = []; for (let i = 0; i < a.length; i += 2) r.push([a[i], a[i + 1]]); return r; };
@@ -33,8 +33,11 @@ function pintar(mapa) {
   const p = new Path2D();
   for (const pol of mapa.mar) for (const a of pol) { pares(a).forEach(([x, y], i) => (i ? p.lineTo(X(x), Y(y)) : p.moveTo(X(x), Y(y)))); p.closePath(); }
   g.save(); g.beginPath(); g.rect(X(3300), Y(y1), W, (y1 + 440) * k); g.clip(); g.lineWidth = 190 * k; g.strokeStyle = '#e3cf9f'; g.lineJoin = 'round'; g.stroke(p); g.restore();
-  g.save(); g.beginPath(); g.rect(X(2900), Y(-440), W, H); g.clip(); g.lineWidth = 330 * k; g.strokeStyle = '#8f8b83'; g.lineJoin = 'round'; g.stroke(p); { const [a, b, d, e] = EXPLANADA; g.fillStyle = '#8f8b83'; g.fillRect(X(a), Y(e), (d - a) * k, (e - b) * k); } // losas de hormigón, cada una de su año
-  g.globalCompositeOperation = 'source-atop'; for (let x = 2900, n = 0; x < x1; x += 22) for (let y = y0; y < -440; y += 22, n++) { g.globalAlpha = 0.1 + azar(n * 1.7) * 0.3; g.fillStyle = ['#7c7973', '#a39e94', '#86837d', '#9a9489', '#6f6e6b'][Math.floor(azar(n) * 5)]; g.fillRect(X(x), Y(y + 21), 21 * k, 21 * k); }
+  // el recinto del puerto por hacer: zahorra y arena ganada al mar, con rodadas y matojos. Lo construido va encima, hecho de geometría
+  const sucio = new Path2D(); for (let y = -4856; y < -430; y += 8) for (let x = 3080; x < x1; x += 8) if (enPuerto(x, y)) { let a = x; while (x < x1 && enPuerto(x, y)) x += 8; sucio.rect(X(a), Y(y + 8), (x - a) * k, 8.6 * k); }
+  g.save(); g.fillStyle = '#b8a67e'; g.fill(sucio); g.clip(sucio);
+  for (let n = 0; n < 5200; n++) { const x = 3080 + azar(n + 0.3) * (x1 - 3080), y = -4860 + azar(n * 3 + 0.8) * 4430, r = 8 + azar(n * 5) * 46; g.globalAlpha = 0.1 + azar(n * 7) * 0.16; g.fillStyle = ['#a8976f', '#c9b98f', '#9c9464', '#bda574', '#d3c49b', '#8f8a5c'][n % 6]; g.beginPath(); g.ellipse(X(x), Y(y), r * k, r * k * 0.5, azar(n) * 3, 0, 7); g.fill(); }
+  g.strokeStyle = '#96855f'; g.lineWidth = 1.1; for (let n = 0; n < 130; n++) { const x = 3300 + azar(n + 0.5) * 2400, y = -4600 + azar(n * 3) * 3900, a = azar(Math.floor(n / 4)) * 3.1; g.globalAlpha = 0.35; for (const d of [0, 2.6]) { g.beginPath(); g.moveTo(X(x + d), Y(y)); g.quadraticCurveTo(X(x + Math.cos(a) * 130 + d), Y(y + Math.sin(a) * 90), X(x + Math.cos(a + 0.4) * 260 + d), Y(y + Math.sin(a + 0.4) * 260)); g.stroke(); } }
   g.restore(); g.globalAlpha = 1;
   // el recorte dice dónde manda este dibujo; el resto lo pone la huerta calculada
   const m = document.createElement('canvas'), f = m.getContext('2d'); m.width = W / 2; m.height = H / 2;

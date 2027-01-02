@@ -1,4 +1,5 @@
 // La red de calles y las parcelas que nacen a sus lados. Coordenadas del mapa en metros: x este, y norte.
+import { enPuerto } from './puerto.js';
 import { ANCHO_VIA } from './vias.js';
 import { casasPueblos } from './pueblos.js';
 import { ALTO, LIBRE, PRECIO_NIVEL, alturaEn, huella, nivelEn, pegaRampa, perfil } from './niveles.js';
@@ -62,6 +63,7 @@ export class Red {
     this.base = new Uint8Array(this.ancho * this.alto);
     for (const [lista, valor] of [[mapa.mar, AGUA], [mapa.lago ?? [], AGUA], [mapa.nuevo, AGUA], [mapa.cauce, CAUCE]]) for (const p of lista) this.rellenar(p, valor);
     for (const [x, y, a, b, g] of Object.values(mapa.hitos)) this.rect(this.base, x, y, (g * Math.PI) / 180, a + 8, b + 8, () => HITO);
+    for (let y = -4860; y < -430; y += CELDA) for (let x = 3080; x < mapa.limite[2]; x += CELDA) if (enPuerto(x, y)) { const c = this.celda(x, y); if (c >= 0 && !this.base[c]) this.base[c] = HITO; } // el recinto del puerto ya está hecho: ahí no se construye
     this.pueblos = casasPueblos(mapa, (x, y) => this.base[this.celda(x, y)] === 0); // cada casa de los pueblos, con su sitio reservado
     for (const c of this.pueblos.flat()) this.rect(this.base, c.x, c.y, c.r, c.a - 1, c.b - 1, () => HITO);
     BASES.set(mapa, { base: this.base.slice(), pueblos: this.pueblos });
@@ -85,11 +87,12 @@ export class Red {
 
   /** Parcelas que quedan debajo de una vía. */
   pisaVia(pts, ancho = ANCHO_VIA) {
-    const M = ancho / 2 + 1, l = [];
+    const M = ancho / 2 + 1, l = [], X0 = Math.min(...pts.map((q) => q[0])) - M - 40, X1 = Math.max(...pts.map((q) => q[0])) + M + 40, Y0 = Math.min(...pts.map((q) => q[1])) - M - 40, Y1 = Math.max(...pts.map((q) => q[1])) + M + 40;
     for (const p of this.parcelas.values()) {
+      if (p.x < X0 || p.x > X1 || p.y < Y0 || p.y > Y1) continue;
       const H = p.f ? FONDO_HUERTA : FONDO, c = Math.cos(p.r), s = Math.sin(p.r); let toca = false;
       for (let k = 1; k < pts.length && !toca; k++) {
-        const [[x, y], [X, Y]] = [pts[k - 1], pts[k]], dx = X - x, dy = Y - y, L2 = dx * dx + dy * dy, d = (a, b) => { const u = limitar(((a - x) * dx + (b - y) * dy) / L2, 0, 1); return Math.hypot(x + dx * u - a, y + dy * u - b); };
+        const [x, y] = pts[k - 1], [X, Y] = pts[k]; if (p.x < Math.min(x, X) - 41 - M || p.x > Math.max(x, X) + 41 + M || p.y < Math.min(y, Y) - 41 - M || p.y > Math.max(y, Y) + 41 + M) continue; const dx = X - x, dy = Y - y, L2 = dx * dx + dy * dy, d = (a, b) => { const u = limitar(((a - x) * dx + (b - y) * dy) / L2, 0, 1); return Math.hypot(x + dx * u - a, y + dy * u - b); };
         if (d(p.x, p.y) > 40 + M) continue;
         for (let i = 0; i <= 4 && !toca; i++) for (let j = 0; j <= 6; j++) { const u = (i / 4 - 0.5) * FRENTE, v = (j / 6 - 0.5) * H; if (d(p.x + u * c - v * s, p.y + u * s + v * c) < M) { toca = true; break; } }
       }
@@ -168,7 +171,7 @@ export class Red {
   /** Terrenos que tocan a los tuyos y tienen tierra dentro del mapa. */
   enVenta() {
     const l = new Set(), [mx, my] = this.mapa.casco;
-    for (const k of this.terrenos) { const [i, j] = k.split(',').map(Number); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = `${i + a},${j + b}`; const x = mx + (i + a) * BLOQUE, y = my + (j + b) * BLOQUE; if (!this.terrenos.has(q) && this.que(x, y) !== AGUA) l.add(q); } }
+    for (const k of this.terrenos) { const [i, j] = k.split(',').map(Number); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = `${i + a},${j + b}`; const x = mx + (i + a) * BLOQUE, y = my + (j + b) * BLOQUE; if (!this.terrenos.has(q) && this.que(x, y) !== AGUA && !enPuerto(x, y)) l.add(q); } }
     return l;
   }
 
@@ -339,12 +342,12 @@ export class Red {
     for (let i = 0; i <= n; i++) {
       const x = a.x + (b.x - a.x) * (i / n), y = a.y + (b.y - a.y) * (i / n), q = this.que(x, y), h = pf ? alturaEn(pf, largo * (i / n)) : 0, hondo = h <= -LIBRE;
       if (this.celda(x, y) < 0) { r.motivo = 'Fuera del mapa'; return r; }
-      if (!this.abierto && !this.esMio(x, y)) { r.motivo = 'Ese terreno no es tuyo'; return r; }
+      if (!this.abierto && !this.esMio(x, y)) { if (!this.fuera) { r.motivo = 'Ese terreno no es tuyo'; return r; } r.ajeno = (r.ajeno ?? 0) + 1 / (n + 1); } // a las puertas de la Zona se llega por suelo de otros, pagándolo
       if (hondo) continue; // por debajo no estorba nada
       porVia = q === VIA && Math.abs(h) <= 1 ? porVia + largo / n : 0; if (porVia > 26) { r.motivo = 'Va casi encima de la vía: crúzala más de frente, o pasa por arriba o por debajo'; return r; }
       if (q === VIA && Math.abs(h) > 1 && h < LIBRE + 1) { r.motivo = 'La rampa choca con la vía del tren'; return r; }
       if (q === 8 && h < LIBRE) { r.motivo = 'Hay un dique o una zanja: allana antes la tierra'; return r; }
-      if (q === HITO) { r.motivo = 'Hay un monumento en medio'; return r; }
+      if (q === HITO) { r.motivo = enPuerto(x, y) ? 'Eso ya es el puerto: llega con la calle hasta la puerta de camiones' : 'Hay un monumento en medio'; return r; }
       if (q === MURO) { r.motivo = 'La muralla está en medio: entra por una puerta o derriba ese trozo'; return r; }
       if (q === AGUA && h > LIBRE - 1) { r.puente += largo / n; continue; }
       if (q === AGUA && this.abierto) { r.puente += largo / n; continue; } // los caminos que ya existían cruzan canales y golas por puentes
@@ -361,6 +364,7 @@ export class Red {
     }
     if (alto || this.conAltos()) { r.cruces = this.cruces(a, b, pf, largo, tipo); if (r.cruces.motivo) { r.motivo = r.cruces.motivo; return r; } }
     r.coste = alto ? T.coste * (largo * PRECIO_NIVEL(nivel || a.nivel || b.nivel) + r.puente) : T.coste * (largo - r.puente) + T.coste * 5 * r.puente;
+    if (r.ajeno) r.coste *= 1 + 0.4 * r.ajeno;
     r.ok = true;
     return r;
   }

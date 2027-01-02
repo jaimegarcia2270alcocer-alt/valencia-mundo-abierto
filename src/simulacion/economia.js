@@ -1,3 +1,5 @@
+import { abierto as conPuerto, aforo, tasas } from './puerto.js';
+import { PARKING } from './sitios.js';
 import { MAS } from './catalogo.js';
 import { conServicios, epocaDe, rinde, ser } from './mejoras.js';
 import { nomina } from './ciencia.js';
@@ -245,10 +247,11 @@ export function mercado(P) {
   const deFuera = comarcas(P), propio = { ...hace }; for (const b in deFuera) hace[b] += deFuera[b];
   P.comercioExterior = {}; P.aduana = 0;
   let ventaFuera = 0, compraFuera = 0;
-  const precioFuera = {}, sobra = {}, uso = { camion: 0, tren: 0, barco: 0, avion: 0 }, trae = traer(P, P.uso), vias = trae < 0.3 ? 'tren' : 'camion';
+  let mares = conPuerto(P) ? aforo(P).total * 0.4 : 0; // parte de lo que se compra fuera llega por mar y no llena las carreteras
+  const precioFuera = {}, sobra = {}, uso = { camion: 0, tren: 0, barco: 0, avion: 0, entraMar: 0 }, trae = traer(P, P.uso), vias = trae < 0.3 ? 'tren' : 'camion';
   for (const [b, B] of Object.entries(BIENES)) {
     precioFuera[b] = B.base * mundo[b] * P.mod(`mundo_${b}`, 1); const falta = Math.max(0, pide[b] - hace[b]);
-    if (!B.fuera) sobra[b] = Math.max(0, hace[b] - pide[b]) * fluidez; uso[vias] += falta;
+    if (!B.fuera) sobra[b] = Math.max(0, hace[b] - pide[b]) * fluidez; { const mar = Math.min(falta * 0.35, mares); mares -= mar; uso.entraMar += mar; uso[vias] += falta - mar; }
   }
   const sale = vender(P, sobra, precioFuera, uso);
   for (const [b, B] of Object.entries(BIENES)) {
@@ -297,7 +300,7 @@ export function cuentas(P) {
   if (P.vuelos?.coste > 0.5) g.Aerolíneas = P.vuelos.coste;
   e.Talleres = Math.max(0, P.valorTaller) * 0.95 * (I.taller / 100) * cobro;
   e.Huerta = P.valorHuerta * 0.5 * (I.huerta / 100) * cobro;
-  e.Puerto = P.exporta * 0.009 * P.mod('puerto', 1);
+  e.Puerto = P.exporta * 0.009 * P.mod('puerto', 1) + tasas(P);
   if (P.aduana > 0) e.Aduana = P.aduana * cobro;
   if (P.valorComarcas > 0) e.Comarcas = P.valorComarcas * 0.05 * cobro;
   e['Dinero de Madrid'] = P.asignacion() + P.mod('ayuda', 0);
@@ -313,6 +316,7 @@ export function cuentas(P) {
   g.Servicios = 0; g['Agua y luz'] = 0;
   for (const p of P.red.parcelas.values()) if (p.z === ZONA.SERVICIO) { const S = ser(p); if (S.basura && g['Limpieza y luces']) g['Limpieza y luces'] *= 0.88; if (S.grupo) g['Agua y luz'] += S.mes; else g.Servicios += S.mes * P.mod('servicios', 1); }
   if (P.carbon.pago) g['Carbón'] = P.carbon.pago;
+  if (P.sitios.parking?.length) g.Aparcamientos = P.sitios.parking.length * PARKING.mes;
   g.Autobuses = P.lineas.reduce((s, l) => s + (l.paradas.length > 1 && !l.tipo ? l.buses * 38 + l.paradas.length * 4 : 0), 0);
   const railes = P.lineas.reduce((s, l) => s + (l.paradas.length > 1 && l.tipo ? l.buses * TRANSPORTE[l.tipo].unidad + (largoLinea(P, l) / 1000) * TRANSPORTE[l.tipo].mes : 0), 0); if (railes) g['Metro y tranvía'] = railes;
   if (P.capitulos.includes('orden') && costeOrden(P)) g['Policía y barrios'] = costeOrden(P);

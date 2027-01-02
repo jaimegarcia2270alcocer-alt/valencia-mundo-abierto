@@ -1,6 +1,8 @@
 // Comercio exterior: comarcas que producen, mercados que compran, medios que llevan la carga y aranceles.
 // Importes en miles de pesetas y cantidades en toneladas al mes. Los mercados son reales; precios, cupos y costes son del juego.
+import { rinde } from './sitios.js';
 import { faseAeropuerto } from './vias.js';
+import { abierto as conPuerto, aforo, gastoPuerto, nave, topeLineas } from './puerto.js';
 
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const CLASE = { hortaliza: 'campo', naranja: 'campo', chufa: 'campo', arroz: 'campo', conserva: 'campo', seda: 'fabrica', mueble: 'fabrica', azulejo: 'fabrica', maquina: 'fabrica', madera: 'materia', hilo: 'materia', acero: 'materia' };
@@ -60,10 +62,10 @@ export const hayTren = (P, m) => (m === 'espana' ? P.hechos.includes('trensur') 
 
 /** Toneladas que puede mover cada medio en un mes. En barco, cada mercado tiene la suya. */
 export function capacidad(P, medio, m) {
-  if (medio === 'camion') return (1100 + P.pob * 0.13) * (1 + 0.45 * P.comercio.playa) * (1 - 0.45 * P.trafico.atasco) * P.mod('carga', 1);
-  if (medio === 'tren') return hayTren(P, m) ? 2600 * P.mod('vagones', 1) : 0;
-  if (medio === 'avion') return [0, 18, 60, 120, 200][faseAeropuerto(P)];
-  return ((P.comercio.lineas[m] ?? 0) * LINEA.carga + 45) * P.mod('puerto', 1) ** 0.5; // sin línea fija solo cargan los barcos de paso
+  if (medio === 'camion') return (1100 + P.pob * 0.13) * (1 + 0.45 * P.comercio.playa) * (1 - 0.45 * P.trafico.atasco) * P.mod('carga', 1) * (P.accesos && !P.accesos.salidas.some((s) => s.llega) ? 0.08 : 1); // sin camino a ninguna salida, casi nada sale
+  if (medio === 'tren') return hayTren(P, m) ? 2600 * P.mod('vagones', 1) * rinde(P, 'trengrau') : 0;
+  if (medio === 'avion') return [0, 18, 60, 120, 200][faseAeropuerto(P)] * rinde(P, 'aeropuerto');
+  return ((conPuerto(P) ? (P.comercio.lineas[m] ?? 0) * LINEA.carga * nave(P) : 0) + 45) * P.mod('puerto', 1) ** 0.5; // sin línea fija solo cargan los barcos de paso
 }
 
 const precioEn = (m, b) => MERCADOS[m].precio[b] ?? MERCADOS[m].precio.otro;
@@ -78,7 +80,7 @@ export function traer(P, uso) {
 /** Reparte lo que sobra de cada producto entre mercados y medios: cada tanda va adonde más dinero deja. */
 export function vender(P, sobra, fuera, uso) {
   const ventas = [], crece = 1 + 0.05 * (P.anyo() - 1964), cupo = {}, barco = {}, C = {};
-  for (const k of ['camion', 'avion']) C[k] = capacidad(P, k);
+  for (const k of ['camion', 'avion']) C[k] = capacidad(P, k); C.mar = conPuerto(P) ? aforo(P).total : 230; // por muchas líneas que haya, no pasa más de lo que cabe por el puerto
   for (const m in MERCADOS) { barco[m] = 0; C[`tren${m}`] = capacidad(P, 'tren', m); C[`barco${m}`] = capacidad(P, 'barco', m); }
   const muelle = P.hechos.includes('trengrau') ? -0.12 : 0, sale = {};
   for (const b in sobra) {
@@ -90,7 +92,7 @@ export function vender(P, sobra, fuera, uso) {
         const lleno = (cupo[m + b] ?? 0) / ((M.cabe * crece) / P.base[b]), agrado = M.con ? 1 + 0.24 * (P.exterior[M.con] / 50 - 1) : 1;
         const paga = fuera[b] * precioEn(m, b) * agrado * (1 - 0.38 * Math.min(2, lleno)) * (1 - arancelDe(P, m, b));
         for (const [k, [dias, coste]] of Object.entries(M.medios)) {
-          const cabe = k === 'camion' || k === 'avion' ? C[k] - uso[k] : k === 'tren' ? C[`tren${m}`] - uso.tren : C[`barco${m}`] - barco[m];
+          const cabe = k === 'camion' || k === 'avion' ? C[k] - uso[k] : k === 'tren' ? C[`tren${m}`] - uso.tren : Math.min(C[`barco${m}`] - barco[m], C.mar - uso.barco - (uso.entraMar ?? 0));
           if (k !== 'camion' && cabe < trozo) continue;
           const neto = paga * (1 - Math.min(0.9, (MERMA[b] ?? 0) * dias)) - (coste + (k === 'barco' ? muelle : 0)) * (k === 'camion' && cabe < 0 ? 1 + 1.5 * (-cabe / Math.max(1, C.camion)) : 1);
           if (!mejor || neto > mejor.neto) mejor = { neto, m, k };
@@ -127,7 +129,7 @@ export function pegaComarca(P, k) {
   return n > 5 ? 'Ya da todo lo que puede' : P.dinero < NIVEL_COMARCA.dinero[n] ? 'Te falta dinero' : P.puntos.desarrollo < NIVEL_COMARCA.puntos[n] ? `Te faltan puntos de desarrollo: ${Math.ceil(NIVEL_COMARCA.puntos[n] - P.puntos.desarrollo)}` : '';
 }
 export function invertir(P, k) { const mal = pegaComarca(P, k); if (mal) return mal; const n = ++P.comercio.comarcas[k]; P.dinero -= NIVEL_COMARCA.dinero[n]; P.gastar('desarrollo', NIVEL_COMARCA.puntos[n]); P.efecto({ huerta: 3 }); return ''; }
-export function pegaLinea(P, m) { return (P.comercio.lineas[m] ?? 0) >= LINEA.max ? 'No caben más barcos en el muelle' : P.dinero < LINEA.dinero ? 'Te falta dinero' : ''; }
+export function pegaLinea(P, m) { const n = Object.values(P.comercio.lineas).reduce((a, b) => a + b, 0); return !conPuerto(P) ? 'Antes hay que abrir la puerta del puerto' : n >= topeLineas(P) ? 'No quedan muelles libres: agranda el puerto' : (P.comercio.lineas[m] ?? 0) >= LINEA.max ? 'No caben más barcos en el muelle' : P.dinero < LINEA.dinero ? 'Te falta dinero' : ''; }
 export function linea(P, m, d) {
   const n = P.comercio.lineas[m] ?? 0;
   if (d > 0) { const mal = pegaLinea(P, m); if (mal) return mal; P.dinero -= LINEA.dinero; } else if (!n) return 'No hay ninguna línea';
@@ -149,4 +151,4 @@ export function tratado(P, m) {
 export function reservar(P, b) { const C = P.comercio; if (C.casa.includes(b)) C.casa = C.casa.filter((x) => x !== b); else { C.casa.push(b); P.efecto(CLASE[b] === 'campo' ? { huerta: -4, vecinos: 1 } : { empresa: -4 }); } return ''; }
 export function pegaPlaya(P) { const n = P.comercio.playa; return n >= 3 ? 'No caben más' : P.dinero < PLAYA.dinero[n] ? 'Te falta dinero' : ''; }
 export function playa(P) { const mal = pegaPlaya(P); if (mal) return mal; P.dinero -= PLAYA.dinero[P.comercio.playa++]; return ''; }
-export const costeLineas = (P) => Object.values(P.comercio.lineas).reduce((s, n) => s + n * LINEA.mes, 0) * P.mod('flete', 1) + P.comercio.playa * 14;
+export const costeLineas = (P) => Object.values(P.comercio.lineas).reduce((s, n) => s + n * LINEA.mes, 0) * P.mod('flete', 1) + P.comercio.playa * 14 + gastoPuerto(P);

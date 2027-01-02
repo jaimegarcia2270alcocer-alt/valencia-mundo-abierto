@@ -113,3 +113,11 @@ Todo lo que ha pedido quien dirige el juego, válido para Valencia, para Berlín
 - Orden: 1) historia, política, grupos y leyes; 2) ambulancias, bomberos y demás; 3) que parezca un juego profesional de Paradox («es lo mínimo»); 4) entonces, acabar Berlín y Bilbao con el mismo estándar.
 - Berlín: se tiene que poder construir en cualquier dirección, no solo reconstruir el Berlín de verdad.
 - Trabajar sin descanso.
+
+## Puerto y transporte (dicho por el usuario, 1-1-2027)
+
+- «Una mancha gris no es suficiente»: el puerto es una reconstrucción en 3D y se ve cuánta mercancía hay y cuánta cabe.
+- Se desbloquea pronto. La entrada de camiones ya está ahí y solo se paga. Hacer caminos hasta el puerto tiene que importar.
+- Cada camión entra y sale por un camino al exterior, se ve y el juego lo dice.
+- Mejoras con dinero, tiempo y PIB, según cuándo se hicieron de verdad, y más allá de 2027.
+- El aeropuerto y el tren sí los coloca el jugador. Vienen casi hechos, pero tiene que poner bien las carreteras y los aparcamientos de trabajadores.

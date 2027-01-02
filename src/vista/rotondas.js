@@ -11,10 +11,10 @@ export function corona(s, x, y, r0, r1, h, n = 40, h0 = h, a0 = 0, a1 = T2) {
   for (let i = 0; i < n; i++) { const a = a0 + ((a1 - a0) * i) / n, b = a0 + ((a1 - a0) * (i + 1)) / n, c = (a + b) / 2; s.cuadro(pt(x, y, r0, a, h0), pt(x, y, r1, a, h), pt(x, y, r1, b, h), pt(x, y, r0, b, h0), [Math.cos(c) * k, Math.sin(c) * k, z]); }
 }
 /** Pared redonda que mira hacia fuera, o un cono si cambian los radios. */
-function tubo(s, x, y, r, h0, h1, n = 24, r1 = r) {
+export function tubo(s, x, y, r, h0, h1, n = 24, r1 = r) {
   for (let i = 0; i < n; i++) { const a = (i / n) * T2, b = ((i + 1) / n) * T2, c = (a + b) / 2; s.cuadro(pt(x, y, r, a, h0), pt(x, y, r, b, h0), pt(x, y, r1, b, h1), pt(x, y, r1, a, h1), [Math.cos(c), Math.sin(c), 0]); }
 }
-const pila = (s, x, y, r, h0, h1, n = 20) => { tubo(s, x, y, r, h0, h1, n); corona(s, x, y, 0, r, h1, n); };
+export const pila = (s, x, y, r, h0, h1, n = 20) => { tubo(s, x, y, r, h0, h1, n); corona(s, x, y, 0, r, h1, n); };
 const caja = (s, x, y, a, b, h0, h1, g = 0) => { const c = Math.cos(g), n = Math.sin(g), p = [[-a, -b], [a, -b], [a, b], [-a, b]].map(([u, v]) => [x + u * c - v * n, y + u * n + v * c]); s.paredes([p], h0, h1); s.tapa([p], h1); };
 
 /** Lo que va en el centro. k es la escala según el jardín que hay; z, la altura del césped. */
